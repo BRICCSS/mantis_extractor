@@ -1,0 +1,16 @@
+[package]
+name = "speed-metal-oxide-python"
+description = "Python bindings for Speed Metal Oxide"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+speed-metal-oxide.workspace = true
+pyo3 = { workspace = true, features = ["abi3-py311"] }

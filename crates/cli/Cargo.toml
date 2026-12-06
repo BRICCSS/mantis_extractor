@@ -1,0 +1,16 @@
+[package]
+name = "speed-metal-oxide-cli"
+description = "Command-line tool for Speed Metal Oxide"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[[bin]]
+name = "speed-metal-oxide"
+path = "src/main.rs"
+
+[dependencies]
+speed-metal-oxide.workspace = true
+clap.workspace = true

@@ -1,0 +1,24 @@
+# Plan
+
+Work is split into milestones. Each milestone has a task file in [tasks/](tasks/) that says exactly what to build, what is out of scope, and how to know it's done. Agents work only on the milestone the maintainer assigns.
+
+After each milestone:
+1. The agent that did the work writes a short report in `docs/notes/` (the task file says which file).
+2. Claude reviews the result against [requirements.md](requirements.md), [decisions.md](decisions.md) and the task file. This is an architecture and requirements review, not a line-by-line code review.
+3. The maintainer reviews, commits and pushes.
+
+| Milestone | What | Status |
+|---|---|---|
+| M0 | Repo scaffolding: Cargo workspace, Python package, CI, agent instructions, docs | Done (pending maintainer commit) |
+| M1 | Core matcher in Rust, in memory, reproducing QuickUMLS behavior on synthetic data | Ready: [tasks/M1-core-matcher.md](tasks/M1-core-matcher.md) |
+| M2 | Python bindings and basic CLI over the M1 core | Not started |
+| M3 | Comparison harness against real QuickUMLS on shared fixtures (R8.9) | Not started |
+| M4 | Index file format and index build command (D4; R2.4, R2.6, R2.11) | Not started; needs D4 |
+| M5 | Several sources in one extractor (D1) | Not started; needs D1 |
+| M6 | spaCy/medspaCy component (R3.4) | Not started; needs interface decisions |
+| M7 | MedMentions benchmark: download step, CUI mapping, speed and accuracy in GitHub Actions (D6) | Not started |
+| M8 | Performance: CPMerge vs. Faerie-style comparison, GIL release, long-running parallel tests (R5.2, R2.7, R7) | Not started |
+| M9 | GeoNames loader and speed benchmark, flashgeotext comparison (D7). May be cut from the first release. | Not started |
+| M10 | Release: wheels for all platforms, trusted publishing, attestations, docs (R1, D11) | Not started |
+
+Order may change as decisions are made. Milestones that depend on an open decision don't start until the maintainer decides it.
