@@ -1,0 +1,13 @@
+{
+  "build": {"language": "ENG", "lowercase": false, "normalize_unicode": false},
+  "match": {"min_match_length": 2, "keep_uppercase": true, "stop_at_invalid_middle": false},
+  "vary": {
+    "similarity_name": ["jaccard", "dice", "cosine", "overlap"],
+    "threshold": [0.6, 0.74, 0.76],
+    "best_match": [true, false],
+    "ignore_syntax": [false, true],
+    "overlapping_criteria": ["score", "length"],
+    "window": [2, 5],
+    "accepted_categories": [null, ["T920"]]
+  }
+}

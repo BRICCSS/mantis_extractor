@@ -180,9 +180,14 @@ impl Matcher {
         };
         let (groups, offsets) = py
             .detach(|| {
-                self.inner
-                    .match_text(text, &options)
-                    .map(|groups| (groups, CharOffsets::new(text)))
+                self.inner.match_text(text, &options).map(|groups| {
+                    let bytes = groups
+                        .iter()
+                        .flatten()
+                        .flat_map(|entry| [entry.start, entry.end]);
+                    let offsets = CharOffsets::for_offsets(text, bytes);
+                    (groups, offsets)
+                })
             })
             .map_err(|e| PyValueError::new_err(e.to_string()))?;
         groups

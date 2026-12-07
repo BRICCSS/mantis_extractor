@@ -149,7 +149,11 @@ fn write_matches<'a>(
     for document in documents {
         let (file, text) = document?;
         let groups = matcher.match_text(&text, options)?;
-        let offsets = CharOffsets::new(&text);
+        let bytes = groups
+            .iter()
+            .flatten()
+            .flat_map(|entry| [entry.start, entry.end]);
+        let offsets = CharOffsets::for_offsets(&text, bytes);
         for (group, entries) in groups.into_iter().enumerate() {
             for entry in entries {
                 let row = Record {

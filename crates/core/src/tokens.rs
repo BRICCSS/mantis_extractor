@@ -95,47 +95,45 @@ pub fn byte_to_char_offset(text: &str, offset: usize) -> Option<usize> {
     text.get(..offset).map(|prefix| prefix.chars().count())
 }
 
-/// Character offsets for a document's UTF-8 boundaries, including the end.
-/// Construction takes linear time. Each lookup takes constant time.
+/// Unicode scalar offsets for the requested UTF-8 boundaries in the original text.
 pub struct CharOffsets {
-    byte_len: usize,
-    // Empty for ASCII, where byte and character offsets are identical.
-    by_byte: Vec<usize>,
+    bytes: Vec<usize>,
+    // ASCII needs only the requested byte positions to check membership.
+    characters: Vec<usize>,
 }
 
 impl CharOffsets {
-    /// Index the byte boundaries in the original (unnormalized) document.
-    pub fn new(text: &str) -> Self {
-        let by_byte = if text.is_ascii() {
-            Vec::new()
-        } else {
-            let mut by_byte = vec![usize::MAX; text.len() + 1];
-            for (index, byte) in text
+    /// Sort and deduplicate the requested boundaries, then count scalar values in one pass.
+    /// The exclusive end of the text is a valid boundary. Invalid requests are ignored.
+    pub fn for_offsets(text: &str, offsets: impl IntoIterator<Item = usize>) -> Self {
+        let mut bytes: Vec<_> = offsets
+            .into_iter()
+            .filter(|&byte| text.is_char_boundary(byte))
+            .collect();
+        bytes.sort_unstable();
+        bytes.dedup();
+        let mut characters = Vec::new();
+        if !bytes.is_empty() && !text.is_ascii() {
+            let boundaries = text
                 .char_indices()
                 .map(|(byte, _)| byte)
-                .chain(std::iter::once(text.len()))
-                .enumerate()
-            {
-                by_byte[byte] = index;
+                .chain([text.len()]);
+            for (index, byte) in boundaries.enumerate() {
+                if byte == bytes[characters.len()] {
+                    characters.push(index);
+                    if characters.len() == bytes.len() {
+                        break;
+                    }
+                }
             }
-            by_byte
-        };
-        Self {
-            byte_len: text.len(),
-            by_byte,
         }
+        Self { bytes, characters }
     }
 
-    /// Return None for out-of-range offsets and offsets inside a Unicode scalar.
+    /// Look up a requested byte offset. Unrequested and invalid offsets return None.
     pub fn get(&self, byte: usize) -> Option<usize> {
-        if self.by_byte.is_empty() {
-            (byte <= self.byte_len).then_some(byte)
-        } else {
-            self.by_byte
-                .get(byte)
-                .copied()
-                .filter(|&offset| offset != usize::MAX)
-        }
+        let index = self.bytes.binary_search(&byte).ok()?;
+        Some(self.characters.get(index).copied().unwrap_or(byte))
     }
 }
 
@@ -146,12 +144,32 @@ mod tests {
     #[test]
     fn document_offsets_match_python_character_boundaries() {
         // Reference §§5–6: spans refer to character offsets in the original text.
-        for text in ["", "amber", "aé猫😀e\u{301}"] {
-            let offsets = CharOffsets::new(text);
+        let mixed = "aé猫😀e\u{301}".repeat(1024);
+        for text in ["", "amber", "é", "猫", "😀", "e\u{301}", &mixed] {
+            let offsets = CharOffsets::for_offsets(text, (0..=text.len() + 1).rev());
             for byte in 0..=text.len() + 1 {
                 assert_eq!(offsets.get(byte), byte_to_char_offset(text, byte));
             }
             assert_eq!(offsets.get(usize::MAX), None);
+        }
+    }
+
+    #[test]
+    fn sparse_offsets_store_only_requested_boundaries() {
+        // Reference §§5–6 count scalars in the original document, including combining marks.
+        for text in ["abc".repeat(100_000), "猫e\u{301}".repeat(100_000)] {
+            let end = text.len();
+            let offsets = CharOffsets::for_offsets(&text, [end, usize::MAX, 0, end, 3, 0]);
+            assert_eq!(offsets.bytes, [0, 3, end]);
+            assert_eq!(
+                offsets.characters.len(),
+                if text.is_ascii() { 0 } else { 3 }
+            );
+            assert_eq!(offsets.get(end), Some(300_000));
+            assert_eq!(offsets.get(3), byte_to_char_offset(&text, 3));
+            assert_eq!(offsets.get(1), None);
+            assert_eq!(offsets.get(6), None);
+            assert_eq!(CharOffsets::for_offsets(&text, []).get(0), None);
         }
     }
 

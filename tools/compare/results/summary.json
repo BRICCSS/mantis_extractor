@@ -1,0 +1,23 @@
+{
+  "total": {
+    "quick_groups": 8702,
+    "rust_groups": 8989,
+    "equal_groups": 8635,
+    "shared_spans": 8695,
+    "different_cui_sets": 60,
+    "quick_only_spans": 7,
+    "rust_only_spans": 294,
+    "common_pairs": 22088,
+    "absolute_error_max": 0,
+    "within_group_order": 911,
+    "absolute_error_mean": 0.0
+  },
+  "differences": {
+    "known-bug": 1,
+    "retrieval": 0,
+    "scoring": 0,
+    "ordering": 1179,
+    "normalization": 348,
+    "unexplained": 0
+  }
+}
