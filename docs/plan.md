@@ -11,7 +11,7 @@ After each milestone:
 |---|---|---|
 | M0 | Repo scaffolding: Cargo workspace, Python package, CI, agent instructions, docs | Done |
 | M1 | Core matcher in Rust, in memory, reproducing QuickUMLS behavior on synthetic data | Done: [tasks/M1-core-matcher.md](tasks/M1-core-matcher.md), notes in [notes/M1-core-matcher.md](notes/M1-core-matcher.md) |
-| M2 | Python bindings and basic CLI over the M1 core | Not started |
+| M2 | Python bindings and basic CLI over the M1 core | Ready: [tasks/M2-bindings-and-cli.md](tasks/M2-bindings-and-cli.md) |
 | M3 | Comparison harness against real QuickUMLS on shared fixtures (R8.9) | Not started |
 | M4 | Index file format and index build command (D4; R2.4, R2.6, R2.11) | Not started; needs D4 |
 | M5 | Several sources in one extractor (D1) | Not started; needs D1 |

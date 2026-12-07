@@ -14,7 +14,7 @@ Agents: do not change the status of a decision. If your work turns up evidence f
 | D6 | Public evaluation corpus | Decided 2026-12-05: MedMentions |
 | D7 | Extra vocabularies and formats | Decided 2026-12-05: GeoNames first; SKOS/AGROVOC later |
 | D8 | Free-threaded Python | Open |
-| D9 | A vocabulary-neutral replacement for semantic types | Open |
+| D9 | A vocabulary-neutral replacement for semantic types | Decided 2026-12-06: `categories`, with `semtypes` as an alias |
 | D10 | Type stubs | Open; starting point below |
 | D11 | Supply-chain security | Open; baseline below |
 
@@ -60,6 +60,8 @@ Offsets: suggest bytes inside Rust and characters (Python string indices) in the
 ## D3. Features and similarity measures
 
 **Status:** Open. All four QuickUMLS measures (Jaccard, cosine, dice, overlap) are kept (R8.8).
+
+Decided 2026-12-06: the reported overlap similarity keeps QuickUMLS's behavior, the raw intersection count, which can exceed 1 (reference §3 and §8, item 3). Retrieval still uses the overlap ratio. This may be revisited later; any change must be documented as a deviation from QuickUMLS.
 
 Questions: whether to add features beyond SimString-style character trigrams, how thresholds interact with per-source settings, and how this affects the Faerie vs. CPMerge benchmark (R5.2). The exact QuickUMLS/SimString behavior to match is in [reference/quickumls-behavior.md](reference/quickumls-behavior.md).
 
@@ -121,9 +123,15 @@ Alternatives with no licensing question:
 
 ## D9. A vocabulary-neutral replacement for semantic types
 
-**Status:** Open. medspaCy users rely on `ent._.semtypes`, a UMLS idea. Options: a general field (for example `categories`) that each loader fills, with `semtypes` kept as an alias for UMLS; a free-form metadata dictionary; or both.
+**Status:** Decided 2026-12-06.
 
-Until decided, core code stores semantic types as a list of strings per concept and does not hard-code UMLS-specific names into general types.
+medspaCy users rely on `ent._.semtypes`, a UMLS idea. Options considered: a general field (for example `categories`) that each loader fills, with `semtypes` kept as an alias for UMLS; a free-form metadata dictionary; or both.
+
+Decision:
+- Each concept has a list of category strings, filled by its loader (for UMLS, the TUIs from MRSTY). The general name is `categories`; `semtypes` is an alias that returns the same value. The same applies to the filter option: `accepted_categories`, with `accepted_semtypes` as an alias.
+- Python results are a typed class with general fields (`concept_id`, `categories` and so on), plus `to_dict()` returning QuickUMLS's keys (`cui`, `semtypes`, …) for migration.
+- No vocabulary-specific metadata dictionary yet. Add one as a new field when a vocabulary needs it (for example GeoNames coordinates), without changing the existing fields.
+- Core code keeps general names and does not hard-code UMLS-specific names into general types.
 
 ---
 

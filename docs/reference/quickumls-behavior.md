@@ -125,7 +125,7 @@ The medspaCy component converts every entry of every returned group into a spaCy
 
 ## 8. Known QuickUMLS bugs
 
-Speed Metal Oxide implements the intended behavior, not these bugs, and documents any effect on comparisons:
+Speed Metal Oxide implements the intended behavior, not these bugs, and documents any effect on comparisons. The exception is item 3: by maintainer decision (2026-12-06, see D3 in [decisions.md](../decisions.md)), the reported overlap score keeps QuickUMLS's raw count.
 
 1. `QuickUMLS.match(text, best_match, ignore_syntax)` ignores both arguments and always uses the defaults. The spaCy component passes them correctly.
 2. The check on `similarity_name` is a no-op (`assert not(valid_similarities in valid_similarities)`), so invalid names aren't caught at construction.
