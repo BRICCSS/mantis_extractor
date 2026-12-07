@@ -1,5 +1,8 @@
 # Speed Metal Oxide
 
+[![CI](https://github.com/burgersmoke/speed_metal_oxide/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/burgersmoke/speed_metal_oxide/actions/workflows/ci.yml)
+[![Wheel smoke test](https://github.com/burgersmoke/speed_metal_oxide/actions/workflows/wheel.yml/badge.svg?branch=main)](https://github.com/burgersmoke/speed_metal_oxide/actions/workflows/wheel.yml)
+
 Fast concept extraction from text: finding mentions of terms from a vocabulary, such as the UMLS, in unstructured text, including approximate matches where the wording differs from the vocabulary.
 
 Speed Metal Oxide is a new implementation written from scratch. It is largely inspired by QuickUMLS and SimString, and by years of experience using libraries like these for research and operations at the University of Utah and the U.S. Department of Veterans Affairs.
