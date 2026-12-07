@@ -17,6 +17,7 @@ Agents: do not change the status of a decision. If your work turns up evidence f
 | D9 | A vocabulary-neutral replacement for semantic types | Decided 2026-12-06: `categories`, with `semtypes` as an alias |
 | D10 | Type stubs | Open; starting point below |
 | D11 | Supply-chain security | Open; baseline below |
+| D12 | Intentional deviations from QuickUMLS | Decided 2026-12-07 (from the M3 comparison) |
 
 ---
 
@@ -144,3 +145,18 @@ Decision:
 ## D11. Supply-chain security
 
 **Status:** Open. Baseline: PyPI trusted publishing; build attestations; `cargo-deny` or `cargo-audit`, `pip-audit`, and Dependabot or Renovate; GitHub Actions pinned by commit SHA with least-privilege permissions; optionally a software bill of materials.
+
+---
+
+## D12. Intentional deviations from QuickUMLS
+
+**Status:** Decided 2026-12-07, after the M3 comparison ([notes/M3-comparison-harness.md](notes/M3-comparison-harness.md)).
+
+R8.9 asks for results close to QuickUMLS, measured and explained. The M3 comparison found three behaviors where Speed Metal Oxide deliberately differs. Each must stay documented and covered by a test or a comparison-harness case.
+
+1. **Tied synonyms.** When several terms of one concept have the same similarity, QuickUMLS keeps the one SimString returns first, which is not a specified order. We break ties deterministically: preferred first, then term text (R8.6). This can change which overlapping span survives when scores tie.
+2. **Invalid middle tokens.** QuickUMLS's check that should stop a span at a disallowed middle token never fires (reference §5a, §8 item 4), so spans cross commas and similar tokens. We implement the intended rule: `stop_at_invalid_middle` is on by default. It can be turned off to reproduce QuickUMLS, and the comparison harness does so.
+3. **Rescoring input.** QuickUMLS rescores the un-normalized query against a candidate that was retrieved after NFKD normalization, so some legitimate matches (composed accents, for example `éé`) are dropped. We compare normalized forms on both sides and keep those matches.
+
+The reported overlap score stays QuickUMLS's raw count (D3). The reference file records how QuickUMLS behaves; this entry records where we chose not to.
+

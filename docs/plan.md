@@ -11,10 +11,11 @@ After each milestone:
 |---|---|---|
 | M0 | Repo scaffolding: Cargo workspace, Python package, CI, agent instructions, docs | Done |
 | M1 | Core matcher in Rust, in memory, reproducing QuickUMLS behavior on synthetic data | Done: [tasks/M1-core-matcher.md](tasks/M1-core-matcher.md), notes in [notes/M1-core-matcher.md](notes/M1-core-matcher.md) |
-| M2 | Python bindings and basic CLI over the M1 core | Ready: [tasks/M2-bindings-and-cli.md](tasks/M2-bindings-and-cli.md) |
+| M2 | Python bindings and basic CLI over the M1 core | Done: [tasks/M2-bindings-and-cli.md](tasks/M2-bindings-and-cli.md), notes in [notes/M2-bindings-and-cli.md](notes/M2-bindings-and-cli.md) |
 | M2.5 | Hardening after M2 review: CLI output simplification, stopword parsing, vocabulary-neutral core naming (D9); Step 1 moved to M2.6 | Done: [tasks/M2.5-hardening.md](tasks/M2.5-hardening.md), notes in [notes/M2.5-hardening.md](notes/M2.5-hardening.md) |
-| M2.6 | Offset converter memory: O(matches) instead of O(text bytes) | Ready: [tasks/M2.6-offset-memory.md](tasks/M2.6-offset-memory.md) |
-| M3 | Comparison harness against real QuickUMLS on shared fixtures (R8.9) | Ready: [tasks/M3-comparison-harness.md](tasks/M3-comparison-harness.md) (independent of M2.6, but do not run both agents in one working tree at once) |
+| M2.6 | Offset converter memory: O(matches) instead of O(text bytes) | Done: [tasks/M2.6-offset-memory.md](tasks/M2.6-offset-memory.md), notes in [notes/M2.6-offset-memory.md](notes/M2.6-offset-memory.md) |
+| M3 | Comparison harness against real QuickUMLS on shared fixtures (R8.9) | Done: [tasks/M3-comparison-harness.md](tasks/M3-comparison-harness.md), notes in [notes/M3-comparison-harness.md](notes/M3-comparison-harness.md). Deviations decided in D12 |
+| M3.5 | Evidence for D2: MedMentions fetch tool, tokenizer comparison against spaCy (no decision made by the agent) | Ready: [tasks/M3.5-tokenizer-evidence.md](tasks/M3.5-tokenizer-evidence.md) |
 | M4 | Index file format and index build command (D4; R2.4, R2.6, R2.11) | Not started; needs D4 |
 | M5 | Several sources in one extractor (D1) | Not started; needs D1 |
 | M6 | spaCy/medspaCy component (R3.4) | Not started; needs interface decisions |
