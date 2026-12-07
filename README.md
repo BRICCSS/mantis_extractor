@@ -7,7 +7,24 @@ Fast concept extraction from text: finding mentions of terms from a vocabulary, 
 
 Speed Metal Oxide is a new implementation written from scratch. It is largely inspired by QuickUMLS and SimString, and by years of experience using libraries like these for research and operations at the University of Utah and the U.S. Department of Veterans Affairs.
 
-The project is in early development.
+The project is in early development. It is written with help from coding agents, working from the requirements and plans in [docs/](docs/). The maintainer reviews and commits every change.
+
+## Development
+
+Requirements:
+
+- Rust via [rustup](https://rustup.rs) (on Windows: `winget install Rustlang.Rustup`). The pinned toolchain in `rust-toolchain.toml`, with rustfmt and clippy, installs automatically on first use. On Windows, the MSVC toolchain also needs the Visual Studio C++ Build Tools.
+- [uv](https://docs.astral.sh/uv/) for Python 3.11 or later.
+
+Setup and checks, from the repo root:
+
+```
+uv sync                # creates .venv and builds the Rust extension into it
+cargo test --workspace --exclude speed-metal-oxide-python
+uv run pytest
+```
+
+Run `uv sync` again after changing Rust code that the Python package uses. The full list of checks that must pass is in [AGENTS.md](AGENTS.md#commands).
 
 ## Inspiration and credits
 
