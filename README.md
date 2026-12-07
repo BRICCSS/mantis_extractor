@@ -9,7 +9,50 @@ Speed Metal Oxide is a new implementation written from scratch. It is largely in
 
 The project is in early development. It is written with help from coding agents, working from the requirements and plans in [docs/](docs/). The maintainer reviews and commits every change.
 
-The [architecture diagram](docs/architecture.md) shows how vocabulary loaders, the Rust matcher, the Python and CLI interfaces, and the planned spaCy component fit together.
+## Architecture
+
+Speed Metal Oxide builds a matcher for one vocabulary in memory. The Rust CLI and Python package call the same Rust matcher. Solid arrows show the implemented paths. Dotted arrows show planned integrations.
+
+```mermaid
+flowchart TD
+    subgraph sources["Vocabulary sources"]
+        umls["UMLS RRF · MRCONSO and MRSTY"]
+        geonames["GeoNames TSV · M9 target"]
+        skos["SKOS / AGROVOC · later"]
+    end
+
+    subgraph clients["Entry points"]
+        cli["Rust CLI · crates/cli"]
+        api["Python API · python/speed_metal_oxide"]
+        spacy["spaCy / medspaCy component · M6"]
+        ext["PyO3 extension · crates/python"]
+        api -->|"re-exports Matcher and ConceptMatch"| ext
+        spacy -.->|"Doc tokens, offsets and annotations"| ext
+    end
+
+    subgraph core["Rust library · crates/core"]
+        rrf["RRF loader"]
+        builder["ConceptStoreBuilder"]
+        store["ConceptStore"]
+        index["InvertedIndex"]
+        tokenizer["SimpleTokenizer"]
+        matcher["Matcher · span generation, retrieval, rescoring and grouping"]
+        rrf -->|"terms, IDs, preferred flags and categories"| builder
+        builder --> store
+        store -->|"normalized terms"| index
+        store -->|"concepts and categories"| matcher
+        index -->|"candidate term IDs"| matcher
+        tokenizer -->|"tokens with UTF-8 byte offsets"| matcher
+    end
+
+    umls --> rrf
+    geonames -.->|"planned loader"| builder
+    skos -.->|"planned loader"| builder
+    cli -->|"match_text"| tokenizer
+    ext -->|"match_text"| tokenizer
+    ext -.->|"match_tokens via planned binding"| matcher
+    matcher -->|"match groups"| output["CLI JSONL or Python ConceptMatch groups · character offsets"]
+```
 
 ## Development
 
