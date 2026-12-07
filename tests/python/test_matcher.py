@@ -160,6 +160,13 @@ def test_stopwords(matcher: Matcher, text: str, expected: list[list[str]]) -> No
     )
 
 
+def test_empty_stopwords_preserve_tokens(matcher: Matcher) -> None:
+    # §5a: only an exact stopword can exclude the final token of a span.
+    text = "spindle of"
+    assert ids(matcher.match(text, threshold=1, stopwords=[""])) == [["C9000005"]]
+    assert ids(matcher.match(text, threshold=1, stopwords=["", "of"])) == [["C9000003"]]
+
+
 @pytest.mark.parametrize(
     ("text", "ignore_syntax", "expected"),
     [

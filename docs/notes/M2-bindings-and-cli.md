@@ -56,6 +56,13 @@ Added after maintainer review (the original report omitted these):
 - The CLI writes a named `--output` file through a temporary file and rename, refuses an output that is also an input, and has a branch for non-regular output files with Unix-only permission code. None of this was requested. M2.5 Step 2 simplifies it.
 - A `--stopwords` file keeps blank lines as empty stopwords. M2.5 Step 4 fixes this.
 
+Further findings from the M2.5 review of commit `7618668` are recorded below.
+
+- M2 exposed `categories` in Python and CLI output, but kept `MatchEntry::semantic_types` and `MatchOptions::accepted_semtypes` in the public Rust API. M2.5 Step 5 carries D9 through to Rust.
+- The offset converter uses one `usize` per UTF-8 byte plus one end entry for any document containing a non-ASCII character. Both front ends build it even when the matcher returns no groups. This meets M2's lookup-time requirement but increases peak memory.
+- The CLI requires the names of matched `.txt` files to be representable as Unicode for the JSONL `file` field. M2 specified UTF-8 for file contents and did not specify a filename encoding.
+- M2 specified `ValueError` for invalid Python options. An out-of-range numeric threshold raises `ValueError`, but a string passed as `threshold` raises `TypeError` during PyO3 argument conversion.
+
 ## Dependencies added
 
 The CLI uses `serde 1.0.229` with derive and `serde_json 1.0.156`. Its tests use `tempfile 3.27.0`. Cargo.lock records the transitive dependencies.

@@ -9,6 +9,8 @@ Speed Metal Oxide is a new implementation written from scratch. It is largely in
 
 The project is in early development. It is written with help from coding agents, working from the requirements and plans in [docs/](docs/). The maintainer reviews and commits every change.
 
+The [architecture diagram](docs/architecture.md) shows how vocabulary loaders, the Rust matcher, the Python and CLI interfaces, and the planned spaCy component fit together.
+
 ## Development
 
 Requirements:

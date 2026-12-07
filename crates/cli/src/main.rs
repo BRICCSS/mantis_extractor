@@ -10,7 +10,7 @@ use clap::{Args, Parser, Subcommand};
 use serde::Serialize;
 use speed_metal_oxide::{
     BuildOptions, CharOffsets, MatchOptions, Matcher, Measure, OverlappingCriteria, SpanRules,
-    load_rrf_files,
+    collect_stopwords, load_rrf_files,
 };
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -40,7 +40,8 @@ struct MatchArgs {
     /// Directory containing the input documents.
     #[arg(long, value_name = "DIR")]
     input: PathBuf,
-    /// JSONL destination. Defaults to standard output.
+    /// Write JSONL to stdout by default, or create or truncate FILE after reading all inputs.
+    /// The CLI rejects canonical input paths, so avoid using another hard link to an input as FILE.
     #[arg(long, value_name = "FILE")]
     output: Option<PathBuf>,
     #[arg(long, default_value = "ENG")]
@@ -130,19 +131,23 @@ struct Record<'a> {
     categories: &'a [String],
 }
 
-fn write_matches(
+fn read_document(path: &Path) -> Result<(&str, String)> {
+    let file = path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .ok_or_else(|| format!("invalid Unicode file name: {}", path.display()))?;
+    Ok((file, read_text(path)?))
+}
+
+fn write_matches<'a>(
     out: impl Write,
-    paths: &[PathBuf],
+    documents: impl IntoIterator<Item = Result<(&'a str, String)>>,
     matcher: &Matcher,
     options: &MatchOptions,
 ) -> Result<()> {
     let mut out = BufWriter::new(out);
-    for path in paths {
-        let file = path
-            .file_name()
-            .and_then(|s| s.to_str())
-            .ok_or_else(|| format!("invalid Unicode file name: {}", path.display()))?;
-        let text = read_text(path)?;
+    for document in documents {
+        let (file, text) = document?;
         let groups = matcher.match_text(&text, options)?;
         let offsets = CharOffsets::new(&text);
         for (group, entries) in groups.into_iter().enumerate() {
@@ -157,7 +162,7 @@ fn write_matches(
                     concept_id: &entry.concept_id,
                     similarity: entry.similarity,
                     preferred: entry.preferred,
-                    categories: &entry.semantic_types,
+                    categories: &entry.categories,
                 };
                 serde_json::to_writer(&mut out, &row)?;
                 out.write_all(b"\n")?;
@@ -166,38 +171,6 @@ fn write_matches(
     }
     out.flush()?;
     Ok(())
-}
-
-// Build named output beside its destination so a failed run preserves any previous file.
-fn write_output(path: &Path, write: impl FnOnce(File) -> Result<()>) -> Result<()> {
-    let mut create = File::options();
-    create.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        create.mode(0o600);
-    }
-    let mut attempt = 0_u64;
-    let (temp, file) = loop {
-        let temp = path.with_file_name(format!(
-            ".speed-metal-oxide-{}-{attempt}.tmp",
-            std::process::id()
-        ));
-        if temp != path {
-            match create.open(&temp) {
-                Ok(file) => break (temp, file),
-                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => (),
-                Err(e) => return Err(file_error(path, e).into()),
-            }
-        }
-        attempt += 1;
-    };
-    let result =
-        write(file).and_then(|()| fs::rename(&temp, path).map_err(|e| file_error(path, e).into()));
-    if result.is_err() {
-        let _ = fs::remove_file(temp);
-    }
-    result
 }
 
 impl MatchArgs {
@@ -220,19 +193,20 @@ impl MatchArgs {
             window: self.window,
             min_match_length: self.min_match_length,
             overlapping_criteria: self.overlapping_criteria,
-            accepted_semtypes: self
+            accepted_categories: self
                 .accepted_categories
                 .map(|items| items.into_iter().collect()),
             keep_uppercase: self.keep_uppercase,
             best_match: !self.no_best_match,
             ignore_syntax: self.ignore_syntax,
             span_rules: SpanRules {
-                stopwords: stopwords.lines().map(str::to_owned).collect(),
+                stopwords: collect_stopwords(stopwords.lines().map(str::trim)),
                 ..Default::default()
             },
         };
         let paths = documents(&self.input)?;
-        if let Some(mut path) = self.output {
+        let documents = paths.iter().map(|path| read_document(path));
+        if let Some(path) = self.output {
             if path.try_exists().map_err(|e| file_error(&path, e))? {
                 let target = fs::canonicalize(&path).map_err(|e| file_error(&path, e))?;
                 for source in paths
@@ -246,21 +220,12 @@ impl MatchArgs {
                         );
                     }
                 }
-                if !fs::metadata(&target)
-                    .map_err(|e| file_error(&path, e))?
-                    .is_file()
-                {
-                    let out = File::options()
-                        .write(true)
-                        .open(&target)
-                        .map_err(|e| file_error(&path, e))?;
-                    return write_matches(out, &paths, &matcher, &options);
-                }
-                path = target;
             }
-            write_output(&path, |out| write_matches(out, &paths, &matcher, &options))
+            let documents = documents.collect::<Result<Vec<_>>>()?;
+            let out = File::create(&path).map_err(|e| file_error(&path, e))?;
+            write_matches(out, documents.into_iter().map(Ok), &matcher, &options)
         } else {
-            write_matches(io::stdout().lock(), &paths, &matcher, &options)
+            write_matches(io::stdout().lock(), documents, &matcher, &options)
         }
     }
 }

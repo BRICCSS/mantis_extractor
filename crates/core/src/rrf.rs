@@ -125,19 +125,19 @@ mod tests {
 
     #[test]
     fn joins_and_normalizes_rows() {
-        // Reference §1: normalized keys, first preference, all distinct types and language filter.
+        // Reference §1: normalized keys, first preference, all distinct categories and language filter.
         let rows = "C9000001|ENG|||||N|||||||| ÉON ||||\nC9000001|ENG|||||Y||||||||éon||||\nC9000002|FRA|||||Y||||||||autre||||";
-        let types = "C9000001|T902|||||\nC9000001|T901|||||\nC9000001|T902|||||";
+        let mrsty = "C9000001|T902|||||\nC9000001|T901|||||\nC9000001|T902|||||";
         let options = BuildOptions {
             lowercase: true,
             ..BuildOptions::default()
         };
-        let store = load_rrf(rows.as_bytes(), types.as_bytes(), options.clone()).unwrap();
+        let store = load_rrf(rows.as_bytes(), mrsty.as_bytes(), options.clone()).unwrap();
         assert_eq!(store.options(), &options);
         assert_eq!(store.terms().collect::<Vec<_>>(), ["e\u{301}on"]);
-        let (id, preferred, types) = store.concepts(0).next().unwrap();
+        let (id, preferred, categories) = store.concepts(0).next().unwrap();
         assert_eq!((id, preferred), ("C9000001", false));
-        assert_eq!(types, ["T901", "T902"]);
+        assert_eq!(categories, ["T901", "T902"]);
     }
 
     #[test]

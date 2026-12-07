@@ -22,7 +22,10 @@ pub use normalize::{BuildOptions, IncompatibleCaseOptions};
 pub use retrieve::{CandidateRetriever, InvertedIndex};
 pub use rrf::{RrfError, RrfFileError, load_rrf, load_rrf_files};
 pub use similarity::Measure;
-pub use spans::{CandidateSpan, InvalidToken, QUICKUMLS_DASHES, QUICKUMLS_NEGATIONS, SpanRules};
+pub use spans::{
+    CandidateSpan, InvalidToken, QUICKUMLS_DASHES, QUICKUMLS_NEGATIONS, SpanRules,
+    collect_stopwords,
+};
 pub use store::{ConceptStore, ConceptStoreBuilder};
 pub use tokens::{CharOffsets, SimpleTokenizer, Token, Tokenizer, byte_to_char_offset};
 

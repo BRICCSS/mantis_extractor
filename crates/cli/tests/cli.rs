@@ -66,7 +66,7 @@ fn jsonl_has_fixed_keys_file_order_groups_and_character_offsets() {
     );
     assert_eq!(stdout(match_command(root).output().unwrap()), expected);
     let output = root.join("result.jsonl");
-    fs::write(&output, "previous result").unwrap();
+    fs::write(&output, "x".repeat(expected.len() + 1)).unwrap();
     assert!(
         stdout(
             match_command(root)
@@ -86,7 +86,7 @@ fn aliases_stopwords_and_syntax_switch_reach_the_matcher() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("a.txt"), "spindle of").unwrap();
     let stopwords = dir.path().join("stopwords");
-    fs::write(&stopwords, "the\r\nof\r\n").unwrap();
+    fs::write(&stopwords, "\r\n the \r\n\t\r\n\tof  \r\n").unwrap();
     for flag in ["--accepted-categories", "--accepted-semtypes"] {
         let mut cmd = match_command(dir.path());
         cmd.args([flag, "T904,T905", "--threshold", "1", "--stopwords"])
@@ -159,7 +159,15 @@ fn invalid_utf8_names_file_and_preserves_previous_output() {
     assert!(message.contains("b.txt"));
     assert!(!message.contains("private document"));
     assert_eq!(fs::read_to_string(output).unwrap(), "previous result");
-    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 3);
+
+    let new_output = dir.path().join("new.jsonl");
+    let result = match_command(dir.path())
+        .arg("--output")
+        .arg(&new_output)
+        .output()
+        .unwrap();
+    assert!(!result.status.success());
+    assert!(!new_output.exists());
 }
 
 #[test]
@@ -270,4 +278,40 @@ fn output_cannot_overwrite_an_input_document() {
         .unwrap();
     assert!(!result.status.success());
     assert_eq!(fs::read_to_string(path).unwrap(), "amber");
+}
+
+#[test]
+fn output_cannot_overwrite_vocabulary_or_stopwords() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    fs::write(root.join("mrconso"), "C9000001|ENG|||||Y||||||||amber||||").unwrap();
+    fs::write(root.join("mrsty"), "C9000001|T901|||||").unwrap();
+    fs::write(root.join("stopwords"), "of").unwrap();
+    for name in ["mrconso", "mrsty", "stopwords"] {
+        let before = fs::read(root.join(name)).unwrap();
+        let result = Command::new(env!("CARGO_BIN_EXE_speed-metal-oxide"))
+            .current_dir(root)
+            .args([
+                "match",
+                "--input",
+                ".",
+                "--mrconso",
+                "mrconso",
+                "--mrsty",
+                "mrsty",
+                "--stopwords",
+                "stopwords",
+                "--output",
+            ])
+            .arg(root.join(name))
+            .output()
+            .unwrap();
+        assert!(!result.status.success());
+        assert!(
+            String::from_utf8(result.stderr)
+                .unwrap()
+                .contains("output is also an input")
+        );
+        assert_eq!(fs::read(root.join(name)).unwrap(), before);
+    }
 }

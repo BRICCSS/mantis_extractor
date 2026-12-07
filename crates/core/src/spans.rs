@@ -14,6 +14,15 @@ pub const QUICKUMLS_DASHES: &[&str] = &[
     "⸺", "⸻", "〜", "〰", "゠", "︱", "︲", "﹘", "﹣", "－",
 ];
 
+/// Collect caller-supplied stopwords, ignoring empty entries and preserving case.
+pub fn collect_stopwords(words: impl IntoIterator<Item = impl Into<String>>) -> HashSet<String> {
+    words
+        .into_iter()
+        .map(Into::into)
+        .filter(|word| !word.is_empty())
+        .collect()
+}
+
 /// Inputs to the syntax-aware window rules. Stopword comparisons are case-sensitive.
 #[derive(Debug, Clone)]
 pub struct SpanRules {
@@ -172,6 +181,17 @@ impl SpanRules {
 mod tests {
     use super::*;
     use crate::{SimpleTokenizer, Tokenizer};
+
+    #[test]
+    fn stopword_lines_yield_only_listed_words() {
+        // Reference §5a uses exact, case-sensitive token text for stopword lookup.
+        let file = "\n of  \r\n\t\r\nThe\nof\n";
+        assert_eq!(
+            collect_stopwords(file.lines().map(str::trim)),
+            HashSet::from(["of".to_owned(), "The".to_owned()])
+        );
+        assert!(collect_stopwords(["", ""]).is_empty());
+    }
 
     #[test]
     fn start_predicate_uses_supplied_lemma_or_lowercase_fallback() {

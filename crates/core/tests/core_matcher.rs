@@ -17,9 +17,9 @@ fn exact() -> MatchOptions {
     }
 }
 
-fn accept(types: &[&str]) -> MatchOptions {
+fn accept(categories: &[&str]) -> MatchOptions {
     MatchOptions {
-        accepted_semtypes: Some(types.iter().map(|s| s.to_string()).collect()),
+        accepted_categories: Some(categories.iter().map(|s| s.to_string()).collect()),
         ..exact()
     }
 }
@@ -108,7 +108,7 @@ fn retrieval_cutoff_and_reported_scores() {
 }
 
 #[test]
-fn joint_concepts_synonyms_language_and_types() {
+fn joint_concepts_synonyms_language_and_categories() {
     // §§1,6–7: first preference wins, and one exact term yields both concepts.
     let m = matcher(Default::default());
     let text = "Unfurl amber spindle.";
@@ -123,8 +123,8 @@ fn joint_concepts_synonyms_language_and_types() {
     }
     assert!(groups[0][0].preferred);
     assert!(!groups[0][1].preferred);
-    assert_eq!(groups[0][0].semantic_types, ["T902", "T920"]);
-    assert_eq!(groups[0][1].semantic_types, ["T901", "T920"]);
+    assert_eq!(groups[0][0].categories, ["T902", "T920"]);
+    assert_eq!(groups[0][1].categories, ["T901", "T920"]);
     assert_eq!(
         ids(&m.match_text(text, &accept(&["T901"])).unwrap()[0]),
         ["C9000001"]

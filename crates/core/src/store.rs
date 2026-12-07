@@ -14,7 +14,7 @@ pub struct ConceptStore {
 #[derive(Debug)]
 struct Concept {
     id: String,
-    types: Vec<String>,
+    categories: Vec<String>,
 }
 
 /// Builds a single normalized vocabulary from terms and concept categories.
@@ -62,7 +62,7 @@ impl ConceptStoreBuilder {
         let concepts = ids
             .into_iter()
             .map(|(id, _)| Concept {
-                types: self.categories.remove(&id).into_iter().flatten().collect(),
+                categories: self.categories.remove(&id).into_iter().flatten().collect(),
                 id,
             })
             .collect();
@@ -94,7 +94,7 @@ impl ConceptStore {
         self.terms.get(term_id).map(|(term, _)| term.as_str())
     }
 
-    /// Concept IDs, preferred flags, and sorted unique semantic types for a term ID.
+    /// Concept IDs, preferred flags, and sorted unique categories for a term ID.
     pub fn concepts(&self, term_id: usize) -> impl Iterator<Item = (&str, bool, &[String])> {
         self.terms
             .get(term_id)
@@ -102,7 +102,11 @@ impl ConceptStore {
             .flat_map(|(_, links)| links.iter())
             .map(|&(id, preferred)| {
                 let concept = &self.concepts[id];
-                (concept.id.as_str(), preferred, concept.types.as_slice())
+                (
+                    concept.id.as_str(),
+                    preferred,
+                    concept.categories.as_slice(),
+                )
             })
     }
 }

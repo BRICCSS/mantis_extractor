@@ -2,14 +2,14 @@
 //! `speed_metal_oxide._core`. Keep this layer thin: matching logic belongs
 //! in the core crate.
 
-use std::collections::HashSet;
 use std::path::PathBuf;
 
 use pyo3::exceptions::{PyOSError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PySet, PyTuple};
 use speed_metal_oxide::{
-    BuildOptions, CharOffsets, MatchEntry, MatchOptions, RrfFileError, SpanRules, load_rrf_files,
+    BuildOptions, CharOffsets, MatchEntry, MatchOptions, RrfFileError, SpanRules,
+    collect_stopwords, load_rrf_files,
 };
 
 /// One immutable concept match in an original document.
@@ -48,7 +48,7 @@ impl ConceptMatch {
             concept_id: entry.concept_id,
             similarity: entry.similarity,
             preferred: entry.preferred,
-            categories: PyTuple::new(py, entry.semantic_types)?.unbind(),
+            categories: PyTuple::new(py, entry.categories)?.unbind(),
         })
     }
 }
@@ -82,7 +82,7 @@ struct Matcher {
     inner: speed_metal_oxide::Matcher,
 }
 
-fn strings(values: &Bound<'_, PyAny>) -> PyResult<HashSet<String>> {
+fn strings<C: FromIterator<String>>(values: &Bound<'_, PyAny>) -> PyResult<C> {
     let invalid =
         |_| PyValueError::new_err("categories and stopwords must be iterables of strings");
     values
@@ -162,7 +162,7 @@ impl Matcher {
             overlapping_criteria: overlapping_criteria
                 .parse()
                 .map_err(PyValueError::new_err)?,
-            accepted_semtypes: accepted_categories
+            accepted_categories: accepted_categories
                 .or(accepted_semtypes)
                 .map(strings)
                 .transpose()?,
@@ -170,7 +170,11 @@ impl Matcher {
             best_match,
             ignore_syntax,
             span_rules: SpanRules {
-                stopwords: stopwords.map(strings).transpose()?.unwrap_or_default(),
+                stopwords: stopwords
+                    .map(strings::<Vec<String>>)
+                    .transpose()?
+                    .map(collect_stopwords)
+                    .unwrap_or_default(),
                 ..Default::default()
             },
         };

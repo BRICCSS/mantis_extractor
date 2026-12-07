@@ -43,8 +43,8 @@ pub struct MatchOptions {
     pub min_match_length: usize,
     /// How to prioritize overlaps (default score).
     pub overlapping_criteria: OverlappingCriteria,
-    /// Require at least one of these semantic types. None accepts every concept.
-    pub accepted_semtypes: Option<HashSet<String>>,
+    /// Require at least one of these categories. None accepts every concept.
+    pub accepted_categories: Option<HashSet<String>>,
     /// Preserve uppercase queries against a case-sensitive index.
     pub keep_uppercase: bool,
     /// Greedily keep only nonoverlapping match groups (default true).
@@ -63,7 +63,7 @@ impl Default for MatchOptions {
             window: 5,
             min_match_length: 3,
             overlapping_criteria: OverlappingCriteria::Score,
-            accepted_semtypes: None,
+            accepted_categories: None,
             keep_uppercase: false,
             best_match: true,
             ignore_syntax: false,
@@ -87,8 +87,8 @@ pub struct MatchEntry {
     pub concept_id: String,
     /// Reported set-based score.
     pub similarity: f64,
-    /// Sorted distinct semantic types of this concept.
-    pub semantic_types: Vec<String>,
+    /// Sorted distinct categories of this concept.
+    pub categories: Vec<String>,
     /// Whether this term is preferred for this concept.
     pub preferred: bool,
 }
@@ -204,12 +204,10 @@ impl Matcher {
             if score == 0.0 {
                 continue;
             }
-            for (id, preferred, types) in self.store.concepts(term_id) {
-                if options
-                    .accepted_semtypes
-                    .as_ref()
-                    .is_some_and(|filter| !types.iter().any(|ty| filter.contains(ty)))
-                {
+            for (id, preferred, categories) in self.store.concepts(term_id) {
+                if options.accepted_categories.as_ref().is_some_and(|filter| {
+                    !categories.iter().any(|category| filter.contains(category))
+                }) {
                     continue;
                 }
                 let entry = MatchEntry {
@@ -219,7 +217,7 @@ impl Matcher {
                     term: term.to_owned(),
                     concept_id: id.to_owned(),
                     similarity: score,
-                    semantic_types: types.to_vec(),
+                    categories: categories.to_vec(),
                     preferred,
                 };
                 let wins = best.get(id).is_none_or(|old: &MatchEntry| {
