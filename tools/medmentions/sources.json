@@ -1,0 +1,56 @@
+{
+  "repository": "https://github.com/chanzuckerberg/MedMentions",
+  "commit": "14578232bb6cdf290fea9dd7fee60a3e01ee6fd5",
+  "license": "CC0-1.0",
+  "files": [
+    {
+      "path": "README.md",
+      "size": 7127,
+      "sha256": "42abe3166482c7ab6946e657d900e6a4e7df30ae4048394256b322a79ffed700"
+    },
+    {
+      "path": "full/ReadMe.md",
+      "size": 1953,
+      "sha256": "23c189d4ec9ac8a0f7057349f79e0f2eb06ddcbc2bda297db8919670b5badc3a"
+    },
+    {
+      "path": "full/data/corpus_pubtator.txt.gz",
+      "size": 6928546,
+      "sha256": "95bebda2776e4cd8f59456af3d977eb7c640fa7997db64c112a18fb09158b1ce",
+      "unpacked_size": 22498009,
+      "unpacked_sha256": "94edc44763e191ac04fd3f62a115d2eda5d089f10b6e93ca43ad0247f377b8fe"
+    },
+    {
+      "path": "full/data/corpus_pubtator_pmids_all.txt",
+      "size": 39528,
+      "sha256": "2897af1c4304e9a02eee688db9647cc58b0842620c03e7b86385ba8d4facd937"
+    },
+    {
+      "path": "full/data/corpus_pubtator_pmids_dev.txt",
+      "size": 7902,
+      "sha256": "d03508c74df795000599509b997b7280c0ff5bc53b064547e98b29be8b616abd"
+    },
+    {
+      "path": "full/data/corpus_pubtator_pmids_test.txt",
+      "size": 7911,
+      "sha256": "fece5bcb8c61edf8de73884980b80daf274132ef6d69f0d195c0114acbfdd4ab"
+    },
+    {
+      "path": "full/data/corpus_pubtator_pmids_trng.txt",
+      "size": 23715,
+      "sha256": "ab037fc5606588b4294fa1ead987a66652fe8f3c81e7832e6a02d0c1cdb1c7e6"
+    },
+    {
+      "path": "st21pv/ReadMe.md",
+      "size": 3229,
+      "sha256": "93a73e4feffb76b1c7bf875f34b4725681873a41809c32dd1af7774a43e188a7"
+    },
+    {
+      "path": "st21pv/data/corpus_pubtator.txt.gz",
+      "size": 5098267,
+      "sha256": "66c89275ec6f68ad402f1289167126e1cd5fc1e024c256a201255d60b961c271",
+      "unpacked_size": 17012359,
+      "unpacked_sha256": "86a4caf63f861a2dc334b755c69265df0ce3af3388b9e0633c119bbc439ab9a5"
+    }
+  ]
+}

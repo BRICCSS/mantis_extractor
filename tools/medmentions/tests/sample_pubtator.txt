@@ -1,0 +1,15 @@
+90000001|t|Amber spindle in cinder whorls
+90000001|a|The amber-spindle (AS) score rose to 3.5 mg/dL after zéphyr exposure.
+90000001	0	13	Amber spindle	T900	C9000001
+90000001	24	30	whorls	T901,T902	C9000002
+90000001	35	48	amber-spindle	T900	C9000001
+90000001	50	52	AS	T900	C9000001
+90000001	84	90	zéphyr	T903	C9000003
+
+90000002|t|Drovex: a title with no mentions
+90000002|a|
+
+90000003|t|Ω-kinase
+90000003|a|Ω-kinase 猫 levels.
+90000003	0	8	Ω-kinase	T904	C9000004
+90000003	9	17	Ω-kinase	T904	C9000004

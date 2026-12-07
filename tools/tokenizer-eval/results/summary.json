@@ -1,0 +1,2079 @@
+{
+ "sample": {
+  "seed": 35,
+  "size": 500,
+  "pmids": [
+   "26864880",
+   "26883265",
+   "27010511",
+   "27233466",
+   "27235824",
+   "27242865",
+   "27244841",
+   "27246120",
+   "27250949",
+   "27252474",
+   "27253877",
+   "27254783",
+   "27254792",
+   "27255411",
+   "27260627",
+   "27265654",
+   "27266322",
+   "27267338",
+   "27267388",
+   "27270538",
+   "27271087",
+   "27271775",
+   "27274791",
+   "27275849",
+   "27282236",
+   "27282845",
+   "27284493",
+   "27284958",
+   "27285457",
+   "27286333",
+   "27288403",
+   "27293123",
+   "27293431",
+   "27294935",
+   "27296867",
+   "27299289",
+   "27301186",
+   "27305688",
+   "27320863",
+   "27333594",
+   "27338295",
+   "27342342",
+   "27343573",
+   "27346839",
+   "27347668",
+   "27347792",
+   "27348517",
+   "27349321",
+   "27351941",
+   "27363212",
+   "27364111",
+   "27366491",
+   "27371819",
+   "27373893",
+   "27374919",
+   "27375918",
+   "27377502",
+   "27384676",
+   "27387068",
+   "27391139",
+   "27392380",
+   "27397752",
+   "27401409",
+   "27406386",
+   "27413416",
+   "27418869",
+   "27422367",
+   "27423282",
+   "27430662",
+   "27431445",
+   "27433451",
+   "27434112",
+   "27435702",
+   "27438403",
+   "27439116",
+   "27439518",
+   "27440782",
+   "27441638",
+   "27441911",
+   "27443131",
+   "27446232",
+   "27449022",
+   "27449676",
+   "27454637",
+   "27454738",
+   "27459610",
+   "27464574",
+   "27465797",
+   "27466300",
+   "27472704",
+   "27473429",
+   "27474969",
+   "27476670",
+   "27481539",
+   "27481714",
+   "27484091",
+   "27484988",
+   "27485101",
+   "27485340",
+   "27487357",
+   "27494908",
+   "27494909",
+   "27501910",
+   "27502245",
+   "27504100",
+   "27505348",
+   "27510458",
+   "27514572",
+   "27516253",
+   "27521864",
+   "27522061",
+   "27528471",
+   "27536472",
+   "27538473",
+   "27539962",
+   "27545500",
+   "27545829",
+   "27546025",
+   "27557464",
+   "27565266",
+   "27567148",
+   "27567226",
+   "27568206",
+   "27569088",
+   "27570556",
+   "27571223",
+   "27572277",
+   "27573702",
+   "27574277",
+   "27576084",
+   "27580517",
+   "27585843",
+   "27588935",
+   "27590021",
+   "27591146",
+   "27594346",
+   "27595710",
+   "27597857",
+   "27597994",
+   "27598351",
+   "27605910",
+   "27606170",
+   "27608421",
+   "27611704",
+   "27617249",
+   "27618734",
+   "27621200",
+   "27623945",
+   "27628070",
+   "27628393",
+   "27631624",
+   "27633344",
+   "27635144",
+   "27636509",
+   "27639384",
+   "27642330",
+   "27643901",
+   "27644702",
+   "27644855",
+   "27645456",
+   "27646139",
+   "27647474",
+   "27649824",
+   "27653616",
+   "27659310",
+   "27660194",
+   "27667368",
+   "27667559",
+   "27676379",
+   "27677368",
+   "27680006",
+   "27680598",
+   "27683502",
+   "27683791",
+   "27689491",
+   "27693948",
+   "27695327",
+   "27695358",
+   "27696493",
+   "27696737",
+   "27698942",
+   "27704589",
+   "27704621",
+   "27705854",
+   "27706165",
+   "27706911",
+   "27714135",
+   "27715398",
+   "27723749",
+   "27725796",
+   "27729641",
+   "27734513",
+   "27742195",
+   "27742630",
+   "27743718",
+   "27744219",
+   "27744641",
+   "27746771",
+   "27746786",
+   "27761213",
+   "27764829",
+   "27764968",
+   "27766879",
+   "27768380",
+   "27772556",
+   "27775720",
+   "27776422",
+   "27776794",
+   "27780748",
+   "27782129",
+   "27786291",
+   "27790175",
+   "27791100",
+   "27794081",
+   "27798174",
+   "27807162",
+   "27812142",
+   "27813022",
+   "27820159",
+   "27821359",
+   "27824066",
+   "27834480",
+   "27837017",
+   "27840131",
+   "27843267",
+   "27848238",
+   "27851729",
+   "27852582",
+   "27855629",
+   "27855988",
+   "27857815",
+   "27859167",
+   "27859172",
+   "27861731",
+   "27865260",
+   "27866504",
+   "27867331",
+   "27870908",
+   "27871298",
+   "27871542",
+   "27871881",
+   "27872609",
+   "27875058",
+   "27878992",
+   "27881529",
+   "27883264",
+   "27889529",
+   "27894902",
+   "27895981",
+   "27895988",
+   "27897214",
+   "27898665",
+   "27899384",
+   "27902690",
+   "27909876",
+   "27919317",
+   "27920399",
+   "27922979",
+   "27923842",
+   "27924038",
+   "27933664",
+   "27936353",
+   "27942085",
+   "27942974",
+   "27960292",
+   "27973380",
+   "27975020",
+   "27977731",
+   "27981855",
+   "27984742",
+   "27984919",
+   "27990642",
+   "27991947",
+   "27993018",
+   "28004480",
+   "28005254",
+   "28018330",
+   "28024592",
+   "28025021",
+   "28028852",
+   "28033500",
+   "28040320",
+   "28042952",
+   "28052194",
+   "28053186",
+   "28056376",
+   "28062192",
+   "28067006",
+   "28067703",
+   "28070275",
+   "28070811",
+   "28071018",
+   "28072649",
+   "28074211",
+   "28074914",
+   "28077772",
+   "28078046",
+   "28081044",
+   "28087131",
+   "28087217",
+   "28087508",
+   "28088177",
+   "28096951",
+   "28099237",
+   "28100136",
+   "28102508",
+   "28107427",
+   "28108868",
+   "28110078",
+   "28110669",
+   "28110694",
+   "28111820",
+   "28116357",
+   "28117535",
+   "28118200",
+   "28122051",
+   "28125454",
+   "28126110",
+   "28127757",
+   "28127853",
+   "28128333",
+   "28131601",
+   "28131783",
+   "28132082",
+   "28143831",
+   "28152029",
+   "28157408",
+   "28158248",
+   "28161688",
+   "28163288",
+   "28163489",
+   "28163575",
+   "28165155",
+   "28165762",
+   "28168163",
+   "28175980",
+   "28177801",
+   "28179399",
+   "28182581",
+   "28185777",
+   "28186729",
+   "28187885",
+   "28189277",
+   "28189379",
+   "28191654",
+   "28197156",
+   "28198835",
+   "28199964",
+   "28207495",
+   "28207880",
+   "28211020",
+   "28213310",
+   "28213541",
+   "28214821",
+   "28224642",
+   "28228765",
+   "28229071",
+   "28232316",
+   "28233467",
+   "28233508",
+   "28236014",
+   "28236586",
+   "28237762",
+   "28243978",
+   "28245088",
+   "28245982",
+   "28247308",
+   "28248564",
+   "28249723",
+   "28251753",
+   "28254372",
+   "28257135",
+   "28258925",
+   "28262340",
+   "28263460",
+   "28270271",
+   "28270369",
+   "28273224",
+   "28274077",
+   "28277932",
+   "28280631",
+   "28281646",
+   "28284180",
+   "28284588",
+   "28295414",
+   "28296582",
+   "28302782",
+   "28303942",
+   "28306707",
+   "28314676",
+   "28319455",
+   "28319640",
+   "28322784",
+   "28327645",
+   "28332137",
+   "28336141",
+   "28345022",
+   "28348808",
+   "28348878",
+   "28350221",
+   "28351424",
+   "28351807",
+   "28352958",
+   "28355605",
+   "28358712",
+   "28360773",
+   "28367636",
+   "28373341",
+   "28374841",
+   "28374958",
+   "28375566",
+   "28376287",
+   "28377738",
+   "28378221",
+   "28381295",
+   "28381362",
+   "28384889",
+   "28385594",
+   "28386687",
+   "28387168",
+   "28389361",
+   "28389382",
+   "28389985",
+   "28390176",
+   "28394851",
+   "28399452",
+   "28399722",
+   "28400056",
+   "28400724",
+   "28401602",
+   "28402002",
+   "28406285",
+   "28411442",
+   "28415132",
+   "28416439",
+   "28420059",
+   "28420066",
+   "28422693",
+   "28423855",
+   "28428818",
+   "28433910",
+   "28436186",
+   "28437254",
+   "28437457",
+   "28440108",
+   "28440461",
+   "28445938",
+   "28447822",
+   "28450196",
+   "28451395",
+   "28451494",
+   "28456744",
+   "28457334",
+   "28457384",
+   "28458075",
+   "28458290",
+   "28459977",
+   "28459980",
+   "28460474",
+   "28462032",
+   "28462513",
+   "28468980",
+   "28470106",
+   "28470482",
+   "28471772",
+   "28472082",
+   "28473015",
+   "28473531",
+   "28473640",
+   "28475553",
+   "28476060",
+   "28476271",
+   "28476381",
+   "28478464",
+   "28478867",
+   "28482688",
+   "28484250",
+   "28485130",
+   "28486935",
+   "28497106",
+   "28498873",
+   "28499328",
+   "28509989",
+   "28514681",
+   "28520655",
+   "28520661",
+   "28521168",
+   "28523425",
+   "28523479",
+   "28523846",
+   "28524099",
+   "28526816",
+   "28527954",
+   "28533524",
+   "28539885",
+   "28541292",
+   "28544452",
+   "28544601",
+   "28547383",
+   "28548949"
+  ]
+ },
+ "environment": {
+  "python": "3.11.9",
+  "spacy": "3.8.7",
+  "model": "en_core_web_sm 3.8.0",
+  "vocabulary_set": "st21pv",
+  "concepts": 25419,
+  "terms": 74259
+ },
+ "options": {
+  "build": {
+   "language": "ENG",
+   "lowercase": true,
+   "normalize_unicode": true
+  },
+  "runs": {
+   "syntax": {
+    "threshold": 0.7,
+    "similarity_name": "jaccard",
+    "window": 5,
+    "min_match_length": 3,
+    "overlapping_criteria": "score",
+    "accepted_categories": null,
+    "keep_uppercase": false,
+    "best_match": true,
+    "stop_at_invalid_middle": true,
+    "ignore_syntax": false
+   },
+   "ignore-syntax": {
+    "threshold": 0.7,
+    "similarity_name": "jaccard",
+    "window": 5,
+    "min_match_length": 3,
+    "overlapping_criteria": "score",
+    "accepted_categories": null,
+    "keep_uppercase": false,
+    "best_match": true,
+    "stop_at_invalid_middle": true,
+    "ignore_syntax": true
+   }
+  }
+ },
+ "timing": {
+  "spaCy tokenizer only": {
+   "documents": 500,
+   "characters": 786898,
+   "tokens": 136638,
+   "seconds": 0.2572339999023825,
+   "documents_per_second": 1943.7554918468966
+  },
+  "spaCy full pipeline (context)": {
+   "documents": 500,
+   "characters": 786898,
+   "tokens": 136638,
+   "seconds": 14.847775799920782,
+   "documents_per_second": 33.67507744848004
+  },
+  "A: HF BertPreTokenizer": {
+   "documents": 500,
+   "characters": 786898,
+   "tokens": 142303,
+   "seconds": 0.0940929,
+   "documents_per_second": 5313.897222851034
+  },
+  "A: HF Whitespace": {
+   "documents": 500,
+   "characters": 786898,
+   "tokens": 140677,
+   "seconds": 0.0417292,
+   "documents_per_second": 11982.017388303633
+  },
+  "B: SimpleTokenizer (UAX #29)": {
+   "documents": 500,
+   "characters": 786898,
+   "tokens": 139237,
+   "seconds": 0.0127661,
+   "documents_per_second": 39166.22931043936
+  }
+ },
+ "agreement": {
+  "b": {
+   "ref_tokens": 136638,
+   "cand_tokens": 139237,
+   "exact_tokens": 134706,
+   "ref_boundaries": 251051,
+   "cand_boundaries": 253650,
+   "common_boundaries": 250885,
+   "ref_internal": 22225,
+   "cand_internal": 24824,
+   "common_internal": 22059,
+   "exact_token_recall": 0.9858604487770606,
+   "exact_token_precision": 0.9674583623605795,
+   "boundary_precision": 0.9890991523753203,
+   "boundary_recall": 0.9993387797698475,
+   "internal_precision": 0.88861585562359,
+   "internal_recall": 0.9925309336332958
+  },
+  "a-whitespace": {
+   "ref_tokens": 136638,
+   "cand_tokens": 140677,
+   "exact_tokens": 130839,
+   "ref_boundaries": 251051,
+   "cand_boundaries": 255090,
+   "common_boundaries": 249504,
+   "ref_internal": 22225,
+   "cand_internal": 26264,
+   "common_internal": 20678,
+   "exact_token_recall": 0.9575593905063013,
+   "exact_token_precision": 0.9300667486511655,
+   "boundary_precision": 0.9781018464071504,
+   "boundary_recall": 0.9938379054455071,
+   "internal_precision": 0.7873134328358209,
+   "internal_recall": 0.9303937007874016
+  },
+  "a-bert": {
+   "ref_tokens": 136638,
+   "cand_tokens": 142303,
+   "exact_tokens": 133637,
+   "ref_boundaries": 251051,
+   "cand_boundaries": 256716,
+   "common_boundaries": 250992,
+   "ref_internal": 22225,
+   "cand_internal": 27890,
+   "common_internal": 22166,
+   "exact_token_recall": 0.9780368565113658,
+   "exact_token_precision": 0.9391017757882828,
+   "boundary_precision": 0.9777029869583509,
+   "boundary_recall": 0.999764987990488,
+   "internal_precision": 0.7947651487988526,
+   "internal_recall": 0.9973453318335208
+  }
+ },
+ "gold_alignment": {
+  "st21pv": {
+   "spacy": {
+    "mentions": 22718,
+    "aligned": 22684,
+    "aligned_share": 0.9985033893828682,
+    "start_share": 1.0,
+    "end_share": 0.9985033893828682
+   },
+   "b": {
+    "mentions": 22718,
+    "aligned": 22718,
+    "aligned_share": 1.0,
+    "start_share": 1.0,
+    "end_share": 1.0
+   },
+   "a-whitespace": {
+    "mentions": 22718,
+    "aligned": 22683,
+    "aligned_share": 0.9984593714235408,
+    "start_share": 1.0,
+    "end_share": 0.9984593714235408
+   },
+   "a-bert": {
+    "mentions": 22718,
+    "aligned": 22718,
+    "aligned_share": 1.0,
+    "start_share": 1.0,
+    "end_share": 1.0
+   }
+  },
+  "full": {
+   "spacy": {
+    "mentions": 39987,
+    "aligned": 39945,
+    "aligned_share": 0.9989496586390577,
+    "start_share": 1.0,
+    "end_share": 0.9989496586390577
+   },
+   "b": {
+    "mentions": 39987,
+    "aligned": 39987,
+    "aligned_share": 1.0,
+    "start_share": 1.0,
+    "end_share": 1.0
+   },
+   "a-whitespace": {
+    "mentions": 39987,
+    "aligned": 39945,
+    "aligned_share": 0.9989496586390577,
+    "start_share": 1.0,
+    "end_share": 0.9989496586390577
+   },
+   "a-bert": {
+    "mentions": 39987,
+    "aligned": 39987,
+    "aligned_share": 1.0,
+    "start_share": 1.0,
+    "end_share": 1.0
+   }
+  }
+ },
+ "disagreements": {
+  "b": {
+   "chunks": 114413,
+   "chunks_differing": 1749,
+   "boundaries_differing": 2931,
+   "categories": [
+    {
+     "category": "hyphen or dash, between letter and digit: candidate splits",
+     "boundaries": 614,
+     "examples": [
+      "`HC-067047,`: spaCy `HC-067047|,`, candidate `HC|-|067047|,`",
+      "`BR-23.`: spaCy `BR-23|.`, candidate `BR|-|23|.`",
+      "`PEPTIDASE-4`: spaCy `PEPTIDASE-4`, candidate `PEPTIDASE|-|4`"
+     ]
+    },
+    {
+     "category": "hyphen or dash, at chunk edge: candidate splits",
+     "boundaries": 368,
+     "examples": [
+      "`-making`: spaCy `-making`, candidate `-|making`",
+      "`-related`: spaCy `-related`, candidate `-|related`",
+      "`18-`: spaCy `18-`, candidate `18|-`"
+     ]
+    },
+    {
+     "category": "final period: candidate splits",
+     "boundaries": 264,
+     "examples": [
+      "`O.`: spaCy `O.`, candidate `O|.`",
+      "`T.`: spaCy `T.`, candidate `T|.`",
+      "`R.`: spaCy `R.`, candidate `R|.`"
+     ]
+    },
+    {
+     "category": "math or comparison symbol, between letter and digit: candidate splits",
+     "boundaries": 218,
+     "examples": [
+      "`(p<0.001).`: spaCy `(|p<0.001|)|.`, candidate `(|p|<|0.001|)|.`",
+      "`(P<0.0006)`: spaCy `(|P<0.0006|)`, candidate `(|P|<|0.0006|)`",
+      "`(n=20)`: spaCy `(|n=20|)`, candidate `(|n|=|20|)`"
+     ]
+    },
+    {
+     "category": "parenthesis or bracket, between letter and digit: candidate splits",
+     "boundaries": 200,
+     "examples": [
+      "`Ca(2+),`: spaCy `Ca(2|+|)|,`, candidate `Ca|(|2|+|)|,`",
+      "`Mg(2+),`: spaCy `Mg(2|+|)|,`, candidate `Mg|(|2|+|)|,`",
+      "`Cu(2+),`: spaCy `Cu(2|+|)|,`, candidate `Cu|(|2|+|)|,`"
+     ]
+    },
+    {
+     "category": "hyphen or dash, next to punctuation: candidate splits",
+     "boundaries": 185,
+     "examples": [
+      "`TRPV1-,`: spaCy `TRPV1-|,`, candidate `TRPV1|-|,`",
+      "`TRPV4-,`: spaCy `TRPV4-|,`, candidate `TRPV4|-|,`",
+      "`Nax-,`: spaCy `Nax-|,`, candidate `Nax|-|,`"
+     ]
+    },
+    {
+     "category": "parenthesis or bracket, next to punctuation: candidate splits",
+     "boundaries": 182,
+     "examples": [
+      "`(Na(+))`: spaCy `(|Na(+|)|)`, candidate `(|Na|(|+|)|)`",
+      "`Na(+)`: spaCy `Na(+|)`, candidate `Na|(|+|)`",
+      "`K(+)`: spaCy `K(+|)`, candidate `K|(|+|)`"
+     ]
+    },
+    {
+     "category": "apostrophe, between letters: spaCy splits",
+     "boundaries": 117,
+     "examples": [
+      "`male's`: spaCy `male|'s`, candidate `male's`",
+      "`women's`: spaCy `women|'s`, candidate `women's`",
+      "`people's`: spaCy `people|'s`, candidate `people's`"
+     ]
+    },
+    {
+     "category": "period, other: candidate splits",
+     "boundaries": 117,
+     "examples": [
+      "`(L.),`: spaCy `(|L.|)|,`, candidate `(|L|.|)|,`",
+      "`(F.)`: spaCy `(|F.|)`, candidate `(|F|.|)`",
+      "`.001).`: spaCy `.001|)|.`, candidate `.|001|)|.`"
+     ]
+    },
+    {
+     "category": "slash, between digits: candidate splits",
+     "boundaries": 76,
+     "examples": [
+      "`(17/24,`: spaCy `(|17/24|,`, candidate `(|17|/|24|,`",
+      "`(4/24,`: spaCy `(|4/24|,`, candidate `(|4|/|24|,`",
+      "`(3/24,`: spaCy `(|3/24|,`, candidate `(|3|/|24|,`"
+     ]
+    },
+    {
+     "category": "math or comparison symbol, between digits: candidate splits",
+     "boundaries": 72,
+     "examples": [
+      "`(1.2×10(-9)M),`: spaCy `(|1.2×10(-9)M|)|,`, candidate `(|1.2|×|10|(|-|9|)|M|)|,`",
+      "`(6.5×10(-8)M)`: spaCy `(|6.5×10(-8)M|)`, candidate `(|6.5|×|10|(|-|8|)|M|)`",
+      "`(3.8×10(-8)M),`: spaCy `(|3.8×10(-8)M|)|,`, candidate `(|3.8|×|10|(|-|8|)|M|)|,`"
+     ]
+    },
+    {
+     "category": "parenthesis or bracket, between letters: candidate splits",
+     "boundaries": 66,
+     "examples": [
+      "`(K(trans))`: spaCy `(|K(trans|)|)`, candidate `(|K|(|trans|)|)`",
+      "`K(trans)`: spaCy `K(trans|)`, candidate `K|(|trans|)`",
+      "`(in)equality`: spaCy `(|in)equality`, candidate `(|in|)|equality`"
+     ]
+    },
+    {
+     "category": "slash, between letters: candidate splits",
+     "boundaries": 54,
+     "examples": [
+      "`and/or`: spaCy `and/or`, candidate `and|/|or`",
+      "`http://bioinfo.eie.polyu.edu.hk/LNPChlo…`: spaCy `http://bioinfo.eie.polyu.edu.hk/LNPChlo…`, candidate `http|:|/|/|bioinfo.eie.polyu.edu.hk|/|L…`"
+     ]
+    },
+    {
+     "category": "slash, next to punctuation: candidate splits",
+     "boundaries": 53,
+     "examples": [
+      "`(ACPA(+)/RF(+)),`: spaCy `(|ACPA(+)/RF(+|)|)|,`, candidate `(|ACPA|(|+|)|/|RF|(|+|)|)|,`",
+      "`ACPA(-)/RF(-),`: spaCy `ACPA(-)/RF(-|)|,`, candidate `ACPA|(|-|)|/|RF|(|-|)|,`",
+      "`ACPA(+)/RF(-)`: spaCy `ACPA(+)/RF(-|)`, candidate `ACPA|(|+|)|/|RF|(|-|)`"
+     ]
+    },
+    {
+     "category": "math or comparison symbol, at chunk edge: candidate splits",
+     "boundaries": 43,
+     "examples": [
+      "`+0.42`: spaCy `+0.42`, candidate `+|0.42`",
+      "`+0.81`: spaCy `+0.81`, candidate `+|0.81`",
+      "`(592×`: spaCy `(|592×`, candidate `(|592|×`"
+     ]
+    },
+    {
+     "category": "math or comparison symbol, between letters: candidate splits",
+     "boundaries": 40,
+     "examples": [
+      "`JK*A/JK*B`: spaCy `JK*A|/|JK*B`, candidate `JK|*|A|/|JK|*|B`",
+      "`Jk(a+b-)`: spaCy `Jk(a+b-|)`, candidate `Jk|(|a|+|b|-|)`",
+      "`JK*B`: spaCy `JK*B`, candidate `JK|*|B`"
+     ]
+    },
+    {
+     "category": "math or comparison symbol, next to punctuation: candidate splits",
+     "boundaries": 37,
+     "examples": [
+      "`[Na+]`: spaCy `[|Na+|]`, candidate `[|Na|+|]`",
+      "`(B1R+)`: spaCy `(|B1R+|)`, candidate `(|B1R|+|)`",
+      "`(≥90%`: spaCy `(|≥90|%`, candidate `(|≥|90|%`"
+     ]
+    },
+    {
+     "category": "abbreviation with periods: candidate splits",
+     "boundaries": 30,
+     "examples": [
+      "`(i.e.`: spaCy `(|i.e.`, candidate `(|i.e|.`",
+      "`i.e.`: spaCy `i.e.`, candidate `i.e|.`",
+      "`(i.e.,`: spaCy `(|i.e.|,`, candidate `(|i.e|.|,`"
+     ]
+    },
+    {
+     "category": "parenthesis or bracket, between digits: candidate splits",
+     "boundaries": 26,
+     "examples": [
+      "`2016;67(3):375-384.`: spaCy `2016;67(3):375|-|384|.`, candidate `2016;67|(|3|)|:|375|-|384|.`",
+      "`Ru(bpy)3(2+)`: spaCy `Ru(bpy)3(2|+|)`, candidate `Ru|(|bpy|)|3|(|2|+|)`",
+      "`Ca18Mg2(HPO4)2(PO4)12)`: spaCy `Ca18Mg2(HPO4)2(PO4)12|)`, candidate `Ca18Mg2|(|HPO4|)|2|(|PO4|)|12|)`"
+     ]
+    },
+    {
+     "category": "slash, between letter and digit: candidate splits",
+     "boundaries": 24,
+     "examples": [
+      "`mL/100`: spaCy `mL/100`, candidate `mL|/|100`",
+      "`www.springer.com/00266.`: spaCy `www.springer.com/00266|.`, candidate `www.springer.com|/|00266|.`",
+      "`ml/min/1.73`: spaCy `ml|/|min/1.73`, candidate `ml|/|min|/|1.73`"
+     ]
+    },
+    {
+     "category": "letter-digit transition: spaCy splits",
+     "boundaries": 23,
+     "examples": [
+      "`HEK293T`: spaCy `HEK293|T`, candidate `HEK293T`",
+      "`3T`: spaCy `3|T`, candidate `3T`",
+      "`p.I2012T`: spaCy `p.|I2012|T`, candidate `p.I2012T`"
+     ]
+    },
+    {
+     "category": "apostrophe, next to punctuation: candidate splits",
+     "boundaries": 19,
+     "examples": [
+      "`5'-O-demethyldioncophylline`: spaCy `5'-O|-|demethyldioncophylline`, candidate `5|'|-|O|-|demethyldioncophylline`",
+      "`5'-O-methyldioncophylline`: spaCy `5'-O|-|methyldioncophylline`, candidate `5|'|-|O|-|methyldioncophylline`",
+      "`3'-untranslated`: spaCy `3'-untranslated`, candidate `3|'|-|untranslated`"
+     ]
+    },
+    {
+     "category": "slash, at chunk edge: candidate splits",
+     "boundaries": 19,
+     "examples": [
+      "`42/`: spaCy `42/`, candidate `42|/`",
+      "`/24`: spaCy `/24`, candidate `/|24`",
+      "`/23`: spaCy `/23`, candidate `/|23`"
+     ]
+    },
+    {
+     "category": "colon or semicolon, between digits: candidate splits",
+     "boundaries": 16,
+     "examples": [
+      "`(1:1:1)`: spaCy `(|1:1:1|)`, candidate `(|1|:|1|:|1|)`",
+      "`2016;122:2654-2662.`: spaCy `2016;122:2654|-|2662|.`, candidate `2016;122|:|2654|-|2662|.`",
+      "`37:4099-4111,`: spaCy `37:4099|-|4111|,`, candidate `37|:|4099|-|4111|,`"
+     ]
+    },
+    {
+     "category": "abbreviation with periods: spaCy splits",
+     "boundaries": 13,
+     "examples": [
+      "`results.Ninety-eight`: spaCy `results|.|Ninety|-|eight`, candidate `results.Ninety|-|eight`",
+      "`p.I2012T`: spaCy `p.|I2012|T`, candidate `p.I2012T`",
+      "`p.I2012T,`: spaCy `p.|I2012|T|,`, candidate `p.I2012T|,`"
+     ]
+    },
+    {
+     "category": "inside a word: spaCy splits",
+     "boundaries": 13,
+     "examples": [
+      "`cannot`: spaCy `can|not`, candidate `cannot`",
+      "`can't`: spaCy `ca|n't`, candidate `can't`",
+      "`Whys\"`: spaCy `Why|s|\"`, candidate `Whys|\"`"
+     ]
+    },
+    {
+     "category": "percent, degree or unit sign: candidate splits",
+     "boundaries": 13,
+     "examples": [
+      "`(10%/2%`: spaCy `(|10%/2|%`, candidate `(|10|%|/|2|%`",
+      "`(ID%/gmax),`: spaCy `(|ID%/gmax|)|,`, candidate `(|ID|%|/|gmax|)|,`",
+      "`10%-20%`: spaCy `10%-20|%`, candidate `10|%|-|20|%`"
+     ]
+    },
+    {
+     "category": "colon or semicolon, between letter and digit: candidate splits",
+     "boundaries": 8,
+     "examples": [
+      "`HS:6)`: spaCy `HS:6|)`, candidate `HS|:|6|)`",
+      "`doi:10.1038/eye.2017.20.`: spaCy `doi:10.1038|/|eye.2017.20|.`, candidate `doi|:|10.1038|/|eye|.|2017.20|.`",
+      "`2017;XX:1-8).`: spaCy `2017;XX:1|-|8)|.`, candidate `2017|;|XX|:|1|-|8|)|.`"
+     ]
+    },
+    {
+     "category": "other punctuation (Po): candidate splits",
+     "boundaries": 7,
+     "examples": [
+      "`30·109/l`: spaCy `30·109|/|l`, candidate `30|·|109|/|l`",
+      "`100·109/l`: spaCy `100·109|/|l`, candidate `100|·|109|/|l`",
+      "`••:`: spaCy `••|:`, candidate `•|•|:`"
+     ]
+    },
+    {
+     "category": "colon or semicolon, next to punctuation: candidate splits",
+     "boundaries": 5,
+     "examples": [
+      "`2016;67(3):375-384.`: spaCy `2016;67(3):375|-|384|.`, candidate `2016;67|(|3|)|:|375|-|384|.`",
+      "`http://bioinfo.eie.polyu.edu.hk/LNPChlo…`: spaCy `http://bioinfo.eie.polyu.edu.hk/LNPChlo…`, candidate `http|:|/|/|bioinfo.eie.polyu.edu.hk|/|L…`",
+      "`http://cbrc.kaust.edu.sa/`: spaCy `http://cbrc.kaust.edu.sa/`, candidate `http|:|/|/|cbrc.kaust.edu.sa|/`"
+     ]
+    },
+    {
+     "category": "comma: candidate splits",
+     "boundaries": 2,
+     "examples": [
+      "`(PEG22),Q(34)]`: spaCy `(|PEG22),Q(34|)|]`, candidate `(|PEG22|)|,|Q|(|34|)|]`",
+      "`1,1'-dioctadecyl-3,3,3',3'-tetramethyli…`: spaCy `1,1'-dioctadecyl-3,3,3',3'-tetramethyli…`, candidate `1,1|'|-|dioctadecyl|-|3,3,3|'|,|3|'|-|t…`"
+     ]
+    },
+    {
+     "category": "hyphen or dash, between digits: candidate splits",
+     "boundaries": 2,
+     "examples": [
+      "`4–11.`: spaCy `4–11|.`, candidate `4|–|11|.`"
+     ]
+    },
+    {
+     "category": "other symbol (Sc): candidate splits",
+     "boundaries": 2,
+     "examples": [
+      "`-$11`: spaCy `-$11`, candidate `-|$|11`",
+      "`-$21`: spaCy `-$21`, candidate `-|$|21`"
+     ]
+    },
+    {
+     "category": "parenthesis or bracket, at chunk edge: candidate splits",
+     "boundaries": 2,
+     "examples": [
+      "`8)`: spaCy `8)`, candidate `8|)`",
+      "`(0-8)`: spaCy `(|0|-|8)`, candidate `(|0|-|8|)`"
+     ]
+    },
+    {
+     "category": "apostrophe, at chunk edge: candidate splits",
+     "boundaries": 1,
+     "examples": [
+      "`'s`: spaCy `'s`, candidate `'|s`"
+     ]
+    }
+   ]
+  },
+  "a-whitespace": {
+   "chunks": 114413,
+   "chunks_differing": 3632,
+   "boundaries_differing": 7133,
+   "categories": [
+    {
+     "category": "decimal point: candidate splits",
+     "boundaries": 2650,
+     "examples": [
+      "`(56.5`: spaCy `(|56.5`, candidate `(|56|.|5`",
+      "`0.05).`: spaCy `0.05|)|.`, candidate `0|.|05|).`",
+      "`0.001).`: spaCy `0.001|)|.`, candidate `0|.|001|).`"
+     ]
+    },
+    {
+     "category": "parenthesis or bracket, next to punctuation: spaCy splits",
+     "boundaries": 1100,
+     "examples": [
+      "`(L.),`: spaCy `(|L.|)|,`, candidate `(|L|.),`",
+      "`(LBP),`: spaCy `(|LBP|)|,`, candidate `(|LBP|),`",
+      "`(OA),`: spaCy `(|OA|)|,`, candidate `(|OA|),`"
+     ]
+    },
+    {
+     "category": "hyphen or dash, between letter and digit: candidate splits",
+     "boundaries": 614,
+     "examples": [
+      "`HC-067047,`: spaCy `HC-067047|,`, candidate `HC|-|067047|,`",
+      "`BR-23.`: spaCy `BR-23|.`, candidate `BR|-|23|.`",
+      "`PEPTIDASE-4`: spaCy `PEPTIDASE-4`, candidate `PEPTIDASE|-|4`"
+     ]
+    },
+    {
+     "category": "hyphen or dash, at chunk edge: candidate splits",
+     "boundaries": 347,
+     "examples": [
+      "`-making`: spaCy `-making`, candidate `-|making`",
+      "`-related`: spaCy `-related`, candidate `-|related`",
+      "`18-`: spaCy `18-`, candidate `18|-`"
+     ]
+    },
+    {
+     "category": "final period: candidate splits",
+     "boundaries": 263,
+     "examples": [
+      "`O.`: spaCy `O.`, candidate `O|.`",
+      "`T.`: spaCy `T.`, candidate `T|.`",
+      "`R.`: spaCy `R.`, candidate `R|.`"
+     ]
+    },
+    {
+     "category": "math or comparison symbol, between letter and digit: candidate splits",
+     "boundaries": 218,
+     "examples": [
+      "`(p<0.001).`: spaCy `(|p<0.001|)|.`, candidate `(|p|<|0|.|001|).`",
+      "`(P<0.0006)`: spaCy `(|P<0.0006|)`, candidate `(|P|<|0|.|0006|)`",
+      "`(n=20)`: spaCy `(|n=20|)`, candidate `(|n|=|20|)`"
+     ]
+    },
+    {
+     "category": "parenthesis or bracket, at chunk edge: spaCy splits",
+     "boundaries": 207,
+     "examples": [
+      "`(F.)`: spaCy `(|F.|)`, candidate `(|F|.)`",
+      "`%)`: spaCy `%|)`, candidate `%)`",
+      "`\"fit,\")`: spaCy `\"|fit|,|\"|)`, candidate `\"|fit|,\")`"
+     ]
+    },
+    {
+     "category": "parenthesis or bracket, between letter and digit: candidate splits",
+     "boundaries": 200,
+     "examples": [
+      "`Ca(2+),`: spaCy `Ca(2|+|)|,`, candidate `Ca|(|2|+),`",
+      "`Mg(2+),`: spaCy `Mg(2|+|)|,`, candidate `Mg|(|2|+),`",
+      "`Cu(2+),`: spaCy `Cu(2|+|)|,`, candidate `Cu|(|2|+),`"
+     ]
+    },
+    {
+     "category": "abbreviation with periods: candidate splits",
+     "boundaries": 159,
+     "examples": [
+      "`(i.e.`: spaCy `(|i.e.`, candidate `(|i|.|e|.`",
+      "`ClinicalTrial.gov`: spaCy `ClinicalTrial.gov`, candidate `ClinicalTrial|.|gov`",
+      "`i.e.`: spaCy `i.e.`, candidate `i|.|e|.`"
+     ]
+    },
+    {
+     "category": "comma between digits: candidate splits",
+     "boundaries": 142,
+     "examples": [
+      "`5,6-EET`: spaCy `5,6|-|EET`, candidate `5|,|6|-|EET`",
+      "`3,4-methylenedioxypyrovalerone`: spaCy `3,4|-|methylenedioxypyrovalerone`, candidate `3|,|4|-|methylenedioxypyrovalerone`",
+      "`β-(4-hydroxy-3,5-di-tert-butylphenyl)`: spaCy `β-(4|-|hydroxy-3,5|-|di|-|tert|-|butylp…`, candidate `β|-(|4|-|hydroxy|-|3|,|5|-|di|-|tert|-|…`"
+     ]
+    },
+    {
+     "category": "parenthesis or bracket, next to punctuation: candidate splits",
+     "boundaries": 128,
+     "examples": [
+      "`(Na(+))`: spaCy `(|Na(+|)|)`, candidate `(|Na|(+))`",
+      "`Na(+)`: spaCy `Na(+|)`, candidate `Na|(+)`",
+      "`K(+)`: spaCy `K(+|)`, candidate `K|(+)`"
+     ]
+    },
+    {
+     "category": "apostrophe, between letters: candidate splits",
+     "boundaries": 123,
+     "examples": [
+      "`male's`: spaCy `male|'s`, candidate `male|'|s`",
+      "`women's`: spaCy `women|'s`, candidate `women|'|s`",
+      "`people's`: spaCy `people|'s`, candidate `people|'|s`"
+     ]
+    },
+    {
+     "category": "comma: spaCy splits",
+     "boundaries": 95,
+     "examples": [
+      "`%,`: spaCy `%|,`, candidate `%,`",
+      "`2.8%,`: spaCy `2.8|%|,`, candidate `2|.|8|%,`",
+      "`15.0%,`: spaCy `15.0|%|,`, candidate `15|.|0|%,`"
+     ]
+    },
+    {
+     "category": "period, other: candidate splits",
+     "boundaries": 91,
+     "examples": [
+      "`(L.),`: spaCy `(|L.|)|,`, candidate `(|L|.),`",
+      "`(F.)`: spaCy `(|F.|)`, candidate `(|F|.)`",
+      "`.001).`: spaCy `.001|)|.`, candidate `.|001|).`"
+     ]
+    },
+    {
+     "category": "hyphen or dash, next to punctuation: candidate splits",
+     "boundaries": 87,
+     "examples": [
+      "`TRPV1-,`: spaCy `TRPV1-|,`, candidate `TRPV1|-,`",
+      "`TRPV4-,`: spaCy `TRPV4-|,`, candidate `TRPV4|-,`",
+      "`Nax-,`: spaCy `Nax-|,`, candidate `Nax|-,`"
+     ]
+    },
+    {
+     "category": "slash, between digits: candidate splits",
+     "boundaries": 76,
+     "examples": [
+      "`(17/24,`: spaCy `(|17/24|,`, candidate `(|17|/|24|,`",
+      "`(4/24,`: spaCy `(|4/24|,`, candidate `(|4|/|24|,`",
+      "`(3/24,`: spaCy `(|3/24|,`, candidate `(|3|/|24|,`"
+     ]
+    },
+    {
+     "category": "math or comparison symbol, between digits: candidate splits",
+     "boundaries": 72,
+     "examples": [
+      "`(1.2×10(-9)M),`: spaCy `(|1.2×10(-9)M|)|,`, candidate `(|1|.|2|×|10|(-|9|)|M|),`",
+      "`(6.5×10(-8)M)`: spaCy `(|6.5×10(-8)M|)`, candidate `(|6|.|5|×|10|(-|8|)|M|)`",
+      "`(3.8×10(-8)M),`: spaCy `(|3.8×10(-8)M|)|,`, candidate `(|3|.|8|×|10|(-|8|)|M|),`"
+     ]
+    },
+    {
+     "category": "parenthesis or bracket, between letters: candidate splits",
+     "boundaries": 66,
+     "examples": [
+      "`(K(trans))`: spaCy `(|K(trans|)|)`, candidate `(|K|(|trans|))`",
+      "`K(trans)`: spaCy `K(trans|)`, candidate `K|(|trans|)`",
+      "`(in)equality`: spaCy `(|in)equality`, candidate `(|in|)|equality`"
+     ]
+    },
+    {
+     "category": "slash, between letters: candidate splits",
+     "boundaries": 54,
+     "examples": [
+      "`and/or`: spaCy `and/or`, candidate `and|/|or`",
+      "`http://bioinfo.eie.polyu.edu.hk/LNPChlo…`: spaCy `http://bioinfo.eie.polyu.edu.hk/LNPChlo…`, candidate `http|://|bioinfo|.|eie|.|polyu|.|edu|.|…`"
+     ]
+    },
+    {
+     "category": "math or comparison symbol, at chunk edge: candidate splits",
+     "boundaries": 43,
+     "examples": [
+      "`+0.42`: spaCy `+0.42`, candidate `+|0|.|42`",
+      "`+0.81`: spaCy `+0.81`, candidate `+|0|.|81`",
+      "`(592×`: spaCy `(|592×`, candidate `(|592|×`"
+     ]
+    },
+    {
+     "category": "math or comparison symbol, between letters: candidate splits",
+     "boundaries": 40,
+     "examples": [
+      "`JK*A/JK*B`: spaCy `JK*A|/|JK*B`, candidate `JK|*|A|/|JK|*|B`",
+      "`Jk(a+b-)`: spaCy `Jk(a+b-|)`, candidate `Jk|(|a|+|b|-)`",
+      "`JK*B`: spaCy `JK*B`, candidate `JK|*|B`"
+     ]
+    },
+    {
+     "category": "math or comparison symbol, next to punctuation: candidate splits",
+     "boundaries": 37,
+     "examples": [
+      "`[Na+]`: spaCy `[|Na+|]`, candidate `[|Na|+]`",
+      "`(B1R+)`: spaCy `(|B1R+|)`, candidate `(|B1R|+)`",
+      "`(≥90%`: spaCy `(|≥90|%`, candidate `(≥|90|%`"
+     ]
+    },
+    {
+     "category": "final period: spaCy splits",
+     "boundaries": 28,
+     "examples": [
+      "`87.50%.`: spaCy `87.50|%|.`, candidate `87|.|50|%.`",
+      "`44.26%.`: spaCy `44.26|%|.`, candidate `44|.|26|%.`",
+      "`7.88±0.04%.`: spaCy `7.88±0.04|%|.`, candidate `7|.|88|±|0|.|04|%.`"
+     ]
+    },
+    {
+     "category": "colon or semicolon, between digits: candidate splits",
+     "boundaries": 26,
+     "examples": [
+      "`(1:1:1)`: spaCy `(|1:1:1|)`, candidate `(|1|:|1|:|1|)`",
+      "`2016;122:2654-2662.`: spaCy `2016;122:2654|-|2662|.`, candidate `2016|;|122|:|2654|-|2662|.`",
+      "`37:4099-4111,`: spaCy `37:4099|-|4111|,`, candidate `37|:|4099|-|4111|,`"
+     ]
+    },
+    {
+     "category": "parenthesis or bracket, between digits: candidate splits",
+     "boundaries": 26,
+     "examples": [
+      "`2016;67(3):375-384.`: spaCy `2016;67(3):375|-|384|.`, candidate `2016|;|67|(|3|):|375|-|384|.`",
+      "`Ru(bpy)3(2+)`: spaCy `Ru(bpy)3(2|+|)`, candidate `Ru|(|bpy|)|3|(|2|+)`",
+      "`Ca18Mg2(HPO4)2(PO4)12)`: spaCy `Ca18Mg2(HPO4)2(PO4)12|)`, candidate `Ca18Mg2|(|HPO4|)|2|(|PO4|)|12|)`"
+     ]
+    },
+    {
+     "category": "hyphen or dash, next to punctuation: spaCy splits",
+     "boundaries": 25,
+     "examples": [
+      "`TRPV1-,`: spaCy `TRPV1-|,`, candidate `TRPV1|-,`",
+      "`TRPV4-,`: spaCy `TRPV4-|,`, candidate `TRPV4|-,`",
+      "`Nax-,`: spaCy `Nax-|,`, candidate `Nax|-,`"
+     ]
+    },
+    {
+     "category": "slash, next to punctuation: candidate splits",
+     "boundaries": 25,
+     "examples": [
+      "`(ACPA(+)/RF(+)),`: spaCy `(|ACPA(+)/RF(+|)|)|,`, candidate `(|ACPA|(+)/|RF|(+)),`",
+      "`ACPA(-)/RF(-),`: spaCy `ACPA(-)/RF(-|)|,`, candidate `ACPA|(-)/|RF|(-),`",
+      "`ACPA(+)/RF(-)`: spaCy `ACPA(+)/RF(-|)`, candidate `ACPA|(+)/|RF|(-)`"
+     ]
+    },
+    {
+     "category": "slash, between letter and digit: candidate splits",
+     "boundaries": 24,
+     "examples": [
+      "`mL/100`: spaCy `mL/100`, candidate `mL|/|100`",
+      "`www.springer.com/00266.`: spaCy `www.springer.com/00266|.`, candidate `www|.|springer|.|com|/|00266|.`",
+      "`ml/min/1.73`: spaCy `ml|/|min/1.73`, candidate `ml|/|min|/|1|.|73`"
+     ]
+    },
+    {
+     "category": "letter-digit transition: spaCy splits",
+     "boundaries": 23,
+     "examples": [
+      "`HEK293T`: spaCy `HEK293|T`, candidate `HEK293T`",
+      "`3T`: spaCy `3|T`, candidate `3T`",
+      "`p.I2012T`: spaCy `p.|I2012|T`, candidate `p|.|I2012T`"
+     ]
+    },
+    {
+     "category": "apostrophe, next to punctuation: candidate splits",
+     "boundaries": 18,
+     "examples": [
+      "`5'-O-demethyldioncophylline`: spaCy `5'-O|-|demethyldioncophylline`, candidate `5|'-|O|-|demethyldioncophylline`",
+      "`5'-O-methyldioncophylline`: spaCy `5'-O|-|methyldioncophylline`, candidate `5|'-|O|-|methyldioncophylline`",
+      "`3'-untranslated`: spaCy `3'-untranslated`, candidate `3|'-|untranslated`"
+     ]
+    },
+    {
+     "category": "slash, at chunk edge: candidate splits",
+     "boundaries": 18,
+     "examples": [
+      "`42/`: spaCy `42/`, candidate `42|/`",
+      "`/24`: spaCy `/24`, candidate `/|24`",
+      "`/23`: spaCy `/23`, candidate `/|23`"
+     ]
+    },
+    {
+     "category": "abbreviation with periods: spaCy splits",
+     "boundaries": 17,
+     "examples": [
+      "`(i.e.,`: spaCy `(|i.e.|,`, candidate `(|i|.|e|.,`",
+      "`i.e.,`: spaCy `i.e.|,`, candidate `i|.|e|.,`",
+      "`e.g.,`: spaCy `e.g.|,`, candidate `e|.|g|.,`"
+     ]
+    },
+    {
+     "category": "inside a word: spaCy splits",
+     "boundaries": 13,
+     "examples": [
+      "`cannot`: spaCy `can|not`, candidate `cannot`",
+      "`can't`: spaCy `ca|n't`, candidate `can|'|t`",
+      "`Whys\"`: spaCy `Why|s|\"`, candidate `Whys|\"`"
+     ]
+    },
+    {
+     "category": "percent, degree or unit sign: candidate splits",
+     "boundaries": 13,
+     "examples": [
+      "`(10%/2%`: spaCy `(|10%/2|%`, candidate `(|10|%/|2|%`",
+      "`(ID%/gmax),`: spaCy `(|ID%/gmax|)|,`, candidate `(|ID|%/|gmax|),`",
+      "`10%-20%`: spaCy `10%-20|%`, candidate `10|%-|20|%`"
+     ]
+    },
+    {
+     "category": "double quote, at chunk edge: spaCy splits",
+     "boundaries": 11,
+     "examples": [
+      "`\"buff,\"`: spaCy `\"|buff|,|\"`, candidate `\"|buff|,\"`",
+      "`,\"`: spaCy `,|\"`, candidate `,\"`",
+      "`box.\"`: spaCy `box|.|\"`, candidate `box|.\"`"
+     ]
+    },
+    {
+     "category": "colon or semicolon, at chunk edge: spaCy splits",
+     "boundaries": 9,
+     "examples": [
+      "`::`: spaCy `:|:`, candidate `::`",
+      "`%;`: spaCy `%|;`, candidate `%;`",
+      "`59%;`: spaCy `59|%|;`, candidate `59|%;`"
+     ]
+    },
+    {
+     "category": "colon or semicolon, between letter and digit: candidate splits",
+     "boundaries": 8,
+     "examples": [
+      "`HS:6)`: spaCy `HS:6|)`, candidate `HS|:|6|)`",
+      "`doi:10.1038/eye.2017.20.`: spaCy `doi:10.1038|/|eye.2017.20|.`, candidate `doi|:|10|.|1038|/|eye|.|2017|.|20|.`",
+      "`2017;XX:1-8).`: spaCy `2017;XX:1|-|8)|.`, candidate `2017|;|XX|:|1|-|8|).`"
+     ]
+    },
+    {
+     "category": "colon or semicolon, next to punctuation: candidate splits",
+     "boundaries": 5,
+     "examples": [
+      "`2016;67(3):375-384.`: spaCy `2016;67(3):375|-|384|.`, candidate `2016|;|67|(|3|):|375|-|384|.`",
+      "`http://bioinfo.eie.polyu.edu.hk/LNPChlo…`: spaCy `http://bioinfo.eie.polyu.edu.hk/LNPChlo…`, candidate `http|://|bioinfo|.|eie|.|polyu|.|edu|.|…`",
+      "`http://cbrc.kaust.edu.sa/`: spaCy `http://cbrc.kaust.edu.sa/`, candidate `http|://|cbrc|.|kaust|.|edu|.|sa|/`"
+     ]
+    },
+    {
+     "category": "double quote, next to punctuation: spaCy splits",
+     "boundaries": 5,
+     "examples": [
+      "`\"slim\",`: spaCy `\"|slim|\"|,`, candidate `\"|slim|\",`",
+      "`\"fit,\")`: spaCy `\"|fit|,|\"|)`, candidate `\"|fit|,\")`",
+      "`side\",`: spaCy `side|\"|,`, candidate `side|\",`"
+     ]
+    },
+    {
+     "category": "apostrophe, at chunk edge: spaCy splits",
+     "boundaries": 4,
+     "examples": [
+      "`'.`: spaCy `'|.`, candidate `'.`",
+      "`',`: spaCy `'|,`, candidate `',`"
+     ]
+    },
+    {
+     "category": "other punctuation (Po): candidate splits",
+     "boundaries": 4,
+     "examples": [
+      "`30·109/l`: spaCy `30·109|/|l`, candidate `30|·|109|/|l`",
+      "`100·109/l`: spaCy `100·109|/|l`, candidate `100|·|109|/|l`"
+     ]
+    },
+    {
+     "category": "apostrophe, next to punctuation: spaCy splits",
+     "boundaries": 3,
+     "examples": [
+      "`side'?\".`: spaCy `side|'|?|\"|.`, candidate `side|'?\".`",
+      "`dumping',`: spaCy `dumping|'|,`, candidate `dumping|',`",
+      "`rápido'.`: spaCy `rápido|'|.`, candidate `rápido|'.`"
+     ]
+    },
+    {
+     "category": "period, other: spaCy splits",
+     "boundaries": 3,
+     "examples": [
+      "`al.,`: spaCy `al|.|,`, candidate `al|.,`"
+     ]
+    },
+    {
+     "category": "comma: candidate splits",
+     "boundaries": 2,
+     "examples": [
+      "`(PEG22),Q(34)]`: spaCy `(|PEG22),Q(34|)|]`, candidate `(|PEG22|),|Q|(|34|)]`",
+      "`1,1'-dioctadecyl-3,3,3',3'-tetramethyli…`: spaCy `1,1'-dioctadecyl-3,3,3',3'-tetramethyli…`, candidate `1|,|1|'-|dioctadecyl|-|3|,|3|,|3|',|3|'…`"
+     ]
+    },
+    {
+     "category": "hyphen or dash, at chunk edge: spaCy splits",
+     "boundaries": 2,
+     "examples": [
+      "`-,`: spaCy `-|,`, candidate `-,`"
+     ]
+    },
+    {
+     "category": "hyphen or dash, between digits: candidate splits",
+     "boundaries": 2,
+     "examples": [
+      "`4–11.`: spaCy `4–11|.`, candidate `4|–|11|.`"
+     ]
+    },
+    {
+     "category": "other symbol (Sc): candidate splits",
+     "boundaries": 2,
+     "examples": [
+      "`-$11`: spaCy `-$11`, candidate `-$|11`",
+      "`-$21`: spaCy `-$21`, candidate `-$|21`"
+     ]
+    },
+    {
+     "category": "parenthesis or bracket, at chunk edge: candidate splits",
+     "boundaries": 2,
+     "examples": [
+      "`8)`: spaCy `8)`, candidate `8|)`",
+      "`(0-8)`: spaCy `(|0|-|8)`, candidate `(|0|-|8|)`"
+     ]
+    },
+    {
+     "category": "apostrophe, at chunk edge: candidate splits",
+     "boundaries": 1,
+     "examples": [
+      "`'s`: spaCy `'s`, candidate `'|s`"
+     ]
+    },
+    {
+     "category": "math or comparison symbol, at chunk edge: spaCy splits",
+     "boundaries": 1,
+     "examples": [
+      "`<$25K.`: spaCy `<|$|25K.`, candidate `<$|25K|.`"
+     ]
+    },
+    {
+     "category": "slash, next to punctuation: spaCy splits",
+     "boundaries": 1,
+     "examples": [
+      "`150°/sec`: spaCy `150|°|/sec`, candidate `150|°/|sec`"
+     ]
+    }
+   ]
+  },
+  "a-bert": {
+   "chunks": 114413,
+   "chunks_differing": 2839,
+   "boundaries_differing": 5783,
+   "categories": [
+    {
+     "category": "decimal point: candidate splits",
+     "boundaries": 2650,
+     "examples": [
+      "`(56.5`: spaCy `(|56.5`, candidate `(|56|.|5`",
+      "`0.05).`: spaCy `0.05|)|.`, candidate `0|.|05|)|.`",
+      "`0.001).`: spaCy `0.001|)|.`, candidate `0|.|001|)|.`"
+     ]
+    },
+    {
+     "category": "hyphen or dash, between letter and digit: candidate splits",
+     "boundaries": 614,
+     "examples": [
+      "`HC-067047,`: spaCy `HC-067047|,`, candidate `HC|-|067047|,`",
+      "`BR-23.`: spaCy `BR-23|.`, candidate `BR|-|23|.`",
+      "`PEPTIDASE-4`: spaCy `PEPTIDASE-4`, candidate `PEPTIDASE|-|4`"
+     ]
+    },
+    {
+     "category": "hyphen or dash, at chunk edge: candidate splits",
+     "boundaries": 368,
+     "examples": [
+      "`-making`: spaCy `-making`, candidate `-|making`",
+      "`-related`: spaCy `-related`, candidate `-|related`",
+      "`18-`: spaCy `18-`, candidate `18|-`"
+     ]
+    },
+    {
+     "category": "final period: candidate splits",
+     "boundaries": 264,
+     "examples": [
+      "`O.`: spaCy `O.`, candidate `O|.`",
+      "`T.`: spaCy `T.`, candidate `T|.`",
+      "`R.`: spaCy `R.`, candidate `R|.`"
+     ]
+    },
+    {
+     "category": "math or comparison symbol, between letter and digit: candidate splits",
+     "boundaries": 218,
+     "examples": [
+      "`(p<0.001).`: spaCy `(|p<0.001|)|.`, candidate `(|p|<|0|.|001|)|.`",
+      "`(P<0.0006)`: spaCy `(|P<0.0006|)`, candidate `(|P|<|0|.|0006|)`",
+      "`(n=20)`: spaCy `(|n=20|)`, candidate `(|n|=|20|)`"
+     ]
+    },
+    {
+     "category": "parenthesis or bracket, between letter and digit: candidate splits",
+     "boundaries": 200,
+     "examples": [
+      "`Ca(2+),`: spaCy `Ca(2|+|)|,`, candidate `Ca|(|2|+|)|,`",
+      "`Mg(2+),`: spaCy `Mg(2|+|)|,`, candidate `Mg|(|2|+|)|,`",
+      "`Cu(2+),`: spaCy `Cu(2|+|)|,`, candidate `Cu|(|2|+|)|,`"
+     ]
+    },
+    {
+     "category": "hyphen or dash, next to punctuation: candidate splits",
+     "boundaries": 185,
+     "examples": [
+      "`TRPV1-,`: spaCy `TRPV1-|,`, candidate `TRPV1|-|,`",
+      "`TRPV4-,`: spaCy `TRPV4-|,`, candidate `TRPV4|-|,`",
+      "`Nax-,`: spaCy `Nax-|,`, candidate `Nax|-|,`"
+     ]
+    },
+    {
+     "category": "parenthesis or bracket, next to punctuation: candidate splits",
+     "boundaries": 182,
+     "examples": [
+      "`(Na(+))`: spaCy `(|Na(+|)|)`, candidate `(|Na|(|+|)|)`",
+      "`Na(+)`: spaCy `Na(+|)`, candidate `Na|(|+|)`",
+      "`K(+)`: spaCy `K(+|)`, candidate `K|(|+|)`"
+     ]
+    },
+    {
+     "category": "abbreviation with periods: candidate splits",
+     "boundaries": 159,
+     "examples": [
+      "`(i.e.`: spaCy `(|i.e.`, candidate `(|i|.|e|.`",
+      "`ClinicalTrial.gov`: spaCy `ClinicalTrial.gov`, candidate `ClinicalTrial|.|gov`",
+      "`i.e.`: spaCy `i.e.`, candidate `i|.|e|.`"
+     ]
+    },
+    {
+     "category": "comma between digits: candidate splits",
+     "boundaries": 142,
+     "examples": [
+      "`5,6-EET`: spaCy `5,6|-|EET`, candidate `5|,|6|-|EET`",
+      "`3,4-methylenedioxypyrovalerone`: spaCy `3,4|-|methylenedioxypyrovalerone`, candidate `3|,|4|-|methylenedioxypyrovalerone`",
+      "`β-(4-hydroxy-3,5-di-tert-butylphenyl)`: spaCy `β-(4|-|hydroxy-3,5|-|di|-|tert|-|butylp…`, candidate `β|-|(|4|-|hydroxy|-|3|,|5|-|di|-|tert|-…`"
+     ]
+    },
+    {
+     "category": "apostrophe, between letters: candidate splits",
+     "boundaries": 123,
+     "examples": [
+      "`male's`: spaCy `male|'s`, candidate `male|'|s`",
+      "`women's`: spaCy `women|'s`, candidate `women|'|s`",
+      "`people's`: spaCy `people|'s`, candidate `people|'|s`"
+     ]
+    },
+    {
+     "category": "period, other: candidate splits",
+     "boundaries": 117,
+     "examples": [
+      "`(L.),`: spaCy `(|L.|)|,`, candidate `(|L|.|)|,`",
+      "`(F.)`: spaCy `(|F.|)`, candidate `(|F|.|)`",
+      "`.001).`: spaCy `.001|)|.`, candidate `.|001|)|.`"
+     ]
+    },
+    {
+     "category": "slash, between digits: candidate splits",
+     "boundaries": 76,
+     "examples": [
+      "`(17/24,`: spaCy `(|17/24|,`, candidate `(|17|/|24|,`",
+      "`(4/24,`: spaCy `(|4/24|,`, candidate `(|4|/|24|,`",
+      "`(3/24,`: spaCy `(|3/24|,`, candidate `(|3|/|24|,`"
+     ]
+    },
+    {
+     "category": "parenthesis or bracket, between letters: candidate splits",
+     "boundaries": 66,
+     "examples": [
+      "`(K(trans))`: spaCy `(|K(trans|)|)`, candidate `(|K|(|trans|)|)`",
+      "`K(trans)`: spaCy `K(trans|)`, candidate `K|(|trans|)`",
+      "`(in)equality`: spaCy `(|in)equality`, candidate `(|in|)|equality`"
+     ]
+    },
+    {
+     "category": "slash, between letters: candidate splits",
+     "boundaries": 54,
+     "examples": [
+      "`and/or`: spaCy `and/or`, candidate `and|/|or`",
+      "`http://bioinfo.eie.polyu.edu.hk/LNPChlo…`: spaCy `http://bioinfo.eie.polyu.edu.hk/LNPChlo…`, candidate `http|:|/|/|bioinfo|.|eie|.|polyu|.|edu|…`"
+     ]
+    },
+    {
+     "category": "slash, next to punctuation: candidate splits",
+     "boundaries": 53,
+     "examples": [
+      "`(ACPA(+)/RF(+)),`: spaCy `(|ACPA(+)/RF(+|)|)|,`, candidate `(|ACPA|(|+|)|/|RF|(|+|)|)|,`",
+      "`ACPA(-)/RF(-),`: spaCy `ACPA(-)/RF(-|)|,`, candidate `ACPA|(|-|)|/|RF|(|-|)|,`",
+      "`ACPA(+)/RF(-)`: spaCy `ACPA(+)/RF(-|)`, candidate `ACPA|(|+|)|/|RF|(|-|)`"
+     ]
+    },
+    {
+     "category": "math or comparison symbol, between letters: candidate splits",
+     "boundaries": 40,
+     "examples": [
+      "`JK*A/JK*B`: spaCy `JK*A|/|JK*B`, candidate `JK|*|A|/|JK|*|B`",
+      "`Jk(a+b-)`: spaCy `Jk(a+b-|)`, candidate `Jk|(|a|+|b|-|)`",
+      "`JK*B`: spaCy `JK*B`, candidate `JK|*|B`"
+     ]
+    },
+    {
+     "category": "math or comparison symbol, next to punctuation: candidate splits",
+     "boundaries": 30,
+     "examples": [
+      "`[Na+]`: spaCy `[|Na+|]`, candidate `[|Na|+|]`",
+      "`(B1R+)`: spaCy `(|B1R+|)`, candidate `(|B1R|+|)`",
+      "`(P=.002),`: spaCy `(|P=.002|)|,`, candidate `(|P|=|.|002|)|,`"
+     ]
+    },
+    {
+     "category": "colon or semicolon, between digits: candidate splits",
+     "boundaries": 26,
+     "examples": [
+      "`(1:1:1)`: spaCy `(|1:1:1|)`, candidate `(|1|:|1|:|1|)`",
+      "`2016;122:2654-2662.`: spaCy `2016;122:2654|-|2662|.`, candidate `2016|;|122|:|2654|-|2662|.`",
+      "`37:4099-4111,`: spaCy `37:4099|-|4111|,`, candidate `37|:|4099|-|4111|,`"
+     ]
+    },
+    {
+     "category": "parenthesis or bracket, between digits: candidate splits",
+     "boundaries": 26,
+     "examples": [
+      "`2016;67(3):375-384.`: spaCy `2016;67(3):375|-|384|.`, candidate `2016|;|67|(|3|)|:|375|-|384|.`",
+      "`Ru(bpy)3(2+)`: spaCy `Ru(bpy)3(2|+|)`, candidate `Ru|(|bpy|)|3|(|2|+|)`",
+      "`Ca18Mg2(HPO4)2(PO4)12)`: spaCy `Ca18Mg2(HPO4)2(PO4)12|)`, candidate `Ca18Mg2|(|HPO4|)|2|(|PO4|)|12|)`"
+     ]
+    },
+    {
+     "category": "slash, between letter and digit: candidate splits",
+     "boundaries": 24,
+     "examples": [
+      "`mL/100`: spaCy `mL/100`, candidate `mL|/|100`",
+      "`www.springer.com/00266.`: spaCy `www.springer.com/00266|.`, candidate `www|.|springer|.|com|/|00266|.`",
+      "`ml/min/1.73`: spaCy `ml|/|min/1.73`, candidate `ml|/|min|/|1|.|73`"
+     ]
+    },
+    {
+     "category": "letter-digit transition: spaCy splits",
+     "boundaries": 23,
+     "examples": [
+      "`HEK293T`: spaCy `HEK293|T`, candidate `HEK293T`",
+      "`3T`: spaCy `3|T`, candidate `3T`",
+      "`p.I2012T`: spaCy `p.|I2012|T`, candidate `p|.|I2012T`"
+     ]
+    },
+    {
+     "category": "percent, degree or unit sign: spaCy splits",
+     "boundaries": 22,
+     "examples": [
+      "`4°`: spaCy `4|°`, candidate `4°`",
+      "`10°)`: spaCy `10|°|)`, candidate `10°|)`",
+      "`°C,`: spaCy `°|C|,`, candidate `°C|,`"
+     ]
+    },
+    {
+     "category": "math or comparison symbol, at chunk edge: candidate splits",
+     "boundaries": 21,
+     "examples": [
+      "`+0.42`: spaCy `+0.42`, candidate `+|0|.|42`",
+      "`+0.81`: spaCy `+0.81`, candidate `+|0|.|81`",
+      "`+0.64,`: spaCy `+0.64|,`, candidate `+|0|.|64|,`"
+     ]
+    },
+    {
+     "category": "apostrophe, next to punctuation: candidate splits",
+     "boundaries": 19,
+     "examples": [
+      "`5'-O-demethyldioncophylline`: spaCy `5'-O|-|demethyldioncophylline`, candidate `5|'|-|O|-|demethyldioncophylline`",
+      "`5'-O-methyldioncophylline`: spaCy `5'-O|-|methyldioncophylline`, candidate `5|'|-|O|-|methyldioncophylline`",
+      "`3'-untranslated`: spaCy `3'-untranslated`, candidate `3|'|-|untranslated`"
+     ]
+    },
+    {
+     "category": "slash, at chunk edge: candidate splits",
+     "boundaries": 19,
+     "examples": [
+      "`42/`: spaCy `42/`, candidate `42|/`",
+      "`/24`: spaCy `/24`, candidate `/|24`",
+      "`/23`: spaCy `/23`, candidate `/|23`"
+     ]
+    },
+    {
+     "category": "inside a word: spaCy splits",
+     "boundaries": 13,
+     "examples": [
+      "`cannot`: spaCy `can|not`, candidate `cannot`",
+      "`can't`: spaCy `ca|n't`, candidate `can|'|t`",
+      "`Whys\"`: spaCy `Why|s|\"`, candidate `Whys|\"`"
+     ]
+    },
+    {
+     "category": "percent, degree or unit sign: candidate splits",
+     "boundaries": 13,
+     "examples": [
+      "`(10%/2%`: spaCy `(|10%/2|%`, candidate `(|10|%|/|2|%`",
+      "`(ID%/gmax),`: spaCy `(|ID%/gmax|)|,`, candidate `(|ID|%|/|gmax|)|,`",
+      "`10%-20%`: spaCy `10%-20|%`, candidate `10|%|-|20|%`"
+     ]
+    },
+    {
+     "category": "colon or semicolon, between letter and digit: candidate splits",
+     "boundaries": 8,
+     "examples": [
+      "`HS:6)`: spaCy `HS:6|)`, candidate `HS|:|6|)`",
+      "`doi:10.1038/eye.2017.20.`: spaCy `doi:10.1038|/|eye.2017.20|.`, candidate `doi|:|10|.|1038|/|eye|.|2017|.|20|.`",
+      "`2017;XX:1-8).`: spaCy `2017;XX:1|-|8)|.`, candidate `2017|;|XX|:|1|-|8|)|.`"
+     ]
+    },
+    {
+     "category": "other punctuation (Po): candidate splits",
+     "boundaries": 7,
+     "examples": [
+      "`30·109/l`: spaCy `30·109|/|l`, candidate `30|·|109|/|l`",
+      "`100·109/l`: spaCy `100·109|/|l`, candidate `100|·|109|/|l`",
+      "`••:`: spaCy `••|:`, candidate `•|•|:`"
+     ]
+    },
+    {
+     "category": "other punctuation (Pc): candidate splits",
+     "boundaries": 6,
+     "examples": [
+      "`c.3809_3811del`: spaCy `c.3809_3811del`, candidate `c|.|3809|_|3811del`",
+      "`Hel1_33_131`: spaCy `Hel1_33_131`, candidate `Hel1|_|33|_|131`"
+     ]
+    },
+    {
+     "category": "colon or semicolon, next to punctuation: candidate splits",
+     "boundaries": 5,
+     "examples": [
+      "`2016;67(3):375-384.`: spaCy `2016;67(3):375|-|384|.`, candidate `2016|;|67|(|3|)|:|375|-|384|.`",
+      "`http://bioinfo.eie.polyu.edu.hk/LNPChlo…`: spaCy `http://bioinfo.eie.polyu.edu.hk/LNPChlo…`, candidate `http|:|/|/|bioinfo|.|eie|.|polyu|.|edu|…`",
+      "`http://cbrc.kaust.edu.sa/`: spaCy `http://cbrc.kaust.edu.sa/`, candidate `http|:|/|/|cbrc|.|kaust|.|edu|.|sa|/`"
+     ]
+    },
+    {
+     "category": "comma: candidate splits",
+     "boundaries": 2,
+     "examples": [
+      "`(PEG22),Q(34)]`: spaCy `(|PEG22),Q(34|)|]`, candidate `(|PEG22|)|,|Q|(|34|)|]`",
+      "`1,1'-dioctadecyl-3,3,3',3'-tetramethyli…`: spaCy `1,1'-dioctadecyl-3,3,3',3'-tetramethyli…`, candidate `1|,|1|'|-|dioctadecyl|-|3|,|3|,|3|'|,|3…`"
+     ]
+    },
+    {
+     "category": "hyphen or dash, between digits: candidate splits",
+     "boundaries": 2,
+     "examples": [
+      "`4–11.`: spaCy `4–11|.`, candidate `4|–|11|.`"
+     ]
+    },
+    {
+     "category": "other symbol (Sc): candidate splits",
+     "boundaries": 2,
+     "examples": [
+      "`-$11`: spaCy `-$11`, candidate `-|$|11`",
+      "`-$21`: spaCy `-$21`, candidate `-|$|21`"
+     ]
+    },
+    {
+     "category": "parenthesis or bracket, at chunk edge: candidate splits",
+     "boundaries": 2,
+     "examples": [
+      "`8)`: spaCy `8)`, candidate `8|)`",
+      "`(0-8)`: spaCy `(|0|-|8)`, candidate `(|0|-|8|)`"
+     ]
+    },
+    {
+     "category": "apostrophe, at chunk edge: candidate splits",
+     "boundaries": 1,
+     "examples": [
+      "`'s`: spaCy `'s`, candidate `'|s`"
+     ]
+    },
+    {
+     "category": "other symbol (So): spaCy splits",
+     "boundaries": 1,
+     "examples": [
+      "`©2016`: spaCy `©|2016`, candidate `©2016`"
+     ]
+    }
+   ]
+  }
+ },
+ "matches": {
+  "syntax": {
+   "spacy": {
+    "spacy-nopos": {
+     "reference_groups": 44499,
+     "candidate_groups": 44913,
+     "equal_groups": 44248,
+     "shared_spans_different_concepts": 0,
+     "spans_only_reference": 251,
+     "spans_only_candidate": 665
+    },
+    "b": {
+     "reference_groups": 44499,
+     "candidate_groups": 45176,
+     "equal_groups": 43730,
+     "shared_spans_different_concepts": 0,
+     "spans_only_reference": 769,
+     "spans_only_candidate": 1446
+    },
+    "a-whitespace": {
+     "reference_groups": 44499,
+     "candidate_groups": 45220,
+     "equal_groups": 43686,
+     "shared_spans_different_concepts": 0,
+     "spans_only_reference": 813,
+     "spans_only_candidate": 1534
+    },
+    "a-bert": {
+     "reference_groups": 44499,
+     "candidate_groups": 45221,
+     "equal_groups": 43687,
+     "shared_spans_different_concepts": 0,
+     "spans_only_reference": 812,
+     "spans_only_candidate": 1534
+    }
+   },
+   "spacy-nopos": {
+    "spacy": {
+     "reference_groups": 44913,
+     "candidate_groups": 44499,
+     "equal_groups": 44248,
+     "shared_spans_different_concepts": 0,
+     "spans_only_reference": 665,
+     "spans_only_candidate": 251
+    },
+    "b": {
+     "reference_groups": 44913,
+     "candidate_groups": 45176,
+     "equal_groups": 44392,
+     "shared_spans_different_concepts": 0,
+     "spans_only_reference": 521,
+     "spans_only_candidate": 784
+    },
+    "a-whitespace": {
+     "reference_groups": 44913,
+     "candidate_groups": 45220,
+     "equal_groups": 44346,
+     "shared_spans_different_concepts": 0,
+     "spans_only_reference": 567,
+     "spans_only_candidate": 874
+    },
+    "a-bert": {
+     "reference_groups": 44913,
+     "candidate_groups": 45221,
+     "equal_groups": 44347,
+     "shared_spans_different_concepts": 0,
+     "spans_only_reference": 566,
+     "spans_only_candidate": 874
+    }
+   }
+  },
+  "ignore-syntax": {
+   "spacy": {
+    "spacy-nopos": {
+     "reference_groups": 48301,
+     "candidate_groups": 48301,
+     "equal_groups": 48301,
+     "shared_spans_different_concepts": 0,
+     "spans_only_reference": 0,
+     "spans_only_candidate": 0
+    },
+    "b": {
+     "reference_groups": 48301,
+     "candidate_groups": 48416,
+     "equal_groups": 48031,
+     "shared_spans_different_concepts": 0,
+     "spans_only_reference": 270,
+     "spans_only_candidate": 385
+    },
+    "a-whitespace": {
+     "reference_groups": 48301,
+     "candidate_groups": 48429,
+     "equal_groups": 48042,
+     "shared_spans_different_concepts": 0,
+     "spans_only_reference": 259,
+     "spans_only_candidate": 387
+    },
+    "a-bert": {
+     "reference_groups": 48301,
+     "candidate_groups": 48444,
+     "equal_groups": 48060,
+     "shared_spans_different_concepts": 0,
+     "spans_only_reference": 241,
+     "spans_only_candidate": 384
+    }
+   },
+   "spacy-nopos": {
+    "spacy": {
+     "reference_groups": 48301,
+     "candidate_groups": 48301,
+     "equal_groups": 48301,
+     "shared_spans_different_concepts": 0,
+     "spans_only_reference": 0,
+     "spans_only_candidate": 0
+    },
+    "b": {
+     "reference_groups": 48301,
+     "candidate_groups": 48416,
+     "equal_groups": 48031,
+     "shared_spans_different_concepts": 0,
+     "spans_only_reference": 270,
+     "spans_only_candidate": 385
+    },
+    "a-whitespace": {
+     "reference_groups": 48301,
+     "candidate_groups": 48429,
+     "equal_groups": 48042,
+     "shared_spans_different_concepts": 0,
+     "spans_only_reference": 259,
+     "spans_only_candidate": 387
+    },
+    "a-bert": {
+     "reference_groups": 48301,
+     "candidate_groups": 48444,
+     "equal_groups": 48060,
+     "shared_spans_different_concepts": 0,
+     "spans_only_reference": 241,
+     "spans_only_candidate": 384
+    }
+   }
+  }
+ },
+ "gold_recall": {
+  "syntax": {
+   "spaCy en_core_web_sm": {
+    "mentions": 22718,
+    "recalled": 20303,
+    "recall": 0.8936966282243155
+   },
+   "spaCy tokens, no POS/lemma": {
+    "mentions": 22718,
+    "recalled": 20374,
+    "recall": 0.8968219033365613
+   },
+   "B: SimpleTokenizer (UAX #29)": {
+    "mentions": 22718,
+    "recalled": 20161,
+    "recall": 0.8874460779998239
+   },
+   "A: HF Whitespace": {
+    "mentions": 22718,
+    "recalled": 20080,
+    "recall": 0.8838806232943041
+   },
+   "A: HF BertPreTokenizer": {
+    "mentions": 22718,
+    "recalled": 20080,
+    "recall": 0.8838806232943041
+   }
+  },
+  "ignore-syntax": {
+   "spaCy en_core_web_sm": {
+    "mentions": 22718,
+    "recalled": 20529,
+    "recall": 0.9036446870323092
+   },
+   "spaCy tokens, no POS/lemma": {
+    "mentions": 22718,
+    "recalled": 20529,
+    "recall": 0.9036446870323092
+   },
+   "B: SimpleTokenizer (UAX #29)": {
+    "mentions": 22718,
+    "recalled": 20487,
+    "recall": 0.9017959327405581
+   },
+   "A: HF Whitespace": {
+    "mentions": 22718,
+    "recalled": 20464,
+    "recall": 0.9007835196760278
+   },
+   "A: HF BertPreTokenizer": {
+    "mentions": 22718,
+    "recalled": 20469,
+    "recall": 0.9010036094726649
+   }
+  }
+ },
+ "match_examples": {
+  "syntax": {
+   "b": {
+    "only_reference": [
+     "`insecticidal` [250, 262) in 26864880",
+     "`O. surinamensis` [835, 850) in 26864880",
+     "`T. confusum` [855, 866) in 26864880"
+    ],
+    "only_candidate": [
+     "`The insecticidal` [246, 262) in 26864880",
+     "`surinamensis` [838, 850) in 26864880",
+     "`before surgery` [1457, 1471) in 26883265"
+    ]
+   },
+   "a-whitespace": {
+    "only_reference": [
+     "`insecticidal` [250, 262) in 26864880",
+     "`O. surinamensis` [835, 850) in 26864880",
+     "`T. confusum` [855, 866) in 26864880"
+    ],
+    "only_candidate": [
+     "`The insecticidal` [246, 262) in 26864880",
+     "`surinamensis` [838, 850) in 26864880",
+     "`before surgery` [1457, 1471) in 26883265"
+    ]
+   },
+   "a-bert": {
+    "only_reference": [
+     "`insecticidal` [250, 262) in 26864880",
+     "`O. surinamensis` [835, 850) in 26864880",
+     "`T. confusum` [855, 866) in 26864880"
+    ],
+    "only_candidate": [
+     "`The insecticidal` [246, 262) in 26864880",
+     "`surinamensis` [838, 850) in 26864880",
+     "`before surgery` [1457, 1471) in 26883265"
+    ]
+   }
+  },
+  "ignore-syntax": {
+   "b": {
+    "only_reference": [
+     "`male` [1744, 1748) in 27235824",
+     "`-related` [1800, 1808) in 27242865",
+     "`TRPV1-,` [653, 660) in 27252474"
+    ],
+    "only_candidate": [
+     "`related` [1801, 1808) in 27242865",
+     "`TRPV1` [653, 658) in 27252474",
+     "`TRPV4` [661, 666) in 27252474"
+    ]
+   },
+   "a-whitespace": {
+    "only_reference": [
+     "`-related` [1800, 1808) in 27242865",
+     "`ClinicalTrial.gov` [1797, 1814) in 27246120",
+     "`Na+` [40, 43) in 27252474"
+    ],
+    "only_candidate": [
+     "`related` [1801, 1808) in 27242865",
+     "`ClinicalTrial` [1797, 1810) in 27246120",
+     "`Na(+))` [338, 344) in 27252474"
+    ]
+   },
+   "a-bert": {
+    "only_reference": [
+     "`-related` [1800, 1808) in 27242865",
+     "`ClinicalTrial.gov` [1797, 1814) in 27246120",
+     "`TRPV1-,` [653, 660) in 27252474"
+    ],
+    "only_candidate": [
+     "`related` [1801, 1808) in 27242865",
+     "`ClinicalTrial` [1797, 1810) in 27246120",
+     "`TRPV1` [653, 658) in 27252474"
+    ]
+   }
+  }
+ }
+}

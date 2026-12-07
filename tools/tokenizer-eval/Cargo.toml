@@ -1,0 +1,21 @@
+[package]
+name = "tokenizer-eval"
+description = "M3.5 measurement tool: built-in and Hugging Face pre-tokenizers on MedMentions"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+# Standalone: not a member of the repository workspace, and never packaged.
+[workspace]
+
+[dependencies]
+speed-metal-oxide = { path = "../../crates/core" }
+# Pre-tokenizers only. No default features: they pull in C/C++ (onig, esaxx cpp).
+tokenizers = { version = "=0.23.2", default-features = false, features = ["fancy-regex"] }
+clap = { version = "4.6", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+codegen-units = 1
