@@ -6,7 +6,7 @@ Agents: do not change the status of a decision. If your work turns up evidence f
 
 | ID | Topic | Status |
 |---|---|---|
-| D1 | Multiple vocabularies: one extractor or several | Open, leaning B (one extractor, several sources) |
+| D1 | Multiple vocabularies: one extractor or several | Decided 2026-12-07: B, one extractor with several sources |
 | D2 | Tokenization without spaCy | Open |
 | D3 | Features and similarity measures | Open (all four QuickUMLS measures are kept, R8.8) |
 | D4 | Index file format and Rust crates | Open |
@@ -23,7 +23,7 @@ Agents: do not change the status of a decision. If your work turns up evidence f
 
 ## D1. Multiple vocabularies: one extractor or several?
 
-**Status:** Open, leaning B.
+**Status:** Decided 2026-12-07: B. One extractor holds several sources; this is the primary, most efficient path. Users may still create one extractor per source (A is B with one source), including as separate spaCy pipeline components, but that is their choice and not the design target. The "still to settle" items below (API shape, cross-source overlap resolution, whether merging indexes helps) remain for the M5 task.
 
 - **A.** Separate extractor instances, one per vocabulary.
 - **B.** One extractor holding several sources.

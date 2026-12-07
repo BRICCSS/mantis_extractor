@@ -16,8 +16,9 @@ After each milestone:
 | M2.6 | Offset converter memory: O(matches) instead of O(text bytes) | Done: [tasks/M2.6-offset-memory.md](tasks/M2.6-offset-memory.md), notes in [notes/M2.6-offset-memory.md](notes/M2.6-offset-memory.md) |
 | M3 | Comparison harness against real QuickUMLS on shared fixtures (R8.9) | Done: [tasks/M3-comparison-harness.md](tasks/M3-comparison-harness.md), notes in [notes/M3-comparison-harness.md](notes/M3-comparison-harness.md). Deviations decided in D12 |
 | M3.5 | Evidence for D2: MedMentions fetch tool, tokenizer comparison against spaCy (no decision made by the agent) | Ready: [tasks/M3.5-tokenizer-evidence.md](tasks/M3.5-tokenizer-evidence.md) |
-| M4 | Index file format and index build command (D4; R2.4, R2.6, R2.11) | Not started; needs D4 |
-| M5 | Several sources in one extractor (D1) | Not started; needs D1 |
+| M4a | Evidence for D4: index format and crate benchmarks in an isolated tool crate | Ready: [tasks/M4a-index-format-evidence.md](tasks/M4a-index-format-evidence.md) |
+| M4 | Index file format and index build command (D4; R2.4, R2.6, R2.11) | Not started; needs D4, which M4a informs |
+| M5 | Several sources in one extractor (D1) | Not started; D1 decided (one extractor, several sources); needs the M4 index format for per-source files |
 | M6 | spaCy/medspaCy component (R3.4) | Not started; needs interface decisions |
 | M7 | MedMentions benchmark: download step, CUI mapping, speed and accuracy in GitHub Actions (D6) | Not started |
 | M8 | Performance: CPMerge vs. Faerie-style comparison, GIL release, long-running parallel tests (R5.2, R2.7, R7) | Not started |
