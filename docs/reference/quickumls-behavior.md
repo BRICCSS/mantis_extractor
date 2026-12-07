@@ -1,6 +1,6 @@
 # How QuickUMLS and SimString behave
 
-This is the reference for matching QuickUMLS closely (R8.8, R8.9). It was written from the source of `medspacy-quickumls` 3.2 (`quickumls/core.py`, `toolbox.py`, `install.py`, `constants.py`, `spacy_component.py`) and `medspacy-simstring` 2.1 (`simstring/ngram.h`, `measure.h`), checked in December 2026. The original Georgetown QuickUMLS 1.4 behaves the same in these parts.
+This is the reference for matching QuickUMLS closely (R8.8, R8.9). It was written from the source of `medspacy-quickumls` 3.2 (`quickumls/core.py`, `toolbox.py`, `install.py`, `constants.py`, `spacy_component.py`) and `medspacy-simstring` 2.1 (`simstring/ngram.h`, `measure.h`), checked in December 2026. The original Georgetown QuickUMLS 1.4 behaves the same in these parts except section 6: there, Georgetown merges a repeated CUI only when it directly follows the same CUI in the candidate list (a `prev_cui` check), so a group can hold the same CUI more than once. medspaCy keeps one entry per CUI, as section 6 describes. This project follows medspaCy.
 
 When this document and the original code disagree, the code wins. Report the difference so this file can be fixed.
 
