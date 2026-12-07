@@ -7,6 +7,25 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+mod matcher;
+mod ngrams;
+mod normalize;
+mod retrieve;
+mod rrf;
+mod similarity;
+mod spans;
+mod store;
+mod tokens;
+
+pub use matcher::{MatchEntry, MatchError, MatchGroup, MatchOptions, Matcher, OverlappingCriteria};
+pub use normalize::{BuildOptions, IncompatibleCaseOptions};
+pub use retrieve::{CandidateRetriever, InvertedIndex};
+pub use rrf::{RrfError, load_rrf};
+pub use similarity::Measure;
+pub use spans::{CandidateSpan, InvalidToken, QUICKUMLS_DASHES, QUICKUMLS_NEGATIONS, SpanRules};
+pub use store::ConceptStore;
+pub use tokens::{SimpleTokenizer, Token, Tokenizer, byte_to_char_offset};
+
 /// Version of this library. Indexes record the version that built them
 /// (requirement R2.10).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

@@ -10,3 +10,7 @@ rust-version.workspace = true
 name = "speed_metal_oxide"
 
 [dependencies]
+deunicode = "1.6"
+thiserror = "2"
+unicode-normalization = "0.1"
+unicode-segmentation = "1.12"
