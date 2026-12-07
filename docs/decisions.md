@@ -7,7 +7,7 @@ Agents: do not change the status of a decision. If your work turns up evidence f
 | ID | Topic | Status |
 |---|---|---|
 | D1 | Multiple vocabularies: one extractor or several | Decided 2026-12-07: B, one extractor with several sources |
-| D2 | Tokenization without spaCy | Open |
+| D2 | Tokenization without spaCy | Provisional 2026-12-07: Hugging Face `tokenizers` (pre-tokenizers only); confirm after M3.5 |
 | D3 | Features and similarity measures | Open (all four QuickUMLS measures are kept, R8.8) |
 | D4 | Index file format and Rust crates | Open |
 | D5 | Can UMLS Category 0 content be redistributed? | Open, maintainer to ask NLM |
@@ -18,6 +18,7 @@ Agents: do not change the status of a decision. If your work turns up evidence f
 | D10 | Type stubs | Open; starting point below |
 | D11 | Supply-chain security | Open; baseline below |
 | D12 | Intentional deviations from QuickUMLS | Decided 2026-12-07 (from the M3 comparison) |
+| D13 | Candidate retrieval algorithm | Decided 2026-12-07: keep both behind the trait for the M8 benchmark; ship the winner as default |
 
 ---
 
@@ -43,7 +44,7 @@ Still to settle: whether merging indexes buys anything beyond the shared front e
 
 ## D2. Tokenization without spaCy
 
-**Status:** Open.
+**Status:** Provisional, 2026-12-07: option A, the Hugging Face `tokenizers` crate (pre-tokenizers only, `default-features = false`, pure-Rust regex backend). Confirm or revise after the M3.5 measurements ([tasks/M3.5-tokenizer-evidence.md](tasks/M3.5-tokenizer-evidence.md)). Conditions that would reopen it: the build pulls in C or C++ code (R1.1); boundary agreement with spaCy at gold mention spans is much worse than the existing UAX #29 tokenizer; or the dependency cost is out of proportion. Whatever is chosen must supply the fields the span rules use (punctuation, bracket, number and space flags), because the library gives offsets only; POS tags stay absent without spaCy (R8.2).
 
 Settled: with spaCy, use spaCy's tokens and offsets. Without spaCy, use a Rust tokenizer that reports offsets into the original text (R8.1).
 
@@ -159,4 +160,14 @@ R8.9 asks for results close to QuickUMLS, measured and explained. The M3 compari
 3. **Rescoring input.** QuickUMLS rescores the un-normalized query against a candidate that was retrieved after NFKD normalization, so some legitimate matches (composed accents, for example `éé`) are dropped. We compare normalized forms on both sides and keep those matches.
 
 The reported overlap score stays QuickUMLS's raw count (D3). The reference file records how QuickUMLS behaves; this entry records where we chose not to.
+
+---
+
+## D13. Candidate retrieval algorithm
+
+**Status:** Decided 2026-12-07 (R5.2).
+
+Both algorithms are implemented behind the core's `CandidateRetriever` trait for the M8 benchmark: window enumeration with CPMerge (the QuickUMLS/SimString approach), and a Faerie-style retriever. Both are exact, so for the same index, query, measure and threshold they must return identical candidate sets; a test proves it. The winner of the benchmark becomes the default. The other stays only if it wins clearly on some workload (for example long documents), in which case the choice is a documented option; otherwise it is removed.
+
+Constraints: results are defined by the per-span semantics in the reference (spans come from tokens and syntax rules), not by the algorithm; the index format (D4) must serve both retrievers; the benchmark follows R5.6 and the fair-comparison rules in D6.
 

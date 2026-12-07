@@ -21,7 +21,7 @@ After each milestone:
 | M5 | Several sources in one extractor (D1) | Not started; D1 decided (one extractor, several sources); needs the M4 index format for per-source files |
 | M6 | spaCy/medspaCy component (R3.4) | Not started; needs interface decisions |
 | M7 | MedMentions benchmark: download step, CUI mapping, speed and accuracy in GitHub Actions (D6) | Not started |
-| M8 | Performance: CPMerge vs. Faerie-style comparison, GIL release, long-running parallel tests (R5.2, R2.7, R7) | Not started |
+| M8 | Performance: CPMerge vs. Faerie-style comparison, GIL release, long-running parallel tests (R5.2, R2.7, R7; D13) | Draft: [tasks/M8-retrieval-and-performance.md](tasks/M8-retrieval-and-performance.md); needs the M4 index format first |
 | M9 | GeoNames loader and speed benchmark, flashgeotext comparison (D7). May be cut from the first release. | Not started |
 | M10 | Release: wheels for all platforms, trusted publishing, attestations, docs (R1, D11) | Not started |
 
