@@ -1,0 +1,273 @@
+"""Exercise the public Python API against the shared synthetic RRF vocabulary."""
+
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from math import sqrt
+from pathlib import Path
+from typing import Literal
+
+import pytest
+
+from speed_metal_oxide import ConceptMatch, Matcher
+
+FIXTURES = Path(__file__).resolve().parents[2] / "crates/core/tests/fixtures/synthetic"
+CONSO = FIXTURES / "MRCONSO.RRF"
+STY = FIXTURES / "MRSTY.RRF"
+
+
+@pytest.fixture(scope="module")
+def matcher() -> Matcher:
+    return Matcher.from_rrf(CONSO, STY)
+
+
+def ids(groups: list[list[ConceptMatch]]) -> list[list[str]]:
+    return [[entry.concept_id for entry in group] for group in groups]
+
+
+def test_groups_and_quickumls_dict(matcher: Matcher) -> None:
+    # §§1,6-7: first preference wins, and the preferred concept leads the group.
+    groups = matcher.match("Unfurl amber spindle.")
+    assert ids(groups) == [["C9000002", "C9000001"]]
+    first, second = groups[0]
+    assert first.preferred is True
+    assert second.preferred is False
+    assert first.categories == ("T902", "T920")
+    assert second.semtypes == second.categories == ("T901", "T920")
+    for entry in groups[0]:
+        result = entry.to_dict()
+        assert result == {
+            "start": 7,
+            "end": 20,
+            "ngram": "amber spindle",
+            "term": "amber spindle",
+            "cui": entry.concept_id,
+            "similarity": 1.0,
+            "semtypes": set(entry.categories),
+            "preferred": int(entry.preferred),
+        }
+        assert {key: type(value) for key, value in result.items()} == {
+            "start": int,
+            "end": int,
+            "ngram": str,
+            "term": str,
+            "cui": str,
+            "similarity": float,
+            "semtypes": set,
+            "preferred": int,
+        }
+    with pytest.raises(AttributeError):
+        first.start = 0  # pyright: ignore[reportAttributeAccessIssue]
+    with pytest.raises(AttributeError):
+        matcher.extra = 0  # pyright: ignore[reportAttributeAccessIssue]
+
+
+def test_categories_synonyms_and_language(matcher: Matcher) -> None:
+    # §§1,6: language at build time, any accepted category at match time.
+    text = "amber spindle"
+    assert ids(matcher.match(text, accepted_categories=iter(["T901"]))) == [["C9000001"]]
+    assert ids(matcher.match(text, accepted_semtypes={"T901"})) == [["C9000001"]]
+    assert matcher.match(text, accepted_categories=[]) == []
+    with pytest.raises(ValueError, match="accepted_categories"):
+        matcher.match(text, accepted_categories=[], accepted_semtypes=[])
+    assert ids(matcher.match("cinder whorl", threshold=1)) == [["C9000001"]]
+    assert matcher.match("voile nacré", threshold=1) == []
+    french = Matcher.from_rrf(str(CONSO), str(STY), language="FRA")
+    assert ids(french.match("voile nacré", threshold=1)) == [["C9000010"]]
+
+
+@pytest.mark.parametrize(
+    ("measure", "threshold", "score"),
+    [
+        ("jaccard", 0.75, 1.0),
+        ("dice", 6 / 7, 1.0),
+        ("cosine", 3 / sqrt(12), 1.0),
+        ("overlap", 1.0, 2.0),
+    ],
+)
+def test_retrieval_and_rescoring(
+    matcher: Matcher,
+    measure: Literal["jaccard", "dice", "cosine", "overlap"],
+    threshold: float,
+    score: float,
+) -> None:
+    # §§2-3,6: retrieval counts repeats, reporting uses sets and raw overlap.
+    [group] = matcher.match(
+        "zzzzy", similarity_name=measure, threshold=threshold, accepted_categories=["T909"]
+    )
+    [entry] = group
+    assert (entry.concept_id, entry.term, entry.similarity) == ("C9000009", "zzzzzy", score)
+    if threshold < 1:
+        assert (
+            matcher.match(
+                "zzzzy",
+                similarity_name=measure,
+                threshold=threshold + 1e-8,
+                accepted_categories=["T909"],
+            )
+            == []
+        )
+
+
+def test_reported_score_below_threshold(matcher: Matcher) -> None:
+    # §§2-3,6: only retrieval applies the threshold. Zero rescored results drop out.
+    [[entry]] = matcher.match("zzzzzx", threshold=0.6, accepted_categories=["T909"])
+    assert entry.similarity == 1 / 3
+    assert matcher.match("QQQQ", threshold=0) == []
+
+
+def test_character_offsets_and_window(matcher: Matcher) -> None:
+    # §§4-5: window counts tokens, minimum length and reported offsets count characters.
+    assert matcher.match("éé", threshold=1) == []
+    assert matcher.match("amber spindle", threshold=1, window=1, accepted_categories=["T920"]) == []
+    text = "é猫😀 éé"
+    [[entry]] = matcher.match(text, threshold=1, min_match_length=2, accepted_categories=["T907"])
+    assert (entry.start, entry.end) == (4, 6)
+    assert text[entry.start : entry.end] == entry.text == "éé"
+    assert entry.term == "e\u0301e\u0301"
+
+
+def test_normalization(matcher: Matcher) -> None:
+    # §§1,4: preserve uppercase only on a case-sensitive index, normalize both sides.
+    assert matcher.match("ZVK", threshold=1) == []
+    assert ids(matcher.match("ZVK", threshold=1, keep_uppercase=True)) == [["C9000008"]]
+    folded = Matcher.from_rrf(CONSO, STY, lowercase=True, normalize_unicode=True)
+    groups = folded.match("ÉÉ ZVK", threshold=1, min_match_length=2)
+    assert [(e.term, e.text) for group in groups for e in group] == [("zvk", "ZVK"), ("ee", "ÉÉ")]
+    with pytest.raises(ValueError, match="keep_uppercase"):
+        folded.match("", keep_uppercase=True)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("no spindle", [["C9000004"]]),
+        ("the spindle", [["C9000015"]]),
+        ("spindle of", []),
+    ],
+)
+def test_stopwords(matcher: Matcher, text: str, expected: list[list[str]]) -> None:
+    # §5a: compensate for ordinary stopword starts and exclude stopword ends.
+    assert (
+        ids(
+            matcher.match(
+                text,
+                threshold=1,
+                stopwords=iter(["no", "the", "of"]),
+                accepted_categories=["T904", "T905", "T915"],
+            )
+        )
+        == expected
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "ignore_syntax", "expected"),
+    [
+        ("spindle of", True, [["C9000005"]]),
+        ("amber-spindle", False, [["C9000006"]]),
+        ("amber (whorl) spindle", False, [["C9000018"]]),
+        ("spindle, whorl", False, []),
+        ("(whorl)", False, []),
+        ("(whorl)", True, [["C9000017"]]),
+    ],
+)
+def test_syntax_rules(
+    matcher: Matcher, text: str, ignore_syntax: bool, expected: list[list[str]]
+) -> None:
+    # §5a-b: dash/brackets may be internal. Bypassing syntax admits otherwise excluded spans.
+    assert (
+        ids(
+            matcher.match(
+                text,
+                threshold=1,
+                stopwords=["of"],
+                ignore_syntax=ignore_syntax,
+                accepted_categories=["T905", "T906", "T916", "T917", "T918"],
+            )
+        )
+        == expected
+    )
+
+
+def test_synonym_and_group_priorities(matcher: Matcher) -> None:
+    # §6: preference breaks synonym ties and adds to score for ordering concepts.
+    [group] = matcher.match("drovex", threshold=0.6)
+    assert [(e.concept_id, e.term) for e in group] == [
+        ("C9000012", "drovec"),
+        ("C9000014", "drovex"),
+        ("C9000013", "drovea"),
+    ]
+    [group] = matcher.match("droveb", threshold=0.6)
+    assert ids([group]) == [["C9000012", "C9000013", "C9000014"]]
+    assert (group[0].term, group[0].preferred) == ("droveb", False)
+
+
+def test_overlap_resolution(matcher: Matcher) -> None:
+    # §§6-7: score favors the short exact match, length the longer fuzzy match.
+    text = "amber spindlx"
+    categories = ["T920", "T911"]
+    groups = matcher.match(text, threshold=0.8, best_match=False, accepted_categories=categories)
+    assert ids(groups) == [["C9000011"], ["C9000002", "C9000001"]]
+    assert groups[1][0].similarity == 10 / 12
+    assert ids(matcher.match(text, threshold=0.8, accepted_categories=categories)) == ids(
+        groups[:1]
+    )
+    assert ids(
+        matcher.match(
+            text, threshold=0.8, accepted_categories=categories, overlapping_criteria="length"
+        )
+    ) == ids(groups[1:])
+
+
+def test_invalid_options_hide_values(matcher: Matcher) -> None:
+    secret = "private-value"
+
+    def bad_filter() -> Iterator[str]:
+        yield "T901"
+        raise ValueError(secret)
+
+    with pytest.raises(ValueError, match="iterables of strings") as exc:
+        matcher.match(secret, accepted_categories=bad_filter())
+    assert secret not in str(exc.value)
+    with pytest.raises(ValueError, match="similarity") as exc:
+        matcher.match(secret, similarity_name=secret)  # pyright: ignore[reportArgumentType]
+    assert secret not in str(exc.value)
+    with pytest.raises(ValueError, match="overlapping_criteria") as exc:
+        matcher.match(secret, overlapping_criteria=secret)  # pyright: ignore[reportArgumentType]
+    assert secret not in str(exc.value)
+    for threshold in (-0.1, 1.1, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="threshold"):
+            matcher.match(secret, threshold=threshold)
+    with pytest.raises(ValueError, match="nonnegative"):
+        matcher.match(secret, window=-1)
+    with pytest.raises(ValueError, match="nonnegative"):
+        matcher.match(secret, min_match_length=1 << 100)
+
+
+def test_rrf_errors_name_file_and_line(tmp_path: Path) -> None:
+    # §1 and R12.2: row diagnostics identify the location and keep vocabulary data private.
+    path = tmp_path / "sample.rrf"
+    with pytest.raises(OSError, match=path.name):
+        Matcher.from_rrf(path, STY)
+    with pytest.raises(OSError, match=tmp_path.name):
+        Matcher.from_rrf(CONSO, tmp_path)
+    for row in (b"private-term", b"private-term\xff"):
+        path.write_bytes(b"C9000001|T901|||||\n" + row)
+        with pytest.raises(ValueError, match=r"sample\.rrf.*MRSTY.*line 2") as exc:
+            Matcher.from_rrf(CONSO, path)
+        assert "private-term" not in str(exc.value)
+    path.write_text("private-term", encoding="utf-8")
+    with pytest.raises(ValueError, match=r"sample\.rrf.*MRCONSO.*line 1") as exc:
+        Matcher.from_rrf(path, STY)
+    assert "private-term" not in str(exc.value)
+
+
+def test_shared_matcher_across_threads(matcher: Matcher) -> None:
+    # §§6-7 and R8.6: thread scheduling preserves entries, ordering and offsets.
+    def match(text: str) -> list[list[dict[str, object]]]:
+        return [[entry.to_dict() for entry in group] for group in matcher.match(text)]
+
+    texts = ["😀 amber spindle", "drovex", "é猫 cinder whorl", "no hits"] * 12
+    expected = [match(text) for text in texts]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert list(pool.map(match, texts)) == expected

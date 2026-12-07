@@ -82,17 +82,19 @@ Expose in `speed_metal_oxide._core`, re-export from `speed_metal_oxide`, and add
 
 ```python
 class ConceptMatch:  # frozen
-    start: int            # character offset, inclusive
-    end: int              # character offset, exclusive
-    text: str             # span text before normalization (QuickUMLS "ngram")
-    term: str             # matched vocabulary term
+    start: int  # character offset, inclusive
+    end: int  # character offset, exclusive
+    text: str  # span text before normalization (QuickUMLS "ngram")
+    term: str  # matched vocabulary term
     concept_id: str
-    similarity: float     # reported score; overlap is a raw count (reference §3)
+    similarity: float  # reported score; overlap is a raw count (reference §3)
     preferred: bool
-    categories: tuple[str, ...]   # sorted
+    categories: tuple[str, ...]  # sorted
+
     @property
-    def semtypes(self) -> tuple[str, ...]: ...   # alias of categories
+    def semtypes(self) -> tuple[str, ...]: ...  # alias of categories
     def to_dict(self) -> dict[str, object]: ...  # QuickUMLS keys, see below
+
 
 class Matcher:  # frozen; safe to share across threads
     @staticmethod

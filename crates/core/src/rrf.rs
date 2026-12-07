@@ -1,9 +1,10 @@
-use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::io::BufRead;
+use std::fs::File;
+use std::io::{self, BufRead, BufReader};
+use std::path::{Path, PathBuf};
 
 use thiserror::Error;
 
-use crate::{BuildOptions, ConceptStore};
+use crate::{BuildOptions, ConceptStore, ConceptStoreBuilder};
 
 /// A malformed row or read failure. Only the source table and line are reported.
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -15,24 +16,43 @@ pub struct RrfError {
     pub line: usize,
 }
 
+/// Failure loading a pair of RRF files from disk.
+#[derive(Debug, Error)]
+pub enum RrfFileError {
+    /// The file could not be opened or read.
+    #[error("could not read {0}: {1}")]
+    Io(PathBuf, io::ErrorKind),
+    /// The file contains a malformed or non-UTF-8 row.
+    #[error("{0}: {1}")]
+    Row(PathBuf, RrfError),
+}
+
+struct TableError {
+    row: RrfError,
+    io: Option<io::ErrorKind>,
+}
+
 fn read_rows(
     reader: impl BufRead,
     table: &'static str,
     width: usize,
     mut visit: impl FnMut(&[&str]) -> bool,
-) -> Result<(), RrfError> {
+) -> Result<(), TableError> {
     for (index, row) in reader.lines().enumerate() {
-        let error = || RrfError {
-            table,
-            line: index + 1,
+        let error = |io| TableError {
+            row: RrfError {
+                table,
+                line: index + 1,
+            },
+            io,
         };
-        let row = row.map_err(|_| error())?;
+        let row = row.map_err(|e| error(Some(e.kind())))?;
         let mut fields: Vec<_> = row.split('|').collect();
         if fields.len() == width + 1 && fields.last() == Some(&"") {
             fields.pop();
         }
         if fields.len() != width || fields[0].is_empty() || !visit(&fields) {
-            return Err(error());
+            return Err(error(None));
         }
     }
     Ok(())
@@ -45,33 +65,58 @@ pub fn load_rrf(
     sty: impl BufRead,
     options: BuildOptions,
 ) -> Result<ConceptStore, RrfError> {
-    let mut rows = BTreeMap::<String, BTreeMap<usize, bool>>::new();
-    let mut ids = HashMap::new();
+    load_tables(conso, sty, options).map_err(|e| e.row)
+}
+
+/// Load UTF-8 RRF files, identifying failed paths and malformed line numbers.
+pub fn load_rrf_files(
+    conso: &Path,
+    sty: &Path,
+    options: BuildOptions,
+) -> Result<ConceptStore, RrfFileError> {
+    let open = |path: &Path| {
+        File::open(path)
+            .map(BufReader::new)
+            .map_err(|e| RrfFileError::Io(path.to_owned(), e.kind()))
+    };
+    load_tables(open(conso)?, open(sty)?, options).map_err(|error| {
+        let path = if error.row.table == "MRCONSO" {
+            conso
+        } else {
+            sty
+        }
+        .to_owned();
+        match error.io {
+            None | Some(io::ErrorKind::InvalidData) => RrfFileError::Row(path, error.row),
+            Some(kind) => RrfFileError::Io(path, kind),
+        }
+    })
+}
+
+fn load_tables(
+    conso: impl BufRead,
+    sty: impl BufRead,
+    options: BuildOptions,
+) -> Result<ConceptStore, TableError> {
+    let language = options.language.clone();
+    let mut builder = ConceptStoreBuilder::new(options);
     read_rows(conso, "MRCONSO", 18, |fields| {
         if fields[1].is_empty() {
             return false;
         }
-        if fields[1] == options.language {
-            let next = ids.len();
-            let id = *ids.entry(fields[0].to_owned()).or_insert(next);
-            rows.entry(options.index_term(fields[14]))
-                .or_default()
-                .entry(id)
-                .or_insert(fields[6] == "Y");
+        if fields[1] == language {
+            builder.add_term(fields[14], fields[0], fields[6] == "Y");
         }
         true
     })?;
-    let mut types = HashMap::<usize, BTreeSet<String>>::new();
     read_rows(sty, "MRSTY", 6, |fields| {
         if fields[1].is_empty() {
             return false;
         }
-        if let Some(&id) = ids.get(fields[0]) {
-            types.entry(id).or_default().insert(fields[1].to_owned());
-        }
+        builder.add_category(fields[0], fields[1]);
         true
     })?;
-    Ok(ConceptStore::from_rows(options, rows, ids, types))
+    Ok(builder.build())
 }
 
 #[cfg(test)]

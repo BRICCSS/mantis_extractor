@@ -20,11 +20,11 @@ mod tokens;
 pub use matcher::{MatchEntry, MatchError, MatchGroup, MatchOptions, Matcher, OverlappingCriteria};
 pub use normalize::{BuildOptions, IncompatibleCaseOptions};
 pub use retrieve::{CandidateRetriever, InvertedIndex};
-pub use rrf::{RrfError, load_rrf};
+pub use rrf::{RrfError, RrfFileError, load_rrf, load_rrf_files};
 pub use similarity::Measure;
 pub use spans::{CandidateSpan, InvalidToken, QUICKUMLS_DASHES, QUICKUMLS_NEGATIONS, SpanRules};
-pub use store::ConceptStore;
-pub use tokens::{SimpleTokenizer, Token, Tokenizer, byte_to_char_offset};
+pub use store::{ConceptStore, ConceptStoreBuilder};
+pub use tokens::{CharOffsets, SimpleTokenizer, Token, Tokenizer, byte_to_char_offset};
 
 /// Version of this library. Indexes record the version that built them
 /// (requirement R2.10).

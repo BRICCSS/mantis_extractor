@@ -95,9 +95,65 @@ pub fn byte_to_char_offset(text: &str, offset: usize) -> Option<usize> {
     text.get(..offset).map(|prefix| prefix.chars().count())
 }
 
+/// Character offsets for a document's UTF-8 boundaries, including the end.
+/// Construction takes linear time. Each lookup takes constant time.
+pub struct CharOffsets {
+    byte_len: usize,
+    // Empty for ASCII, where byte and character offsets are identical.
+    by_byte: Vec<usize>,
+}
+
+impl CharOffsets {
+    /// Index the byte boundaries in the original (unnormalized) document.
+    pub fn new(text: &str) -> Self {
+        let by_byte = if text.is_ascii() {
+            Vec::new()
+        } else {
+            let mut by_byte = vec![usize::MAX; text.len() + 1];
+            for (index, byte) in text
+                .char_indices()
+                .map(|(byte, _)| byte)
+                .chain(std::iter::once(text.len()))
+                .enumerate()
+            {
+                by_byte[byte] = index;
+            }
+            by_byte
+        };
+        Self {
+            byte_len: text.len(),
+            by_byte,
+        }
+    }
+
+    /// Return None for out-of-range offsets and offsets inside a Unicode scalar.
+    pub fn get(&self, byte: usize) -> Option<usize> {
+        if self.by_byte.is_empty() {
+            (byte <= self.byte_len).then_some(byte)
+        } else {
+            self.by_byte
+                .get(byte)
+                .copied()
+                .filter(|&offset| offset != usize::MAX)
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn document_offsets_match_python_character_boundaries() {
+        // Reference §§5–6: spans refer to character offsets in the original text.
+        for text in ["", "amber", "aé猫😀e\u{301}"] {
+            let offsets = CharOffsets::new(text);
+            for byte in 0..=text.len() + 1 {
+                assert_eq!(offsets.get(byte), byte_to_char_offset(text, byte));
+            }
+            assert_eq!(offsets.get(usize::MAX), None);
+        }
+    }
 
     #[test]
     fn boundaries_and_whitespace_round_trip() {

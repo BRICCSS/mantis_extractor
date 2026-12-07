@@ -14,6 +14,20 @@ pub enum Measure {
     Overlap,
 }
 
+impl std::str::FromStr for Measure {
+    type Err = &'static str;
+
+    fn from_str(name: &str) -> Result<Self, Self::Err> {
+        match name {
+            "jaccard" => Ok(Self::Jaccard),
+            "dice" => Ok(Self::Dice),
+            "cosine" => Ok(Self::Cosine),
+            "overlap" => Ok(Self::Overlap),
+            _ => Err("similarity must be jaccard, dice, cosine or overlap"),
+        }
+    }
+}
+
 impl Measure {
     pub(crate) fn retrieval_from_counts(self, common: usize, left: usize, right: usize) -> f64 {
         let (n, x, y) = (common as f64, left as f64, right as f64);

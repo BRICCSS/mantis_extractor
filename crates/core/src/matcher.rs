@@ -18,6 +18,18 @@ pub enum OverlappingCriteria {
     Length,
 }
 
+impl std::str::FromStr for OverlappingCriteria {
+    type Err = &'static str;
+
+    fn from_str(name: &str) -> Result<Self, Self::Err> {
+        match name {
+            "score" => Ok(Self::Score),
+            "length" => Ok(Self::Length),
+            _ => Err("overlapping_criteria must be score or length"),
+        }
+    }
+}
+
 /// Options for a single match call.
 #[derive(Clone, Debug)]
 pub struct MatchOptions {
