@@ -49,6 +49,13 @@ Omit `--output` to stream JSONL to stdout. Each record has `file`, `group`, `sta
 
 Both interfaces use the M2 option defaults and the M1 tokenizer. As specified, callers supply stopwords, both per-call matching switches take effect, and reported overlap is the raw intersection count, which can exceed one. The M1 report records the inherited differences in tokenization, span generation, tie breaking, and Unicode folding. Python and CLI offsets count characters in the original document.
 
+Added after maintainer review (the original report omitted these):
+
+- The agent reformatted the Python code block in the M2 task file (`docs/tasks/M2-bindings-and-cli.md`). The meaning is unchanged, but the task file was not part of the assignment.
+- The CLI rejects `--keep-uppercase` together with `--lowercase` (`conflicts_with`). This is not in the task file; the core already rejects the combination, and the CLI now fails earlier.
+- The CLI writes a named `--output` file through a temporary file and rename, refuses an output that is also an input, and has a branch for non-regular output files with Unix-only permission code. None of this was requested. M2.5 Step 2 simplifies it.
+- A `--stopwords` file keeps blank lines as empty stopwords. M2.5 Step 4 fixes this.
+
 ## Dependencies added
 
 The CLI uses `serde 1.0.229` with derive and `serde_json 1.0.156`. Its tests use `tempfile 3.27.0`. Cargo.lock records the transitive dependencies.
