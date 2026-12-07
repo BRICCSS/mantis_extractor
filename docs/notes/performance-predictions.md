@@ -1,0 +1,114 @@
+# Performance predictions
+
+**Recorded:** 2026-12-07, at commit `cdb1031` (after M2.6 and M3, before M4).
+**Status:** Early predictions. Fill in [What happened](#what-happened) as later milestones produce measurements. Leave the predictions themselves unchanged, so they can be checked against what actually happened.
+
+Question: will Speed Metal Oxide be faster than QuickUMLS, both as a matcher on its own and inside a medspaCy pipeline?
+
+QuickUMLS was **not run** for these predictions; the comparison environment wasn't installed on the machine used. Every QuickUMLS number below is an estimate from reading its code ([reference](../reference/quickumls-behavior.md)). The Speed Metal Oxide numbers in [Measurement](#measurement) are measured.
+
+## Predictions
+
+| # | Prediction | Basis | Proven wrong if |
+|---|---|---|---|
+| P1 | At `cdb1031`, the matcher is **much slower than QuickUMLS on a UMLS-sized vocabulary**, likely minutes per note, compared with QuickUMLS's likely well under a few seconds. | `InvertedIndex::retrieve` reads every posting list in full for each query trigram and counts in a `BTreeMap`, with no length filter and no CPMerge pruning. Measured time per span grows linearly with vocabulary size (see [Measurement](#measurement)). SimString's CPMerge grows much more slowly than the vocabulary. | Real QuickUMLS on the same vocabulary and text is as slow as or slower than `cdb1031`. |
+| P2 | At `cdb1031`, the matcher is **not clearly faster than QuickUMLS even on small vocabularies** (thousands of terms). | Measured 308 µs per span at 8.5k terms. Estimated QuickUMLS per-span cost: tens of µs of Python work plus a fast C++ SimString call. | Speed Metal Oxide is clearly faster per document on a vocabulary of a few thousand terms. |
+| P3 | Once retrieval uses a length filter plus rarest-first or CPMerge-style pruning (M8), the matcher alone is **about 10–50× faster than QuickUMLS per document on one thread**. | Retrieval itself should roughly tie, because SimString is already C++ running the same algorithm; expect Rust to match it or beat it by about 1–3×. The main gain is removing QuickUMLS's per-span Python work: the span generator, `unidecode`, building trigram sets for rescoring, a database lookup plus deserialization for each candidate term, and a dict for each match. Estimated at tens of µs per span in Python against about 1–5 µs in Rust. | The single-thread speedup on full UMLS ends up below 5× or above 100×. |
+| P4 | Releasing the GIL lets Speed Metal Oxide **scale close to linearly with threads** while sharing one index. QuickUMLS needs separate processes for that. | The Python binding already runs matching with the GIL released (R2.7). | The thread-scaling benchmarks (M8) show poor scaling caused by locking or memory bandwidth. |
+| P5 | **Startup and memory are worse than QuickUMLS until M4.** At full UMLS scale, expect tens of seconds to build the index and several GB of RAM, against about a second for QuickUMLS to open its prebuilt index on disk. | The index is rebuilt in memory from RRF at every start. Building 696k terms took 4.3 s. Postings use `usize` IDs and `String` keys. | Full-UMLS loading at `cdb1031` takes under about 10 s and under about 2 GB. |
+| P6 | In a medspaCy pipeline **without a statistical model** (rule-based tokenizer, PyRuSH, context), the speedup over the same pipeline with QuickUMLS is **3–10×**. | Amdahl's law: the speedup is at most 1 / (1 − p), where p is QuickUMLS's share of pipeline time. Estimated p is 70–95% here. | Profiling shows QuickUMLS takes under about 60% of this pipeline's time, or the measured speedup is outside 2–15×. |
+| P7 | In a pipeline **with `en_core_web_sm` or scispaCy** (for POS and lemmas), the speedup is **1.5–3×**. | The statistical model takes a large share of the time. Estimated p is 40–70%. | The measured speedup is outside 1.2–4×. |
+| P8 | In a pipeline with **transformer-based components**, the speedup is **barely noticeable**. | p is small. | The speedup exceeds about 1.3×. |
+| P9 | Handing data to and from the spaCy component costs **a few ms for a 500-token note**. That's small, but it caps how much faster a pipeline can get on one thread. | The component reads about 8 token attributes from the spaCy `Doc` in Python and creates a spaCy `Span` for each match. | Measured handoff time is over about 20 ms or under about 0.5 ms per 500-token note. |
+
+## Measurement
+
+A scratch Rust program (see the [appendix](#appendix-scaling-benchmark)) built a synthetic vocabulary of made-up, medical-sounding words. Words are built from about 80 syllables chosen with a skewed (Zipf-like) frequency, with 1–5 words per term. It matched one fixed 250-word text with `MatchOptions::default()` and `SimpleTokenizer`. Times are the average of 3 runs after one warm-up run, on an Intel Xeon Gold 6240L (2.6 GHz), single thread, release build.
+
+| Distinct terms | Index build | Time per document | Time per span | Groups |
+|---:|---:|---:|---:|---:|
+| 8,503 | <0.1 s | 0.37 s | 308 µs | 50 |
+| 77,600 | 0.4 s | 3.9 s | 3.3 ms | 87 |
+| 696,148 | 4.3 s | 43 s | 36 ms | 135 |
+
+The text produced 1,189 candidate spans. "Index build" covers `ConceptStoreBuilder::build` plus `Matcher::new`.
+
+Caveat: about 80 syllables give fewer distinct trigrams than real vocabulary text, so common trigrams appear more often than in real data. The absolute times are probably too high by a few times. The linear growth doesn't depend on that, because nothing in retrieval skips any part of a posting list.
+
+## How to check
+
+1. **P1, P2, P5:** run both engines on a real public vocabulary, such as RxNorm (same RRF format, no license issue), using the M3 harness setup. Record documents per second, time per span, load time and peak memory. Repeat on full UMLS when M7 runs.
+2. **P3, P4:** repeat after the M8 retrieval work, single-threaded and with 1, 2, 4 and 8 threads.
+3. **P6–P9:** after M6, profile a real medspaCy pipeline once with QuickUMLS and once with the new component. Measure QuickUMLS's share of time p directly, not only the total time.
+
+## What happened
+
+_Empty. For each entry, record the date, commit, prediction number, measurement, and whether the prediction held._
+
+## Appendix: scaling benchmark
+
+Not part of the workspace. To reproduce, create these two files in a scratch folder (for example `target/scalebench/`), point the `path` dependency at `crates/core`, and run `cargo run --release -- 10000 100000 1000000`. The arguments are how many terms to generate; duplicates are merged, so the distinct count is lower.
+
+`Cargo.toml`:
+
+```toml
+[package]
+name = "scalebench"
+version = "0.0.0"
+edition = "2024"
+
+[dependencies]
+speed-metal-oxide = { path = "../../crates/core" }
+
+# Keeps this scratch crate out of the repository workspace.
+[workspace]
+```
+
+`src/main.rs`:
+
+```rust
+use speed_metal_oxide::*;
+use std::time::Instant;
+
+struct Rng(u64);
+impl Rng {
+    fn next(&mut self) -> u64 { self.0 ^= self.0 << 13; self.0 ^= self.0 >> 7; self.0 ^= self.0 << 17; self.0 }
+    // Zipf-ish: skewed toward low indexes, like real syllable/affix frequencies.
+    fn zipf(&mut self, n: usize) -> usize { let u = (self.next() % 1_000_000) as f64 / 1_000_000.0; ((n as f64).powf(u) as usize).saturating_sub(1).min(n - 1) }
+}
+
+const SYL: &[&str] = &["ti","on","al","ar","er","in","ic","os","is","ca","ne","ro","pa","ma","la","de","co","re","ta","mi","di","to","no","li","ri","ve","se","ra","me","po","hy","per","ten","sion","car","dio","gas","tro","neu","bra","pul","mo","hep","at","ren","oste","my","derm","angi","cyt","emia","itis","osis","oma","ectomy","pathy","plasty","gen","lys","phag","chol","glyc","lip","nephr","path","sclero","thromb","vas","ul","cer","fib","ox","ph","qu","zy","kw","xa"];
+
+fn word(r: &mut Rng) -> String { let n = 1 + (r.next() % 4) as usize; (0..n).map(|_| SYL[r.zipf(SYL.len())]).collect() }
+fn phrase(r: &mut Rng) -> String { let n = 1 + r.zipf(5); (0..n).map(|_| word(r)).collect::<Vec<_>>().join(" ") }
+
+fn main() {
+    let sizes: Vec<usize> = std::env::args().skip(1).map(|s| s.parse().unwrap()).collect();
+    let mut tr = Rng(0x9E3779B97F4A7C15);
+    let text: String = (0..250).map(|_| if tr.next() % 4 == 0 { ["the","of","and","with","no","was"][(tr.next()%6) as usize].to_string() } else { word(&mut tr) }).collect::<Vec<_>>().join(" ");
+    for n in sizes {
+        let mut r = Rng(42);
+        let mut b = ConceptStoreBuilder::new(BuildOptions { lowercase: true, ..Default::default() });
+        for i in 0..n { b.add_term(&phrase(&mut r), &format!("C{:07}", 9000001 + i % 999999), i % 3 == 0); }
+        let t = Instant::now();
+        let store = b.build();
+        let terms = store.terms().len();
+        let m = Matcher::new(store);
+        let build = t.elapsed();
+        let opts = MatchOptions::default();
+        let tokens = SimpleTokenizer.tokenize(&text);
+        let mut spans = 0usize;
+        opts.span_rules.visit_spans(&text, &tokens, opts.window, opts.min_match_length, opts.ignore_syntax, |_| spans += 1).unwrap();
+        let _ = m.match_text(&text, &opts).unwrap(); // warm
+        let reps = 3;
+        let t = Instant::now();
+        let mut groups = 0;
+        for _ in 0..reps { groups = m.match_text(&text, &opts).unwrap().len(); }
+        let per_doc = t.elapsed().as_secs_f64() / reps as f64;
+        println!("terms={terms:>9} build={:>6.1}s  doc(250 words, {spans} spans)={:>8.1} ms  per-span={:>8.1} us  groups={groups}",
+            build.as_secs_f64(), per_doc * 1e3, per_doc * 1e6 / spans as f64);
+    }
+}
+```
+
+The measured run used concept IDs starting at `C9000000`. The listing starts at `C9000001` to stay inside the synthetic range. Concept IDs don't affect timing.
