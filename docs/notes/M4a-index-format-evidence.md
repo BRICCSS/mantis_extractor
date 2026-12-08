@@ -248,6 +248,25 @@ Tool crate only (`tools/index-eval/Cargo.lock`). Nothing has a C or C++ build st
    With custom or fst, a trusting open stayed memory-safe in these tests. With rkyv it did not.
 2. **Hostile files.** Is "no panic, no out-of-bounds read, but possibly wrong results" the right reading of R12 for a crafted file that passes the checksum? Or should signed indexes be a requirement?
 3. **Your local `--rrf` run.** Would you run it on the English Metathesaurus with a work folder outside the repo? It would confirm the real gram statistics: the synthetic 10M has only 24k distinct grams, and real UMLS will have more from non-ASCII text.
+
+   **Answered 2026-12-08:** run on UMLS 2026AB (English, `lowercase = true`). Reports: [results/bench-rrf.md](../../tools/index-eval/results/bench-rrf.md) and `bench-rrf.json`. They hold aggregate numbers only; the index files stayed outside the repo.
+   - **Size:**
+     - 8,463,997 terms, 3,549,700 concepts and 342 M postings.
+     - 143,217 distinct grams: six times the synthetic count.
+     - The custom-mmap file is 1,815 MB.
+     - Building the model took 158 s and peaked at 6.2 GB.
+   - **Limits (D4):** terms use about 0.2% of the `u32` limit, and concepts about 0.17% of the 2^31 limit.
+   - **custom-mmap:**
+     - Opens in 916 ms validated, 0.11 ms trusted.
+     - 4.3 MB private memory per process; about 8 MB each with three processes sharing one file.
+     - Queries at Jaccard 0.7: p50 1.0 ms, p99 25 ms.
+     - All 2,280 queries were equal to the core's results.
+   - **fst still saves nothing at real gram counts.** Its file is the same size as custom-mmap's, and its build peak was 1.7 GB higher. Its slightly lower p50 (0.90 ms) is within single-run noise.
+   - **postcard and redb results confirm D4.**
+     - postcard: 3.2 GB private memory per process.
+     - redb: p50 10 ms, about 10× slower; 1.2–1.6 GB private memory per process.
+   - **Note for M8:** exact-term queries are the slowest kind (median 3.1 ms, against 0.24 ms for two-word strings).
+   - **Not measured:** the several-sources measurement runs only on the synthetic sizes, so its table is empty for this run.
 4. **A rename helper in Python.** Should the Python package expose a rebuild-and-swap helper that uses Rust's rename, so that users don't hit `os.replace` failing on Windows?
 
 ## Suggested next steps
