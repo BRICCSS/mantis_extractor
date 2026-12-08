@@ -38,7 +38,7 @@ These are the source of truth for every contributor, human or agent. Agents must
 - **R2.8** Repo layout: one Cargo workspace with separate crates for the core, the Python bindings and the CLI, plus a Python package folder. *(Agreed)*
 - **R2.9** Indexes are rebuilt from scratch when the vocabulary changes. No incremental add or remove. *(Agreed)*
 - **R2.10** The library and the index format share one version number. Each index records the version that built it. *(Agreed; compatibility rule open)*
-- **R2.11** A rebuild writes a new index file and then swaps it in, rather than overwriting the old file. On Windows, a memory-mapped file that's open generally can't be replaced or deleted. *(Agreed; see D4)*
+- **R2.11** A rebuild writes a new index file and then swaps it in, rather than overwriting the old file. The swap uses Rust's rename, which on NTFS can replace an index that another process has open (D4). Processes that already have it open keep using the old version until they reload. If the swap fails because the file is in use or can't be replaced, the build reports a clear error that names the file and the likely cause, not a raw OS error. *(Agreed; see D4)*
 - **R2.12** No server mode. *(Agreed)*
 
 ## R3. Scope and API
