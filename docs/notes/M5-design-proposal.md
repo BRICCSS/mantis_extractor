@@ -131,40 +131,66 @@ let groups: Vec<SourceGroup> = extractor.match_text(text, &CallOptions { best_ma
 @final
 class Vocabulary:
     """An immutable, loaded vocabulary that several extractors can share."""
+
     @staticmethod
-    def from_rrf(mrconso: str | PathLike[str], mrsty: str | PathLike[str], *, language: str = "ENG",
-                 lowercase: bool = False, normalize_unicode: bool = False) -> Vocabulary: ...
+    def from_rrf(
+        mrconso: str | PathLike[str],
+        mrsty: str | PathLike[str],
+        *,
+        language: str = "ENG",
+        lowercase: bool = False,
+        normalize_unicode: bool = False,
+    ) -> Vocabulary: ...
+
     # after M4: @staticmethod def open(path: str | PathLike[str]) -> Vocabulary: ...
+
 
 @final
 class Source:
     """A named vocabulary with its own matching settings."""
-    def __init__(self, name: str, vocabulary: Vocabulary, *, threshold: float = 0.7,
-                 similarity_name: Literal["jaccard", "dice", "cosine", "overlap"] = "jaccard",
-                 window: int = 5, min_match_length: int = 3,
-                 overlapping_criteria: Literal["score", "length"] = "score",
-                 accepted_categories: Iterable[str] | None = None,
-                 accepted_semtypes: Iterable[str] | None = None,
-                 keep_uppercase: bool = False,
-                 stopwords: Iterable[str] | None = None) -> None: ...  # None = extractor's stopwords
+
+    def __init__(
+        self,
+        name: str,
+        vocabulary: Vocabulary,
+        *,
+        threshold: float = 0.7,
+        similarity_name: Literal["jaccard", "dice", "cosine", "overlap"] = "jaccard",
+        window: int = 5,
+        min_match_length: int = 3,
+        overlapping_criteria: Literal["score", "length"] = "score",
+        accepted_categories: Iterable[str] | None = None,
+        accepted_semtypes: Iterable[str] | None = None,
+        keep_uppercase: bool = False,
+        stopwords: Iterable[str] | None = None,
+    ) -> None: ...  # None = extractor's stopwords
     @property
     def name(self) -> str: ...
+
 
 @final
 class Extractor:
     """Several sources over one tokenization. Immutable and safe to share across threads."""
-    def __init__(self, sources: Sequence[Source], *, stopwords: Iterable[str] | None = None,
-                 cross_source: Literal["score", "length", "source_order"] | None = None) -> None: ...
+
+    def __init__(
+        self,
+        sources: Sequence[Source],
+        *,
+        stopwords: Iterable[str] | None = None,
+        cross_source: Literal["score", "length", "source_order"] | None = None,
+    ) -> None: ...
     @property
     def source_names(self) -> tuple[str, ...]: ...
-    def match(self, text: str, *, best_match: bool = True,
-              ignore_syntax: bool = False) -> list[list[ConceptMatch]]: ...
+    def match(
+        self, text: str, *, best_match: bool = True, ignore_syntax: bool = False
+    ) -> list[list[ConceptMatch]]: ...
+
 
 class ConceptMatch:  # existing class, two new read-only properties
     @property
-    def source(self) -> str | None: ...   # None for Matcher results
+    def source(self) -> str | None: ...  # None for Matcher results
     @property
-    def qualified_id(self) -> str: ...    # "source:concept_id"; equals concept_id when source is None
+    def qualified_id(self) -> str: ...  # "source:concept_id"; equals concept_id when source is None
 ```
 
 `to_dict()` keeps exactly the QuickUMLS keys (open question 9). The GIL is released once per `match` call, for all sources.
