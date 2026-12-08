@@ -120,7 +120,7 @@ Replacing an open index on Windows (this corrects the earlier note here):
 - M4a found that on NTFS, Rust's `std::fs::rename` and `remove_file` replace or delete a file that another process has mapped. The reader keeps serving the old version.
 - The legacy Win32 `MoveFileExW` call fails with "access denied" while a reader has the file open. Python's `os.replace` uses that call.
 - Filesystems without POSIX-semantics renames (FAT, exFAT, some network shares) were not tested.
-- R2.11's note predates this finding.
+- R2.11 was updated on 2026-12-08 to match. If the swap fails, the build reports a clear error naming the file and the likely cause.
 
 Still to settle in M4:
 1. **Validation on open.** A full check costs about 1 s at 10M terms. The options:
