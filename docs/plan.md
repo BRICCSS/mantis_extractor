@@ -16,9 +16,9 @@ After each milestone:
 | M2.6 | Offset converter memory: O(matches) instead of O(text bytes) | Done: [tasks/M2.6-offset-memory.md](tasks/M2.6-offset-memory.md), notes in [notes/M2.6-offset-memory.md](notes/M2.6-offset-memory.md) |
 | M3 | Comparison harness against real QuickUMLS on shared fixtures (R8.9) | Done: [tasks/M3-comparison-harness.md](tasks/M3-comparison-harness.md), notes in [notes/M3-comparison-harness.md](notes/M3-comparison-harness.md). Deviations decided in D12 |
 | M3.5 | Evidence for D2: MedMentions fetch tool, tokenizer comparison against spaCy (no decision made by the agent) | Done: [tasks/M3.5-tokenizer-evidence.md](tasks/M3.5-tokenizer-evidence.md), notes in [notes/M3.5-tokenizer-evidence.md](notes/M3.5-tokenizer-evidence.md). D2 still open |
-| M4a | Evidence for D4: index format and crate benchmarks in an isolated tool crate | Done: [notes/M4a-index-format-evidence.md](notes/M4a-index-format-evidence.md); D4 awaits maintainer decision |
+| M4a | Evidence for D4: index format and crate benchmarks in an isolated tool crate | Done: [notes/M4a-index-format-evidence.md](notes/M4a-index-format-evidence.md). D4 decided 2026-12-08 |
 | M8a | Exact CPMerge retrieval for the in-memory index, pulled forward from M8; same results as before | Done: [tasks/M8a-core-cpmerge.md](tasks/M8a-core-cpmerge.md), notes in [notes/M8a-core-cpmerge.md](notes/M8a-core-cpmerge.md) |
-| M4 | Index file format and index build command (D4; R2.4, R2.6, R2.11) | Not started; needs D4, which M4a informs |
+| M4 | Index file format and index build command (D4; R2.4, R2.6, R2.11) | Not started; D4 decided 2026-12-08 (own layout on `memmap2`). Needs a task file; D4 lists the policies M4 must settle |
 | M5 | Several sources in one extractor (D1) | Design proposal done: [tasks/M5-design-brief.md](tasks/M5-design-brief.md), proposal in [notes/M5-design-proposal.md](notes/M5-design-proposal.md). Waiting on maintainer answers to its open questions before the M5 task file is written. D1 decided (one extractor, several sources); the proposal suggests M5 need not wait for M4 (open question 11) |
 | M6 | spaCy/medspaCy component (R3.4) | Not started; needs interface decisions |
 | M7 | MedMentions benchmark: download step, CUI mapping, speed and accuracy in GitHub Actions (D6) | Not started |
