@@ -1,0 +1,893 @@
+{
+  "machine": {
+    "arch": "x86_64",
+    "cpus": 24,
+    "os": "windows",
+    "profile": "release"
+  },
+  "seed": 42,
+  "several_sources": {},
+  "sharing": {
+    "custom-mmap": [
+      {
+        "memory": {
+          "peak_resident_mb": 1829.0,
+          "private_mb": 7.8,
+          "resident_mb": 1825.4
+        },
+        "shareable_mb": 1821.8,
+        "shared_with_others_mb": 1821.8
+      },
+      {
+        "memory": {
+          "peak_resident_mb": 1829.5,
+          "private_mb": 8.5,
+          "resident_mb": 1825.9
+        },
+        "shareable_mb": 1821.8,
+        "shared_with_others_mb": 1821.8
+      },
+      {
+        "memory": {
+          "peak_resident_mb": 1829.4,
+          "private_mb": 8.7,
+          "resident_mb": 1825.8
+        },
+        "shareable_mb": 1821.8,
+        "shared_with_others_mb": 1821.8
+      }
+    ],
+    "fst-mmap": [
+      {
+        "memory": {
+          "peak_resident_mb": 1828.7,
+          "private_mb": 8.6,
+          "resident_mb": 1825.1
+        },
+        "shareable_mb": 1821.6,
+        "shared_with_others_mb": 1821.6
+      },
+      {
+        "memory": {
+          "peak_resident_mb": 1828.8,
+          "private_mb": 8.9,
+          "resident_mb": 1825.2
+        },
+        "shareable_mb": 1821.6,
+        "shared_with_others_mb": 1821.6
+      },
+      {
+        "memory": {
+          "peak_resident_mb": 1829.0,
+          "private_mb": 8.3,
+          "resident_mb": 1825.4
+        },
+        "shareable_mb": 1821.6,
+        "shared_with_others_mb": 1821.6
+      }
+    ],
+    "postcard": [
+      {
+        "memory": {
+          "peak_resident_mb": 4692.2,
+          "private_mb": 3160.5,
+          "resident_mb": 2216.4
+        },
+        "shareable_mb": 6.8,
+        "shared_with_others_mb": 6.8
+      },
+      {
+        "memory": {
+          "peak_resident_mb": 4692.2,
+          "private_mb": 3160.5,
+          "resident_mb": 2216.4
+        },
+        "shareable_mb": 6.8,
+        "shared_with_others_mb": 6.8
+      },
+      {
+        "memory": {
+          "peak_resident_mb": 4692.3,
+          "private_mb": 3160.5,
+          "resident_mb": 2216.5
+        },
+        "shareable_mb": 6.8,
+        "shared_with_others_mb": 6.8
+      }
+    ],
+    "redb": [
+      {
+        "memory": {
+          "peak_resident_mb": 1736.4,
+          "private_mb": 1586.4,
+          "resident_mb": 1565.6
+        },
+        "shareable_mb": 6.8,
+        "shared_with_others_mb": 6.8
+      },
+      {
+        "memory": {
+          "peak_resident_mb": 1735.7,
+          "private_mb": 1578.7,
+          "resident_mb": 1562.2
+        },
+        "shareable_mb": 6.8,
+        "shared_with_others_mb": 6.8
+      },
+      {
+        "memory": {
+          "peak_resident_mb": 1740.9,
+          "private_mb": 1586.7,
+          "resident_mb": 1569.1
+        },
+        "shareable_mb": 6.8,
+        "shared_with_others_mb": 6.8
+      }
+    ],
+    "rkyv-mmap": [
+      {
+        "memory": {
+          "peak_resident_mb": 1846.2,
+          "private_mb": 8.1,
+          "resident_mb": 1842.6
+        },
+        "shareable_mb": 1838.9,
+        "shared_with_others_mb": 1838.9
+      },
+      {
+        "memory": {
+          "peak_resident_mb": 1846.2,
+          "private_mb": 9.1,
+          "resident_mb": 1842.6
+        },
+        "shareable_mb": 1838.9,
+        "shared_with_others_mb": 1838.9
+      },
+      {
+        "memory": {
+          "peak_resident_mb": 1845.9,
+          "private_mb": 8.2,
+          "resident_mb": 1842.2
+        },
+        "shareable_mb": 1838.9,
+        "shared_with_others_mb": 1838.9
+      }
+    ]
+  },
+  "sizes": [
+    {
+      "baseline": {
+        "concepts": 3549700,
+        "grams": 143217,
+        "max_size": 2862,
+        "model_peak_resident_mb": 6173.4,
+        "model_seconds": 157.996531,
+        "peak_resident_mb": 6173.4,
+        "postings": 341988166,
+        "terms": 8463997
+      },
+      "builds": {
+        "custom-mmap": {
+          "concepts": 3549700,
+          "file_mb": 1815.0,
+          "grams": 143217,
+          "max_size": 2862,
+          "model_peak_resident_mb": 6173.3,
+          "model_seconds": 177.9466594,
+          "peak_resident_mb": 6173.3,
+          "postings": 341988166,
+          "terms": 8463997,
+          "write_seconds": 3.2648578
+        },
+        "fst-mmap": {
+          "concepts": 3549700,
+          "file_mb": 1814.7,
+          "grams": 143217,
+          "max_size": 2862,
+          "model_peak_resident_mb": 6168.4,
+          "model_seconds": 184.3285667,
+          "peak_resident_mb": 7911.6,
+          "postings": 341988166,
+          "terms": 8463997,
+          "write_seconds": 3.7815983
+        },
+        "postcard": {
+          "concepts": 3549700,
+          "file_mb": 1737.0,
+          "grams": 143217,
+          "max_size": 2862,
+          "model_peak_resident_mb": 6158.2,
+          "model_seconds": 191.1772911,
+          "peak_resident_mb": 6158.2,
+          "postings": 341988166,
+          "terms": 8463997,
+          "write_seconds": 4.525458
+        },
+        "redb": {
+          "concepts": 3549700,
+          "file_mb": 2513.0,
+          "grams": 143217,
+          "max_size": 2862,
+          "model_peak_resident_mb": 6162.9,
+          "model_seconds": 189.020008,
+          "peak_resident_mb": 6162.9,
+          "postings": 341988166,
+          "terms": 8463997,
+          "write_seconds": 41.2167228
+        },
+        "rkyv-mmap": {
+          "concepts": 3549700,
+          "file_mb": 1832.1,
+          "grams": 143217,
+          "max_size": 2862,
+          "model_peak_resident_mb": 6162.7,
+          "model_seconds": 187.3197243,
+          "peak_resident_mb": 6162.7,
+          "postings": 341988166,
+          "terms": 8463997,
+          "write_seconds": 3.0708416
+        }
+      },
+      "queries": {
+        "custom-mmap": {
+          "trust": {
+            "after_open": {
+              "peak_resident_mb": 7.4,
+              "private_mb": 4.4,
+              "resident_mb": 7.4
+            },
+            "after_queries": {
+              "peak_resident_mb": 1109.0,
+              "private_mb": 7.8,
+              "resident_mb": 1107.3
+            },
+            "first_pass": {
+              "0.7": {
+                "median_us": 973.9,
+                "median_us_by_kind": {
+                  "exact": 2814.0,
+                  "two_word": 244.4,
+                  "typo": 1633.9
+                },
+                "p99_us": 20923.6,
+                "qps": 369.6380610890141,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 202.2,
+                "median_us_by_kind": {
+                  "exact": 390.6,
+                  "two_word": 88.6,
+                  "typo": 334.2
+                },
+                "p99_us": 2175.0,
+                "qps": 2557.155987935909,
+                "results": 588
+              }
+            },
+            "open_ms": 0.1075,
+            "resident_before_open_mb": 7.4,
+            "warm_pass": {
+              "0.7": {
+                "median_us": 916.3,
+                "median_us_by_kind": {
+                  "exact": 2439.6,
+                  "two_word": 235.2,
+                  "typo": 1771.3
+                },
+                "p99_us": 20947.8,
+                "qps": 364.28883068992457,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 226.8,
+                "median_us_by_kind": {
+                  "exact": 441.1,
+                  "two_word": 87.7,
+                  "typo": 361.0
+                },
+                "p99_us": 2686.8,
+                "qps": 2309.2578661020457,
+                "results": 588
+              }
+            }
+          },
+          "validate": {
+            "after_open": {
+              "peak_resident_mb": 1822.3,
+              "private_mb": 4.3,
+              "resident_mb": 1822.3
+            },
+            "after_queries": {
+              "peak_resident_mb": 1826.5,
+              "private_mb": 7.8,
+              "resident_mb": 1824.8
+            },
+            "first_pass": {
+              "0.7": {
+                "median_us": 940.7,
+                "median_us_by_kind": {
+                  "exact": 2278.8,
+                  "two_word": 290.40000000000003,
+                  "typo": 1549.6
+                },
+                "p99_us": 19552.0,
+                "qps": 401.2383642546196,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 267.7,
+                "median_us_by_kind": {
+                  "exact": 518.4,
+                  "two_word": 139.1,
+                  "typo": 358.29999999999995
+                },
+                "p99_us": 3361.2,
+                "qps": 1870.3226348107785,
+                "results": 588
+              }
+            },
+            "open_ms": 916.4193,
+            "resident_before_open_mb": 7.4,
+            "warm_pass": {
+              "0.7": {
+                "median_us": 1045.0,
+                "median_us_by_kind": {
+                  "exact": 3102.0,
+                  "two_word": 235.9,
+                  "typo": 1991.0
+                },
+                "p99_us": 24878.7,
+                "qps": 318.94140936452345,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 229.1,
+                "median_us_by_kind": {
+                  "exact": 396.1,
+                  "two_word": 89.4,
+                  "typo": 383.0
+                },
+                "p99_us": 2783.7999999999997,
+                "qps": 2260.393856048577,
+                "results": 588
+              }
+            }
+          }
+        },
+        "fst-mmap": {
+          "trust": {
+            "after_open": {
+              "peak_resident_mb": 7.4,
+              "private_mb": 4.4,
+              "resident_mb": 7.4
+            },
+            "after_queries": {
+              "peak_resident_mb": 1109.0,
+              "private_mb": 7.6,
+              "resident_mb": 1107.1
+            },
+            "first_pass": {
+              "0.7": {
+                "median_us": 965.5,
+                "median_us_by_kind": {
+                  "exact": 2797.8,
+                  "two_word": 269.7,
+                  "typo": 1646.8
+                },
+                "p99_us": 21331.1,
+                "qps": 374.3183506868007,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 198.5,
+                "median_us_by_kind": {
+                  "exact": 386.6,
+                  "two_word": 83.30000000000001,
+                  "typo": 305.8
+                },
+                "p99_us": 2403.4,
+                "qps": 2528.680149776538,
+                "results": 588
+              }
+            },
+            "open_ms": 0.2113,
+            "resident_before_open_mb": 7.4,
+            "warm_pass": {
+              "0.7": {
+                "median_us": 990.3,
+                "median_us_by_kind": {
+                  "exact": 2679.8,
+                  "two_word": 296.09999999999997,
+                  "typo": 1886.2
+                },
+                "p99_us": 22391.6,
+                "qps": 345.65896886703484,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 355.2,
+                "median_us_by_kind": {
+                  "exact": 626.2,
+                  "two_word": 162.20000000000002,
+                  "typo": 536.6
+                },
+                "p99_us": 3418.3999999999996,
+                "qps": 1538.8837450274805,
+                "results": 588
+              }
+            }
+          },
+          "validate": {
+            "after_open": {
+              "peak_resident_mb": 1822.1,
+              "private_mb": 4.4,
+              "resident_mb": 1822.1
+            },
+            "after_queries": {
+              "peak_resident_mb": 1826.2,
+              "private_mb": 7.9,
+              "resident_mb": 1824.9
+            },
+            "first_pass": {
+              "0.7": {
+                "median_us": 825.1,
+                "median_us_by_kind": {
+                  "exact": 2125.1,
+                  "two_word": 251.6,
+                  "typo": 1508.9
+                },
+                "p99_us": 18975.1,
+                "qps": 419.21844546254425,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 249.5,
+                "median_us_by_kind": {
+                  "exact": 401.4,
+                  "two_word": 123.8,
+                  "typo": 370.7
+                },
+                "p99_us": 2811.3,
+                "qps": 2182.6864941907825,
+                "results": 588
+              }
+            },
+            "open_ms": 885.6866,
+            "resident_before_open_mb": 7.4,
+            "warm_pass": {
+              "0.7": {
+                "median_us": 901.2,
+                "median_us_by_kind": {
+                  "exact": 2495.9,
+                  "two_word": 270.0,
+                  "typo": 1861.9
+                },
+                "p99_us": 24365.2,
+                "qps": 348.7898793268396,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 245.0,
+                "median_us_by_kind": {
+                  "exact": 473.0,
+                  "two_word": 97.3,
+                  "typo": 342.4
+                },
+                "p99_us": 3023.3,
+                "qps": 2134.90563598483,
+                "results": 588
+              }
+            }
+          }
+        },
+        "postcard": {
+          "trust": {
+            "after_open": {
+              "peak_resident_mb": 4692.2,
+              "private_mb": 3155.7,
+              "resident_mb": 2211.8
+            },
+            "after_queries": {
+              "peak_resident_mb": 4692.2,
+              "private_mb": 3160.5,
+              "resident_mb": 2216.4
+            },
+            "first_pass": {
+              "0.7": {
+                "median_us": 930.3,
+                "median_us_by_kind": {
+                  "exact": 2765.6,
+                  "two_word": 223.7,
+                  "typo": 1747.3
+                },
+                "p99_us": 19836.9,
+                "qps": 360.9983336718035,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 285.90000000000003,
+                "median_us_by_kind": {
+                  "exact": 502.6,
+                  "two_word": 132.0,
+                  "typo": 399.7
+                },
+                "p99_us": 2629.7,
+                "qps": 1983.7994123104415,
+                "results": 588
+              }
+            },
+            "open_ms": 2421.6098,
+            "resident_before_open_mb": 7.4,
+            "warm_pass": {
+              "0.7": {
+                "median_us": 968.2,
+                "median_us_by_kind": {
+                  "exact": 2868.7000000000003,
+                  "two_word": 278.8,
+                  "typo": 1607.3000000000002
+                },
+                "p99_us": 21457.7,
+                "qps": 353.3286879771236,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 277.3,
+                "median_us_by_kind": {
+                  "exact": 391.6,
+                  "two_word": 159.4,
+                  "typo": 401.0
+                },
+                "p99_us": 2644.6,
+                "qps": 2071.3335037964075,
+                "results": 588
+              }
+            }
+          },
+          "validate": {
+            "after_open": {
+              "peak_resident_mb": 4692.3,
+              "private_mb": 3155.6,
+              "resident_mb": 2211.9
+            },
+            "after_queries": {
+              "peak_resident_mb": 4692.3,
+              "private_mb": 3160.7,
+              "resident_mb": 2216.5
+            },
+            "first_pass": {
+              "0.7": {
+                "median_us": 972.6,
+                "median_us_by_kind": {
+                  "exact": 2532.4,
+                  "two_word": 225.2,
+                  "typo": 1910.8
+                },
+                "p99_us": 21966.2,
+                "qps": 350.67884410642085,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 226.6,
+                "median_us_by_kind": {
+                  "exact": 442.7000000000001,
+                  "two_word": 97.1,
+                  "typo": 326.5
+                },
+                "p99_us": 2613.9,
+                "qps": 2359.4093507062785,
+                "results": 588
+              }
+            },
+            "open_ms": 2623.3207,
+            "resident_before_open_mb": 7.4,
+            "warm_pass": {
+              "0.7": {
+                "median_us": 851.3000000000001,
+                "median_us_by_kind": {
+                  "exact": 2159.2999999999997,
+                  "two_word": 224.8,
+                  "typo": 1626.8000000000002
+                },
+                "p99_us": 19872.8,
+                "qps": 406.3305578548344,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 248.2,
+                "median_us_by_kind": {
+                  "exact": 482.6,
+                  "two_word": 89.2,
+                  "typo": 372.2
+                },
+                "p99_us": 2705.6,
+                "qps": 2140.5117535500385,
+                "results": 588
+              }
+            }
+          }
+        },
+        "redb": {
+          "trust": {
+            "after_open": {
+              "peak_resident_mb": 8.2,
+              "private_mb": 1.7,
+              "resident_mb": 8.2
+            },
+            "after_queries": {
+              "peak_resident_mb": 1159.9,
+              "private_mb": 1053.2,
+              "resident_mb": 1057.2
+            },
+            "first_pass": {
+              "0.7": {
+                "median_us": 4679.1,
+                "median_us_by_kind": {
+                  "exact": 6146.4,
+                  "two_word": 2483.7000000000003,
+                  "typo": 7686.0
+                },
+                "p99_us": 42772.1,
+                "qps": 125.1801342131326,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 4934.3,
+                "median_us_by_kind": {
+                  "exact": 8546.099999999999,
+                  "two_word": 2623.7999999999997,
+                  "typo": 7542.5
+                },
+                "p99_us": 37359.8,
+                "qps": 120.78931792956358,
+                "results": 588
+              }
+            },
+            "open_ms": 0.6145,
+            "resident_before_open_mb": 7.4,
+            "warm_pass": {
+              "0.7": {
+                "median_us": 5760.0,
+                "median_us_by_kind": {
+                  "exact": 10363.0,
+                  "two_word": 2975.2,
+                  "typo": 10465.4
+                },
+                "p99_us": 57167.6,
+                "qps": 91.37707815335304,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 5285.8,
+                "median_us_by_kind": {
+                  "exact": 8897.9,
+                  "two_word": 2707.7999999999997,
+                  "typo": 8096.6
+                },
+                "p99_us": 40313.6,
+                "qps": 115.29580804938963,
+                "results": 588
+              }
+            }
+          },
+          "validate": {
+            "after_open": {
+              "peak_resident_mb": 1652.1,
+              "private_mb": 1212.3,
+              "resident_mb": 1202.6
+            },
+            "after_queries": {
+              "peak_resident_mb": 1738.6,
+              "private_mb": 1579.4,
+              "resident_mb": 1561.9
+            },
+            "first_pass": {
+              "0.7": {
+                "median_us": 10356.7,
+                "median_us_by_kind": {
+                  "exact": 19716.7,
+                  "two_word": 4938.5,
+                  "typo": 17023.8
+                },
+                "p99_us": 88035.3,
+                "qps": 54.59803311313691,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 8588.1,
+                "median_us_by_kind": {
+                  "exact": 15848.9,
+                  "two_word": 4698.7,
+                  "typo": 14786.0
+                },
+                "p99_us": 68069.3,
+                "qps": 69.12586647449476,
+                "results": 588
+              }
+            },
+            "open_ms": 3112.4124,
+            "resident_before_open_mb": 7.4,
+            "warm_pass": {
+              "0.7": {
+                "median_us": 9987.9,
+                "median_us_by_kind": {
+                  "exact": 18365.4,
+                  "two_word": 5211.6,
+                  "typo": 16102.4
+                },
+                "p99_us": 91639.7,
+                "qps": 56.50415711129047,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 9688.3,
+                "median_us_by_kind": {
+                  "exact": 18531.8,
+                  "two_word": 4564.099999999999,
+                  "typo": 16872.100000000002
+                },
+                "p99_us": 79880.5,
+                "qps": 59.99992840008539,
+                "results": 588
+              }
+            }
+          }
+        },
+        "rkyv-mmap": {
+          "trust": {
+            "after_open": {
+              "peak_resident_mb": 7.4,
+              "private_mb": 4.4,
+              "resident_mb": 7.4
+            },
+            "after_queries": {
+              "peak_resident_mb": 1109.1,
+              "private_mb": 6.7,
+              "resident_mb": 1106.9
+            },
+            "first_pass": {
+              "0.7": {
+                "median_us": 996.6,
+                "median_us_by_kind": {
+                  "exact": 2951.2000000000003,
+                  "two_word": 263.0,
+                  "typo": 1703.8000000000002
+                },
+                "p99_us": 23459.3,
+                "qps": 353.79932714444044,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 211.5,
+                "median_us_by_kind": {
+                  "exact": 386.1,
+                  "two_word": 88.8,
+                  "typo": 338.7
+                },
+                "p99_us": 2255.3,
+                "qps": 2512.2514127227105,
+                "results": 588
+              }
+            },
+            "open_ms": 0.0897,
+            "resident_before_open_mb": 7.4,
+            "warm_pass": {
+              "0.7": {
+                "median_us": 1076.6,
+                "median_us_by_kind": {
+                  "exact": 2433.5,
+                  "two_word": 374.2,
+                  "typo": 1940.6
+                },
+                "p99_us": 20817.6,
+                "qps": 337.4643975060635,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 287.09999999999997,
+                "median_us_by_kind": {
+                  "exact": 626.2,
+                  "two_word": 82.60000000000001,
+                  "typo": 409.2999999999999
+                },
+                "p99_us": 3441.8,
+                "qps": 1767.810990363074,
+                "results": 588
+              }
+            }
+          },
+          "validate": {
+            "after_open": {
+              "peak_resident_mb": 1839.4,
+              "private_mb": 4.4,
+              "resident_mb": 1839.4
+            },
+            "after_queries": {
+              "peak_resident_mb": 1843.7,
+              "private_mb": 7.7,
+              "resident_mb": 1841.9
+            },
+            "first_pass": {
+              "0.7": {
+                "median_us": 848.2,
+                "median_us_by_kind": {
+                  "exact": 2236.8,
+                  "two_word": 207.7,
+                  "typo": 1597.4
+                },
+                "p99_us": 20260.2,
+                "qps": 396.0215847604554,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 280.59999999999997,
+                "median_us_by_kind": {
+                  "exact": 428.4,
+                  "two_word": 147.1,
+                  "typo": 433.5
+                },
+                "p99_us": 3118.7,
+                "qps": 1996.5318024223268,
+                "results": 588
+              }
+            },
+            "open_ms": 751.8852,
+            "resident_before_open_mb": 7.3,
+            "warm_pass": {
+              "0.7": {
+                "median_us": 1149.2,
+                "median_us_by_kind": {
+                  "exact": 3232.7,
+                  "two_word": 237.3,
+                  "typo": 2049.8
+                },
+                "p99_us": 28072.199999999997,
+                "qps": 290.5237542874041,
+                "results": 17792
+              },
+              "0.9": {
+                "median_us": 213.8,
+                "median_us_by_kind": {
+                  "exact": 377.8,
+                  "two_word": 85.5,
+                  "typo": 361.4
+                },
+                "p99_us": 2555.5,
+                "qps": 2410.498201768343,
+                "results": 588
+              }
+            }
+          }
+        }
+      },
+      "source": "rrf",
+      "verify": {
+        "custom-mmap": {
+          "compared": 2280,
+          "errors": 0,
+          "mismatched": 0
+        },
+        "fst-mmap": {
+          "compared": 2280,
+          "errors": 0,
+          "mismatched": 0
+        },
+        "postcard": {
+          "compared": 2280,
+          "errors": 0,
+          "mismatched": 0
+        },
+        "redb": {
+          "compared": 2280,
+          "errors": 0,
+          "mismatched": 0
+        },
+        "rkyv-mmap": {
+          "compared": 2280,
+          "errors": 0,
+          "mismatched": 0
+        }
+      }
+    }
+  ]
+}
