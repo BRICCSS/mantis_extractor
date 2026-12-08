@@ -21,7 +21,8 @@ use thiserror::Error;
 
 use crate::{BuildOptions, ConceptStore};
 
-pub(crate) use layout::{Damaged, Index, unpack_link};
+pub use layout::Damaged;
+pub(crate) use layout::{Index, unpack_link};
 pub(crate) use storage::{open_index, reopen_index};
 
 #[cfg(test)]

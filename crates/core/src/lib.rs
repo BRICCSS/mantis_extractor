@@ -24,12 +24,12 @@ mod store;
 mod tokens;
 
 pub use index::{
-    IndexError, IndexInfo, MAX_CATEGORIES, MAX_CONCEPTS, MAX_TERMS, build_index, read_index_info,
-    validate_index,
+    Damaged, IndexError, IndexInfo, MAX_CATEGORIES, MAX_CONCEPTS, MAX_TERMS, build_index,
+    read_index_info, validate_index,
 };
 pub use matcher::{MatchEntry, MatchError, MatchGroup, MatchOptions, Matcher, OverlappingCriteria};
 pub use normalize::{BuildOptions, IncompatibleCaseOptions};
-pub use retrieve::{CandidateRetriever, InvertedIndex};
+pub use retrieve::{CandidateRetriever, InvertedIndex, RetrievalAlgorithm};
 pub use rrf::{RrfError, RrfFileError, load_rrf, load_rrf_files};
 pub use similarity::Measure;
 pub use spans::{

@@ -42,8 +42,9 @@ fn cpmerge_equals_core_inverted_index() {
             for threshold in THRESHOLDS {
                 let mut expected: Vec<&str> = oracle
                     .retrieve(&q, measure, threshold)
+                    .expect("retrieve")
                     .into_iter()
-                    .map(|id| store.term(id).expect("term"))
+                    .map(|id| store.term(id as usize).expect("term"))
                     .collect();
                 expected.sort_unstable();
                 let got = model::retrieve(&model, &q, measure, threshold).expect("retrieve");

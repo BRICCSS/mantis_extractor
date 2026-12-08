@@ -6,10 +6,10 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use thiserror::Error;
 
 use crate::index::{Damaged, Index, IndexError, open_index, reopen_index, unpack_link};
-use crate::retrieve::retrieve_ids;
+use crate::retrieve::CpMerge;
 use crate::{
-    CandidateSpan, ConceptStore, IncompatibleCaseOptions, InvalidToken, Measure, SimpleTokenizer,
-    SpanRules, Token, Tokenizer,
+    CandidateRetriever, CandidateSpan, ConceptStore, IncompatibleCaseOptions, InvalidToken,
+    Measure, RetrievalAlgorithm, SimpleTokenizer, SpanRules, Token, Tokenizer,
 };
 
 /// Which property takes priority when two matching spans overlap.
@@ -142,9 +142,13 @@ impl From<Damaged> for MatchError {
 /// Both paths read the same byte layout through the same code. A matcher opened from a pointer
 /// file can pick up a rebuilt index with [`Matcher::reload`]. Matching calls that are already
 /// running finish on the index they started with.
+///
+/// Candidates are found with [`RetrievalAlgorithm::CpMerge`] unless
+/// [`Matcher::with_retrieval`] chooses another. Every algorithm gives the same results.
 pub struct Matcher {
     index: RwLock<Arc<Index>>,
     source: Option<PointerSource>,
+    retrieval: RetrievalAlgorithm,
 }
 
 /// Where a matcher opened through a pointer file reloads from.
@@ -193,7 +197,21 @@ impl Matcher {
         Self {
             index: RwLock::new(Arc::new(index)),
             source,
+            retrieval: RetrievalAlgorithm::default(),
         }
+    }
+
+    /// Use this retrieval algorithm for every later match. Results don't change; only speed
+    /// does.
+    #[must_use]
+    pub fn with_retrieval(mut self, retrieval: RetrievalAlgorithm) -> Self {
+        self.retrieval = retrieval;
+        self
+    }
+
+    /// The retrieval algorithm this matcher uses.
+    pub fn retrieval(&self) -> RetrievalAlgorithm {
+        self.retrieval
     }
 
     /// Re-read the pointer file and switch to the data file it names, if that changed.
@@ -246,6 +264,9 @@ impl Matcher {
             return Err(MatchError::InvalidThreshold);
         }
         let index = self.current();
+        let retriever = match self.retrieval {
+            RetrievalAlgorithm::CpMerge => CpMerge(&index),
+        };
         let normalize = index.options().query_normalizer(options.keep_uppercase)?;
         let mut groups = Vec::new();
         let mut damaged = None;
@@ -259,7 +280,7 @@ impl Matcher {
                 if damaged.is_some() {
                     return;
                 }
-                match match_span(&index, &span, &normalize(&span.text), options) {
+                match match_span(&index, &retriever, &span, &normalize(&span.text), options) {
                     Ok(group) if !group.is_empty() => groups.push((span.char_length, group)),
                     Ok(_) => {}
                     Err(e) => damaged = Some(e),
@@ -278,12 +299,13 @@ impl Matcher {
 
 fn match_span(
     index: &Index,
+    retriever: &dyn CandidateRetriever,
     span: &CandidateSpan<'_>,
     query: &str,
     options: &MatchOptions,
 ) -> Result<MatchGroup, Damaged> {
     let mut best = BTreeMap::new();
-    for term_id in retrieve_ids(index, query, options.measure, options.threshold)? {
+    for term_id in retriever.retrieve(query, options.measure, options.threshold)? {
         let term_id = usize::try_from(term_id).map_err(|_| Damaged)?;
         let term = index.term(term_id)?;
         let score = options.measure.reported_similarity(query, term);
@@ -387,5 +409,31 @@ mod tests {
             matcher.match_text("", &options),
             Err(MatchError::Case(IncompatibleCaseOptions))
         );
+    }
+
+    #[test]
+    fn retrieval_algorithm_is_chosen_by_value() {
+        // Reference §§2,5–6: the algorithm changes speed only, never match groups (D13).
+        let conso = "C9000001|ENG|P|L1|PF|S1|Y|A1||||SRC|PT|1|amber spindle|0|N||\n\
+                     C9000002|ENG|P|L2|PF|S2|Y|A2||||SRC|PT|2|amber spindles|0|N||\n";
+        let sty = "C9000001|T901|A1|Test|AT1||\nC9000002|T902|A2|Test|AT2||\n";
+        let store = || load_rrf(conso.as_bytes(), sty.as_bytes(), BuildOptions::default());
+        let default = Matcher::new(store().unwrap()).unwrap();
+        assert_eq!(default.retrieval(), RetrievalAlgorithm::CpMerge);
+        let chosen = Matcher::new(store().unwrap())
+            .unwrap()
+            .with_retrieval(RetrievalAlgorithm::CpMerge);
+        assert_eq!(chosen.retrieval(), RetrievalAlgorithm::CpMerge);
+        let text = "The amber spindle and amber spindels.";
+        for threshold in [0.5, 0.7, 1.0] {
+            let options = MatchOptions {
+                threshold,
+                best_match: false,
+                ..Default::default()
+            };
+            let expected = default.match_text(text, &options).unwrap();
+            assert!(!expected.is_empty());
+            assert_eq!(chosen.match_text(text, &options).unwrap(), expected);
+        }
     }
 }
