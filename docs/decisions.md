@@ -9,7 +9,7 @@ Agents: do not change the status of a decision. If your work turns up evidence f
 | D1 | Multiple vocabularies: one extractor or several | Decided 2026-12-07: B, one extractor with several sources |
 | D2 | Tokenization without spaCy | Provisional 2026-12-07: Hugging Face `tokenizers` (pre-tokenizers only); confirm after M3.5 |
 | D3 | Features and similarity measures | Open (all four QuickUMLS measures are kept, R8.8) |
-| D4 | Index file format and Rust crates | Open |
+| D4 | Index file format and Rust crates | Decided 2026-12-08: own layout, memory-mapped with `memmap2`; `u32` IDs, `u64` offsets. Some policies left to M4 |
 | D5 | Can UMLS Category 0 content be redistributed? | Open, maintainer to ask NLM |
 | D6 | Public evaluation corpus | Decided 2026-12-05: MedMentions |
 | D7 | Extra vocabularies and formats | Decided 2026-12-05: GeoNames first; SKOS/AGROVOC later |
@@ -71,13 +71,69 @@ Questions: whether to add features beyond SimString-style character trigrams, ho
 
 ## D4. Index file format and Rust crates
 
-**Status:** Open.
+**Status:** Decided 2026-12-08: our own file layout, memory-mapped with `memmap2`, with a `crc32fast` checksum in the header. Evidence is in [notes/M4a-index-format-evidence.md](notes/M4a-index-format-evidence.md). The policies under "Still to settle in M4" below remain open.
 
 Settled: prefer existing Rust crates; rebuild only (R2.9); one version number for library and index (R2.10); several processes can open the same index (R2.4); portable across platforms (R2.6); rebuild writes a new file and swaps it in (R2.11).
 
-To compare: memory-mapped files (for example `memmap2`); ready-made structures such as `fst`; zero-copy serialization (for example `rkyv`) vs. simpler formats (`bincode`, `postcard`); plain files vs. embedded databases. The header should record format version, build settings, source name and a checksum. On Windows an open memory-mapped file can't be replaced, so think about how a running process picks up a rebuilt index.
+Decision:
+- **Layout:** M4a's custom-mmap candidate.
+  - A header records magic bytes, format ID, version, body length and a CRC-32. It should also record build settings and source name.
+  - A section table follows.
+  - The sections are little-endian integer arrays and UTF-8 blobs, each aligned to 8 bytes.
+  - Every read is bounds-checked. The only `unsafe` code is the mapping itself.
+- **Crates:** `memmap2` for mapping and `crc32fast` for the checksum. No serialization or database crate.
+- **Term IDs are `u32`.**
+  - This applies to posting lists in memory and on disk. It halves posting memory compared with `usize`.
+  - One index can hold at most 4,294,967,295 distinct normalized terms.
+  - The build checks the limit and returns an error, not a panic. The user documentation states the limit.
+  - The limit is unlikely to be reached: M4a's largest test vocabulary (8,319,383 terms) is about 0.2% of it.
+  - This answers the M8a TODO ([notes/M8a-core-cpmerge.md](notes/M8a-core-cpmerge.md), question 1).
+- **Concept and category IDs follow the M4a prototype.**
+  - Category IDs are `u32`.
+  - Concept IDs are packed with the preferred flag into one `u32` per term-to-concept link (`concept << 1 | preferred`). That leaves 31 bits, so one index can hold at most 2,147,483,648 distinct concepts.
+  - Both limits are far above any vocabulary we know of. UMLS has a few million concepts and about 130 semantic types.
+- **Every narrowing is checked.**
+  - The M4a prototype converts to `u32` with unchecked casts, which wrap silently past the limit.
+  - M4 must use checked conversions, and the build must return an error when any limit is exceeded.
+- **Offsets are `u64`.**
+  - Every position into an array or string blob in the index file is `u64`. No section is limited to 4 G entries or 4 GiB.
+  - M4a's prototype used `u32` offsets. At 10M terms its postings used about a tenth of that range: enough for real UMLS, but not for every future vocabulary.
+  - Cost: the per-term and per-concept offset arrays double in size. Estimated at a few percent of the file at 10M terms; not measured.
+- **Ruled out:**
+  - `postcard` loads the whole index into private memory: about 3.3 GB per process at 10M terms (R2.4, D1).
+  - `redb` queries about 20× slower at 10M terms and keeps a private cache of 1.3–1.7 GB per process. One damaged file made its default open panic.
+  - `rkyv` is still before 1.0, and some Cargo features change its file format. Its default 32-bit pointers fail past 2 GiB. Its trusting open is `unsafe` and crashed on damaged files.
+  - `fst` is mature, but has had no release since 2021. It saved almost nothing for the gram dictionary (14k–24k distinct grams).
+  - `bincode`: its team stopped development permanently in 2025 ([RUSTSEC-2025-0141](https://rustsec.org/advisories/RUSTSEC-2025-0141)).
 
-Until D4 is decided, code builds indexes in memory behind an interface that doesn't assume a file format.
+Why:
+- **Adoption.** As of December 2026, `memmap2` has about 476 million crates.io downloads and 2,838 dependent crates, including Polars, ripgrep and gitoxide. It has four crates.io owners; each of the other candidates has one. Its GitHub repository has fewer stars (668) than rkyv (4,411) or redb (5,119), so downloads and dependents are the better measure of use.
+- **Speed and resources.**
+  - The mapped formats used about 5 MB of private memory per process. Several processes and sources share the file pages.
+  - Their query speed matched an in-memory index.
+  - The trusting open of this layout stayed memory-safe on damaged files.
+- **Maintenance.**
+  - Indexes are rebuilt, not migrated (R2.9, R2.10), so we decide when a format change forces a rebuild, not a dependency's release.
+  - The cost is that we own the format, its validator and their tests. That was about 420 lines in the M4a prototype.
+
+Replacing an open index on Windows (this corrects the earlier note here):
+- M4a found that on NTFS, Rust's `std::fs::rename` and `remove_file` replace or delete a file that another process has mapped. The reader keeps serving the old version.
+- The legacy Win32 `MoveFileExW` call fails with "access denied" while a reader has the file open. Python's `os.replace` uses that call.
+- Filesystems without POSIX-semantics renames (FAT, exFAT, some network shares) were not tested.
+- R2.11's note predates this finding.
+
+Still to settle in M4:
+1. **Validation on open.** A full check costs about 1 s at 10M terms. The options:
+   - always validate;
+   - validate once after a build or download, record that, then trust;
+   - trust by default and offer a `validate` option.
+2. **Hostile files.** Consider a crafted file that passes the checksum. Is "no panic or out-of-bounds read, but possibly wrong results" enough for R12, or are signed indexes required?
+3. **Swap mechanism.** M4a suggests writing each build to a versioned file name, then replacing a small pointer file with `std::fs::rename`. A running process reloads when asked.
+4. **Python swap helper.** Should the Python package offer a rebuild-and-swap helper, so users don't hit `os.replace` failing on Windows?
+
+M4a's other next steps for M4 also apply:
+- a test that compares spans across an index round trip;
+- a check that no tie rule depends on term-ID order.
 
 ---
 

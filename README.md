@@ -54,6 +54,29 @@ flowchart TD
     matcher -->|"match groups"| output["CLI JSONL or Python ConceptMatch groups · character offsets"]
 ```
 
+## Index file format
+
+Indexes will be saved as files (milestone M4). They will use our own simple layout and be read through memory mapping with the [`memmap2`](https://crates.io/crates/memmap2) crate. Several processes can then share one index without each loading a private copy.
+
+The full decision is D4 in [docs/decisions.md](docs/decisions.md#d4-index-file-format-and-rust-crates). The measurements are in [docs/notes/M4a-index-format-evidence.md](docs/notes/M4a-index-format-evidence.md).
+
+Why `memmap2`:
+
+- **Adoption in other projects.** Polars, ripgrep and gitoxide all depend on `memmap2`. As of December 2026 it has about 476 million downloads on crates.io and 2,838 crates that depend on it. Its GitHub repository has fewer stars (668) than rkyv's (4,411) or redb's (5,119), but downloads and dependents show better how much software relies on it.
+- **Speed and resources.** We tested every candidate on a synthetic vocabulary of about 8.3 million terms.
+  - A memory-mapped index used about 5 MB of private memory per process.
+  - postcard loads the whole index into each process's memory: about 3.3 GB per process.
+  - redb answered queries about 20 times slower and kept a private cache of 1.3–1.7 GB per process.
+  - Both were eliminated on these results.
+- **Maintenance.** rkyv is still before version 1.0, so its file format can change between releases. fst is mature, but has had no recent release, and it saved almost nothing on our index in testing.
+
+Limits: IDs will be stored as 32-bit integers to halve the memory they use.
+
+- One index will hold at most 4,294,967,295 distinct normalized terms. Our largest test vocabulary used about 0.2% of this limit.
+- One index will hold at most 2,147,483,648 distinct concepts, because one bit of each concept ID records whether the term is preferred.
+
+Building a larger index will fail with an error.
+
 ## Development
 
 Requirements:
