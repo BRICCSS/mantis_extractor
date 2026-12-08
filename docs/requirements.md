@@ -45,7 +45,7 @@ These are the source of truth for every contributor, human or agent. Agents must
 
 - **R3.1** Works with any vocabulary. A concept store entry is (term string, concept ID, optional metadata such as a semantic type). UMLS (MRCONSO/MRSTY) is one loader among others. *(Agreed)*
 - **R3.2** The core matcher does not depend on spaCy. spaCy/medspaCy support is a layer on top. *(Agreed)*
-- **R3.3** Several vocabularies at once: one extractor holding several sources. Each source has its own matching settings, its own index on disk and namespaced concept IDs. *(Leaning; see D1)*
+- **R3.3** Several vocabularies at once: one extractor holding several sources. Each source has its own matching settings, its own index on disk and namespaced concept IDs. *(Agreed; see D1)*
 - **R3.4** Compatibility with medspaCy's QuickUMLS component where practical, so existing pipelines can switch with few changes. The similarity score stays (`ent._.similarity`). How semantic types map to a field that works for any vocabulary is open. *(Agreed; see D9)*
 - **R3.5** Language: the first release supports English only. The design must not rule out other languages, which may work untested. *(Agreed)*
 
@@ -139,7 +139,6 @@ For clinical text and locked-down machines *(Agreed)*:
 - Concrete speed and memory targets for R5.1.
 - CLI details: subcommands, input forms (directory, stdin, JSONL with document IDs), output layout and formats (JSONL, brat standoff, BioC), filters.
 - Where the long-running tests in R7 run, how often, and where the large test vocabularies come from.
-- Index file format and Rust crates (D4).
 - Default stopword list when spaCy isn't in use (R8.2).
 - Which library versions can open an index built by another version (R2.10).
 - Where the repo eventually lives publicly, and who has merge and release rights.

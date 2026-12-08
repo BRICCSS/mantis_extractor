@@ -9,7 +9,7 @@ Agents: do not change the status of a decision. If your work turns up evidence f
 | D1 | Multiple vocabularies: one extractor or several | Decided 2026-12-07: B, one extractor with several sources |
 | D2 | Tokenization without spaCy | Provisional 2026-12-07: Hugging Face `tokenizers` (pre-tokenizers only); confirm after M3.5 |
 | D3 | Features and similarity measures | Open (all four QuickUMLS measures are kept, R8.8) |
-| D4 | Index file format and Rust crates | Decided 2026-12-08: own layout, memory-mapped with `memmap2`; `u32` IDs, `u64` offsets. Some policies left to M4 |
+| D4 | Index file format and Rust crates | Decided 2026-12-08: own layout, memory-mapped with `memmap2`; `u32` IDs, `u64` offsets; validate once, then trust |
 | D5 | Can UMLS Category 0 content be redistributed? | Open, maintainer to ask NLM |
 | D6 | Public evaluation corpus | Decided 2026-12-05: MedMentions |
 | D7 | Extra vocabularies and formats | Decided 2026-12-05: GeoNames first; SKOS/AGROVOC later |
@@ -71,7 +71,7 @@ Questions: whether to add features beyond SimString-style character trigrams, ho
 
 ## D4. Index file format and Rust crates
 
-**Status:** Decided 2026-12-08: our own file layout, memory-mapped with `memmap2`, with a `crc32fast` checksum in the header. Evidence is in [notes/M4a-index-format-evidence.md](notes/M4a-index-format-evidence.md). The policies under "Still to settle in M4" below remain open.
+**Status:** Decided 2026-12-08: our own file layout, memory-mapped with `memmap2`, with a `crc32fast` checksum in the header. Evidence is in [notes/M4a-index-format-evidence.md](notes/M4a-index-format-evidence.md). The policies for validation, hostile files and swapping are below.
 
 Settled: prefer existing Rust crates; rebuild only (R2.9); one version number for library and index (R2.10); several processes can open the same index (R2.4); portable across platforms (R2.6); rebuild writes a new file and swaps it in (R2.11).
 
@@ -122,14 +122,21 @@ Replacing an open index on Windows (this corrects the earlier note here):
 - Filesystems without POSIX-semantics renames (FAT, exFAT, some network shares) were not tested.
 - R2.11 was updated on 2026-12-08 to match. If the swap fails, the build reports a clear error naming the file and the likely cause.
 
-Still to settle in M4:
-1. **Validation on open.** A full check costs about 1 s at 10M terms. The options:
-   - always validate;
-   - validate once after a build or download, record that, then trust;
-   - trust by default and offer a `validate` option.
-2. **Hostile files.** Consider a crafted file that passes the checksum. Is "no panic or out-of-bounds read, but possibly wrong results" enough for R12, or are signed indexes required?
-3. **Swap mechanism.** M4a suggests writing each build to a versioned file name, then replacing a small pointer file with `std::fs::rename`. A running process reloads when asked.
-4. **Python swap helper.** Should the Python package offer a rebuild-and-swap helper, so users don't hit `os.replace` failing on Windows?
+Policies, decided 2026-12-08:
+1. **Validate once, then trust.**
+   - A full check (CRC and structure) costs about 1 s at 10M terms. It runs:
+     - when an index is built;
+     - when a user validates a downloaded or copied index;
+     - when an index is opened that has no record of a check.
+   - The result is recorded, and later opens trust it: cheap header and bounds checks only.
+   - Every read stays bounds-checked, so a trusted open is still memory-safe.
+2. **Hostile files.** For a crafted file that passes the checksum, the guarantee is no panic and no out-of-bounds read; results may be wrong. Signed indexes are not required now. Revisit if indexes are shared between organizations.
+3. **Swap mechanism.**
+   - Each build writes a new, versioned data file.
+   - It then replaces a small pointer file with `std::fs::rename`.
+   - A running process picks up the new build only when asked (`reload`).
+   - Old data files are removed by later builds.
+4. **Python build helper.** The Python package builds and swaps indexes through the Rust code, so Python users never call `os.replace` on an index.
 
 M4a's other next steps for M4 also apply:
 - a test that compares spans across an index round trip;
