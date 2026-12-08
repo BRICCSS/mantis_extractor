@@ -19,7 +19,7 @@ After each milestone:
 | M4a | Evidence for D4: index format and crate benchmarks in an isolated tool crate | Ready: [tasks/M4a-index-format-evidence.md](tasks/M4a-index-format-evidence.md) |
 | M8a | Exact CPMerge retrieval for the in-memory index, pulled forward from M8; same results as before | Done: [tasks/M8a-core-cpmerge.md](tasks/M8a-core-cpmerge.md), notes in [notes/M8a-core-cpmerge.md](notes/M8a-core-cpmerge.md) |
 | M4 | Index file format and index build command (D4; R2.4, R2.6, R2.11) | Not started; needs D4, which M4a informs |
-| M5 | Several sources in one extractor (D1) | Not started; D1 decided (one extractor, several sources); needs the M4 index format for per-source files |
+| M5 | Several sources in one extractor (D1) | Design proposal done: [tasks/M5-design-brief.md](tasks/M5-design-brief.md), proposal in [notes/M5-design-proposal.md](notes/M5-design-proposal.md). Waiting on maintainer answers to its open questions before the M5 task file is written. D1 decided (one extractor, several sources); the proposal suggests M5 need not wait for M4 (open question 11) |
 | M6 | spaCy/medspaCy component (R3.4) | Not started; needs interface decisions |
 | M7 | MedMentions benchmark: download step, CUI mapping, speed and accuracy in GitHub Actions (D6) | Not started |
 | M8 | Performance: CPMerge vs. Faerie-style comparison, GIL release, long-running parallel tests (R5.2, R2.7, R7; D13) | Draft: [tasks/M8-retrieval-and-performance.md](tasks/M8-retrieval-and-performance.md); needs the M4 index format first |
