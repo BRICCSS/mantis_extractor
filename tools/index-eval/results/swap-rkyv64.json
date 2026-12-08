@@ -1,0 +1,432 @@
+{
+  "custom-mmap": [
+    {
+      "result": "ok",
+      "step": "1. rename new file over the open file"
+    },
+    {
+      "result": "v1",
+      "step": "1. open reader then serves"
+    },
+    {
+      "result": "v2",
+      "step": "1. fresh open of the path serves"
+    },
+    {
+      "result": "error: PermissionDenied (OS error 5)",
+      "step": "1L. legacy MoveFileExW(REPLACE_EXISTING) over the open file"
+    },
+    {
+      "result": "v1",
+      "step": "1L. open reader then serves"
+    },
+    {
+      "result": "v1",
+      "step": "1L. fresh open of the path serves"
+    },
+    {
+      "result": "ok",
+      "step": "1L. legacy replace after the reader closes"
+    },
+    {
+      "result": "ok",
+      "step": "2. move the open file aside"
+    },
+    {
+      "result": "ok",
+      "step": "2. move the new file into place"
+    },
+    {
+      "result": "v1",
+      "step": "2. open reader then serves"
+    },
+    {
+      "result": "v2",
+      "step": "2. fresh open of the path serves"
+    },
+    {
+      "result": "ok",
+      "step": "2. delete the old file while still open"
+    },
+    {
+      "result": "ok",
+      "step": "3. delete the open file"
+    },
+    {
+      "result": "v1",
+      "step": "3. open reader then serves"
+    },
+    {
+      "result": "v2",
+      "step": "4. new reader on the new path serves"
+    },
+    {
+      "result": "v1",
+      "step": "4. old reader still serves"
+    },
+    {
+      "result": "ok",
+      "step": "4. delete the old file while the old reader is open"
+    },
+    {
+      "result": "ok",
+      "step": "5. replace the pointer file by rename"
+    },
+    {
+      "result": "v2",
+      "step": "5. open through the pointer serves"
+    },
+    {
+      "result": "v1",
+      "step": "5. old reader still serves"
+    },
+    {
+      "result": "ok",
+      "step": "5. delete v1 while the old reader is open"
+    }
+  ],
+  "fst-mmap": [
+    {
+      "result": "ok",
+      "step": "1. rename new file over the open file"
+    },
+    {
+      "result": "v1",
+      "step": "1. open reader then serves"
+    },
+    {
+      "result": "v2",
+      "step": "1. fresh open of the path serves"
+    },
+    {
+      "result": "error: PermissionDenied (OS error 5)",
+      "step": "1L. legacy MoveFileExW(REPLACE_EXISTING) over the open file"
+    },
+    {
+      "result": "v1",
+      "step": "1L. open reader then serves"
+    },
+    {
+      "result": "v1",
+      "step": "1L. fresh open of the path serves"
+    },
+    {
+      "result": "ok",
+      "step": "1L. legacy replace after the reader closes"
+    },
+    {
+      "result": "ok",
+      "step": "2. move the open file aside"
+    },
+    {
+      "result": "ok",
+      "step": "2. move the new file into place"
+    },
+    {
+      "result": "v1",
+      "step": "2. open reader then serves"
+    },
+    {
+      "result": "v2",
+      "step": "2. fresh open of the path serves"
+    },
+    {
+      "result": "ok",
+      "step": "2. delete the old file while still open"
+    },
+    {
+      "result": "ok",
+      "step": "3. delete the open file"
+    },
+    {
+      "result": "v1",
+      "step": "3. open reader then serves"
+    },
+    {
+      "result": "v2",
+      "step": "4. new reader on the new path serves"
+    },
+    {
+      "result": "v1",
+      "step": "4. old reader still serves"
+    },
+    {
+      "result": "ok",
+      "step": "4. delete the old file while the old reader is open"
+    },
+    {
+      "result": "ok",
+      "step": "5. replace the pointer file by rename"
+    },
+    {
+      "result": "v2",
+      "step": "5. open through the pointer serves"
+    },
+    {
+      "result": "v1",
+      "step": "5. old reader still serves"
+    },
+    {
+      "result": "ok",
+      "step": "5. delete v1 while the old reader is open"
+    }
+  ],
+  "postcard": [
+    {
+      "result": "ok",
+      "step": "1. rename new file over the open file"
+    },
+    {
+      "result": "v1",
+      "step": "1. open reader then serves"
+    },
+    {
+      "result": "v2",
+      "step": "1. fresh open of the path serves"
+    },
+    {
+      "result": "ok",
+      "step": "1L. legacy MoveFileExW(REPLACE_EXISTING) over the open file"
+    },
+    {
+      "result": "v1",
+      "step": "1L. open reader then serves"
+    },
+    {
+      "result": "v2",
+      "step": "1L. fresh open of the path serves"
+    },
+    {
+      "result": "error: NotFound (OS error 2)",
+      "step": "1L. legacy replace after the reader closes"
+    },
+    {
+      "result": "ok",
+      "step": "2. move the open file aside"
+    },
+    {
+      "result": "ok",
+      "step": "2. move the new file into place"
+    },
+    {
+      "result": "v1",
+      "step": "2. open reader then serves"
+    },
+    {
+      "result": "v2",
+      "step": "2. fresh open of the path serves"
+    },
+    {
+      "result": "ok",
+      "step": "2. delete the old file while still open"
+    },
+    {
+      "result": "ok",
+      "step": "3. delete the open file"
+    },
+    {
+      "result": "v1",
+      "step": "3. open reader then serves"
+    },
+    {
+      "result": "v2",
+      "step": "4. new reader on the new path serves"
+    },
+    {
+      "result": "v1",
+      "step": "4. old reader still serves"
+    },
+    {
+      "result": "ok",
+      "step": "4. delete the old file while the old reader is open"
+    },
+    {
+      "result": "ok",
+      "step": "5. replace the pointer file by rename"
+    },
+    {
+      "result": "v2",
+      "step": "5. open through the pointer serves"
+    },
+    {
+      "result": "v1",
+      "step": "5. old reader still serves"
+    },
+    {
+      "result": "ok",
+      "step": "5. delete v1 while the old reader is open"
+    }
+  ],
+  "redb": [
+    {
+      "result": "ok",
+      "step": "1. rename new file over the open file"
+    },
+    {
+      "result": "v1",
+      "step": "1. open reader then serves"
+    },
+    {
+      "result": "v2",
+      "step": "1. fresh open of the path serves"
+    },
+    {
+      "result": "error: PermissionDenied (OS error 5)",
+      "step": "1L. legacy MoveFileExW(REPLACE_EXISTING) over the open file"
+    },
+    {
+      "result": "v1",
+      "step": "1L. open reader then serves"
+    },
+    {
+      "result": "v1",
+      "step": "1L. fresh open of the path serves"
+    },
+    {
+      "result": "ok",
+      "step": "1L. legacy replace after the reader closes"
+    },
+    {
+      "result": "ok",
+      "step": "2. move the open file aside"
+    },
+    {
+      "result": "ok",
+      "step": "2. move the new file into place"
+    },
+    {
+      "result": "v1",
+      "step": "2. open reader then serves"
+    },
+    {
+      "result": "v2",
+      "step": "2. fresh open of the path serves"
+    },
+    {
+      "result": "ok",
+      "step": "2. delete the old file while still open"
+    },
+    {
+      "result": "ok",
+      "step": "3. delete the open file"
+    },
+    {
+      "result": "v1",
+      "step": "3. open reader then serves"
+    },
+    {
+      "result": "v2",
+      "step": "4. new reader on the new path serves"
+    },
+    {
+      "result": "v1",
+      "step": "4. old reader still serves"
+    },
+    {
+      "result": "ok",
+      "step": "4. delete the old file while the old reader is open"
+    },
+    {
+      "result": "ok",
+      "step": "5. replace the pointer file by rename"
+    },
+    {
+      "result": "v2",
+      "step": "5. open through the pointer serves"
+    },
+    {
+      "result": "v1",
+      "step": "5. old reader still serves"
+    },
+    {
+      "result": "ok",
+      "step": "5. delete v1 while the old reader is open"
+    }
+  ],
+  "rkyv64-mmap": [
+    {
+      "result": "ok",
+      "step": "1. rename new file over the open file"
+    },
+    {
+      "result": "v1",
+      "step": "1. open reader then serves"
+    },
+    {
+      "result": "v2",
+      "step": "1. fresh open of the path serves"
+    },
+    {
+      "result": "error: PermissionDenied (OS error 5)",
+      "step": "1L. legacy MoveFileExW(REPLACE_EXISTING) over the open file"
+    },
+    {
+      "result": "v1",
+      "step": "1L. open reader then serves"
+    },
+    {
+      "result": "v1",
+      "step": "1L. fresh open of the path serves"
+    },
+    {
+      "result": "ok",
+      "step": "1L. legacy replace after the reader closes"
+    },
+    {
+      "result": "ok",
+      "step": "2. move the open file aside"
+    },
+    {
+      "result": "ok",
+      "step": "2. move the new file into place"
+    },
+    {
+      "result": "v1",
+      "step": "2. open reader then serves"
+    },
+    {
+      "result": "v2",
+      "step": "2. fresh open of the path serves"
+    },
+    {
+      "result": "ok",
+      "step": "2. delete the old file while still open"
+    },
+    {
+      "result": "ok",
+      "step": "3. delete the open file"
+    },
+    {
+      "result": "v1",
+      "step": "3. open reader then serves"
+    },
+    {
+      "result": "v2",
+      "step": "4. new reader on the new path serves"
+    },
+    {
+      "result": "v1",
+      "step": "4. old reader still serves"
+    },
+    {
+      "result": "ok",
+      "step": "4. delete the old file while the old reader is open"
+    },
+    {
+      "result": "ok",
+      "step": "5. replace the pointer file by rename"
+    },
+    {
+      "result": "v2",
+      "step": "5. open through the pointer serves"
+    },
+    {
+      "result": "v1",
+      "step": "5. old reader still serves"
+    },
+    {
+      "result": "ok",
+      "step": "5. delete v1 while the old reader is open"
+    }
+  ]
+}
