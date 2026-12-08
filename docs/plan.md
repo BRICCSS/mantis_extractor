@@ -22,7 +22,7 @@ After each milestone:
 | M5 | Several sources in one extractor (D1) | Ready to assign: [tasks/M5-several-sources.md](tasks/M5-several-sources.md). Start after M8 step 1 is committed. Design: [notes/M5-design-proposal.md](notes/M5-design-proposal.md), with the maintainer's answers of 2026-12-08 in the task file |
 | M6 | spaCy/medspaCy component (R3.4) | Not started; needs interface decisions |
 | M7 | MedMentions benchmark: download step, CUI mapping, speed and accuracy in GitHub Actions (D6) | Not started |
-| M8 | Performance: Faerie-style retriever against CPMerge, GIL release, long-running parallel tests (R5.2, R2.7, R7; D13) | Ready to assign: [tasks/M8-retrieval-and-performance.md](tasks/M8-retrieval-and-performance.md), revised 2026-12-08 after M4. Don't run at the same time as M5: both change `matcher.rs` |
+| M8 | Performance: Faerie-style retriever against CPMerge, GIL release, long-running parallel tests (R5.2, R2.7, R7; D13) | Ready to assign: [tasks/M8-retrieval-and-performance.md](tasks/M8-retrieval-and-performance.md), revised 2026-12-08 after M4. Step 1 (retriever interface) first, then stop for review; M5 starts from that commit |
 | M9 | GeoNames loader and speed benchmark, flashgeotext comparison (D7). May be cut from the first release. | Not started |
 | M10 | Release: wheels for all platforms, trusted publishing, attestations, docs (R1, D11) | Not started |
 

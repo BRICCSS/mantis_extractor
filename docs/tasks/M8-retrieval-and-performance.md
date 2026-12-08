@@ -1,6 +1,6 @@
 # M8: Retrieval algorithms and performance
 
-**Status:** Ready to assign. Revised 2026-12-08 after M4. Don't run at the same time as M5: both change `crates/core/src/matcher.rs`.
+**Status:** Ready to assign. Revised 2026-12-08 after M4. Do step 1 first and stop for review (see step 1): M5 starts from that commit, because both tasks change `crates/core/src/matcher.rs`.
 **Assigned to:** whichever agent the maintainer chooses (local mode).
 **Read first:**
 - [AGENTS.md](../../AGENTS.md)
@@ -37,7 +37,8 @@ Add a Faerie-style retriever, prove it returns exactly what CPMerge returns, ben
    - Make CPMerge (`retrieve_ids`) one implementation of it and make `match_span` call through the trait.
    - Keep `Matcher` non-generic. Choose the retriever with a value, for example an enum stored in `Matcher` or a field of `MatchOptions`. Say which you chose and why in the notes.
    - If Faerie needs a per-document entry point (see step 2), the trait may gain one, for example "candidates for all spans of one document". Per-span results must stay identical.
-   - The default stays CPMerge in this task. No Python or CLI option to choose the retriever unless step 5 needs one for the benchmark; if added, mark it as experimental in the docstring and help text.
+   - The default stays CPMerge in this task. No Python or CLI option to choose the retriever unless step 4 needs one for the benchmark; if added, mark it as experimental in the docstring and help text.
+   - **Then stop for review.** Run the nine AGENTS.md commands, write a short "Step 1" section in the notes file (the trait, how `Matcher` chooses a retriever, files changed), and wait for the maintainer to commit before step 2. M5 builds on this change. If step 2 later needs a different interface (for example the per-document entry point), keep the change small and list it under Deviations.
 2. **Faerie-style retriever** (Deng, Li, Feng 2011), over the same M4 index.
    - It answers the same queries as CPMerge: the candidate spans produced by the span rules (reference §5, §6), each normalized as today. It does not create new spans.
    - Faerie's advantage is sharing work across overlapping windows of one document. A per-span query alone would lose that, so a per-document entry point is expected. Document the interface you chose.
