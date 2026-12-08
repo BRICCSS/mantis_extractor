@@ -3,10 +3,16 @@
 //! This crate holds all matching logic. It has no Python or spaCy
 //! dependencies (requirements R2.2 and R3.2), so it can be used directly
 //! from Rust and wrapped for other languages.
+//!
+//! A vocabulary can be matched in memory ([`Matcher::new`]) or built once into an index file
+//! ([`build_index`]) and opened by any number of processes ([`Matcher::open`]). Index data
+//! files are memory-mapped: never modify one in place while it is open.
 
-#![forbid(unsafe_code)]
+// The only unsafe code maps an index file; see `index::storage::map_file`.
+#![deny(unsafe_code)]
 #![warn(missing_docs)]
 
+mod index;
 mod matcher;
 mod ngrams;
 mod normalize;
@@ -17,6 +23,10 @@ mod spans;
 mod store;
 mod tokens;
 
+pub use index::{
+    IndexError, IndexInfo, MAX_CATEGORIES, MAX_CONCEPTS, MAX_TERMS, build_index, read_index_info,
+    validate_index,
+};
 pub use matcher::{MatchEntry, MatchError, MatchGroup, MatchOptions, Matcher, OverlappingCriteria};
 pub use normalize::{BuildOptions, IncompatibleCaseOptions};
 pub use retrieve::{CandidateRetriever, InvertedIndex};

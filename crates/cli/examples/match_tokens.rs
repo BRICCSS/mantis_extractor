@@ -148,7 +148,7 @@ fn main() -> Result<()> {
             lowercase: options.build.lowercase,
             normalize_unicode: options.build.normalize_unicode,
         },
-    )?);
+    )?)?;
     let mut decoded = Vec::new();
     for (name, doc) in &docs {
         let (tokens, offsets) = doc.decode()?;

@@ -7,7 +7,7 @@ const CONSO: &[u8] = include_bytes!("fixtures/synthetic/MRCONSO.RRF");
 const STY: &[u8] = include_bytes!("fixtures/synthetic/MRSTY.RRF");
 
 fn matcher(build: BuildOptions) -> Matcher {
-    Matcher::new(load_rrf(CONSO, STY, build).unwrap())
+    Matcher::new(load_rrf(CONSO, STY, build).unwrap()).unwrap()
 }
 
 fn exact() -> MatchOptions {
@@ -32,7 +32,7 @@ fn ids(group: &MatchGroup) -> Vec<&str> {
 fn index_matches_brute_force_on_vocabulary() {
     // §2: every term passing the inclusive multiset threshold must be returned.
     let store = load_rrf(CONSO, STY, BuildOptions::default()).unwrap();
-    let index = InvertedIndex::new(&store);
+    let index = InvertedIndex::new(&store).unwrap();
     for query in store
         .terms()
         .chain(["", "zzzzy", "mismatch", "amber spindlx"])

@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from os import PathLike
 from typing import Literal, final
 
-__all__ = ["ConceptMatch", "Matcher", "version"]
+__all__ = ["ConceptMatch", "Matcher", "build_index", "validate_index", "version"]
 
 @final
 class ConceptMatch:
@@ -52,7 +52,11 @@ class ConceptMatch:
 
 @final
 class Matcher:
-    """An immutable, in-memory vocabulary matcher that can be shared across threads."""
+    """A vocabulary matcher that can be shared across threads.
+
+    Built in memory with from_rrf, or opened from an index file with open. An opened matcher
+    picks up a rebuilt index when reload is called.
+    """
 
     @staticmethod
     def from_rrf(
@@ -64,6 +68,22 @@ class Matcher:
         normalize_unicode: bool = False,
     ) -> Matcher:
         """Load UTF-8 MRCONSO and MRSTY files and build the index with the GIL released."""
+        ...
+    @staticmethod
+    def open(path: str | PathLike[str], *, validate: bool = False) -> Matcher:
+        """Open an index built by build_index, with the GIL released.
+
+        path is normally the pointer file. A pointer that records a check of its data file opens
+        without reading the whole file; validate=True checks the checksum and structure anyway.
+        Never modify an index data file in place while it is open.
+        """
+        ...
+    def reload(self) -> bool:
+        """Re-read the pointer file and switch to a rebuilt index. Returns whether it changed.
+
+        Matches already running finish on the old index. Matchers built with from_rrf, or opened
+        from a data file, return False.
+        """
         ...
     def match(
         self,
@@ -86,6 +106,35 @@ class Matcher:
         Offsets are Python string indices. Supply at most one of the two category filters.
         """
         ...
+
+def build_index(
+    mrconso: str | PathLike[str],
+    mrsty: str | PathLike[str],
+    output: str | PathLike[str],
+    *,
+    language: str = "ENG",
+    lowercase: bool = False,
+    normalize_unicode: bool = False,
+    source_name: str | None = None,
+) -> None:
+    """Build an index from UTF-8 MRCONSO and MRSTY files and swap it in at output.
+
+    The GIL is released. output is the pointer file; the data file is written beside it. The
+    swap uses Rust's rename, never os.replace. Older data files of the same pointer are deleted,
+    except the one that was replaced.
+    """
+    ...
+
+def validate_index(
+    path: str | PathLike[str], *, pointer: str | PathLike[str] | None = None
+) -> None:
+    """Fully check an index (checksum and structure) with the GIL released, and record the check.
+
+    path may be a pointer file or a data file. With pointer, also write a pointer file there
+    that names the checked data file, so later opens of a copied or downloaded data file are
+    fast.
+    """
+    ...
 
 def version() -> str:
     """Return the version of the Rust core library."""

@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-
+use crate::index::{Damaged, Index, IndexError};
 use crate::ngrams::retrieval_grams;
 use crate::{ConceptStore, Measure};
 
@@ -9,81 +8,40 @@ pub trait CandidateRetriever {
     fn retrieve(&self, query: &str, measure: Measure, threshold: f64) -> Vec<usize>;
 }
 
-/// One occurrence-numbered trigram's postings, grouped by term size.
+/// The retrieval part of an index built in memory, with the store's term IDs.
 ///
-/// `ids` is sorted by (term size, term ID). `runs` holds one (size, start)
-/// pair per distinct size, in ascending size order; a run ends where the
-/// next one starts.
-struct Postings {
-    ids: Vec<usize>,
-    runs: Vec<(usize, usize)>,
-}
-
-impl Postings {
-    /// Term IDs of the given size containing this gram, in ascending order.
-    fn of_size(&self, size: usize) -> &[usize] {
-        match self.runs.binary_search_by_key(&size, |&(s, _)| s) {
-            Ok(i) => {
-                let start = self.runs[i].1;
-                let end = self.runs.get(i + 1).map_or(self.ids.len(), |r| r.1);
-                &self.ids[start..end]
-            }
-            Err(_) => &[],
-        }
-    }
-}
-
-/// Postings for each occurrence-numbered trigram and the multiset size of each term.
-///
-/// Retrieval is exact CPMerge (Okazaki and Tsujii 2010) over postings
-/// partitioned by term size.
+/// Retrieval is exact CPMerge (Okazaki and Tsujii 2010) over postings partitioned by term
+/// size. It reads the same byte layout as an index file (see `Matcher::open`).
 pub struct InvertedIndex {
-    postings: HashMap<String, Postings>,
-    sizes: Vec<usize>,
-    /// Distinct term sizes present in the vocabulary, ascending.
-    distinct_sizes: Vec<usize>,
+    index: Index,
 }
 
 impl InvertedIndex {
     /// Index the normalized terms of this store, preserving its term IDs.
-    pub fn new(store: &ConceptStore) -> Self {
-        Self::from_terms(store.terms())
+    ///
+    /// # Errors
+    ///
+    /// [`IndexError::Limit`] if the store exceeds a limit of the index format: more than
+    /// [`crate::MAX_TERMS`] terms, [`crate::MAX_CONCEPTS`] concepts or
+    /// [`crate::MAX_CATEGORIES`] categories.
+    pub fn new(store: &ConceptStore) -> Result<Self, IndexError> {
+        Ok(Self {
+            index: Index::from_store(store)?,
+        })
     }
 
+    #[cfg(test)]
     fn from_terms<'a>(terms: impl Iterator<Item = &'a str>) -> Self {
-        let mut lists = HashMap::<_, Vec<_>>::new();
-        let mut sizes = Vec::new();
-        for (id, term) in terms.enumerate() {
-            let grams = retrieval_grams(term);
-            sizes.push(grams.len());
-            for gram in grams {
-                lists.entry(gram).or_default().push(id);
-            }
-        }
-        let postings = lists
-            .into_iter()
-            .map(|(gram, mut ids)| {
-                // IDs were pushed in ascending order, so a stable sort by size
-                // leaves each run sorted by term ID.
-                ids.sort_by_key(|&id| sizes[id]);
-                let mut runs: Vec<(usize, usize)> = Vec::new();
-                for (pos, &id) in ids.iter().enumerate() {
-                    if runs.last().is_none_or(|&(s, _)| s != sizes[id]) {
-                        runs.push((sizes[id], pos));
-                    }
-                }
-                ids.shrink_to_fit();
-                runs.shrink_to_fit();
-                (gram, Postings { ids, runs })
-            })
-            .collect();
-        let mut distinct_sizes = sizes.clone();
-        distinct_sizes.sort_unstable();
-        distinct_sizes.dedup();
+        let parts = crate::index::Parts::from_terms(terms);
+        let bytes = crate::index::write_index(
+            &parts,
+            &crate::BuildOptions::default(),
+            None,
+            crate::VERSION,
+        )
+        .unwrap();
         Self {
-            postings,
-            sizes,
-            distinct_sizes,
+            index: Index::from_written(bytes).unwrap(),
         }
     }
 }
@@ -99,67 +57,113 @@ fn min_overlap(measure: Measure, threshold: f64, query_size: usize, size: usize)
     (1..=most).find(|&c| measure.retrieval_from_counts(c, query_size, size) >= threshold)
 }
 
+/// Exact CPMerge retrieval over an index. Returns term IDs in ascending order.
+///
+/// Fails only if a read is out of bounds, which full validation rules out.
+pub(crate) fn retrieve_ids(
+    index: &Index,
+    query: &str,
+    measure: Measure,
+    threshold: f64,
+) -> Result<Vec<u32>, Damaged> {
+    if threshold <= 0.0 {
+        let terms = u32::try_from(index.term_count()).map_err(|_| Damaged)?;
+        return Ok((0..terms).collect());
+    }
+    // Sort grams so the list order below never depends on hash order.
+    let mut grams: Vec<_> = retrieval_grams(query).into_iter().collect();
+    grams.sort_unstable();
+
+    // A gram missing from the vocabulary has an empty list for every size, and empty lists
+    // only count toward the query size, so only grams that occur are kept.
+    let table = index.gram_table();
+    let mut lists = Vec::with_capacity(grams.len());
+    for gram in &grams {
+        if let Some(gram) = table.find(gram)? {
+            lists.push((index.runs(gram)?, 0));
+        }
+    }
+    let query_size = grams.len();
+
+    let mut found = Vec::new();
+    let mut slices = Vec::with_capacity(lists.len());
+    let mut merged: Vec<u32> = Vec::new();
+    let mut candidates: Vec<(u32, usize)> = Vec::new();
+    for size in index.sizes().iter() {
+        let Some(tau) = min_overlap(measure, threshold, query_size, size as usize) else {
+            continue;
+        };
+        // tau is at least 1, so a term needs hits in tau non-empty lists.
+        if lists.len() < tau {
+            continue;
+        }
+        slices.clear();
+        // Sizes ascend, so each gram's cursor only moves forward through its runs.
+        for (runs, cursor) in &mut lists {
+            let slice = runs.next_of_size(cursor, size)?;
+            if !slice.is_empty() {
+                slices.push(slice);
+            }
+        }
+        if slices.len() < tau {
+            continue;
+        }
+        slices.sort_by_key(|s| s.len());
+        // In the full ascending order of all query_size lists, the empty ones come first.
+        let empty = query_size - slices.len();
+
+        // Any term with tau hits among the query's lists appears in at least one of the
+        // shortest query_size - tau + 1 lists. The empty ones among them add nothing, and
+        // slices.len() >= tau keeps the split above them.
+        let split = query_size - tau + 1 - empty;
+        merged.clear();
+        for slice in &slices[..split] {
+            slice.append_to(&mut merged);
+        }
+        merged.sort_unstable();
+        candidates.clear();
+        for &id in &merged {
+            match candidates.last_mut() {
+                Some((last, count)) if *last == id => *count += 1,
+                _ => candidates.push((id, 1)),
+            }
+        }
+
+        // Check the longer lists, dropping candidates that can no longer reach tau.
+        // Candidates are ascending, so each list is searched forward from the last hit.
+        for (k, slice) in slices.iter().enumerate().skip(split) {
+            let remaining = slices.len() - k - 1;
+            let mut cursor = 0;
+            candidates.retain_mut(|(id, count)| {
+                cursor = slice.seek(cursor, *id);
+                if slice.has_at(cursor, *id) {
+                    *count += 1;
+                }
+                *count + remaining >= tau
+            });
+            if candidates.is_empty() {
+                break;
+            }
+        }
+
+        found.extend(candidates.drain(..).filter_map(|(id, common)| {
+            let score = measure.retrieval_from_counts(common, query_size, size as usize);
+            (score >= threshold).then_some(id)
+        }));
+    }
+    found.sort_unstable();
+    Ok(found)
+}
+
 impl CandidateRetriever for InvertedIndex {
     /// Returns candidates in term-ID order (lexical order for a ConceptStore).
     fn retrieve(&self, query: &str, measure: Measure, threshold: f64) -> Vec<usize> {
-        if threshold <= 0.0 {
-            return (0..self.sizes.len()).collect();
-        }
-        // Sort grams so the list order below never depends on hash order.
-        let mut grams: Vec<_> = retrieval_grams(query).into_iter().collect();
-        grams.sort_unstable();
-        let lists: Vec<_> = grams.iter().map(|g| self.postings.get(g)).collect();
-        let query_size = grams.len();
-
-        let mut found = Vec::new();
-        let mut slices: Vec<&[usize]> = Vec::with_capacity(query_size);
-        let mut merged = Vec::new();
-        for &size in &self.distinct_sizes {
-            let Some(tau) = min_overlap(measure, threshold, query_size, size) else {
-                continue;
-            };
-            slices.clear();
-            slices.extend(lists.iter().map(|p| p.map_or(&[][..], |p| p.of_size(size))));
-            slices.sort_by_key(|s| s.len());
-
-            // Any term with tau hits among the query's lists appears in at
-            // least one of the shortest query_size - tau + 1 lists.
-            let split = query_size - tau + 1;
-            merged.clear();
-            for slice in &slices[..split] {
-                merged.extend_from_slice(slice);
-            }
-            merged.sort_unstable();
-            let mut candidates: Vec<(usize, usize)> = Vec::new();
-            for &id in &merged {
-                match candidates.last_mut() {
-                    Some((last, count)) if *last == id => *count += 1,
-                    _ => candidates.push((id, 1)),
-                }
-            }
-
-            // Check the longer lists by binary search, dropping candidates
-            // that can no longer reach tau.
-            for (k, slice) in slices.iter().enumerate().skip(split) {
-                let remaining = query_size - k - 1;
-                candidates.retain_mut(|(id, count)| {
-                    if slice.binary_search(id).is_ok() {
-                        *count += 1;
-                    }
-                    *count + remaining >= tau
-                });
-                if candidates.is_empty() {
-                    break;
-                }
-            }
-
-            found.extend(candidates.into_iter().filter_map(|(id, common)| {
-                let score = measure.retrieval_from_counts(common, query_size, size);
-                (score >= threshold).then_some(id)
-            }));
-        }
-        found.sort_unstable();
-        found
+        // An index built in memory passes every check, so retrieval can't fail.
+        retrieve_ids(&self.index, query, measure, threshold)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|id| id as usize)
+            .collect()
     }
 }
 
@@ -167,7 +171,7 @@ impl CandidateRetriever for InvertedIndex {
 mod tests {
     use super::*;
     use Measure::*;
-    use std::collections::BTreeMap;
+    use std::collections::{BTreeMap, HashMap};
 
     /// The pre-M8a retriever, kept unchanged as the correctness oracle.
     struct OracleIndex {
@@ -406,13 +410,13 @@ mod tests {
         ((percentile(&times, 0.5), percentile(&times, 0.99)), results)
     }
 
-    /// Bytes held by each index, from allocated capacities. Hash-table control
-    /// bytes and allocator overhead are not counted.
+    /// Bytes held by each index: allocated capacities for the oracle (hash-table control bytes
+    /// and allocator overhead not counted), and the layout's length for the index.
     fn memory(old: &OracleIndex, new: &InvertedIndex) -> (usize, usize) {
         use std::mem::size_of;
         let word = size_of::<usize>();
         let table = |entries: usize, value: usize| entries * (size_of::<String>() + value);
-        let gram_bytes: usize = new.postings.keys().map(String::capacity).sum();
+        let gram_bytes: usize = old.postings.keys().map(String::capacity).sum();
         let old_bytes = table(old.postings.capacity(), size_of::<Vec<usize>>())
             + gram_bytes
             + old
@@ -421,16 +425,7 @@ mod tests {
                 .map(|v| v.capacity() * word)
                 .sum::<usize>()
             + old.sizes.capacity() * word;
-        let new_bytes = table(new.postings.capacity(), size_of::<Postings>())
-            + gram_bytes
-            + new
-                .postings
-                .values()
-                .map(|p| p.ids.capacity() * word + p.runs.capacity() * 2 * word)
-                .sum::<usize>()
-            + new.sizes.capacity() * word
-            + new.distinct_sizes.capacity() * word;
-        (old_bytes, new_bytes)
+        (old_bytes, new.index.file_size())
     }
 
     /// Release timing for the M8a notes. Run with:
@@ -460,15 +455,14 @@ mod tests {
                 })
                 .collect();
 
-            let postings: usize = new.postings.values().map(|p| p.ids.len()).sum();
-            let runs: usize = new.postings.values().map(|p| p.runs.len()).sum();
+            let postings: usize = old.postings.values().map(Vec::len).sum();
             let (old_bytes, new_bytes) = memory(&old, &new);
             println!(
-                "vocabulary {vocab_size}: {} grams, {postings} postings, {runs} size runs, \
-                 {} distinct sizes; build old {old_build:.2} s, new {new_build:.2} s; \
+                "vocabulary {vocab_size}: {} grams, {postings} postings, {} distinct sizes; \
+                 build old {old_build:.2} s, new {new_build:.2} s; \
                  memory old {:.1} MiB, new {:.1} MiB",
-                new.postings.len(),
-                new.distinct_sizes.len(),
+                old.postings.len(),
+                new.index.sizes().len(),
                 old_bytes as f64 / 1048576.0,
                 new_bytes as f64 / 1048576.0,
             );
@@ -489,6 +483,100 @@ mod tests {
                 println!(
                     "| {measure:?} | {threshold} | {om:.1} | {op:.1} | {nm:.1} | {np:.1} | {:.1}× | {hits:.1} |",
                     om / nm
+                );
+            }
+        }
+    }
+
+    struct Opened(Index);
+
+    impl CandidateRetriever for Opened {
+        fn retrieve(&self, query: &str, measure: Measure, threshold: f64) -> Vec<usize> {
+            retrieve_ids(&self.0, query, measure, threshold)
+                .unwrap()
+                .into_iter()
+                .map(|id| id as usize)
+                .collect()
+        }
+    }
+
+    /// Release measurements for the M4 notes: index build, file size, open times, and query
+    /// times in memory and from a mapped file. Run with:
+    /// `cargo test --release -p speed-metal-oxide --lib -- --ignored --nocapture timing_index`
+    #[test]
+    #[ignore = "slow; run in release for timing"]
+    fn timing_index_file() {
+        use std::time::Instant;
+        let dir = tempfile::tempdir().unwrap();
+        for vocab_size in [100_000, 1_000_000] {
+            let mut rng = Rng(42);
+            let terms: Vec<String> = (0..vocab_size).map(|_| synthetic_term(&mut rng)).collect();
+            let queries: Vec<String> = (0..1000)
+                .map(|q| match q % 5 {
+                    0 | 1 => terms[rng.below(terms.len())].clone(),
+                    2 | 3 => {
+                        let source = rng.below(terms.len());
+                        edit(&mut rng, &terms[source])
+                    }
+                    _ => synthetic_term(&mut rng),
+                })
+                .collect();
+            // Two synonyms per concept, a quarter preferred, one to three categories.
+            let mut builder = crate::ConceptStoreBuilder::new(crate::BuildOptions::default());
+            for (i, term) in terms.iter().enumerate() {
+                let concept = format!("C9{:07}", i / 2);
+                builder.add_term(term, &concept, i % 4 == 0);
+                for k in 0..1 + i % 3 {
+                    builder.add_category(&concept, &format!("T{:03}", (i + k * 7) % 127));
+                }
+            }
+            let store = builder.build();
+
+            let started = Instant::now();
+            let memory = Index::from_store(&store).unwrap();
+            let memory_build = started.elapsed().as_secs_f64();
+            let pointer = dir.path().join(format!("synthetic{vocab_size}.smo"));
+            let started = Instant::now();
+            let info = crate::build_index(&store, &pointer, None).unwrap();
+            let file_build = started.elapsed().as_secs_f64();
+
+            let open_ms = |validate: bool| {
+                let started = Instant::now();
+                let opened = crate::index::open_index(&pointer, validate).unwrap();
+                (started.elapsed().as_secs_f64() * 1e3, opened.index)
+            };
+            let (validated_ms, _) = open_ms(true);
+            let (trusted_ms, file) = open_ms(false);
+            let (trusted_again_ms, _) = open_ms(false);
+            println!(
+                "vocabulary {vocab_size}: {} distinct terms, {} concepts; \
+                 in-memory build {memory_build:.2} s; file build (write, flush, validate, swap) \
+                 {file_build:.2} s; file {:.1} MiB; open validated {validated_ms:.1} ms, \
+                 trusted {trusted_ms:.3} ms and {trusted_again_ms:.3} ms",
+                info.term_count,
+                info.concept_count,
+                info.file_size as f64 / 1048576.0,
+            );
+            println!(
+                "| measure | threshold | memory median µs | memory p99 µs | file median µs | file p99 µs | mean hits |"
+            );
+            let (memory, file) = (Opened(memory), Opened(file));
+            for (measure, threshold) in [
+                (Jaccard, 0.7),
+                (Jaccard, 0.9),
+                (Dice, 0.7),
+                (Cosine, 0.7),
+                (Overlap, 0.7),
+            ] {
+                // Warm both once so neither pays first-touch page faults in the timed pass.
+                let _ = time_queries(&memory, &queries, measure, threshold);
+                let _ = time_queries(&file, &queries, measure, threshold);
+                let ((mm, mp), expected) = time_queries(&memory, &queries, measure, threshold);
+                let ((fm, fp), found) = time_queries(&file, &queries, measure, threshold);
+                assert_eq!(found, expected);
+                let hits = found.iter().map(Vec::len).sum::<usize>() as f64 / queries.len() as f64;
+                println!(
+                    "| {measure:?} | {threshold} | {mm:.1} | {mp:.1} | {fm:.1} | {fp:.1} | {hits:.1} |"
                 );
             }
         }
