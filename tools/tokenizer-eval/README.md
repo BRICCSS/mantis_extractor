@@ -54,7 +54,7 @@ foreach ($t in 'spacy', 'spacy-nopos') {
 python tools/tokenizer-eval/analyze.py target/m35 tools/tokenizer-eval/results
 ```
 
-Step 2 takes about 20 seconds. Step 3 takes about 35 minutes and step 4 about 20 minutes on the maintainer's machine. Nearly all of that is matching against the 74,259-term vocabulary, not tokenization. Every number except the timings is deterministic, so a rerun reproduces `report.md` and `summary.json` apart from the speed table.
+Step 2 takes about 20 seconds. Step 3 takes about 40 seconds and step 4 about 25 seconds on the maintainer's machine. Nearly all of that is matching against the 74,259-term vocabulary, not tokenization. Before the CPMerge retriever (M8a), steps 3 and 4 took about 35 and 20 minutes; the outputs are identical. Every number except the timings is deterministic, so a rerun reproduces `report.md` and `summary.json` apart from the speed table.
 
 `target/m35/` holds MedMentions annotations and the mapping from real CUIs to made-up IDs (`cui_map.tsv`). It stays out of git. Only `results/` is committed. It contains counts, the sampled PubMed IDs, short CC0 text snippets and made-up IDs.
 

@@ -15,8 +15,9 @@ After each milestone:
 | M2.5 | Hardening after M2 review: CLI output simplification, stopword parsing, vocabulary-neutral core naming (D9); Step 1 moved to M2.6 | Done: [tasks/M2.5-hardening.md](tasks/M2.5-hardening.md), notes in [notes/M2.5-hardening.md](notes/M2.5-hardening.md) |
 | M2.6 | Offset converter memory: O(matches) instead of O(text bytes) | Done: [tasks/M2.6-offset-memory.md](tasks/M2.6-offset-memory.md), notes in [notes/M2.6-offset-memory.md](notes/M2.6-offset-memory.md) |
 | M3 | Comparison harness against real QuickUMLS on shared fixtures (R8.9) | Done: [tasks/M3-comparison-harness.md](tasks/M3-comparison-harness.md), notes in [notes/M3-comparison-harness.md](notes/M3-comparison-harness.md). Deviations decided in D12 |
-| M3.5 | Evidence for D2: MedMentions fetch tool, tokenizer comparison against spaCy (no decision made by the agent) | Ready: [tasks/M3.5-tokenizer-evidence.md](tasks/M3.5-tokenizer-evidence.md) |
+| M3.5 | Evidence for D2: MedMentions fetch tool, tokenizer comparison against spaCy (no decision made by the agent) | Done: [tasks/M3.5-tokenizer-evidence.md](tasks/M3.5-tokenizer-evidence.md), notes in [notes/M3.5-tokenizer-evidence.md](notes/M3.5-tokenizer-evidence.md). D2 still open |
 | M4a | Evidence for D4: index format and crate benchmarks in an isolated tool crate | Ready: [tasks/M4a-index-format-evidence.md](tasks/M4a-index-format-evidence.md) |
+| M8a | Exact CPMerge retrieval for the in-memory index, pulled forward from M8; same results as before | Done: [tasks/M8a-core-cpmerge.md](tasks/M8a-core-cpmerge.md), notes in [notes/M8a-core-cpmerge.md](notes/M8a-core-cpmerge.md) |
 | M4 | Index file format and index build command (D4; R2.4, R2.6, R2.11) | Not started; needs D4, which M4a informs |
 | M5 | Several sources in one extractor (D1) | Not started; D1 decided (one extractor, several sources); needs the M4 index format for per-source files |
 | M6 | spaCy/medspaCy component (R3.4) | Not started; needs interface decisions |

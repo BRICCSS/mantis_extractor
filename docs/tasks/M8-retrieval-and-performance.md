@@ -1,7 +1,9 @@
 # M8: Retrieval algorithms and performance
 
 **Status:** Draft. Do not assign until M4 (index format, D4) is done and the maintainer marks this ready. Revisit the steps against the M4 index before assigning.
-**Read first:** [AGENTS.md](../../AGENTS.md), [requirements.md](../requirements.md) (R2.7, R5, R7, R8), [decisions.md](../decisions.md) (D3, D4, D6, D12, D13), [reference/quickumls-behavior.md](../reference/quickumls-behavior.md) (§2, §3, §5, §6), the M3 and M4a reports in [notes/](../notes/).
+**Read first:** [AGENTS.md](../../AGENTS.md), [requirements.md](../requirements.md) (R2.7, R5, R7, R8), [decisions.md](../decisions.md) (D3, D4, D6, D12, D13), [reference/quickumls-behavior.md](../reference/quickumls-behavior.md) (§2, §3, §5, §6), the M3, M4a and M8a reports in [notes/](../notes/).
+
+**Revise before assigning (after M8a):** M8a already made the in-memory `InvertedIndex` an exact CPMerge retriever, so steps 1 and 2 below are partly done. The correctness oracle is now the test-only `OracleIndex` in `crates/core/src/retrieve.rs` (the pre-M8a counting retriever), with a seeded randomized equivalence test that a Faerie-style retriever can reuse (step 4). Step 2 becomes porting the M8a CPMerge to the M4 index format. Also consider `u32` postings, which would halve posting memory, with the term-count limit checked at build time and reported as an error (see the M8a notes, question 1).
 
 ## Goal
 
