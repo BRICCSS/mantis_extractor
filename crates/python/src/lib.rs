@@ -2,14 +2,16 @@
 //! `speed_metal_oxide._core`. Keep this layer thin: matching logic belongs
 //! in the core crate.
 
+use std::collections::HashSet;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use pyo3::exceptions::{PyOSError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PySet, PyTuple};
 use speed_metal_oxide::{
-    BuildOptions, CharOffsets, IndexError, MatchEntry, MatchOptions, RrfFileError, SpanRules,
-    collect_stopwords, load_rrf_files,
+    BuildOptions, CallOptions, CharOffsets, IndexError, MatchEntry, MatchOptions, RrfFileError,
+    SourceOptions, SpanRules, collect_stopwords, load_rrf_files,
 };
 
 /// One immutable concept match in an original document.
@@ -31,10 +33,17 @@ struct ConceptMatch {
     preferred: bool,
     /// Sorted, distinct categories of the concept.
     categories: Py<PyTuple>,
+    /// Name of the source that matched, for Extractor results. None for Matcher results.
+    source: Option<String>,
 }
 
 impl ConceptMatch {
-    fn from_entry(py: Python<'_>, entry: MatchEntry, offsets: &CharOffsets) -> PyResult<Self> {
+    fn from_entry(
+        py: Python<'_>,
+        entry: MatchEntry,
+        offsets: &CharOffsets,
+        source: Option<&str>,
+    ) -> PyResult<Self> {
         let offset = |byte| {
             offsets
                 .get(byte)
@@ -49,6 +58,7 @@ impl ConceptMatch {
             similarity: entry.similarity,
             preferred: entry.preferred,
             categories: PyTuple::new(py, entry.categories)?.unbind(),
+            source: source.map(str::to_owned),
         })
     }
 }
@@ -61,7 +71,18 @@ impl ConceptMatch {
         self.categories.clone_ref(py)
     }
 
+    /// "source:concept_id" for Extractor results; equal to concept_id for Matcher results.
+    #[getter]
+    fn qualified_id(&self) -> String {
+        match &self.source {
+            Some(source) => format!("{source}:{}", self.concept_id),
+            None => self.concept_id.clone(),
+        }
+    }
+
     /// Return a QuickUMLS dictionary with a fresh semtypes set and an integer preferred flag.
+    ///
+    /// Extractor results add a source key; Matcher results have exactly QuickUMLS's keys.
     fn to_dict<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
         let dict = PyDict::new(py);
         dict.set_item("start", self.start)?;
@@ -72,6 +93,9 @@ impl ConceptMatch {
         dict.set_item("similarity", self.similarity)?;
         dict.set_item("semtypes", PySet::new(py, self.categories.bind(py).iter())?)?;
         dict.set_item("preferred", u8::from(self.preferred))?;
+        if let Some(source) = &self.source {
+            dict.set_item("source", source)?;
+        }
         Ok(dict)
     }
 }
@@ -118,6 +142,37 @@ fn strings<C: FromIterator<String>>(values: &Bound<'_, PyAny>) -> PyResult<C> {
         .map_err(invalid)?
         .map(|value| value.and_then(|item| item.extract()).map_err(invalid))
         .collect()
+}
+
+fn category_filter(
+    accepted_categories: Option<&Bound<'_, PyAny>>,
+    accepted_semtypes: Option<&Bound<'_, PyAny>>,
+) -> PyResult<Option<HashSet<String>>> {
+    if accepted_categories.is_some() && accepted_semtypes.is_some() {
+        return Err(PyValueError::new_err(
+            "supply only one of accepted_categories and accepted_semtypes",
+        ));
+    }
+    accepted_categories
+        .or(accepted_semtypes)
+        .map(strings)
+        .transpose()
+}
+
+fn span_rules(stopwords: Option<&Bound<'_, PyAny>>) -> PyResult<SpanRules> {
+    Ok(SpanRules {
+        stopwords: stopwords
+            .map(strings::<Vec<String>>)
+            .transpose()?
+            .map(collect_stopwords)
+            .unwrap_or_default(),
+        ..Default::default()
+    })
+}
+
+/// Match groups with character offsets, computed with the GIL released by the caller.
+fn char_offsets<'a>(text: &str, entries: impl Iterator<Item = &'a MatchEntry>) -> CharOffsets {
+    CharOffsets::for_offsets(text, entries.flat_map(|entry| [entry.start, entry.end]))
 }
 
 fn nonnegative_size(value: &Bound<'_, PyAny>) -> PyResult<usize> {
@@ -191,11 +246,7 @@ impl Matcher {
         ignore_syntax: bool,
         stopwords: Option<&Bound<'_, PyAny>>,
     ) -> PyResult<Vec<Vec<ConceptMatch>>> {
-        if accepted_categories.is_some() && accepted_semtypes.is_some() {
-            return Err(PyValueError::new_err(
-                "supply only one of accepted_categories and accepted_semtypes",
-            ));
-        }
+        let accepted_categories = category_filter(accepted_categories, accepted_semtypes)?;
         let options = MatchOptions {
             threshold,
             measure: similarity_name.parse().map_err(PyValueError::new_err)?,
@@ -204,30 +255,16 @@ impl Matcher {
             overlapping_criteria: overlapping_criteria
                 .parse()
                 .map_err(PyValueError::new_err)?,
-            accepted_categories: accepted_categories
-                .or(accepted_semtypes)
-                .map(strings)
-                .transpose()?,
+            accepted_categories,
             keep_uppercase,
             best_match,
             ignore_syntax,
-            span_rules: SpanRules {
-                stopwords: stopwords
-                    .map(strings::<Vec<String>>)
-                    .transpose()?
-                    .map(collect_stopwords)
-                    .unwrap_or_default(),
-                ..Default::default()
-            },
+            span_rules: span_rules(stopwords)?,
         };
         let (groups, offsets) = py
             .detach(|| {
                 self.inner.match_text(text, &options).map(|groups| {
-                    let bytes = groups
-                        .iter()
-                        .flatten()
-                        .flat_map(|entry| [entry.start, entry.end]);
-                    let offsets = CharOffsets::for_offsets(text, bytes);
+                    let offsets = char_offsets(text, groups.iter().flatten());
                     (groups, offsets)
                 })
             })
@@ -237,7 +274,218 @@ impl Matcher {
             .map(|group| {
                 group
                     .into_iter()
-                    .map(|entry| ConceptMatch::from_entry(py, entry, &offsets))
+                    .map(|entry| ConceptMatch::from_entry(py, entry, &offsets, None))
+                    .collect()
+            })
+            .collect()
+    }
+}
+
+/// An immutable, loaded vocabulary that several sources and extractors can share.
+///
+/// Built in memory with from_rrf, or opened from an index file with open. reload switches every
+/// source that uses the vocabulary to a rebuilt index.
+#[pyclass(frozen, module = "speed_metal_oxide._core")]
+struct Vocabulary {
+    inner: Arc<speed_metal_oxide::Vocabulary>,
+}
+
+#[pymethods]
+impl Vocabulary {
+    /// Load UTF-8 MRCONSO and MRSTY files and build the index with the GIL released.
+    #[staticmethod]
+    #[pyo3(signature = (mrconso, mrsty, *, language="ENG", lowercase=false, normalize_unicode=false))]
+    fn from_rrf(
+        py: Python<'_>,
+        mrconso: PathBuf,
+        mrsty: PathBuf,
+        language: &str,
+        lowercase: bool,
+        normalize_unicode: bool,
+    ) -> PyResult<Self> {
+        let options = build_options(language, lowercase, normalize_unicode);
+        let inner = py.detach(|| {
+            let store = load_rrf_files(&mrconso, &mrsty, options).map_err(rrf_error)?;
+            speed_metal_oxide::Vocabulary::new(store).map_err(index_error)
+        })?;
+        Ok(Self {
+            inner: Arc::new(inner),
+        })
+    }
+
+    /// Open an index built by build_index, with the GIL released.
+    ///
+    /// path is normally the pointer file. A pointer that records a check of its data file opens
+    /// without reading the whole file; validate=True checks the checksum and structure anyway.
+    /// Never modify an index data file in place while it is open.
+    #[staticmethod]
+    #[pyo3(signature = (path, *, validate=false))]
+    fn open(py: Python<'_>, path: PathBuf, validate: bool) -> PyResult<Self> {
+        let inner = py
+            .detach(|| speed_metal_oxide::Vocabulary::open(&path, validate))
+            .map_err(index_error)?;
+        Ok(Self {
+            inner: Arc::new(inner),
+        })
+    }
+
+    /// Re-read the pointer file and switch to a rebuilt index, with the GIL released. Returns
+    /// whether it changed.
+    ///
+    /// Every source using this vocabulary sees the new index. Matches already running finish
+    /// on the old one. Vocabularies built with from_rrf, or opened from a data file, return
+    /// False.
+    fn reload(&self, py: Python<'_>) -> PyResult<bool> {
+        py.detach(|| self.inner.reload()).map_err(index_error)
+    }
+
+    /// The source name stored in the index, or None. Vocabularies built with from_rrf have none.
+    #[getter]
+    fn source_name(&self) -> Option<String> {
+        self.inner.source_name()
+    }
+}
+
+/// A named vocabulary with its own matching settings, for an Extractor.
+///
+/// name defaults to the vocabulary's stored source name. Names use only A-Z, a-z, 0-9, '_', '-'
+/// and '.', and are checked when the Extractor is built, as are the options.
+#[pyclass(frozen, module = "speed_metal_oxide._core")]
+struct Source {
+    inner: speed_metal_oxide::Source,
+}
+
+#[pymethods]
+impl Source {
+    #[new]
+    #[allow(clippy::too_many_arguments)]
+    #[pyo3(signature = (vocabulary, name=None, *, threshold=0.7, similarity_name="jaccard",
+        window=5, min_match_length=3, overlapping_criteria="score", accepted_categories=None,
+        accepted_semtypes=None, keep_uppercase=false))]
+    fn new(
+        vocabulary: &Vocabulary,
+        name: Option<String>,
+        threshold: f64,
+        similarity_name: &str,
+        #[pyo3(from_py_with = nonnegative_size)] window: usize,
+        #[pyo3(from_py_with = nonnegative_size)] min_match_length: usize,
+        overlapping_criteria: &str,
+        accepted_categories: Option<&Bound<'_, PyAny>>,
+        accepted_semtypes: Option<&Bound<'_, PyAny>>,
+        keep_uppercase: bool,
+    ) -> PyResult<Self> {
+        let options = SourceOptions {
+            threshold,
+            measure: similarity_name.parse().map_err(PyValueError::new_err)?,
+            window,
+            min_match_length,
+            overlapping_criteria: overlapping_criteria
+                .parse()
+                .map_err(PyValueError::new_err)?,
+            accepted_categories: category_filter(accepted_categories, accepted_semtypes)?,
+            keep_uppercase,
+        };
+        Ok(Self {
+            inner: speed_metal_oxide::Source {
+                name,
+                vocabulary: Arc::clone(&vocabulary.inner),
+                options,
+            },
+        })
+    }
+
+    /// The name given, else the vocabulary's stored source name, else None.
+    #[getter]
+    fn name(&self) -> Option<String> {
+        self.inner
+            .name
+            .clone()
+            .or_else(|| self.inner.vocabulary.source_name())
+    }
+
+    /// The vocabulary this source matches against.
+    #[getter]
+    fn vocabulary(&self) -> Vocabulary {
+        Vocabulary {
+            inner: Arc::clone(&self.inner.vocabulary),
+        }
+    }
+}
+
+/// Several sources over one tokenization. Immutable and safe to share across threads.
+///
+/// Results are each source's groups, in source order. With best_match, overlaps are resolved
+/// within each source, or across sources with cross_source: "score" (every source must use the
+/// same similarity), "length" or "source_order". Ties go to the earlier source.
+#[pyclass(frozen, module = "speed_metal_oxide._core")]
+struct Extractor {
+    inner: speed_metal_oxide::Extractor,
+}
+
+#[pymethods]
+impl Extractor {
+    #[new]
+    #[pyo3(signature = (sources, *, stopwords=None, cross_source=None))]
+    fn new(
+        sources: Vec<PyRef<'_, Source>>,
+        stopwords: Option<&Bound<'_, PyAny>>,
+        cross_source: Option<&str>,
+    ) -> PyResult<Self> {
+        let cross_source = cross_source
+            .map(str::parse)
+            .transpose()
+            .map_err(PyValueError::new_err)?;
+        let inner = sources
+            .iter()
+            .fold(
+                speed_metal_oxide::Extractor::builder(),
+                |builder, source| builder.source(source.inner.clone()),
+            )
+            .span_rules(span_rules(stopwords)?)
+            .cross_source(cross_source)
+            .build()
+            .map_err(|e| PyValueError::new_err(e.to_string()))?;
+        Ok(Self { inner })
+    }
+
+    /// Source names in declaration order.
+    #[getter]
+    fn source_names<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        PyTuple::new(py, self.inner.source_names())
+    }
+
+    /// Match plain text with every source, with the GIL released once for all of them.
+    ///
+    /// Each group holds one source's concepts for one span; entries carry source and
+    /// qualified_id. Offsets are Python string indices.
+    #[pyo3(signature = (text, *, best_match=true, ignore_syntax=false))]
+    fn r#match(
+        &self,
+        py: Python<'_>,
+        text: &str,
+        best_match: bool,
+        ignore_syntax: bool,
+    ) -> PyResult<Vec<Vec<ConceptMatch>>> {
+        let call = CallOptions {
+            best_match,
+            ignore_syntax,
+        };
+        let (groups, offsets) = py
+            .detach(|| {
+                self.inner.match_text(text, &call).map(|groups| {
+                    let offsets = char_offsets(text, groups.iter().flat_map(|g| &g.entries));
+                    (groups, offsets)
+                })
+            })
+            .map_err(|e| PyValueError::new_err(e.to_string()))?;
+        groups
+            .into_iter()
+            .map(|group| {
+                let source = self.inner.source_name(group.source);
+                group
+                    .entries
+                    .into_iter()
+                    .map(|entry| ConceptMatch::from_entry(py, entry, &offsets, source))
                     .collect()
             })
             .collect()
@@ -291,7 +539,9 @@ mod _core {
     use pyo3::prelude::*;
 
     #[pymodule_export]
-    use super::{ConceptMatch, Matcher, build_index, validate_index};
+    use super::{
+        ConceptMatch, Extractor, Matcher, Source, Vocabulary, build_index, validate_index,
+    };
 
     /// Return the version of the Rust core library.
     #[pyfunction]

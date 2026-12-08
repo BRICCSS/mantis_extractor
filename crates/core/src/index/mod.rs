@@ -23,7 +23,7 @@ use crate::{BuildOptions, ConceptStore};
 
 pub use layout::Damaged;
 pub(crate) use layout::{Index, unpack_link};
-pub(crate) use storage::{open_index, reopen_index};
+pub(crate) use storage::{info_of, open_index, reopen_index};
 
 #[cfg(test)]
 pub(crate) use layout::{Parts, write_index};

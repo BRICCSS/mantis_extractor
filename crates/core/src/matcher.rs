@@ -1,15 +1,14 @@
 use std::cmp::Ordering;
-use std::collections::{BTreeMap, HashSet};
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError, RwLock};
+use std::collections::HashSet;
+use std::path::Path;
 
 use thiserror::Error;
 
-use crate::index::{Damaged, Index, IndexError, open_index, reopen_index, unpack_link};
-use crate::retrieve::CpMerge;
+use crate::extractor::{Run, Settings, run};
+use crate::index::{Damaged, IndexError};
 use crate::{
-    CandidateRetriever, CandidateSpan, ConceptStore, IncompatibleCaseOptions, InvalidToken,
-    Measure, RetrievalAlgorithm, SimpleTokenizer, SpanRules, Token, Tokenizer,
+    CallOptions, ConceptStore, IncompatibleCaseOptions, InvalidToken, Measure, RetrievalAlgorithm,
+    SimpleTokenizer, SpanRules, Token, Tokenizer, Vocabulary,
 };
 
 /// Which property takes priority when two matching spans overlap.
@@ -101,14 +100,14 @@ impl MatchEntry {
     fn rank(&self) -> f64 {
         self.similarity + f64::from(self.preferred)
     }
+}
 
-    fn entry_order(&self, other: &Self) -> Ordering {
-        other
-            .rank()
-            .total_cmp(&self.rank())
-            .then_with(|| self.concept_id.cmp(&other.concept_id))
-            .then_with(|| self.term.cmp(&other.term))
-    }
+/// Entry order within a group: (similarity + preferred) descending, then concept ID, then term.
+pub(crate) fn entry_order(a: &MatchEntry, b: &MatchEntry) -> Ordering {
+    b.rank()
+        .total_cmp(&a.rank())
+        .then_with(|| a.concept_id.cmp(&b.concept_id))
+        .then_with(|| a.term.cmp(&b.term))
 }
 
 /// All surviving concepts for one span. Groups returned by the matcher are nonempty.
@@ -145,18 +144,11 @@ impl From<Damaged> for MatchError {
 ///
 /// Candidates are found with [`RetrievalAlgorithm::CpMerge`] unless
 /// [`Matcher::with_retrieval`] chooses another. Every algorithm gives the same results.
+///
+/// A matcher is the one-source case of an [`Extractor`](crate::Extractor), with options passed
+/// per call, and runs through the same code.
 pub struct Matcher {
-    index: RwLock<Arc<Index>>,
-    source: Option<PointerSource>,
-    retrieval: RetrievalAlgorithm,
-}
-
-/// Where a matcher opened through a pointer file reloads from.
-pub(crate) struct PointerSource {
-    pointer: PathBuf,
-    validate: bool,
-    /// The data file in use. The lock also serializes reloads.
-    data_file: Mutex<PathBuf>,
+    vocabulary: Vocabulary,
 }
 
 impl Matcher {
@@ -168,7 +160,7 @@ impl Matcher {
     /// [`crate::MAX_TERMS`] distinct normalized terms, [`crate::MAX_CONCEPTS`] concepts or
     /// [`crate::MAX_CATEGORIES`] categories.
     pub fn new(store: ConceptStore) -> Result<Self, IndexError> {
-        Ok(Self::from_index(Index::from_store(&store)?, None))
+        Vocabulary::new(store).map(|vocabulary| Self { vocabulary })
     }
 
     /// Open an index file built by [`build_index`](crate::build_index).
@@ -184,34 +176,28 @@ impl Matcher {
     /// process has it open: that is undefined behavior. Rebuild with
     /// [`build_index`](crate::build_index), which writes a new data file and swaps the pointer.
     pub fn open(path: impl AsRef<Path>, validate: bool) -> Result<Self, IndexError> {
-        let opened = open_index(path.as_ref(), validate)?;
-        let source = opened.pointer.map(|pointer| PointerSource {
-            pointer,
-            validate,
-            data_file: Mutex::new(opened.data_file),
-        });
-        Ok(Self::from_index(opened.index, source))
+        Vocabulary::open(path, validate).map(|vocabulary| Self { vocabulary })
     }
 
-    pub(crate) fn from_index(index: Index, source: Option<PointerSource>) -> Self {
+    #[cfg(test)]
+    pub(crate) fn from_index(index: crate::index::Index) -> Self {
         Self {
-            index: RwLock::new(Arc::new(index)),
-            source,
-            retrieval: RetrievalAlgorithm::default(),
+            vocabulary: Vocabulary::in_memory(index),
         }
     }
 
     /// Use this retrieval algorithm for every later match. Results don't change; only speed
     /// does.
     #[must_use]
-    pub fn with_retrieval(mut self, retrieval: RetrievalAlgorithm) -> Self {
-        self.retrieval = retrieval;
-        self
+    pub fn with_retrieval(self, retrieval: RetrievalAlgorithm) -> Self {
+        Self {
+            vocabulary: self.vocabulary.with_retrieval(retrieval),
+        }
     }
 
     /// The retrieval algorithm this matcher uses.
     pub fn retrieval(&self) -> RetrievalAlgorithm {
-        self.retrieval
+        self.vocabulary.retrieval()
     }
 
     /// Re-read the pointer file and switch to the data file it names, if that changed.
@@ -220,24 +206,7 @@ impl Matcher {
     /// directly, has nothing to reload and returns `false`. Calls already matching finish on
     /// the old index, which is released when the last of them returns.
     pub fn reload(&self) -> Result<bool, IndexError> {
-        let Some(source) = &self.source else {
-            return Ok(false);
-        };
-        let mut data_file = source
-            .data_file
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        let Some((index, new_file)) = reopen_index(&source.pointer, &data_file, source.validate)?
-        else {
-            return Ok(false);
-        };
-        *self.index.write().unwrap_or_else(PoisonError::into_inner) = Arc::new(index);
-        *data_file = new_file;
-        Ok(true)
-    }
-
-    fn current(&self) -> Arc<Index> {
-        Arc::clone(&self.index.read().unwrap_or_else(PoisonError::into_inner))
+        self.vocabulary.reload()
     }
 
     /// Match with the built-in tokenizer, using the same rules as match_tokens.
@@ -260,120 +229,27 @@ impl Matcher {
         tokens: &[Token<'_>],
         options: &MatchOptions,
     ) -> Result<Vec<MatchGroup>, MatchError> {
-        if !(0.0..=1.0).contains(&options.threshold) {
-            return Err(MatchError::InvalidThreshold);
-        }
-        let index = self.current();
-        let retriever = match self.retrieval {
-            RetrievalAlgorithm::CpMerge => CpMerge(&index),
-        };
-        let normalize = index.options().query_normalizer(options.keep_uppercase)?;
-        let mut groups = Vec::new();
-        let mut damaged = None;
-        options.span_rules.visit_spans(
-            text,
-            tokens,
-            options.window,
-            options.min_match_length,
-            options.ignore_syntax,
-            |span| {
-                if damaged.is_some() {
-                    return;
-                }
-                match match_span(&index, &retriever, &span, &normalize(&span.text), options) {
-                    Ok(group) if !group.is_empty() => groups.push((span.char_length, group)),
-                    Ok(_) => {}
-                    Err(e) => damaged = Some(e),
-                }
+        let snapshot = self.vocabulary.snapshot();
+        let source = Run {
+            index: &snapshot.index,
+            retrieval: snapshot.retrieval,
+            settings: Settings {
+                threshold: options.threshold,
+                measure: options.measure,
+                window: options.window,
+                min_match_length: options.min_match_length,
+                overlapping_criteria: options.overlapping_criteria,
+                accepted_categories: options.accepted_categories.as_ref(),
+                keep_uppercase: options.keep_uppercase,
             },
-        )?;
-        if let Some(damaged) = damaged {
-            return Err(damaged.into());
-        }
-        if options.best_match {
-            select_best(&mut groups, options.overlapping_criteria);
-        }
-        Ok(groups.into_iter().map(|(_, entries)| entries).collect())
+        };
+        let call = CallOptions {
+            best_match: options.best_match,
+            ignore_syntax: options.ignore_syntax,
+        };
+        let groups = run(text, tokens, &[source], &options.span_rules, call, None)?;
+        Ok(groups.into_iter().map(|group| group.entries).collect())
     }
-}
-
-fn match_span(
-    index: &Index,
-    retriever: &dyn CandidateRetriever,
-    span: &CandidateSpan<'_>,
-    query: &str,
-    options: &MatchOptions,
-) -> Result<MatchGroup, Damaged> {
-    let mut best = BTreeMap::new();
-    for term_id in retriever.retrieve(query, options.measure, options.threshold)? {
-        let term_id = usize::try_from(term_id).map_err(|_| Damaged)?;
-        let term = index.term(term_id)?;
-        let score = options.measure.reported_similarity(query, term);
-        if score == 0.0 {
-            continue;
-        }
-        for link in index.links(term_id)?.iter() {
-            let (concept, preferred) = unpack_link(link)?;
-            let id = index.concept(concept)?;
-            let categories = index
-                .categories(concept)?
-                .iter()
-                .map(|category| index.category_name(category))
-                .collect::<Result<Vec<_>, _>>()?;
-            if options
-                .accepted_categories
-                .as_ref()
-                .is_some_and(|filter| !categories.iter().any(|category| filter.contains(*category)))
-            {
-                continue;
-            }
-            let entry = MatchEntry {
-                start: span.start,
-                end: span.end,
-                span_text: span.text.to_string(),
-                term: term.to_owned(),
-                concept_id: id.to_owned(),
-                similarity: score,
-                categories: categories.into_iter().map(str::to_owned).collect(),
-                preferred,
-            };
-            let wins = best.get(id).is_none_or(|old: &MatchEntry| {
-                entry.similarity > old.similarity
-                    || (entry.similarity == old.similarity && entry.entry_order(old).is_lt())
-            });
-            if wins {
-                best.insert(id, entry);
-            }
-        }
-    }
-    let mut entries: Vec<_> = best.into_values().collect();
-    entries.sort_by(MatchEntry::entry_order);
-    Ok(entries)
-}
-
-fn select_best(groups: &mut Vec<(usize, MatchGroup)>, criteria: OverlappingCriteria) {
-    groups.sort_by(|(a_len, a), (b_len, b)| {
-        let by_score = b[0].similarity.total_cmp(&a[0].similarity);
-        let by_length = b_len.cmp(a_len);
-        match criteria {
-            OverlappingCriteria::Score => by_score.then(by_length),
-            OverlappingCriteria::Length => by_length.then(by_score),
-        }
-    });
-    let mut intervals = BTreeMap::new();
-    groups.retain(|(_, group)| {
-        let top = &group[0];
-        // Kept intervals are disjoint. Only the last start before our end can conflict.
-        if intervals
-            .range(..top.end)
-            .next_back()
-            .is_some_and(|(_, &end)| end > top.start)
-        {
-            return false;
-        }
-        intervals.insert(top.start, top.end);
-        true
-    });
 }
 
 #[cfg(test)]
