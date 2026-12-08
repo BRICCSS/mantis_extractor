@@ -7,7 +7,7 @@ Agents: do not change the status of a decision. If your work turns up evidence f
 | ID | Topic | Status |
 |---|---|---|
 | D1 | Multiple vocabularies: one extractor or several | Decided 2026-12-07: B, one extractor with several sources |
-| D2 | Tokenization without spaCy | Provisional 2026-12-07: Hugging Face `tokenizers` (pre-tokenizers only); confirm after M3.5 |
+| D2 | Tokenization without spaCy | Decided 2026-12-08: B, the built-in `unicode-segmentation` tokenizer |
 | D3 | Features and similarity measures | Open (all four QuickUMLS measures are kept, R8.8) |
 | D4 | Index file format and Rust crates | Decided 2026-12-08: own layout, memory-mapped with `memmap2`; `u32` IDs, `u64` offsets; validate once, then trust |
 | D5 | Can UMLS Category 0 content be redistributed? | Open, maintainer to ask NLM |
@@ -44,7 +44,25 @@ Still to settle: whether merging indexes buys anything beyond the shared front e
 
 ## D2. Tokenization without spaCy
 
-**Status:** Provisional, 2026-12-07: option A, the Hugging Face `tokenizers` crate (pre-tokenizers only, `default-features = false`, pure-Rust regex backend). Confirm or revise after the M3.5 measurements ([tasks/M3.5-tokenizer-evidence.md](tasks/M3.5-tokenizer-evidence.md)). Conditions that would reopen it: the build pulls in C or C++ code (R1.1); boundary agreement with spaCy at gold mention spans is much worse than the existing UAX #29 tokenizer; or the dependency cost is out of proportion. Whatever is chosen must supply the fields the span rules use (punctuation, bracket, number and space flags), because the library gives offsets only; POS tags stay absent without spaCy (R8.2).
+**Status:** Decided 2026-12-08: option B, the built-in `SimpleTokenizer` on the `unicode-segmentation` crate (UAX #29). It replaces the provisional choice of A from 2026-12-07. Evidence: [notes/M3.5-tokenizer-evidence.md](notes/M3.5-tokenizer-evidence.md).
+
+Why B:
+- **It matched or beat A on every M3.5 measure.**
+  - 98.59% of spaCy's tokens reproduced exactly; A reproduced 95.76% (Whitespace) and 97.80% (Bert).
+  - 100% of gold mentions fall on token boundaries.
+  - 98.27% of match groups are equal to spaCy's with syntax rules on.
+  - It is 3–7 times faster.
+- **It costs nothing.** It is already in the core.
+- **It is widely adopted.** As of December 2026, `unicode-segmentation` has about 757 million crates.io downloads and 2,538 dependent crates.
+- **The Rust-only path is not the main product (R3.6).** spaCy users bring their own tokens, so the cheapest adequate tokenizer is the right one.
+
+Ruled out:
+- **A, Hugging Face `tokenizers`:** it can be built as pure Rust, but it adds 84 crates for a slightly worse result. That maintenance isn't worth it.
+
+Possible later work:
+- **C, our own rules on top of B,** only if a user who matches without spaCy needs closer agreement with spaCy. M3.5's questions 2 and 4 (a substitute for POS rules; whether to aim at spaCy's segmentation or at gold mentions) would need answers first.
+
+The tokenizer must supply the fields the span rules use (punctuation, bracket, number and space flags), because the library gives offsets only. POS tags stay absent without spaCy (R8.2).
 
 Settled: with spaCy, use spaCy's tokens and offsets. Without spaCy, use a Rust tokenizer that reports offsets into the original text (R8.1).
 

@@ -48,6 +48,7 @@ These are the source of truth for every contributor, human or agent. Agents must
 - **R3.3** Several vocabularies at once: one extractor holding several sources. Each source has its own matching settings, its own index on disk and namespaced concept IDs. *(Agreed; see D1)*
 - **R3.4** Compatibility with medspaCy's QuickUMLS component where practical, so existing pipelines can switch with few changes. The similarity score stays (`ent._.similarity`). How semantic types map to a field that works for any vocabulary is open. *(Agreed; see D9)*
 - **R3.5** Language: the first release supports English only. The design must not rule out other languages, which may work untested. *(Agreed)*
+- **R3.6** The main product is the Python and spaCy integration, using whatever tokenization the user's spaCy pipeline provides. The Rust CLI and built-in tokenizer are a proof of concept and a diagnostic tool, and decisions that only affect them are lower priority. *(Agreed)*
 
 ## R4. Command-line interface
 
@@ -90,7 +91,7 @@ Separate from the unit tests; run on a schedule or by hand rather than on every 
 
 ## R8. Matching behavior
 
-- **R8.1** Tokenization: when spaCy is in use, its tokens and offsets are used. Without spaCy, a built-in Rust tokenizer that reports offsets is used. *(Agreed; choice of tokenizer open, see D2)*
+- **R8.1** Tokenization: when spaCy is in use, its tokens and offsets are used. Without spaCy, a built-in Rust tokenizer that reports offsets is used. *(Agreed; built-in tokenizer chosen in D2)*
 - **R8.2** Part-of-speech and stopword heuristics are optional. When spaCy is in use, spaCy's part-of-speech tags and stopwords can feed them. *(Agreed; default stopword list without spaCy open)*
 - **R8.3** Offsets point into the original text. *(Agreed; unit open, see D2)*
 - **R8.4** Text normalization (lowercasing, Unicode normalization, accent folding) is applied the same way at index time and query time, and the settings are stored in the index. *(Agreed)*
