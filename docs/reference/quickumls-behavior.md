@@ -2,6 +2,8 @@
 
 This is the reference for matching QuickUMLS closely (R8.8, R8.9). It was written from the source of `medspacy-quickumls` 3.2 (`quickumls/core.py`, `toolbox.py`, `install.py`, `constants.py`, `spacy_component.py`) and `medspacy-simstring` 2.1 (`simstring/ngram.h`, `measure.h`), checked in December 2026. The original Georgetown QuickUMLS 1.4 behaves the same in these parts except section 6: there, Georgetown merges a repeated CUI only when it directly follows the same CUI in the candidate list (a `prev_cui` check), so a group can hold the same CUI more than once. medspaCy keeps one entry per CUI, as section 6 describes. This project follows medspaCy.
 
+SimString backend: the published medspacy-quickumls 3.2 package imports `pysimstring.simstring` (`toolbox.py`), not medspacy-simstring. The M3 comparison ran with pysimstring 1.3.0 installed alongside medspacy-simstring 2.1. Name the backend and its version when citing measurements against the 3.2 package.
+
 When this document and the original code disagree, the code wins. Report the difference so this file can be fixed.
 
 ---
@@ -60,6 +62,12 @@ For each candidate span of text (section 5), in order:
 3. Otherwise, if the string is all uppercase (Python `str.isupper()`) and `keep_uppercase` is off: lowercase.
 4. NFKD-normalize before lookup.
 
+Step 4 happens inside the database wrappers (`safe_unicode` in `toolbox.py`), not in `_get_all_matches`. So the strings differ by operation:
+- **SimString retrieval** and the **CUI lookup** both receive the NFKD form of the step 3 result.
+- **Rescoring** (section 3) receives the step 3 result **without** NFKD, compared against the candidate term returned by SimString, which is stored in NFKD form.
+
+When NFKD changes the query, the rescored similarity can be lower than the retrieval similarity, down to 0 (the candidate is then dropped). Minimal example: the indexed term `éé` is stored decomposed (`e` + U+0301, twice). The composed query `éé` retrieves it, but rescoring the composed query against the decomposed candidate gives Jaccard 0; rescoring the decomposed query gives 1. This happens only when the index was built without Unicode normalization, since `unidecode` in step 1 removes the accents otherwise. See section 8, item 6.
+
 `keep_uppercase` together with a lowercase index is an error.
 
 ## 5. Candidate spans
@@ -93,7 +101,7 @@ Algorithm, per sentence (QuickUMLS treats the whole doc as one sequence when cal
      - The span is tokens i..j−1. If its character length (end_char − start_char) is less than `min_match_length`: skip.
      - Emit (span start_char, span end_char, text), where text joins `text_with_ws` of the span's tokens **leaving out DET tokens**, then strips whitespace.
 
-Note: in the source, the `invalid_mid` check compares a token object against a set of indexes (`sent[j - 1] in invalid_mid_tokens`), which is probably always false. So invalid middle tokens may never actually stop a span. Check this against real QuickUMLS output before copying either behavior, and record what you find.
+Note: in the source, the `invalid_mid` check compares a token object against a set of integer indexes (`sent[j - 1] in invalid_mid_tokens`), so it is always false and invalid middle tokens never stop a span. The M3 comparison confirmed this against real QuickUMLS output: with identical spaCy annotations and options, QuickUMLS matched `spindle, whorl` across the comma. See section 8, item 4.
 
 ### 5b. `ignore_syntax = True`, `_make_token_sequences`
 
@@ -130,5 +138,8 @@ Speed Metal Oxide implements the intended behavior, not these bugs, and document
 1. `QuickUMLS.match(text, best_match, ignore_syntax)` ignores both arguments and always uses the defaults. The spaCy component passes them correctly.
 2. The check on `similarity_name` is a no-op (`assert not(valid_similarities in valid_similarities)`), so invalid names aren't caught at construction.
 3. Overlap rescoring returns a raw count instead of a ratio (section 3), so an overlap "threshold" means different things in retrieval and in the reported score.
-4. The `invalid_mid` check in `_make_ngrams` probably never fires (section 5a).
+4. The `invalid_mid` check in `_make_ngrams` never fires (section 5a), so spans cross commas and other disallowed middle tokens. Confirmed by the M3 comparison.
 5. The MRSTY header list has a missing comma (`'hier' 'desc'`); harmless, since only columns 0 and 1 are used.
+6. Rescoring compares the query before NFKD with a candidate stored after NFKD (section 4), so some matches that SimString retrieves are dropped, for example composed accented text against a non-ASCII-folded index.
+
+[D12](../decisions.md) records where Speed Metal Oxide deliberately differs from items 4 and 6.

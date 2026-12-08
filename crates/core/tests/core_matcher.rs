@@ -171,6 +171,26 @@ fn window_and_minimum_count_original_tokens_and_characters() {
 }
 
 #[test]
+fn rescoring_compares_nfkd_forms_on_both_sides() {
+    // §4 and §8 item 6: QuickUMLS rescores the composed query against the
+    // decomposed stored term (Jaccard 0) and drops it. D12 item 3: we rescore
+    // the NFKD query, so composed "éé" keeps C9000007 with similarity 1.
+    let m = matcher(Default::default());
+    let composed = "\u{e9}\u{e9}";
+    let options = MatchOptions {
+        min_match_length: 2,
+        ..accept(&["T907"])
+    };
+    let groups = m.match_text(composed, &options).unwrap();
+    assert_eq!(groups.len(), 1);
+    assert_eq!(ids(&groups[0]), ["C9000007"]);
+    let e = &groups[0][0];
+    assert_eq!(e.term, "e\u{301}e\u{301}");
+    assert_eq!(e.span_text, composed);
+    assert_eq!(e.similarity, 1.0);
+}
+
+#[test]
 fn uppercase_and_folding_use_build_settings() {
     // §§1,4: ZVK is stored uppercase; keeping query case finds it. Fold indexed accents too.
     let m = matcher(Default::default());
