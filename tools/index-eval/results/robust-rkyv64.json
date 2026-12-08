@@ -1,0 +1,3620 @@
+{
+  "custom-mmap": [
+    {
+      "case": "clean file",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "empty file",
+      "trust": {
+        "detail": "invalid index: file shorter than header",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: file shorter than header",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "truncated to half",
+      "trust": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "truncated to 64 bytes",
+      "trust": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in header",
+      "trust": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #1",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #2",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #3",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #4",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #5",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #6",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #7",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #8",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #9",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #10",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #11",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #12",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #13",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #14",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #15",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #16",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #17",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #18",
+      "trust": {
+        "detail": "invalid index: string past end",
+        "outcome": "error at read"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #19",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #20",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #21",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #22",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #23",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #24",
+      "trust": {
+        "detail": "invalid index: offset past end",
+        "outcome": "error at read"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #25",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #26",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #27",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #28",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #29",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #30",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #31",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #32",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "wrong format version",
+      "trust": {
+        "detail": "invalid index: format version",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: format version",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #1 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #2 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #3 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #4 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #5 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #6 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #7 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #8 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #9 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #10 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #11 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #12 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #13 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #14 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #15 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #16 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #17 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #18 with valid checksum",
+      "trust": {
+        "detail": "invalid index: string past end",
+        "outcome": "error at read"
+      },
+      "validate": {
+        "detail": "invalid index: offsets decrease",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #19 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #20 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #21 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #22 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #23 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #24 with valid checksum",
+      "trust": {
+        "detail": "invalid index: offset past end",
+        "outcome": "error at read"
+      },
+      "validate": {
+        "detail": "invalid index: offsets decrease",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #25 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #26 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: strings not sorted",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #27 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: offsets decrease",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #28 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #29 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #30 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #31 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #32 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: section length past end",
+      "trust": {
+        "detail": "invalid index: section past end",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: section past end",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: posting offset past end",
+      "trust": {
+        "detail": "invalid index: postings past end",
+        "outcome": "error at read"
+      },
+      "validate": {
+        "detail": "invalid index: offsets do not cover section",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: posting ID out of range",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: term offset past end",
+      "trust": {
+        "detail": "invalid index: string past end",
+        "outcome": "error at read"
+      },
+      "validate": {
+        "detail": "invalid index: offsets decrease",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: posting list out of order",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    }
+  ],
+  "fst-mmap": [
+    {
+      "case": "clean file",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "empty file",
+      "trust": {
+        "detail": "invalid index: file shorter than header",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: file shorter than header",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "truncated to half",
+      "trust": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "truncated to 64 bytes",
+      "trust": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in header",
+      "trust": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #1",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #2",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #3",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #4",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #5",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #6",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #7",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #8",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #9",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #10",
+      "trust": {
+        "detail": "invalid index: offset past end",
+        "outcome": "error at read"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #11",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #12",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #13",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #14",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #15",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #16",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #17",
+      "trust": {
+        "detail": "invalid index: offset past end",
+        "outcome": "error at read"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #18",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #19",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #20",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #21",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #22",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #23",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #24",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #25",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #26",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #27",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #28",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #29",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #30",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #31",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #32",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "wrong format version",
+      "trust": {
+        "detail": "invalid index: format version",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: format version",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #1 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #2 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #3 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #4 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #5 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #6 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #7 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #8 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "library error: fst: checksum mismatch",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #9 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #10 with valid checksum",
+      "trust": {
+        "detail": "invalid index: offset past end",
+        "outcome": "error at read"
+      },
+      "validate": {
+        "detail": "invalid index: category target",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #11 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #12 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #13 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: offsets decrease",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #14 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #15 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #16 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #17 with valid checksum",
+      "trust": {
+        "detail": "invalid index: offset past end",
+        "outcome": "error at read"
+      },
+      "validate": {
+        "detail": "invalid index: link target",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #18 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #19 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #20 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #21 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #22 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "library error: fst: checksum mismatch",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #23 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #24 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #25 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #26 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #27 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #28 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #29 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #30 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #31 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #32 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: section length past end",
+      "trust": {
+        "detail": "invalid index: section past end",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: section past end",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: posting offset past end",
+      "trust": {
+        "detail": "invalid index: postings past end",
+        "outcome": "error at read"
+      },
+      "validate": {
+        "detail": "invalid index: offsets do not cover section",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: posting ID out of range",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: term offset past end",
+      "trust": {
+        "detail": "invalid index: string past end",
+        "outcome": "error at read"
+      },
+      "validate": {
+        "detail": "invalid index: offsets decrease",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: posting list out of order",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: posting list",
+        "outcome": "error at open"
+      }
+    }
+  ],
+  "postcard": [
+    {
+      "case": "clean file",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "empty file",
+      "trust": {
+        "detail": "invalid index: file shorter than header",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: file shorter than header",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "truncated to half",
+      "trust": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "truncated to 64 bytes",
+      "trust": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in header",
+      "trust": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #1",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #2",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #3",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #4",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #5",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #6",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #7",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #8",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #9",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #10",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #11",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #12",
+      "trust": {
+        "detail": "invalid index: postcard",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #13",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #14",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #15",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #16",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #17",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #18",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #19",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #20",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #21",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #22",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #23",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #24",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #25",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #26",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #27",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #28",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #29",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #30",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #31",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #32",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "wrong format version",
+      "trust": {
+        "detail": "invalid index: format version",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: format version",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #1 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #2 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #3 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #4 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #5 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #6 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #7 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #8 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #9 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #10 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #11 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #12 with valid checksum",
+      "trust": {
+        "detail": "invalid index: postcard",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: postcard",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #13 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #14 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #15 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #16 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #17 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #18 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #19 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #20 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #21 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #22 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #23 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #24 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #25 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #26 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #27 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #28 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #29 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #30 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #31 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #32 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    }
+  ],
+  "redb": [
+    {
+      "case": "clean file",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "empty file",
+      "trust": {
+        "detail": "library error: I/O error: Database file is empty and creating a new database was not requested",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "library error: I/O error: Database file is empty and creating a new database was not requested",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "truncated to half",
+      "trust": {
+        "detail": "library error: Database repair aborted.",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "library error: Database repair aborted.",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "truncated to 64 bytes",
+      "trust": {
+        "detail": "library error: I/O error: failed to fill whole buffer",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "library error: I/O error: failed to fill whole buffer",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in header",
+      "trust": {
+        "detail": "library error: DB corrupted: Invalid region data page count: 1048666",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "library error: DB corrupted: Invalid region data page count: 1048666",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #1",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "library error: DB corrupted: Committed trees are corrupted",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #2",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "library error: DB corrupted: Committed trees are corrupted",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #3",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "byte flipped in body #4",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "byte flipped in body #5",
+      "trust": {
+        "detail": "invalid index: concept ID",
+        "outcome": "error at read"
+      },
+      "validate": {
+        "detail": "library error: DB corrupted: Committed trees are corrupted",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #6",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "library error: DB corrupted: Committed trees are corrupted",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #7",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "library error: DB corrupted: Committed trees are corrupted",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #8",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "library error: DB corrupted: Committed trees are corrupted",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #9",
+      "trust": {
+        "detail": "",
+        "outcome": "panic"
+      },
+      "validate": {
+        "detail": "library error: DB corrupted: Committed trees are corrupted",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #10",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "library error: DB corrupted: Committed trees are corrupted",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #11",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "byte flipped in body #12",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "byte flipped in body #13",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "library error: DB corrupted: Committed trees are corrupted",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #14",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "byte flipped in body #15",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "byte flipped in body #16",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "library error: DB corrupted: Committed trees are corrupted",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #17",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "byte flipped in body #18",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "byte flipped in body #19",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "byte flipped in body #20",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "byte flipped in body #21",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "library error: DB corrupted: Committed trees are corrupted",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #22",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "library error: DB corrupted: Committed trees are corrupted",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #23",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "byte flipped in body #24",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "byte flipped in body #25",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "byte flipped in body #26",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "library error: DB corrupted: Committed trees are corrupted",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #27",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "library error: DB corrupted: Committed trees are corrupted",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #28",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "library error: DB corrupted: Committed trees are corrupted",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #29",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "byte flipped in body #30",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "byte flipped in body #31",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "library error: DB corrupted: Committed trees are corrupted",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #32",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "wrong format version",
+      "trust": {
+        "detail": "invalid index: metadata version",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: metadata version",
+        "outcome": "error at open"
+      }
+    }
+  ],
+  "rkyv64-mmap": [
+    {
+      "case": "clean file",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "empty file",
+      "trust": {
+        "detail": "invalid index: file shorter than header",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: file shorter than header",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "truncated to half",
+      "trust": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "truncated to 64 bytes",
+      "trust": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in header",
+      "trust": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: body length",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #1",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #2",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #3",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #4",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #5",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #6",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #7",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #8",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #9",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #10",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #11",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #12",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #13",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #14",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #15",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #16",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #17",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #18",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #19",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #20",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #21",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #22",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #23",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #24",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #25",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #26",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #27",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #28",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #29",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #30",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #31",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "byte flipped in body #32",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "invalid index: checksum",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "wrong format version",
+      "trust": {
+        "detail": "invalid index: format version",
+        "outcome": "error at open"
+      },
+      "validate": {
+        "detail": "invalid index: format version",
+        "outcome": "error at open"
+      }
+    },
+    {
+      "case": "hostile: body flip #1 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #2 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #3 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #4 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #5 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #6 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #7 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #8 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #9 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #10 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #11 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #12 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #13 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #14 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #15 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #16 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #17 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #18 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #19 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "wrong results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "wrong results"
+      }
+    },
+    {
+      "case": "hostile: body flip #20 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #21 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #22 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #23 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #24 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #25 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #26 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #27 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #28 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #29 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #30 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #31 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    },
+    {
+      "case": "hostile: body flip #32 with valid checksum",
+      "trust": {
+        "detail": "",
+        "outcome": "same results"
+      },
+      "validate": {
+        "detail": "",
+        "outcome": "same results"
+      }
+    }
+  ]
+}

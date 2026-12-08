@@ -1,0 +1,29 @@
+[package]
+name = "index-eval"
+description = "Evidence tool for the index format decision (D4). Not shipped."
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+# Standalone: not a member of the repository's Cargo workspace.
+[workspace]
+
+[dependencies]
+crc32fast = "1.5.6"
+fst = "0.4.7"
+memmap2 = "0.9.12"
+postcard = { version = "1.2.0", features = ["use-std"] }
+redb = "5.0.1"
+rkyv = "0.8.18"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.157"
+speed-metal-oxide = { path = "../../crates/core" }
+
+[features]
+# rkyv with 64-bit relative pointers (archives over 2 GiB). Changes the layout of every
+# rkyv archive this binary writes, so it is a separate build: --target-dir target/rkyv64.
+rkyv64 = ["rkyv/pointer_width_64"]
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_ProcessStatus", "Win32_System_Threading"] }
