@@ -1,0 +1,271 @@
+//! End-to-end tests for `build`, `validate`, `info` and `match --index`.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+use serde_json::Value;
+use tempfile::tempdir;
+
+fn fixtures() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../core/tests/fixtures/synthetic")
+}
+
+fn cli() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_speed-metal-oxide"))
+}
+
+fn stdout(output: Output) -> String {
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).unwrap()
+}
+
+fn stderr(output: Output) -> String {
+    assert!(!output.status.success());
+    String::from_utf8(output.stderr).unwrap()
+}
+
+fn build(output: &Path, extra: &[&str]) -> Value {
+    let text = stdout(
+        cli()
+            .arg("build")
+            .arg("--mrconso")
+            .arg(fixtures().join("MRCONSO.RRF"))
+            .arg("--mrsty")
+            .arg(fixtures().join("MRSTY.RRF"))
+            .arg("--output")
+            .arg(output)
+            .args(extra)
+            .output()
+            .unwrap(),
+    );
+    serde_json::from_str(&text).unwrap()
+}
+
+fn documents(root: &Path) -> PathBuf {
+    let input = root.join("docs");
+    fs::create_dir(&input).unwrap();
+    for (name, text) in [
+        ("a.txt", "é猫😀 amber spindle, cinder whorl"),
+        ("b.txt", "Unfurl amber spindlx. ZVK zzzzy drovex"),
+        ("c.txt", "no spindle (whorl) the spindle of amber-spindle"),
+        ("d.txt", "un voile nacré"),
+    ] {
+        fs::write(input.join(name), text).unwrap();
+    }
+    input
+}
+
+#[test]
+fn build_info_and_validate_print_the_header() {
+    let dir = tempdir().unwrap();
+    let pointer = dir.path().join("vocab.smo");
+    let built = build(&pointer, &["--lowercase", "--source-name", "synthetic"]);
+    let raw = stdout(cli().arg("info").arg(&pointer).output().unwrap());
+    let positions: Vec<usize> = [
+        "version",
+        "language",
+        "lowercase",
+        "normalize_unicode",
+        "source_name",
+        "term_count",
+        "concept_count",
+        "file_size",
+        "data_file",
+    ]
+    .iter()
+    .map(|key| raw.find(&format!("\"{key}\":")).unwrap())
+    .collect();
+    assert!(positions.is_sorted(), "{raw}");
+    assert_eq!(built.as_object().unwrap().len(), positions.len());
+    assert_eq!(built["version"], speed_metal_oxide::VERSION);
+    assert_eq!(built["language"], "ENG");
+    assert_eq!(built["lowercase"], true);
+    assert_eq!(built["normalize_unicode"], false);
+    assert_eq!(built["source_name"], "synthetic");
+    assert!(built["term_count"].as_u64().unwrap() > 10);
+    let data_file = PathBuf::from(built["data_file"].as_str().unwrap());
+    assert_eq!(
+        built["file_size"].as_u64().unwrap(),
+        fs::metadata(&data_file).unwrap().len()
+    );
+
+    let info = stdout(cli().arg("info").arg(&pointer).output().unwrap());
+    assert_eq!(serde_json::from_str::<Value>(&info).unwrap(), built);
+    let validated = stdout(cli().arg("validate").arg(&pointer).output().unwrap());
+    assert_eq!(serde_json::from_str::<Value>(&validated).unwrap(), built);
+
+    // A copied data file gets a pointer of its own.
+    let copy = dir.path().join("copy.smod");
+    fs::copy(&data_file, &copy).unwrap();
+    let copy_pointer = dir.path().join("copy.smo");
+    stdout(
+        cli()
+            .arg("validate")
+            .arg(&copy)
+            .arg("--pointer")
+            .arg(&copy_pointer)
+            .output()
+            .unwrap(),
+    );
+    assert!(
+        fs::read_to_string(&copy_pointer)
+            .unwrap()
+            .contains("data copy.smod")
+    );
+
+    let missing = dir.path().join("missing.smo");
+    let message = stderr(cli().arg("info").arg(&missing).output().unwrap());
+    assert!(message.contains("missing.smo"), "{message}");
+}
+
+#[test]
+fn match_from_an_index_equals_match_from_rrf() {
+    let dir = tempdir().unwrap();
+    let input = documents(dir.path());
+    for (build_flags, match_flags) in [
+        (&[][..], &[][..]),
+        (&[][..], &["--keep-uppercase", "--threshold", "1"][..]),
+        (
+            &[][..],
+            &[
+                "--similarity",
+                "dice",
+                "--threshold",
+                "0.6",
+                "--no-best-match",
+                "--ignore-syntax",
+            ][..],
+        ),
+        (
+            &["--lowercase", "--normalize-unicode"][..],
+            &[
+                "--overlapping-criteria",
+                "length",
+                "--min-match-length",
+                "2",
+            ][..],
+        ),
+        (&["--language", "FRA"][..], &["--threshold", "0.5"][..]),
+    ] {
+        let pointer = dir.path().join("vocab.smo");
+        build(&pointer, build_flags);
+        let from_rrf = stdout(
+            cli()
+                .arg("match")
+                .arg("--mrconso")
+                .arg(fixtures().join("MRCONSO.RRF"))
+                .arg("--mrsty")
+                .arg(fixtures().join("MRSTY.RRF"))
+                .args(build_flags)
+                .arg("--input")
+                .arg(&input)
+                .args(match_flags)
+                .output()
+                .unwrap(),
+        );
+        let from_index = stdout(
+            cli()
+                .arg("match")
+                .arg("--index")
+                .arg(&pointer)
+                .arg("--input")
+                .arg(&input)
+                .args(match_flags)
+                .output()
+                .unwrap(),
+        );
+        assert!(!from_rrf.is_empty());
+        assert_eq!(from_index, from_rrf, "{build_flags:?} {match_flags:?}");
+    }
+}
+
+#[test]
+fn index_conflicts_with_rrf_and_build_settings() {
+    let dir = tempdir().unwrap();
+    let input = documents(dir.path());
+    let pointer = dir.path().join("vocab.smo");
+    build(&pointer, &[]);
+    for extra in [
+        &["--mrconso", "x"][..],
+        &["--mrsty", "x"][..],
+        &["--lowercase"][..],
+        &["--normalize-unicode"][..],
+        &["--language", "ENG"][..],
+    ] {
+        let output = cli()
+            .arg("match")
+            .arg("--index")
+            .arg(&pointer)
+            .arg("--input")
+            .arg(&input)
+            .args(extra)
+            .output()
+            .unwrap();
+        let message = stderr(output);
+        assert!(message.contains("cannot be used with"), "{message}");
+    }
+    let message = stderr(
+        cli()
+            .arg("match")
+            .arg("--input")
+            .arg(&input)
+            .output()
+            .unwrap(),
+    );
+    assert!(
+        message.contains("--mrconso") || message.contains("--index"),
+        "{message}"
+    );
+
+    // The output may not overwrite the index.
+    let info: Value =
+        serde_json::from_str(&stdout(cli().arg("info").arg(&pointer).output().unwrap())).unwrap();
+    for target in [
+        pointer.clone(),
+        PathBuf::from(info["data_file"].as_str().unwrap()),
+    ] {
+        let before = fs::read(&target).unwrap();
+        let message = stderr(
+            cli()
+                .arg("match")
+                .arg("--index")
+                .arg(&pointer)
+                .arg("--input")
+                .arg(&input)
+                .arg("--output")
+                .arg(&target)
+                .output()
+                .unwrap(),
+        );
+        assert!(message.contains("output is also an input"), "{message}");
+        assert_eq!(fs::read(&target).unwrap(), before);
+    }
+}
+
+#[test]
+fn build_refuses_to_replace_other_files() {
+    let dir = tempdir().unwrap();
+    let target = dir.path().join("notes.txt");
+    fs::write(&target, "keep me").unwrap();
+    let output = cli()
+        .arg("build")
+        .arg("--mrconso")
+        .arg(fixtures().join("MRCONSO.RRF"))
+        .arg("--mrsty")
+        .arg(fixtures().join("MRSTY.RRF"))
+        .arg("--output")
+        .arg(&target)
+        .output()
+        .unwrap();
+    let message = stderr(output);
+    assert!(
+        message.contains("notes.txt") && message.contains("not an index pointer file"),
+        "{message}"
+    );
+    assert_eq!(fs::read_to_string(&target).unwrap(), "keep me");
+}

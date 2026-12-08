@@ -273,7 +273,7 @@ fn cmd_verify(args: &Args) -> Result<Value, String> {
         Ok(bytes) => serde_json::from_slice(&bytes).map_err(|_| "bad verification cache")?,
         Err(_) => {
             let (store, _) = load_source(args.req("--source")?, args.seed())?;
-            let oracle = InvertedIndex::new(&store);
+            let oracle = InvertedIndex::new(&store).map_err(|e| e.to_string())?;
             let expected = parallel(&checks, |(measure, threshold, q)| {
                 let mut terms: Vec<String> = oracle
                     .retrieve(q, *measure, *threshold)

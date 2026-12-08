@@ -295,7 +295,7 @@ fn main() -> Result<()> {
             lowercase: options.build.lowercase,
             normalize_unicode: options.build.normalize_unicode,
         },
-    )?);
+    )?)?;
     let runs = options
         .runs
         .iter()

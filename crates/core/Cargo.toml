@@ -10,7 +10,12 @@ rust-version.workspace = true
 name = "speed_metal_oxide"
 
 [dependencies]
+crc32fast = "1.5"
 deunicode = "1.6"
+memmap2 = "0.9"
 thiserror = "2"
 unicode-normalization = "0.1"
 unicode-segmentation = "1.12"
+
+[dev-dependencies]
+tempfile = "3"

@@ -8,7 +8,7 @@ use pyo3::exceptions::{PyOSError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PySet, PyTuple};
 use speed_metal_oxide::{
-    BuildOptions, CharOffsets, MatchEntry, MatchOptions, RrfFileError, SpanRules,
+    BuildOptions, CharOffsets, IndexError, MatchEntry, MatchOptions, RrfFileError, SpanRules,
     collect_stopwords, load_rrf_files,
 };
 
@@ -76,10 +76,38 @@ impl ConceptMatch {
     }
 }
 
-/// An immutable, in-memory vocabulary matcher that can be shared across threads.
+/// A vocabulary matcher that can be shared across threads.
+///
+/// Built in memory with from_rrf, or opened from an index file with open. An opened matcher
+/// picks up a rebuilt index when reload is called.
 #[pyclass(frozen, module = "speed_metal_oxide._core")]
 struct Matcher {
     inner: speed_metal_oxide::Matcher,
+}
+
+/// File and swap errors raise OSError; invalid, damaged or wrong-version indexes and format
+/// limits raise ValueError.
+fn index_error(error: IndexError) -> PyErr {
+    if error.is_io() {
+        PyOSError::new_err(error.to_string())
+    } else {
+        PyValueError::new_err(error.to_string())
+    }
+}
+
+fn rrf_error(error: RrfFileError) -> PyErr {
+    match error {
+        RrfFileError::Io(..) => PyOSError::new_err(error.to_string()),
+        RrfFileError::Row(..) => PyValueError::new_err(error.to_string()),
+    }
+}
+
+fn build_options(language: &str, lowercase: bool, normalize_unicode: bool) -> BuildOptions {
+    BuildOptions {
+        language: language.to_owned(),
+        lowercase,
+        normalize_unicode,
+    }
 }
 
 fn strings<C: FromIterator<String>>(values: &Bound<'_, PyAny>) -> PyResult<C> {
@@ -111,20 +139,34 @@ impl Matcher {
         lowercase: bool,
         normalize_unicode: bool,
     ) -> PyResult<Self> {
-        let options = BuildOptions {
-            language: language.to_owned(),
-            lowercase,
-            normalize_unicode,
-        };
-        let inner = py
-            .detach(|| {
-                load_rrf_files(&mrconso, &mrsty, options).map(speed_metal_oxide::Matcher::new)
-            })
-            .map_err(|e| match e {
-                RrfFileError::Io(..) => PyOSError::new_err(e.to_string()),
-                RrfFileError::Row(..) => PyValueError::new_err(e.to_string()),
-            })?;
+        let options = build_options(language, lowercase, normalize_unicode);
+        let inner = py.detach(|| {
+            let store = load_rrf_files(&mrconso, &mrsty, options).map_err(rrf_error)?;
+            speed_metal_oxide::Matcher::new(store).map_err(index_error)
+        })?;
         Ok(Self { inner })
+    }
+
+    /// Open an index built by build_index, with the GIL released.
+    ///
+    /// path is normally the pointer file. A pointer that records a check of its data file opens
+    /// without reading the whole file; validate=True checks the checksum and structure anyway.
+    /// Never modify an index data file in place while it is open.
+    #[staticmethod]
+    #[pyo3(signature = (path, *, validate=false))]
+    fn open(py: Python<'_>, path: PathBuf, validate: bool) -> PyResult<Self> {
+        let inner = py
+            .detach(|| speed_metal_oxide::Matcher::open(&path, validate))
+            .map_err(index_error)?;
+        Ok(Self { inner })
+    }
+
+    /// Re-read the pointer file and switch to a rebuilt index. Returns whether it changed.
+    ///
+    /// Matches already running finish on the old index. Matchers built with from_rrf, or opened
+    /// from a data file, return False.
+    fn reload(&self, py: Python<'_>) -> PyResult<bool> {
+        py.detach(|| self.inner.reload()).map_err(index_error)
     }
 
     /// Match plain text with the GIL released. Each group contains concepts for one span.
@@ -202,13 +244,54 @@ impl Matcher {
     }
 }
 
+/// Build an index from UTF-8 MRCONSO and MRSTY files and swap it in at output, with the GIL
+/// released.
+///
+/// output is the pointer file; the data file is written beside it. The swap uses Rust's
+/// rename, never os.replace. Older data files of the same pointer are deleted, except the one
+/// that was replaced.
+#[pyfunction]
+#[pyo3(signature = (mrconso, mrsty, output, *, language="ENG", lowercase=false,
+    normalize_unicode=false, source_name=None))]
+#[allow(clippy::too_many_arguments)]
+fn build_index(
+    py: Python<'_>,
+    mrconso: PathBuf,
+    mrsty: PathBuf,
+    output: PathBuf,
+    language: &str,
+    lowercase: bool,
+    normalize_unicode: bool,
+    source_name: Option<String>,
+) -> PyResult<()> {
+    let options = build_options(language, lowercase, normalize_unicode);
+    py.detach(|| {
+        let store = load_rrf_files(&mrconso, &mrsty, options).map_err(rrf_error)?;
+        speed_metal_oxide::build_index(&store, &output, source_name.as_deref()).map_err(index_error)
+    })?;
+    Ok(())
+}
+
+/// Fully check an index (checksum and structure) with the GIL released, and record the check.
+///
+/// path may be a pointer file or a data file. With pointer, also write a pointer file there
+/// that names the checked data file, so later opens of a copied or downloaded data file are
+/// fast.
+#[pyfunction]
+#[pyo3(signature = (path, *, pointer=None))]
+fn validate_index(py: Python<'_>, path: PathBuf, pointer: Option<PathBuf>) -> PyResult<()> {
+    py.detach(|| speed_metal_oxide::validate_index(&path, pointer.as_deref()))
+        .map_err(index_error)?;
+    Ok(())
+}
+
 /// The `speed_metal_oxide._core` extension module.
 #[pymodule]
 mod _core {
     use pyo3::prelude::*;
 
     #[pymodule_export]
-    use super::{ConceptMatch, Matcher};
+    use super::{ConceptMatch, Matcher, build_index, validate_index};
 
     /// Return the version of the Rust core library.
     #[pyfunction]

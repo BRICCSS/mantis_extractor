@@ -1,4 +1,4 @@
-//! Match local text files against a single in-memory vocabulary.
+//! Match local text files against a single vocabulary, and build, check and inspect index files.
 
 use std::error::Error;
 use std::fs::{self, File};
@@ -9,8 +9,8 @@ use std::process::ExitCode;
 use clap::{Args, Parser, Subcommand};
 use serde::Serialize;
 use speed_metal_oxide::{
-    BuildOptions, CharOffsets, MatchOptions, Matcher, Measure, OverlappingCriteria, SpanRules,
-    collect_stopwords, load_rrf_files,
+    BuildOptions, CharOffsets, IndexInfo, MatchOptions, Matcher, Measure, OverlappingCriteria,
+    SpanRules, build_index, collect_stopwords, load_rrf_files, read_index_info, validate_index,
 };
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -27,16 +27,84 @@ struct Cli {
 enum Command {
     /// Match UTF-8 .txt files in a directory and write one JSON line per concept.
     Match(MatchArgs),
+    /// Build an index file from RRF tables and swap it in at PATH.
+    Build(BuildArgs),
+    /// Fully check an index (checksum and structure) and record the check.
+    Validate(ValidateArgs),
+    /// Print an index header as JSON.
+    Info(InfoArgs),
+}
+
+/// Index build settings (R8.4).
+#[derive(Args)]
+struct BuildSettings {
+    #[arg(long, default_value = "ENG")]
+    language: String,
+    #[arg(long)]
+    lowercase: bool,
+    #[arg(long)]
+    normalize_unicode: bool,
+}
+
+impl BuildSettings {
+    fn options(self) -> BuildOptions {
+        BuildOptions {
+            language: self.language,
+            lowercase: self.lowercase,
+            normalize_unicode: self.normalize_unicode,
+        }
+    }
 }
 
 #[derive(Args)]
-struct MatchArgs {
+struct BuildArgs {
     /// Path to the MRCONSO vocabulary table.
     #[arg(long)]
     mrconso: PathBuf,
     /// Path to the MRSTY category table.
     #[arg(long)]
     mrsty: PathBuf,
+    /// Index pointer file to create or replace. The data file is written beside it.
+    #[arg(long, value_name = "PATH")]
+    output: PathBuf,
+    #[command(flatten)]
+    settings: BuildSettings,
+    /// Optional name recorded in the index header.
+    #[arg(long)]
+    source_name: Option<String>,
+}
+
+#[derive(Args)]
+struct ValidateArgs {
+    /// Index pointer file or data file.
+    path: PathBuf,
+    /// Also write a pointer file here that names the validated data file, so later opens of
+    /// it are trusted (for a copied or downloaded data file).
+    #[arg(long, value_name = "FILE")]
+    pointer: Option<PathBuf>,
+}
+
+#[derive(Args)]
+struct InfoArgs {
+    /// Index pointer file or data file.
+    path: PathBuf,
+}
+
+#[derive(Args)]
+struct MatchArgs {
+    /// Path to the MRCONSO vocabulary table.
+    #[arg(long, required_unless_present = "index", requires = "mrsty")]
+    mrconso: Option<PathBuf>,
+    /// Path to the MRSTY category table.
+    #[arg(long, required_unless_present = "index", requires = "mrconso")]
+    mrsty: Option<PathBuf>,
+    /// Index pointer file (or data file) from `build`, instead of RRF tables.
+    #[arg(
+        long,
+        value_name = "PATH",
+        conflicts_with_all = ["mrconso", "mrsty", "language", "lowercase", "normalize_unicode"]
+    )]
+    index: Option<PathBuf>,
     /// Directory containing the input documents.
     #[arg(long, value_name = "DIR")]
     input: PathBuf,
@@ -44,12 +112,8 @@ struct MatchArgs {
     /// The CLI rejects canonical input paths, so avoid using another hard link to an input as FILE.
     #[arg(long, value_name = "FILE")]
     output: Option<PathBuf>,
-    #[arg(long, default_value = "ENG")]
-    language: String,
-    #[arg(long)]
-    lowercase: bool,
-    #[arg(long)]
-    normalize_unicode: bool,
+    #[command(flatten)]
+    settings: BuildSettings,
     #[arg(long, default_value = "0.7", value_parser = threshold)]
     threshold: f64,
     #[arg(
@@ -177,14 +241,62 @@ fn write_matches<'a>(
     Ok(())
 }
 
+// Declaration order is the public JSON key order.
+#[derive(Serialize)]
+struct Info<'a> {
+    version: &'a str,
+    language: &'a str,
+    lowercase: bool,
+    normalize_unicode: bool,
+    source_name: Option<&'a str>,
+    term_count: u64,
+    concept_count: u64,
+    file_size: u64,
+    data_file: String,
+}
+
+fn print_info(info: &IndexInfo) -> Result<()> {
+    let info = Info {
+        version: &info.version,
+        language: &info.build_options.language,
+        lowercase: info.build_options.lowercase,
+        normalize_unicode: info.build_options.normalize_unicode,
+        source_name: info.source_name.as_deref(),
+        term_count: info.term_count,
+        concept_count: info.concept_count,
+        file_size: info.file_size,
+        data_file: info.data_file.display().to_string(),
+    };
+    let mut out = io::stdout().lock();
+    serde_json::to_writer(&mut out, &info)?;
+    out.write_all(b"\n")?;
+    Ok(())
+}
+
+impl BuildArgs {
+    fn run(self) -> Result<()> {
+        let store = load_rrf_files(&self.mrconso, &self.mrsty, self.settings.options())?;
+        print_info(&build_index(
+            &store,
+            &self.output,
+            self.source_name.as_deref(),
+        )?)
+    }
+}
+
 impl MatchArgs {
     fn run(self) -> Result<()> {
-        let build = BuildOptions {
-            language: self.language,
-            lowercase: self.lowercase,
-            normalize_unicode: self.normalize_unicode,
+        let (matcher, mut inputs) = match (self.index, self.mrconso, self.mrsty) {
+            (Some(index), ..) => {
+                let data_file = read_index_info(&index)?.data_file;
+                (Matcher::open(&index, false)?, vec![index, data_file])
+            }
+            (None, Some(mrconso), Some(mrsty)) => {
+                let store = load_rrf_files(&mrconso, &mrsty, self.settings.options())?;
+                (Matcher::new(store)?, vec![mrconso, mrsty])
+            }
+            _ => return Err("supply --index or both --mrconso and --mrsty".into()),
         };
-        let matcher = Matcher::new(load_rrf_files(&self.mrconso, &self.mrsty, build)?);
         let stopwords = self
             .stopwords
             .as_deref()
@@ -213,11 +325,8 @@ impl MatchArgs {
         if let Some(path) = self.output {
             if path.try_exists().map_err(|e| file_error(&path, e))? {
                 let target = fs::canonicalize(&path).map_err(|e| file_error(&path, e))?;
-                for source in paths
-                    .iter()
-                    .chain([&self.mrconso, &self.mrsty])
-                    .chain(&self.stopwords)
-                {
+                inputs.extend(self.stopwords.iter().cloned());
+                for source in paths.iter().chain(&inputs) {
                     if fs::canonicalize(source).map_err(|e| file_error(source, e))? == target {
                         return Err(
                             format!("output is also an input file: {}", path.display()).into()
@@ -235,14 +344,23 @@ impl MatchArgs {
 }
 
 fn main() -> ExitCode {
-    match Cli::parse().command {
-        None => println!("speed-metal-oxide {}", speed_metal_oxide::VERSION),
-        Some(Command::Match(args)) => {
-            if let Err(error) = args.run() {
-                eprintln!("{error}");
-                return ExitCode::FAILURE;
-            }
+    let result = match Cli::parse().command {
+        None => {
+            println!("speed-metal-oxide {}", speed_metal_oxide::VERSION);
+            Ok(())
         }
+        Some(Command::Match(args)) => args.run(),
+        Some(Command::Build(args)) => args.run(),
+        Some(Command::Validate(args)) => validate_index(&args.path, args.pointer.as_deref())
+            .map_err(Into::into)
+            .and_then(|info| print_info(&info)),
+        Some(Command::Info(args)) => read_index_info(&args.path)
+            .map_err(Into::into)
+            .and_then(|info| print_info(&info)),
+    };
+    if let Err(error) = result {
+        eprintln!("{error}");
+        return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
 }

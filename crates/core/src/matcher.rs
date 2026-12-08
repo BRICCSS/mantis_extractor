@@ -1,11 +1,15 @@
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 use thiserror::Error;
 
+use crate::index::{Damaged, Index, IndexError, open_index, reopen_index, unpack_link};
+use crate::retrieve::retrieve_ids;
 use crate::{
-    CandidateRetriever, CandidateSpan, ConceptStore, IncompatibleCaseOptions, InvalidToken,
-    InvertedIndex, Measure, SimpleTokenizer, SpanRules, Token, Tokenizer,
+    CandidateSpan, ConceptStore, IncompatibleCaseOptions, InvalidToken, Measure, SimpleTokenizer,
+    SpanRules, Token, Tokenizer,
 };
 
 /// Which property takes priority when two matching spans overlap.
@@ -122,21 +126,100 @@ pub enum MatchError {
     /// A token did not describe a valid range of the supplied input.
     #[error(transparent)]
     Token(#[from] InvalidToken),
+    /// A read from an index that was opened without full validation failed a bounds check.
+    #[error("the index is damaged; validate it or rebuild it")]
+    DamagedIndex,
 }
 
-/// A single vocabulary and its in-memory candidate index.
+impl From<Damaged> for MatchError {
+    fn from(_: Damaged) -> Self {
+        Self::DamagedIndex
+    }
+}
+
+/// A single vocabulary and its candidate index, built in memory or opened from a file.
+///
+/// Both paths read the same byte layout through the same code. A matcher opened from a pointer
+/// file can pick up a rebuilt index with [`Matcher::reload`]. Matching calls that are already
+/// running finish on the index they started with.
 pub struct Matcher {
-    store: ConceptStore,
-    index: InvertedIndex,
+    index: RwLock<Arc<Index>>,
+    source: Option<PointerSource>,
+}
+
+/// Where a matcher opened through a pointer file reloads from.
+pub(crate) struct PointerSource {
+    pointer: PathBuf,
+    validate: bool,
+    /// The data file in use. The lock also serializes reloads.
+    data_file: Mutex<PathBuf>,
 }
 
 impl Matcher {
-    /// Build the retrieval index for a loaded vocabulary.
-    pub fn new(store: ConceptStore) -> Self {
+    /// Build the retrieval index for a loaded vocabulary in memory.
+    ///
+    /// # Errors
+    ///
+    /// [`IndexError::Limit`] if the vocabulary exceeds a limit of the index format: more than
+    /// [`crate::MAX_TERMS`] distinct normalized terms, [`crate::MAX_CONCEPTS`] concepts or
+    /// [`crate::MAX_CATEGORIES`] categories.
+    pub fn new(store: ConceptStore) -> Result<Self, IndexError> {
+        Ok(Self::from_index(Index::from_store(&store)?, None))
+    }
+
+    /// Open an index file built by [`build_index`](crate::build_index).
+    ///
+    /// `path` is normally the pointer file. A pointer whose record of the last full check
+    /// matches its data file is trusted: only the header and section table are checked, and
+    /// every read stays bounds-checked. Otherwise, or with `validate`, the checksum and the
+    /// whole structure are checked first. `path` may also be a data file, which has no record
+    /// and is always fully checked; such a matcher can't [`reload`](Matcher::reload).
+    ///
+    /// The data file is memory-mapped and shared with every other process that opens it.
+    /// **Never modify an index data file in place** (for example by copying over it) while any
+    /// process has it open: that is undefined behavior. Rebuild with
+    /// [`build_index`](crate::build_index), which writes a new data file and swaps the pointer.
+    pub fn open(path: impl AsRef<Path>, validate: bool) -> Result<Self, IndexError> {
+        let opened = open_index(path.as_ref(), validate)?;
+        let source = opened.pointer.map(|pointer| PointerSource {
+            pointer,
+            validate,
+            data_file: Mutex::new(opened.data_file),
+        });
+        Ok(Self::from_index(opened.index, source))
+    }
+
+    pub(crate) fn from_index(index: Index, source: Option<PointerSource>) -> Self {
         Self {
-            index: InvertedIndex::new(&store),
-            store,
+            index: RwLock::new(Arc::new(index)),
+            source,
         }
+    }
+
+    /// Re-read the pointer file and switch to the data file it names, if that changed.
+    ///
+    /// Returns whether the index changed. A matcher built in memory, or opened from a data file
+    /// directly, has nothing to reload and returns `false`. Calls already matching finish on
+    /// the old index, which is released when the last of them returns.
+    pub fn reload(&self) -> Result<bool, IndexError> {
+        let Some(source) = &self.source else {
+            return Ok(false);
+        };
+        let mut data_file = source
+            .data_file
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let Some((index, new_file)) = reopen_index(&source.pointer, &data_file, source.validate)?
+        else {
+            return Ok(false);
+        };
+        *self.index.write().unwrap_or_else(PoisonError::into_inner) = Arc::new(index);
+        *data_file = new_file;
+        Ok(true)
+    }
+
+    fn current(&self) -> Arc<Index> {
+        Arc::clone(&self.index.read().unwrap_or_else(PoisonError::into_inner))
     }
 
     /// Match with the built-in tokenizer, using the same rules as match_tokens.
@@ -162,11 +245,10 @@ impl Matcher {
         if !(0.0..=1.0).contains(&options.threshold) {
             return Err(MatchError::InvalidThreshold);
         }
-        let normalize = self
-            .store
-            .options()
-            .query_normalizer(options.keep_uppercase)?;
+        let index = self.current();
+        let normalize = index.options().query_normalizer(options.keep_uppercase)?;
         let mut groups = Vec::new();
+        let mut damaged = None;
         options.span_rules.visit_spans(
             text,
             tokens,
@@ -174,65 +256,77 @@ impl Matcher {
             options.min_match_length,
             options.ignore_syntax,
             |span| {
-                let group = self.match_span(&span, &normalize(&span.text), options);
-                if !group.is_empty() {
-                    groups.push((span.char_length, group));
+                if damaged.is_some() {
+                    return;
+                }
+                match match_span(&index, &span, &normalize(&span.text), options) {
+                    Ok(group) if !group.is_empty() => groups.push((span.char_length, group)),
+                    Ok(_) => {}
+                    Err(e) => damaged = Some(e),
                 }
             },
         )?;
+        if let Some(damaged) = damaged {
+            return Err(damaged.into());
+        }
         if options.best_match {
             select_best(&mut groups, options.overlapping_criteria);
         }
         Ok(groups.into_iter().map(|(_, entries)| entries).collect())
     }
+}
 
-    fn match_span(
-        &self,
-        span: &CandidateSpan<'_>,
-        query: &str,
-        options: &MatchOptions,
-    ) -> MatchGroup {
-        let mut best = BTreeMap::new();
-        for term_id in self
-            .index
-            .retrieve(query, options.measure, options.threshold)
-        {
-            let Some(term) = self.store.term(term_id) else {
-                continue;
-            };
-            let score = options.measure.reported_similarity(query, term);
-            if score == 0.0 {
+fn match_span(
+    index: &Index,
+    span: &CandidateSpan<'_>,
+    query: &str,
+    options: &MatchOptions,
+) -> Result<MatchGroup, Damaged> {
+    let mut best = BTreeMap::new();
+    for term_id in retrieve_ids(index, query, options.measure, options.threshold)? {
+        let term_id = usize::try_from(term_id).map_err(|_| Damaged)?;
+        let term = index.term(term_id)?;
+        let score = options.measure.reported_similarity(query, term);
+        if score == 0.0 {
+            continue;
+        }
+        for link in index.links(term_id)?.iter() {
+            let (concept, preferred) = unpack_link(link)?;
+            let id = index.concept(concept)?;
+            let categories = index
+                .categories(concept)?
+                .iter()
+                .map(|category| index.category_name(category))
+                .collect::<Result<Vec<_>, _>>()?;
+            if options
+                .accepted_categories
+                .as_ref()
+                .is_some_and(|filter| !categories.iter().any(|category| filter.contains(*category)))
+            {
                 continue;
             }
-            for (id, preferred, categories) in self.store.concepts(term_id) {
-                if options.accepted_categories.as_ref().is_some_and(|filter| {
-                    !categories.iter().any(|category| filter.contains(category))
-                }) {
-                    continue;
-                }
-                let entry = MatchEntry {
-                    start: span.start,
-                    end: span.end,
-                    span_text: span.text.to_string(),
-                    term: term.to_owned(),
-                    concept_id: id.to_owned(),
-                    similarity: score,
-                    categories: categories.to_vec(),
-                    preferred,
-                };
-                let wins = best.get(id).is_none_or(|old: &MatchEntry| {
-                    entry.similarity > old.similarity
-                        || (entry.similarity == old.similarity && entry.entry_order(old).is_lt())
-                });
-                if wins {
-                    best.insert(id, entry);
-                }
+            let entry = MatchEntry {
+                start: span.start,
+                end: span.end,
+                span_text: span.text.to_string(),
+                term: term.to_owned(),
+                concept_id: id.to_owned(),
+                similarity: score,
+                categories: categories.into_iter().map(str::to_owned).collect(),
+                preferred,
+            };
+            let wins = best.get(id).is_none_or(|old: &MatchEntry| {
+                entry.similarity > old.similarity
+                    || (entry.similarity == old.similarity && entry.entry_order(old).is_lt())
+            });
+            if wins {
+                best.insert(id, entry);
             }
         }
-        let mut entries: Vec<_> = best.into_values().collect();
-        entries.sort_by(MatchEntry::entry_order);
-        entries
     }
+    let mut entries: Vec<_> = best.into_values().collect();
+    entries.sort_by(MatchEntry::entry_order);
+    Ok(entries)
 }
 
 fn select_best(groups: &mut Vec<(usize, MatchGroup)>, criteria: OverlappingCriteria) {
@@ -277,7 +371,7 @@ mod tests {
             },
         )
         .unwrap();
-        let matcher = Matcher::new(store);
+        let matcher = Matcher::new(store).unwrap();
         let mut options = MatchOptions::default();
         assert!(matcher.match_text("", &options).unwrap().is_empty());
         for threshold in [-0.1, 1.1, f64::NAN] {

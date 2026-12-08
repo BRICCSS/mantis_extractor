@@ -36,7 +36,7 @@ fn query_mix(model: &Model) -> Vec<String> {
 fn cpmerge_equals_core_inverted_index() {
     let store = synth::vocabulary(5, 3000);
     let model = Model::from_store(&store, "test");
-    let oracle = InvertedIndex::new(&store);
+    let oracle = InvertedIndex::new(&store).unwrap();
     for q in query_mix(&model) {
         for measure in MEASURES {
             for threshold in THRESHOLDS {
