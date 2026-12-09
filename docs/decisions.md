@@ -6,7 +6,7 @@ Agents: do not change the status of a decision. If your work turns up evidence f
 
 | ID | Topic | Status |
 |---|---|---|
-| D1 | Multiple vocabularies: one extractor or several | Decided 2026-12-07: B, one extractor with several sources |
+| D1 | Multiple vocabularies: one extractor or several | Decided 2026-12-07: B, one extractor with several sources; details settled 2026-12-08 in M5 |
 | D2 | Tokenization without spaCy | Decided 2026-12-08: B, the built-in `unicode-segmentation` tokenizer |
 | D3 | Features and similarity measures | Open (all four QuickUMLS measures are kept, R8.8) |
 | D4 | Index file format and Rust crates | Decided 2026-12-08: own layout, memory-mapped with `memmap2`; `u32` IDs, `u64` offsets; validate once, then trust |
@@ -24,21 +24,24 @@ Agents: do not change the status of a decision. If your work turns up evidence f
 
 ## D1. Multiple vocabularies: one extractor or several?
 
-**Status:** Decided 2026-12-07: B. One extractor holds several sources; this is the primary, most efficient path. Users may still create one extractor per source (A is B with one source), including as separate spaCy pipeline components, but that is their choice and not the design target. The "still to settle" items below (API shape, cross-source overlap resolution, whether merging indexes helps) remain for the M5 task.
+**Status:** Decided 2026-12-07: B. One extractor holds several sources; this is the primary, most efficient path. Users may still create one extractor per source (A is B with one source), including as separate spaCy pipeline components, but that is their choice and not the design target. The details were settled on 2026-12-08 and built in M5 ([tasks/M5-several-sources.md](tasks/M5-several-sources.md), [notes/M5-several-sources.md](notes/M5-several-sources.md)).
 
 - **A.** Separate extractor instances, one per vocabulary.
 - **B.** One extractor holding several sources.
 
-Current leaning, B, built like this:
-- Each source has its own index on disk and its own matching settings (threshold, similarity measure, case handling, minimum length, stopwords).
-- Text is tokenized and windowed once; each source's matcher runs over the shared windows.
-- Every match carries its source and a namespaced concept ID, such as `umls:C0011849`.
-- Overlaps are resolved within each source by default; cross-source resolution is optional.
-- A is B with one source.
+How B is built:
+- **Sources.** A source is a `Vocabulary` (one index, built in memory or opened from its own file) plus its own matching settings, fixed when the extractor is built: threshold, similarity measure, window, minimum length, overlapping criteria, accepted categories and `keep_uppercase`. Normalization is fixed in each index (R8.4). Vocabularies can be shared by several sources and extractors; one `reload` updates all of them.
+- **Extractor settings.** The tokenizer, the span rules (stopwords, negations, valid punctuation, `stop_at_invalid_middle`) and cross-source resolution belong to the extractor. **Span rules are not per source** (decided 2026-12-08; this narrows the earlier plan of per-source stopwords). `best_match` and `ignore_syntax` stay per call (R8.8).
+- **One pass.** Text is tokenized and its spans generated once, with the largest window and the smallest minimum length among the sources; each source matches only the spans its own limits accept, so it gets exactly what it would get alone.
+- **IDs.** `concept_id` stays the bare ID. Each match also carries `source` and `qualified_id` (`"{source}:{concept_id}"`, for example `umls:C0011849`). Names use `A-Z a-z 0-9 _ - .`, no colon; names equal ignoring case are duplicates. A source without a name takes the one stored in its index. Names are fixed when the extractor is built.
+- **Groups and overlaps.** One group per (span, source). Overlaps are resolved within each source by default, and results are concatenated in source order. Cross-source resolution is optional: `score` (all sources must share a measure), `length` or `source_order`; ties go to the earlier source, then the earlier span.
+- **Empty extractor.** Not an error: it matches nothing. Python warns with a `UserWarning`; the CLI warns on stderr.
+- **Retrieval.** The retrieval algorithm (D13) is chosen per `Vocabulary`.
+- A is B with one source: `Matcher` runs as a one-source extractor.
 
 Why: one pass over the text, one result list, no user-side merging. Per-source settings avoid one global threshold that suits neither fuzzy symptom terms nor exact device codes. Separate index files keep licensing (UMLS vs. open vocabularies) and rebuilds independent.
 
-Still to settle: whether merging indexes buys anything beyond the shared front end (benchmark), whether anyone needs cross-source overlap resolution, and the API shape.
+Still open: whether merging indexes, or sharing query trigrams across sources, buys anything. M5 measured the shared front end at a 2–5% saving with four sources; retrieval is nearly all of the per-source cost. A merged index must never be the default, because it would mix licenses in one file.
 
 ---
 
