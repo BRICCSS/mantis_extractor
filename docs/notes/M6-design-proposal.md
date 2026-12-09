@@ -148,8 +148,8 @@ for ent in doc.ents:
 # whorl           devices:C9000301   1.0  ('T902',)
 
 ent = doc.ents[0]
-ent._.concept_id, ent._.source, ent._.preferred   # ('C9000002', 'findings', True)
-sorted(m.cui for m in ent._.umls_matches)          # ['C9000001', 'C9000002']
+ent._.concept_id, ent._.source, ent._.preferred  # ('C9000002', 'findings', True)
+sorted(m.cui for m in ent._.umls_matches)  # ['C9000001', 'C9000002']
 ```
 
 The same text in group mode puts three spans in `doc.spans["medspacy_spans"]`: two for "Amber spindles" (C9000002, then C9000001) and one for "whorl".
@@ -179,15 +179,28 @@ Migration:
 
 ```python
 # Before
-nlp.add_pipe("medspacy_quickumls", config={
-    "quickumls_fp": "/data/quickumls_index", "threshold": 0.8,
-    "accepted_semtypes": ["T901"],
-})
+nlp.add_pipe(
+    "medspacy_quickumls",
+    config={
+        "quickumls_fp": "/data/quickumls_index",
+        "threshold": 0.8,
+        "accepted_semtypes": ["T901"],
+    },
+)
 
 # After: build the index once (CLI or speed_metal_oxide.build_index), then
-nlp.add_pipe("speed_metal_oxide", config={"sources": {"umls": {
-    "index": "/data/umls.smo", "threshold": 0.8, "accepted_semtypes": ["T901"],
-}}})
+nlp.add_pipe(
+    "speed_metal_oxide",
+    config={
+        "sources": {
+            "umls": {
+                "index": "/data/umls.smo",
+                "threshold": 0.8,
+                "accepted_semtypes": ["T901"],
+            }
+        }
+    },
+)
 # ent.label_, ent._.similarity, ent._.semtypes and ent._.umls_matches read as before.
 ```
 
