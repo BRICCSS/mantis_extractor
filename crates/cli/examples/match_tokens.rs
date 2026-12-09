@@ -73,7 +73,11 @@ struct SavedToken {
     is_space: bool,
     is_bracket: bool,
     like_num: bool,
-    pos: String,
+    /// Missing in M3's files; set by the spaCy component's equivalence test (M6).
+    #[serde(default)]
+    is_stop: bool,
+    /// `null` for a token without a tag.
+    pos: Option<String>,
     lemma: String,
 }
 
@@ -103,7 +107,8 @@ impl Document {
                 is_space: t.is_space,
                 is_bracket: t.is_bracket,
                 like_num: t.like_num,
-                pos: Some(&t.pos),
+                is_stop: t.is_stop,
+                pos: t.pos.as_deref(),
                 lemma: Some(&t.lemma),
             });
         }

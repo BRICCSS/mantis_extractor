@@ -156,6 +156,7 @@ fn word_token(text: &str, start: usize, end: usize, is_space: bool) -> Token<'_>
         is_space,
         is_bracket,
         like_num,
+        is_stop: false,
         pos: None,
         lemma: None,
     }

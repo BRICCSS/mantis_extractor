@@ -40,6 +40,7 @@ Maintainer answers, 2026-12-09.
 | Q18 | Type of `_.semtypes` | Tuple, as `ConceptMatch.semtypes` (D9) |
 | Q19 | `_.umls_matches` | **Dropped entirely.** Each span already carries its concept's data, and group mode gives every concept its own span |
 | Q20 | Default `result_type` | `"group"`. The extra migration step is worth avoiding the confusion `doc.ents` causes. The migration guide records this as the maintainer's (burgersmoke's) decision |
+| Q21 | Spans with the same offsets (found during M6) | Extensions are read-only getters over match data stored on the `Doc`, so every span reads its own values. spaCy 3.8 stores plain extension values by attribute name and character offsets only, so same-offset spans overwrite each other's values, even across span groups (checked on 3.8.18) |
 
 ## 1. Getting spaCy's tokens into the core
 
@@ -146,7 +147,7 @@ window = 4
 
 **Labels** (Q9). Always the bare concept ID. There is no label setting. With several sources, two spans can have the same label from different vocabularies; `span._.source` (or `span._.qualified_id`) tells them apart.
 
-**Extension attributes** (on `Span`; every value set explicitly, never by changing a default):
+**Extension attributes** (on `Span`; read-only getters, Q21):
 
 | Attribute | Type | Notes |
 |---|---|---|
@@ -159,7 +160,11 @@ window = 4
 | `term` | `str` | Vocabulary string matched |
 | `preferred` | `bool` | |
 
-`umls_matches` is dropped (Q19). If medspaCy's component is loaded in the same process, the `similarity` and `semtypes` extensions it registered are reused, not registered again.
+`umls_matches` is dropped (Q19).
+
+**Why getters** (Q21). spaCy keeps a plain extension value in `doc.user_data` under the attribute name and the span's character offsets. The label and the span group are not part of the key. In group mode, every concept for one piece of text has a span with the same offsets, so plain values would overwrite each other: every such span would read the last concept's `similarity`, `source` and so on. medspaCy has this problem. Here the component stores each match's values once in `doc.user_data`, as plain data that DocBin can save, keyed by offsets, label and source. The source goes in spaCy's own `span.id`, which DocBin keeps. Each attribute is a getter that finds its span's entry. The values are correct in both modes, and assigning to them raises an error.
+
+Because the attributes are getters, the component registers them with `force=True`. If medspaCy's QuickUMLS component registered `similarity` or `semtypes` earlier in the same process, ours replace them, and medspaCy's component then can't write them. The two components don't share a process (the M6 comparison runs them in separate processes).
 
 **Example `Doc`** (two sources, default group mode):
 
@@ -197,6 +202,8 @@ Code or config must change:
 | No bundled sample vocabulary (`quickumls_fp = None`) (D5) | Always give a source |
 | **Default `result_type` is `"group"`, not `"ents"`** (maintainer's decision, burgersmoke) | Read `doc.spans["medspacy_spans"]`, or set `result_type = "ents"` |
 | `_.umls_matches` is removed | Read the span's own attributes. All concepts for one piece of text: the spans in the group with the same offsets (snippet below) |
+| Span attributes are read-only (Q21) | Code that assigns `span._.similarity` or `span._.semtypes` must keep its own data instead |
+| medspaCy's QuickUMLS component and this one can't run in the same process (Q21) | Replace the component, don't run both |
 | `_.semtypes` is a tuple, not a set | `in` and loops work; replace set operations (`&`, `.add`) |
 | `verbose` is removed (it would print input text, R12.2) | Drop the setting |
 | No `medspacy.load(medspacy_enable=["medspacy_quickumls"])` integration | Add the component with `nlp.add_pipe` |
@@ -230,9 +237,7 @@ nlp.add_pipe(
 
 # Results are in span groups by default; span.label_, span._.similarity and
 # span._.semtypes read as before. In place of ent._.umls_matches:
-same_text = [
-    s for s in doc.spans["medspacy_spans"] if (s.start, s.end) == (span.start, span.end)
-]
+same_text = [s for s in doc.spans["medspacy_spans"] if (s.start, s.end) == (span.start, span.end)]
 ```
 
 ### Deviations and non-breaking changes to be aware of
@@ -247,6 +252,9 @@ Results can differ, or there is something new:
 | Stopwords from spaCy's `is_stop`, not NLTK's list plus `time` | Different span edges around common words | `use_spacy_stopwords = false` and `stopwords` = NLTK's English list plus `time` |
 | All categories accepted by default, not medspaCy's `ACCEPTED_SEMTYPES` subset | More spans unless `accepted_semtypes` is set | Set `accepted_semtypes` to that list |
 | Ents mode with several sources resolves overlaps by `cross_source` (default source order) | Only with several sources | One source behaves as before |
+| Each span's attributes are its own (Q21). In medspaCy, spans with the same offsets share one set of attribute values, even in different span groups, so `similarity` and `semtypes` can belong to another concept | Correct values where medspaCy's were wrong | No |
+
+Finding concepts that share text. Every span keeps its own values, so the spans in one group with the same offsets are all the concepts for that text (snippet above). With several sources, the `{source}` placeholder in `span_group_name` puts each source in its own group, so a group holds one vocabulary's spans and no `_.source` filter is needed. Separate groups organize the results; they are not what keeps values apart (Q21).
 
 Additions, with no effect on an existing single-source pipeline: several sources; `_.concept_id`, `_.source`, `_.qualified_id`, `_.categories`, `_.term`, `_.preferred`; `overwrite_ents`; the `{source}` span-group placeholder; a registry-function `extractor`; `reload()`.
 
@@ -301,7 +309,7 @@ Options for `nlp.to_disk`:
 - **Handoff equivalence:** the private array method gives the same groups as the Rust core's `match_tokens` on the same tokens, exported from the `Doc` the way `crates/cli/examples/match_tokens.rs` replays saved spaCy tokens. Random `Doc`s, in the property style of `extractor_tests.rs`; both `ignore_syntax` values; one and several sources.
 - **Span writing:** the component's spans and attributes match the groups the array method returns, in both output modes.
 - **Handoff edge cases:** non-ASCII text (offset conversion), whitespace tokens, empty `Doc`, a `Doc` with no POS or lemmas, negation lemmas, `is_stop` on and off.
-- **Behavior:** group mode is the default; ents mode with existing entities and `overwrite_ents`; labels are bare concept IDs with several sources; `{source}` span groups; reuse of extensions already registered; no `umls_matches` extension registered; no shared mutable defaults; output identical across runs (R8.6).
+- **Behavior:** group mode is the default; ents mode with existing entities and `overwrite_ents`; labels are bare concept IDs with several sources; `{source}` span groups; each same-offset span reads its own values, also after a DocBin round trip; attributes are read-only; no `umls_matches` extension registered; no shared mutable defaults; output identical across runs (R8.6).
 - **Pipeline round trips:** `to_disk`/`from_disk` (source order kept, identity check warns), `nlp.pipe` with `batch_size`, `n_process=2`, a registry-function `extractor`.
 - **Against medspaCy** (in `tools/compare`, `en_core_web_sm`): the M3 fixtures through both components with identical settings, `result_type = "ents"`, and NLTK's stopword list. Differences must be explained by reference §8, D12 or section 4, as in M3. Port medspaCy's own QuickUMLS tests (threshold 1.0 with a typo gives no entities, span groups) to synthetic vocabularies.
 

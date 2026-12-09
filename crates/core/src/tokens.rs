@@ -19,6 +19,9 @@ pub struct Token<'a> {
     pub is_bracket: bool,
     /// Whether this token resembles a number.
     pub like_num: bool,
+    /// Whether the caller marks this token as a stopword, for example from spaCy's
+    /// `is_stop`. Span rules treat it like a token whose text is in their stopword list.
+    pub is_stop: bool,
     /// Optional part-of-speech tag. Missing tags fail every POS comparison.
     pub pos: Option<&'a str>,
     /// Optional lemma. Negation checks fall back to lowercased token text.
@@ -81,6 +84,7 @@ impl Tokenizer for SimpleTokenizer {
                 is_space,
                 is_bracket,
                 like_num,
+                is_stop: false,
                 pos: None,
                 lemma: None,
             });

@@ -478,6 +478,7 @@ pub(crate) fn info_of(index: &Index, data_file: &Path) -> IndexInfo {
         concept_count: header.concept_count,
         data_file: data_file.to_owned(),
         file_size: Record::of(index).size,
+        checksum: header.body_crc,
     }
 }
 
@@ -588,6 +589,7 @@ pub(crate) fn info(path: &Path) -> Result<IndexInfo, IndexError> {
         source_name: header.source_name,
         term_count: header.term_count,
         concept_count: header.concept_count,
+        checksum: header.body_crc,
         data_file,
         file_size,
     })

@@ -172,6 +172,21 @@ fn cmd_rrf(args: &Args) -> Result<(), String> {
     Ok(())
 }
 
+/// Write `--count` synthetic texts of about `--words` words, one per line, over the vocabulary
+/// sample `--sample`, to `--file`. The spaCy timing in `tools/compare` reads them (M6).
+fn cmd_texts(args: &Args) -> Result<(), String> {
+    let sample = read_sample(&args.path("--sample")?)?;
+    let count = args.usize("--count", 200)?;
+    let words = args.usize("--words", 460)?;
+    let mut rng = synth::Rng::new(11);
+    let mut out = String::new();
+    for _ in 0..count {
+        out.push_str(&synth::text(&sample, words, &mut rng));
+        out.push('\n');
+    }
+    fs::write(args.path("--file")?, out).map_err(|e| e.to_string())
+}
+
 fn read_sample(path: &Path) -> Result<Vec<String>, String> {
     let text = fs::read_to_string(path).map_err(|e| format!("sample: {:?}", e.kind()))?;
     Ok(text.lines().map(str::to_owned).collect())
@@ -489,6 +504,7 @@ fn run() -> Result<(), String> {
     match command.as_str() {
         "build" => cmd_build(&args),
         "rrf" => cmd_rrf(&args),
+        "texts" => cmd_texts(&args),
         "memory" => cmd_memory(&args),
         "memory-report" => cmd_memory_report(&args),
         "first" => cmd_first(&args),

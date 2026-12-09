@@ -52,3 +52,61 @@ The [report](results/report.md) gives the counts for each configuration. [summar
 [raw.zip](results/raw.zip) holds the four complete JSON files from the run. [report.json.gz](results/report.json.gz) holds every per-document metric and each classified difference, including changes to entry metadata. To recalculate the comparison without spaCy or Rust, extract the ZIP into an empty directory and pass it as the first argument to `compare.py`. The comparison script uses the Python standard library.
 
 Run `python -m pytest tools/compare/test_compare.py` in the comparison environment to check the metric calculations independently of either matcher.
+
+## The spaCy component (M6)
+
+### Install the locally built wheel
+
+From the repository root, build the wheel with the project's tools, then install it into the activated `smo-compare` environment without dependencies (spaCy is already there):
+
+```powershell
+uv run --no-sync maturin build --release --locked
+python -m pip install --no-deps --force-reinstall (Get-ChildItem target/wheels/speed_metal_oxide-*.whl)
+python -c "import spacy, speed_metal_oxide; print(speed_metal_oxide.__version__)"
+```
+
+The wheel is `abi3` for Python 3.11 and later, so the same file installs into any environment here. Rebuild and reinstall it after changing the component.
+
+### Compare with medspaCy's component
+
+```powershell
+$env:NLTK_DATA = Join-Path $env:CONDA_PREFIX 'nltk_data'
+$env:PYTHONHASHSEED = '0'
+python tools/compare/compare_spacy.py target/compare-m6 tools/compare/results
+```
+
+[compare_spacy.py](compare_spacy.py) runs the M3 fixtures through `medspacy_quickumls` and `speed_metal_oxide` for every M3 configuration, both in ents mode with the same settings: QuickUMLS's stopwords as this component's `stopwords`, `use_spacy_stopwords = false`, and `stop_at_invalid_middle = false` except in the `comma-strict` probe. Each component runs in its own process, because this component's read-only span attributes replace medspaCy's `similarity` and `semtypes`. The script first checks that `en_core_web_sm` gives exactly M3's tokens. It then checks each component's entities against M3's saved groups in [raw.zip](results/raw.zip): a component keeps the first entry of each group and skips spans that overlap one already kept. Every document run where the two components differ must have differences already labeled in M3's [report](results/report.md). The results are in [spacy-component.md](results/spacy-component.md) and [spacy-component.json](results/spacy-component.json).
+
+### Timing (P6, P7, P9)
+
+The vocabularies and texts come from [tools/retrieval-eval](../retrieval-eval/README.md). From that folder, after `cargo build --release`:
+
+```console
+target/release/retrieval-eval rrf --size 10000 --dir ../../target/retrieval-eval
+target/release/retrieval-eval rrf --size 100000 --dir ../../target/retrieval-eval
+target/release/retrieval-eval build --size 10000 --dir ../../target/retrieval-eval --out ../../target/retrieval-eval/build.md
+target/release/retrieval-eval build --size 100000 --dir ../../target/retrieval-eval --out ../../target/retrieval-eval/build.md
+target/release/retrieval-eval texts --sample ../../target/retrieval-eval/synthetic-10000.sample.txt --file ../../target/retrieval-eval/texts-10000.txt
+target/release/retrieval-eval texts --sample ../../target/retrieval-eval/synthetic-100000.sample.txt --file ../../target/retrieval-eval/texts-100000.txt
+```
+
+`build` is run only for the term sample that `texts` draws from. Then, from the repository root in the activated environment:
+
+```powershell
+python tools/compare/time_spacy.py pipeline --base sm --size 10000      # P7
+python tools/compare/time_spacy.py split --size 10000                   # P9
+python tools/compare/time_spacy.py memory --size 10000                  # n_process=2
+```
+
+and the same with `--size 100000`. The first run builds each engine's index under `target/time-m6` and later runs reuse it. Results from the maintainer's machine are in [spacy-timing.md](results/spacy-timing.md).
+
+**P6 needs medspaCy, which this environment can't hold.** medspaCy 1.3.1 depends on PyRuSH 1.0.13, which requires spaCy below 3.8 on Python 3.11, and `smo-compare` pins spaCy 3.8.7. The P6 run used a clone in which installing medspaCy moved spaCy to 3.7.5:
+
+```powershell
+conda create -n smo-compare-p6 --clone smo-compare
+conda activate smo-compare-p6
+python -m pip install medspacy==1.3.1
+python tools/compare/time_spacy.py pipeline --base rush-context --size 10000
+```
+
+Install the wheel into the clone as above. `en_core_web_sm` 3.8.0 doesn't load on spaCy 3.7.5, so run P7 in `smo-compare` itself.

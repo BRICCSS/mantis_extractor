@@ -22,6 +22,13 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.optional-dependencies]
+spacy = ["spacy>=3.7,<4"]
+
+# Lets nlp.add_pipe("speed_metal_oxide") find the component without an import.
+[project.entry-points.spacy_factories]
+speed_metal_oxide = "speed_metal_oxide.spacy_component:make_component"
+
 [dependency-groups]
 dev = [
     "maturin>=1.16,<2",
@@ -29,6 +36,7 @@ dev = [
     "pyright>=1.1.414",
     "pytest>=9.2",
     "ruff>=0.17.6",
+    "spacy>=3.7,<4",
 ]
 
 [tool.maturin]
