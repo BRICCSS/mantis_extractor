@@ -353,6 +353,8 @@ impl Vocabulary {
 #[pyclass(frozen, module = "speed_metal_oxide._core")]
 struct Source {
     inner: speed_metal_oxide::Source,
+    /// The Python object passed in, so the vocabulary property returns that same object.
+    vocabulary: Py<Vocabulary>,
 }
 
 #[pymethods]
@@ -363,7 +365,7 @@ impl Source {
         window=5, min_match_length=3, overlapping_criteria="score", accepted_categories=None,
         accepted_semtypes=None, keep_uppercase=false))]
     fn new(
-        vocabulary: &Vocabulary,
+        vocabulary: Bound<'_, Vocabulary>,
         name: Option<String>,
         threshold: f64,
         similarity_name: &str,
@@ -388,9 +390,10 @@ impl Source {
         Ok(Self {
             inner: speed_metal_oxide::Source {
                 name,
-                vocabulary: Arc::clone(&vocabulary.inner),
+                vocabulary: Arc::clone(&vocabulary.get().inner),
                 options,
             },
+            vocabulary: vocabulary.unbind(),
         })
     }
 
@@ -403,12 +406,10 @@ impl Source {
             .or_else(|| self.inner.vocabulary.source_name())
     }
 
-    /// The vocabulary this source matches against.
+    /// The vocabulary this source matches against: the same object that was passed in.
     #[getter]
-    fn vocabulary(&self) -> Vocabulary {
-        Vocabulary {
-            inner: Arc::clone(&self.inner.vocabulary),
-        }
+    fn vocabulary(&self, py: Python<'_>) -> Py<Vocabulary> {
+        self.vocabulary.clone_ref(py)
     }
 }
 

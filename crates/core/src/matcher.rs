@@ -14,10 +14,12 @@ use crate::{
 /// Which property takes priority when two matching spans overlap.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum OverlappingCriteria {
-    /// Higher reported score, then longer original character interval.
+    /// Higher similarity of the group's first entry, then longer original character interval.
+    /// The first entry is the highest by similarity plus one for a preferred term, so it can
+    /// be a preferred term with a lower similarity than another entry (reference §§6–7).
     #[default]
     Score,
-    /// Longer original character interval, then higher reported score.
+    /// Longer original character interval, then higher similarity of the group's first entry.
     Length,
 }
 
@@ -285,6 +287,46 @@ mod tests {
             matcher.match_text("", &options),
             Err(MatchError::Case(IncompatibleCaseOptions))
         );
+    }
+
+    #[test]
+    fn overlap_key_is_the_first_entry_similarity() {
+        // Reference §6 orders a group's entries by similarity + preferred, and §7 ranks groups
+        // by their first entry. A preferred term with a lower similarity comes first, so its
+        // similarity, not the group's highest, is the group's key.
+        let conso = "C9000001|ENG|S|L1|PF|S1|N|A1||||SRC|SY|1|amber spindle|0|N||\n\
+                     C9000002|ENG|P|L2|PF|S2|Y|A2||||SRC|PT|2|amber spindles|0|N||\n\
+                     C9000003|ENG|S|L3|PF|S3|N|A3||||SRC|SY|3|spindle|0|N||\n";
+        let sty = "C9000001|T901|A1|Test|AT1||\n\
+                   C9000002|T902|A2|Test|AT2||\n\
+                   C9000003|T903|A3|Test|AT3||\n";
+        let store = load_rrf(conso.as_bytes(), sty.as_bytes(), BuildOptions::default()).unwrap();
+        let matcher = Matcher::new(store).unwrap();
+        let text = "amber spindle";
+        let all = matcher
+            .match_text(
+                text,
+                &MatchOptions {
+                    best_match: false,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let long = all.iter().find(|g| g[0].end - g[0].start == 13).unwrap();
+        let short = all.iter().find(|g| g[0].span_text == "spindle").unwrap();
+        // The long span's first entry is the preferred, less similar term.
+        assert_eq!(long[0].concept_id, "C9000002");
+        assert!(long[0].preferred && long[0].similarity < 1.0);
+        assert!(
+            long.iter()
+                .any(|e| e.concept_id == "C9000001" && e.similarity == 1.0)
+        );
+        assert_eq!(short[0].similarity, 1.0);
+        // Ranked by first entries, "spindle" (1.0) beats "amber spindle" (below 1.0). Ranked by
+        // each group's highest similarity, the two would tie and the longer span would win.
+        let best = matcher.match_text(text, &MatchOptions::default()).unwrap();
+        assert_eq!(best.len(), 1);
+        assert_eq!(best[0][0].span_text, "spindle");
     }
 
     #[test]

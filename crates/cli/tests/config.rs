@@ -367,7 +367,11 @@ fn bad_configs_name_the_file_and_key() {
         ),
         (
             "[[source]]\ntype = \"index\"\npath = \"missing.smo\"\n",
-            &["missing.smo"],
+            &["extractor.toml", "source 1", "missing.smo"],
+        ),
+        (
+            "[[source]]\ntype = \"index\"\npath = \"geo.smo\"\n[[source]]\nname = \"b\"\ntype = \"rrf\"\nmrconso = \"vocab/NONE.RRF\"\nmrsty = \"vocab/MRSTY.RRF\"\n",
+            &["extractor.toml", "source 2", "NONE.RRF"],
         ),
     ];
     for (config, expected) in cases {

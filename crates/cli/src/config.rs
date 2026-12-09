@@ -177,11 +177,13 @@ pub(crate) fn load(file: &Path) -> Result<Loaded> {
                 let vocabulary = match &key {
                     Key::Rrf(mrconso, mrsty, build) => {
                         inputs.extend([mrconso.clone(), mrsty.clone()]);
-                        let store = load_rrf_files(mrconso, mrsty, build.clone())?;
-                        Vocabulary::new(store)?
+                        let store = load_rrf_files(mrconso, mrsty, build.clone())
+                            .map_err(|e| fail(&e.to_string()))?;
+                        Vocabulary::new(store).map_err(|e| fail(&e.to_string()))?
                     }
                     Key::Index(path, validate) => {
-                        let vocabulary = Vocabulary::open(path, *validate)?;
+                        let vocabulary =
+                            Vocabulary::open(path, *validate).map_err(|e| fail(&e.to_string()))?;
                         inputs.push(path.clone());
                         inputs.extend(vocabulary.info().map(|info| info.data_file));
                         vocabulary

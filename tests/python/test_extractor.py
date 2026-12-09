@@ -269,6 +269,9 @@ def test_stored_names_and_shared_reload(tmp_path: Path, other: tuple[Path, Path]
     assert vocabulary.source_name == "geo"
     source = Source(vocabulary)
     assert source.name == "geo"
+    # Review of M5: the property returns the object passed in, not a new wrapper.
+    assert source.vocabulary is vocabulary
+    assert source.vocabulary is source.vocabulary
     assert Source(vocabulary, "renamed").name == "renamed"
     assert Source(Vocabulary.from_rrf(CONSO, STY)).name is None
     first = Extractor([source])

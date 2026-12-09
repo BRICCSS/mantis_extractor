@@ -63,9 +63,11 @@ for group in extractor.match_text(text, &CallOptions::default())? {
 
 | `CrossSource` | Ranks groups by |
 |---|---|
-| `Score` | top similarity, then character length. Building fails unless every source uses the same measure. |
-| `Length` | character length, then top similarity |
+| `Score` | the similarity of the group's first entry, then character length. Building fails unless every source uses the same measure. |
+| `Length` | character length, then the similarity of the group's first entry |
 | `SourceOrder` | source index, then that source's own `overlapping_criteria` |
+
+A group's first entry is the highest by similarity plus one for a preferred term, so it can be a preferred term with a lower similarity than another entry in the group. That is `Matcher`'s key too (reference §§6–7); the wording here was corrected after review.
 
 ### Python
 
