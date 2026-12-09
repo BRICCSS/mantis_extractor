@@ -18,7 +18,7 @@ Agents: do not change the status of a decision. If your work turns up evidence f
 | D10 | Type stubs | Open; starting point below |
 | D11 | Supply-chain security | Open; baseline below |
 | D12 | Intentional deviations from QuickUMLS | Decided 2026-12-07 (from the M3 comparison) |
-| D13 | Candidate retrieval algorithm | Decided 2026-12-09: CPMerge is the only default; Faerie is removed in a follow-up task |
+| D13 | Candidate retrieval algorithm | Decided 2026-12-09: CPMerge is the only retriever; Faerie was benchmarked and removed |
 
 ---
 
@@ -250,7 +250,7 @@ The reported overlap score stays QuickUMLS's raw count (D3). The reference file 
 
 ## D13. Candidate retrieval algorithm
 
-**Status:** Decided 2026-12-09 (R5.2), after the M8 benchmark. CPMerge is the default and the only supported retriever. The Faerie-style retriever is removed in a follow-up task. Evidence: [notes/M8-retrieval-and-performance.md](notes/M8-retrieval-and-performance.md).
+**Status:** Decided 2026-12-09 (R5.2), after the M8 benchmark. CPMerge is the default and the only supported retriever. The Faerie-style retriever was removed after the benchmark; its last version, with the benchmark that compared them, is in commit `3477f16`. Evidence: [notes/M8-retrieval-and-performance.md](notes/M8-retrieval-and-performance.md).
 
 Why:
 - **CPMerge was faster almost everywhere.** On a synthetic 100,000-term vocabulary, Faerie took 1.9–5.4 times CPMerge's time (geometric mean per text type) and was faster in 1 of 96 cells, by about 2%. On 10,000,000 terms it took 11–42 times as long and was never faster.

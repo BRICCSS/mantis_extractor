@@ -59,7 +59,7 @@ Why in `Matcher` rather than `MatchOptions`:
 ### Summary
 
 - **Faerie is implemented, exact, and slower everywhere we measured.** On the 100k-term vocabulary it took 1.9–5.4 times CPMerge's time (geometric mean per text type) and was faster in 1 of 96 cells. On the 10M-term vocabulary it took 11–42 times as long and was never faster. The gap widens as the vocabulary grows and as the threshold drops.
-- **Recommendation:** keep CPMerge as the default. Faerie wins on no workload, so under D13 it doesn't earn a place as an option. Remove it in a later task. Until then it stays as `RetrievalAlgorithm::Faerie`, marked experimental, as the task requires.
+- **Decision (D13, 2026-12-09):** CPMerge is the only retriever. Faerie won on no workload, so it was removed. Its last version, with the `bench` command that compared the two, is in commit `3477f16`.
 
 ### Faerie retriever
 
@@ -67,7 +67,7 @@ Why in `Matcher` rather than `MatchOptions`:
 - One pass over a whole document's gram lists per term size: spans grouped by their minimum overlap `tau`, one min-heap per group, lazy-count pruning with galloping seeks (MergeSkip). The module comment has the details.
 - Identical normalized queries in one document are answered once.
 
-### Retriever interface (changes since step 1)
+### Retriever interface (changes since step 1; removed with Faerie, see below)
 
 - `CandidateRetriever` gained `retrieve_all(&self, queries: &[&str], measure, threshold) -> Result<Vec<Vec<u32>>, Damaged>`: one answer per query, each identical to `retrieve`. The default implementation calls `retrieve` per query; Faerie overrides it.
 - `RetrievalAlgorithm` gained `Faerie` (documented as experimental). `per_document()` (crate-private) says whether the engine hands an algorithm a whole document's spans at once.
@@ -117,7 +117,15 @@ Where the gap is smallest and largest:
 ### Recommendation
 
 - **Default: CPMerge.** It is faster in 95 of 96 cells at 100k terms and in every cell at 10M, with equal memory.
-- **Faerie: remove** in a follow-up task (removing a retriever is out of scope for M8). It wins clearly on no workload, so D13's condition for keeping it as an option isn't met. Removal touches `faerie.rs`, the `Faerie` variant (the enum is `#[non_exhaustive]`, but removing a variant is still a public API change), `retrieve_all` and `per_document` (keep `retrieve_all` only if another per-document retriever is planned), the per-document path in `extractor::run`, and the Faerie arms of the tests and the tool.
+- **Faerie: removed.** It wins clearly on no workload, so D13's condition for keeping it as an option isn't met. The maintainer decided to remove it within M8, overriding the task's out-of-scope note.
+
+### Faerie removal
+
+After commit `3477f16` (the last commit with Faerie):
+- Deleted `crates/core/src/faerie.rs`, the `RetrievalAlgorithm::Faerie` variant, `CandidateRetriever::retrieve_all`, `RetrievalAlgorithm::per_document` and the per-document path in `extractor::run`. `retrieve.rs`, `extractor.rs`, `matcher.rs`, `lib.rs`, `index/mod.rs` and `index/layout.rs` are again identical to `main`, as are their tests and the `match_tokens` example (whose `--retrieval` flag is gone).
+- `RetrievalAlgorithm` stays, with one variant, and stays `#[non_exhaustive]`, so `Vocabulary::with_retrieval` and `Matcher::with_retrieval` keep working and a future retriever is not a breaking change.
+- `crates/core/tests/parallel.rs`: the threads and reload tests run CPMerge only.
+- `tools/retrieval-eval`: the `bench` command and its helpers were removed; every other command runs CPMerge only. The README points to `3477f16` for reproducing the D13 tables.
 
 ### Deviations
 

@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use speed_metal_oxide::{
     BuildOptions, ConceptStore, ConceptStoreBuilder, MatchGroup, MatchOptions, Matcher, Measure,
-    RetrievalAlgorithm, build_index,
+    build_index,
 };
 use tempfile::tempdir;
 
@@ -126,49 +126,43 @@ fn threads_share_one_matcher() {
     let threads = thread::available_parallelism()
         .map_or(8, |n| n.get())
         .max(8);
-    for algorithm in [RetrievalAlgorithm::CpMerge, RetrievalAlgorithm::Faerie] {
-        let matcher = Arc::new(
-            Matcher::open(&pointer, false)
-                .unwrap()
-                .with_retrieval(algorithm),
-        );
-        let expected = Arc::new(match_all(&matcher, &texts));
-        let texts = Arc::new(texts.clone());
-        let start = Arc::new(Barrier::new(threads));
-        let started = Instant::now();
-        let workers: Vec<_> = (0..threads)
-            .map(|t| {
-                let (matcher, expected, texts, start) = (
-                    Arc::clone(&matcher),
-                    Arc::clone(&expected),
-                    Arc::clone(&texts),
-                    Arc::clone(&start),
-                );
-                thread::spawn(move || {
-                    start.wait();
-                    // Each thread walks the cases in its own rotated order, three times.
-                    let options = option_grid();
-                    let n = options.len() * texts.len();
-                    for round in 0..3 {
-                        for k in 0..n {
-                            let case = (k + t * 7 + round * 13) % n;
-                            let (o, x) = (case / texts.len(), case % texts.len());
-                            let found = matcher.match_text(&texts[x], &options[o]).unwrap();
-                            assert_eq!(found, expected[case], "thread {t}, case {case}");
-                        }
+    let matcher = Arc::new(Matcher::open(&pointer, false).unwrap());
+    let expected = Arc::new(match_all(&matcher, &texts));
+    let texts = Arc::new(texts.clone());
+    let start = Arc::new(Barrier::new(threads));
+    let started = Instant::now();
+    let workers: Vec<_> = (0..threads)
+        .map(|t| {
+            let (matcher, expected, texts, start) = (
+                Arc::clone(&matcher),
+                Arc::clone(&expected),
+                Arc::clone(&texts),
+                Arc::clone(&start),
+            );
+            thread::spawn(move || {
+                start.wait();
+                // Each thread walks the cases in its own rotated order, three times.
+                let options = option_grid();
+                let n = options.len() * texts.len();
+                for round in 0..3 {
+                    for k in 0..n {
+                        let case = (k + t * 7 + round * 13) % n;
+                        let (o, x) = (case / texts.len(), case % texts.len());
+                        let found = matcher.match_text(&texts[x], &options[o]).unwrap();
+                        assert_eq!(found, expected[case], "thread {t}, case {case}");
                     }
-                })
+                }
             })
-            .collect();
-        for worker in workers {
-            worker.join().unwrap();
-        }
-        println!(
-            "{algorithm:?}: {threads} threads x 3 rounds x {} cases in {:.1} s",
-            expected.len(),
-            started.elapsed().as_secs_f64()
-        );
+        })
+        .collect();
+    for worker in workers {
+        worker.join().unwrap();
     }
+    println!(
+        "{threads} threads x 3 rounds x {} cases in {:.1} s",
+        expected.len(),
+        started.elapsed().as_secs_f64()
+    );
 }
 
 /// Child side of `processes_share_one_index_file`. Does nothing unless the parent set the
@@ -262,63 +256,57 @@ fn reload_while_matching() {
         .unwrap();
     assert!(!old.is_empty() && old != new);
 
-    for algorithm in [RetrievalAlgorithm::CpMerge, RetrievalAlgorithm::Faerie] {
-        build_index(&vocabulary(3, 20_000, "C91").0, &pointer, None).unwrap();
-        let matcher = Arc::new(
-            Matcher::open(&pointer, false)
-                .unwrap()
-                .with_retrieval(algorithm),
-        );
-        let stop = Arc::new(AtomicBool::new(false));
-        let threads = 8;
-        let workers: Vec<_> = (0..threads)
-            .map(|_| {
-                let (matcher, stop, probe, options) = (
-                    Arc::clone(&matcher),
-                    Arc::clone(&stop),
-                    probe.clone(),
-                    options.clone(),
-                );
-                thread::spawn(move || {
-                    let mut seen = Vec::new();
-                    while !stop.load(Ordering::Relaxed) {
-                        let begun = Instant::now();
-                        let found = matcher.match_text(&probe, &options).unwrap();
-                        seen.push((begun, Instant::now(), found));
-                    }
-                    seen
-                })
+    build_index(&vocabulary(3, 20_000, "C91").0, &pointer, None).unwrap();
+    let matcher = Arc::new(Matcher::open(&pointer, false).unwrap());
+    let stop = Arc::new(AtomicBool::new(false));
+    let threads = 8;
+    let workers: Vec<_> = (0..threads)
+        .map(|_| {
+            let (matcher, stop, probe, options) = (
+                Arc::clone(&matcher),
+                Arc::clone(&stop),
+                probe.clone(),
+                options.clone(),
+            );
+            thread::spawn(move || {
+                let mut seen = Vec::new();
+                while !stop.load(Ordering::Relaxed) {
+                    let begun = Instant::now();
+                    let found = matcher.match_text(&probe, &options).unwrap();
+                    seen.push((begun, Instant::now(), found));
+                }
+                seen
             })
-            .collect();
-        thread::sleep(Duration::from_millis(300));
-        build_index(&new_store(), &pointer, None).unwrap();
-        let before = Instant::now();
-        assert!(matcher.reload().unwrap());
-        let after = Instant::now();
-        thread::sleep(Duration::from_millis(300));
-        stop.store(true, Ordering::Relaxed);
+        })
+        .collect();
+    thread::sleep(Duration::from_millis(300));
+    build_index(&new_store(), &pointer, None).unwrap();
+    let before = Instant::now();
+    assert!(matcher.reload().unwrap());
+    let after = Instant::now();
+    thread::sleep(Duration::from_millis(300));
+    stop.store(true, Ordering::Relaxed);
 
-        let mut tally = BTreeMap::<&str, usize>::new();
-        for worker in workers {
-            for (begun, ended, found) in worker.join().unwrap() {
-                let which = if found == old {
-                    "old"
-                } else if found == new {
-                    "new"
-                } else {
-                    panic!("a match during reload returned neither index's result");
-                };
-                if ended < before {
-                    assert_eq!(which, "old", "a match that ended before reload");
-                }
-                if begun > after {
-                    assert_eq!(which, "new", "a match that began after reload returned");
-                }
-                *tally.entry(which).or_default() += 1;
+    let mut tally = BTreeMap::<&str, usize>::new();
+    for worker in workers {
+        for (begun, ended, found) in worker.join().unwrap() {
+            let which = if found == old {
+                "old"
+            } else if found == new {
+                "new"
+            } else {
+                panic!("a match during reload returned neither index's result");
+            };
+            if ended < before {
+                assert_eq!(which, "old", "a match that ended before reload");
             }
+            if begun > after {
+                assert_eq!(which, "new", "a match that began after reload returned");
+            }
+            *tally.entry(which).or_default() += 1;
         }
-        println!("{algorithm:?}: matches during reload test: {tally:?}");
-        assert!(tally.get("old").is_some_and(|&n| n > 0));
-        assert!(tally.get("new").is_some_and(|&n| n > 0));
     }
+    println!("matches during reload test: {tally:?}");
+    assert!(tally.get("old").is_some_and(|&n| n > 0));
+    assert!(tally.get("new").is_some_and(|&n| n > 0));
 }

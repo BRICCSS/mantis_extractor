@@ -3,10 +3,8 @@
 
 use super::*;
 use crate::matcher::Matcher;
-use crate::retrieve::{Faerie, retrieve_ids};
-use crate::{
-    CandidateRetriever, ConceptStoreBuilder, MatchGroup, MatchOptions, Measure, RetrievalAlgorithm,
-};
+use crate::retrieve::retrieve_ids;
+use crate::{ConceptStoreBuilder, MatchGroup, MatchOptions, Measure};
 
 /// SplitMix64, so the tests need no dependencies.
 struct Rng(u64);
@@ -90,12 +88,11 @@ fn options() -> Vec<MatchOptions> {
     all
 }
 
-/// Everything a reader can return for an index: match results with CPMerge and with Faerie,
-/// and a walk over every term, link, concept and category. An error from any read is a result
-/// too.
+/// Everything a reader can return for an index: match results and a walk over every term,
+/// link, concept and category. An error from any read is a result too.
 #[derive(Debug, PartialEq)]
 enum Outcome {
-    Read(Vec<Vec<MatchGroup>>, Vec<Vec<MatchGroup>>, Vec<String>),
+    Read(Vec<Vec<MatchGroup>>, Vec<String>),
     Error,
 }
 
@@ -130,44 +127,34 @@ fn read_all(index: Index, texts: &[String]) -> Outcome {
         }
         walk.push(entry);
     }
-    let queries: Vec<&str> = texts.iter().take(10).map(String::as_str).collect();
-    for measure in [
-        Measure::Jaccard,
-        Measure::Dice,
-        Measure::Cosine,
-        Measure::Overlap,
-    ] {
-        for threshold in [0.0, 0.5, 0.8, 1.0] {
-            for query in &queries {
+    for query in texts.iter().take(10) {
+        for measure in [
+            Measure::Jaccard,
+            Measure::Dice,
+            Measure::Cosine,
+            Measure::Overlap,
+        ] {
+            for threshold in [0.0, 0.5, 0.8, 1.0] {
                 failed |= retrieve_ids(&index, query, measure, threshold).is_err();
             }
-            failed |= Faerie(&index)
-                .retrieve_all(&queries, measure, threshold)
-                .is_err();
         }
     }
-    let match_all = |matcher: &Matcher, failed: &mut bool| {
-        let mut results = Vec::new();
-        for options in options() {
-            let mut per_text = Vec::new();
-            for text in texts {
-                match matcher.match_text(text, &options) {
-                    Ok(groups) => per_text.extend(groups),
-                    Err(_) => *failed = true,
-                }
-            }
-            results.push(per_text);
-        }
-        results
-    };
     let matcher = Matcher::from_index(index);
-    let results = match_all(&matcher, &mut failed);
-    let matcher = matcher.with_retrieval(RetrievalAlgorithm::Faerie);
-    let faerie = match_all(&matcher, &mut failed);
+    let mut results = Vec::new();
+    for options in options() {
+        let mut per_text = Vec::new();
+        for text in texts {
+            match matcher.match_text(text, &options) {
+                Ok(groups) => per_text.extend(groups),
+                Err(_) => failed = true,
+            }
+        }
+        results.push(per_text);
+    }
     if failed {
         Outcome::Error
     } else {
-        Outcome::Read(results, faerie, walk)
+        Outcome::Read(results, walk)
     }
 }
 
@@ -353,11 +340,10 @@ fn damaged_and_hostile_files_never_panic() {
     )
     .unwrap();
     let expected = read_all(Index::from_written(clean.clone()).unwrap(), &texts);
-    let Outcome::Read(results, faerie, _) = &expected else {
+    let Outcome::Read(results, _) = &expected else {
         panic!("the clean index failed to read");
     };
     assert!(results.iter().all(|r| !r.is_empty()));
-    assert_eq!(faerie, results);
 
     let mut tally = BTreeMap::<(&str, &str, &str), usize>::new();
     for case in cases(&clean, &store) {

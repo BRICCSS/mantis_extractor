@@ -28,10 +28,7 @@ pub const MEASURES: [Measure; 4] = [
     Measure::Overlap,
 ];
 pub const THRESHOLDS: [f64; 4] = [0.7, 0.8, 0.9, 1.0];
-pub const RETRIEVERS: [(RetrievalAlgorithm, &str); 2] = [
-    (RetrievalAlgorithm::CpMerge, "CPMerge"),
-    (RetrievalAlgorithm::Faerie, "Faerie"),
-];
+pub const RETRIEVERS: [(RetrievalAlgorithm, &str); 1] = [(RetrievalAlgorithm::CpMerge, "CPMerge")];
 
 /// `--name value` arguments.
 pub struct Args(BTreeMap<String, String>);
@@ -73,8 +70,7 @@ impl Args {
 pub fn retrieval(name: &str) -> Result<RetrievalAlgorithm, String> {
     match name {
         "cpmerge" => Ok(RetrievalAlgorithm::CpMerge),
-        "faerie" => Ok(RetrievalAlgorithm::Faerie),
-        _ => Err("retrieval must be cpmerge or faerie".into()),
+        _ => Err("retrieval must be cpmerge".into()),
     }
 }
 
@@ -84,11 +80,6 @@ pub fn options(measure: Measure, threshold: f64) -> MatchOptions {
         threshold,
         ..Default::default()
     }
-}
-
-fn percentile(sorted: &[f64], p: f64) -> f64 {
-    let rank = ((sorted.len() as f64 * p).ceil() as usize).clamp(1, sorted.len());
-    sorted[rank - 1]
 }
 
 /// Paths of a synthetic index of `size` terms in `dir`.
@@ -203,12 +194,15 @@ fn counts(args: &Args) -> Result<Counts, String> {
     })
 }
 
+/// Per-document milliseconds, group counts and groups.
+type Timed = (Vec<f64>, Vec<usize>, Vec<Vec<speed_metal_oxide::MatchGroup>>);
+
 /// One timed pass of a matcher over documents: per-document milliseconds and the groups.
 fn timed(
     matcher: &Matcher,
     docs: &[String],
     options: &MatchOptions,
-) -> Result<(Vec<f64>, Vec<usize>, Vec<Vec<speed_metal_oxide::MatchGroup>>), String> {
+) -> Result<Timed, String> {
     let mut times = Vec::with_capacity(docs.len());
     let mut groups = Vec::with_capacity(docs.len());
     let mut counts = Vec::with_capacity(docs.len());
@@ -222,171 +216,7 @@ fn timed(
     Ok((times, counts, groups))
 }
 
-/// Like [`timed`], but stops once `budget_ms` is spent, after at least two documents.
-fn timed_budget(
-    matcher: &Matcher,
-    docs: &[String],
-    options: &MatchOptions,
-    budget_ms: f64,
-) -> Result<(Vec<f64>, Vec<usize>, Vec<Vec<speed_metal_oxide::MatchGroup>>), String> {
-    let (mut times, mut counts, mut groups) = (Vec::new(), Vec::new(), Vec::new());
-    let mut spent = 0.0;
-    while times.len() < docs.len() && (times.len() < 2 || spent < budget_ms) {
-        let (t, c, g) = timed(matcher, &docs[times.len()..=times.len()], options)?;
-        spent += t[0];
-        times.extend(t);
-        counts.extend(c);
-        groups.extend(g);
-    }
-    Ok((times, counts, groups))
-}
-
-/// The timing grid for one index: every text source and length, measure and threshold, for
-/// both retrievers, which must return identical groups for every document.
-fn cmd_bench(args: &Args) -> Result<(), String> {
-    let pointer = args.path("--index")?;
-    let label = args.req("--label")?;
-    let counts = counts(args)?;
-    let sets = text_sets(args, counts)?;
-    let budget = args.usize("--budget", 10)? as f64 * 1e3;
-    let matchers: Vec<(Matcher, &str)> = RETRIEVERS
-        .iter()
-        .map(|&(algorithm, name)| {
-            Matcher::open(&pointer, false)
-                .map(|m| (m.with_retrieval(algorithm), name))
-                .map_err(|e| e.to_string())
-        })
-        .collect::<Result<_, _>>()?;
-    let measures: Vec<Measure> = match args.get("--measures") {
-        Some(list) => list
-            .split(',')
-            .map(|m| m.parse().map_err(|e: &str| e.to_owned()))
-            .collect::<Result<_, _>>()?,
-        None => MEASURES.to_vec(),
-    };
-
-    // Optional filters, for a reduced grid on a large index.
-    let wanted = |key: &str, name: &str| {
-        args.get(key)
-            .is_none_or(|list| list.split(',').any(|item| item.eq_ignore_ascii_case(name)))
-    };
-    let sets: Vec<&TextSet> = sets.iter().filter(|s| wanted("--sources", s.source)).collect();
-    let lengths: Vec<Length> = Length::ALL
-        .into_iter()
-        .filter(|l| wanted("--lengths", l.name()))
-        .collect();
-
-    // Warm the page cache and both code paths, untimed: two documents of each length, or with
-    // --light-warmup only the first title.
-    for set in &sets {
-        for &length in &lengths {
-            let docs = set.get(length);
-            let n = match (args.flag("--light-warmup"), length) {
-                (false, _) => 2,
-                (true, Length::Title) => 1,
-                (true, _) => 0,
-            };
-            for (matcher, _) in &matchers {
-                timed(matcher, &docs[..docs.len().min(n)], &options(Measure::Jaccard, 0.7))?;
-            }
-        }
-    }
-
-    let mut out = String::new();
-    out.push_str(&format!(
-        "### {label}\n\n| Text | Length | Docs | Words | Measure | Threshold | CPMerge p50 ms | CPMerge p99 ms | CPMerge kB/s | Faerie p50 ms | Faerie p99 ms | Faerie kB/s | Faerie ÷ CPMerge time | Groups per doc |\n|---|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n"
-    ));
-    let mut summary: BTreeMap<(String, &str), (f64, usize, usize)> = BTreeMap::new();
-    let mut cell = 0usize;
-    for set in &sets {
-        for &length in &lengths {
-            let docs = set.get(length);
-            if docs.is_empty() {
-                continue;
-            }
-            for &measure in &measures {
-                for threshold in THRESHOLDS {
-                    let options = options(measure, threshold);
-                    // Alternate which retriever runs first, so drift affects both alike.
-                    let order: [usize; 2] = if cell % 2 == 0 { [0, 1] } else { [1, 0] };
-                    cell += 1;
-                    // The first retriever runs until the budget is spent; the second gets the
-                    // same documents, up to six times the budget. Both are then cut to the
-                    // documents both finished, so they are always timed on the same text.
-                    let mut used = docs.len();
-                    let mut results: [Option<(Vec<f64>, Vec<usize>, Vec<_>)>; 2] = [None, None];
-                    for (k, i) in order.into_iter().enumerate() {
-                        let budget = if k == 0 { budget } else { 6.0 * budget };
-                        let r = timed_budget(&matchers[i].0, &docs[..used], &options, budget)?;
-                        used = r.0.len();
-                        results[i] = Some(r);
-                    }
-                    for r in results.iter_mut().flatten() {
-                        r.0.truncate(used);
-                        r.1.truncate(used);
-                        r.2.truncate(used);
-                    }
-                    let docs = &docs[..used];
-                    let bytes: usize = docs.iter().map(String::len).sum();
-                    let [Some(cp), Some(fa)] = results else {
-                        unreachable!()
-                    };
-                    if cp.2 != fa.2 {
-                        return Err(format!(
-                            "retrievers disagree: {} {} {measure:?} {threshold}",
-                            set.source,
-                            length.name()
-                        ));
-                    }
-                    let stats = |times: &[f64]| {
-                        let mut sorted = times.to_vec();
-                        sorted.sort_by(f64::total_cmp);
-                        let total: f64 = times.iter().sum();
-                        (
-                            percentile(&sorted, 0.5),
-                            percentile(&sorted, 0.99),
-                            bytes as f64 / 1e3 / (total / 1e3),
-                            total,
-                        )
-                    };
-                    let (c50, c99, ckb, ctotal) = stats(&cp.0);
-                    let (f50, f99, fkb, ftotal) = stats(&fa.0);
-                    let ratio = ftotal / ctotal;
-                    let groups = cp.1.iter().sum::<usize>() as f64 / docs.len() as f64;
-                    out.push_str(&format!(
-                        "| {} | {} | {} | {:.0} | {measure:?} | {threshold} | {c50:.2} | {c99:.2} | {ckb:.0} | {f50:.2} | {f99:.2} | {fkb:.0} | {ratio:.2} | {groups:.1} |\n",
-                        set.source,
-                        length.name(),
-                        docs.len(),
-                        texts::mean_words(docs),
-                    ));
-                    let entry = summary
-                        .entry((set.source.to_owned(), length.name()))
-                        .or_insert((0.0, 0, 0));
-                    entry.0 += ratio.ln();
-                    entry.1 += 1;
-                    entry.2 += usize::from(ratio < 1.0);
-                    eprintln!(
-                        "[{label}] {} {} {measure:?} {threshold}: CPMerge {c50:.2} ms, Faerie {f50:.2} ms",
-                        set.source,
-                        length.name()
-                    );
-                }
-            }
-        }
-    }
-    out.push_str(&format!(
-        "\nSummary for {label}: geometric mean of Faerie ÷ CPMerge total time over the measure and threshold cells.\n\n| Text | Length | Cells | Faerie ÷ CPMerge | Cells where Faerie is faster |\n|---|---|---:|---:|---:|\n"
-    ));
-    for ((source, length), (log_sum, cells, faster)) in &summary {
-        out.push_str(&format!(
-            "| {source} | {length} | {cells} | {:.2} | {faster} |\n",
-            (log_sum / *cells as f64).exp()
-        ));
-    }
-    write_out(args, &out)
-}
-
+/// Print a report and append it to `--out`, if given.
 pub fn write_out(args: &Args, text: &str) -> Result<(), String> {
     println!("{text}");
     if let Some(path) = args.get("--out") {
@@ -659,7 +489,6 @@ fn run() -> Result<(), String> {
     match command.as_str() {
         "build" => cmd_build(&args),
         "rrf" => cmd_rrf(&args),
-        "bench" => cmd_bench(&args),
         "memory" => cmd_memory(&args),
         "memory-report" => cmd_memory_report(&args),
         "first" => cmd_first(&args),

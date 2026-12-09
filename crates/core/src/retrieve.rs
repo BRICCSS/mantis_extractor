@@ -15,25 +15,6 @@ pub trait CandidateRetriever {
     /// [`Damaged`] if a read from the index fails a bounds check. Only an index opened
     /// without full validation can produce this.
     fn retrieve(&self, query: &str, measure: Measure, threshold: f64) -> Result<Vec<u32>, Damaged>;
-
-    /// Answer several queries at once, typically every candidate span of one document, so
-    /// that an implementation can share work between them. Returns one answer per query, in
-    /// order, each identical to what [`retrieve`](Self::retrieve) returns for that query.
-    ///
-    /// # Errors
-    ///
-    /// As for [`retrieve`](Self::retrieve).
-    fn retrieve_all(
-        &self,
-        queries: &[&str],
-        measure: Measure,
-        threshold: f64,
-    ) -> Result<Vec<Vec<u32>>, Damaged> {
-        queries
-            .iter()
-            .map(|query| self.retrieve(query, measure, threshold))
-            .collect()
-    }
 }
 
 /// Which exact retrieval algorithm a [`Matcher`](crate::Matcher) uses. All return the same
@@ -41,24 +22,9 @@ pub trait CandidateRetriever {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum RetrievalAlgorithm {
-    /// CPMerge (Okazaki and Tsujii 2010) over postings partitioned by term size, one
-    /// candidate span at a time.
+    /// CPMerge (Okazaki and Tsujii 2010) over postings partitioned by term size.
     #[default]
     CpMerge,
-    /// Experimental: Faerie-style retrieval (Deng, Li and Feng 2011), one pass over the gram
-    /// lists of all candidate spans of a document. It holds every span of a document and its
-    /// candidates in memory at once.
-    Faerie,
-}
-
-impl RetrievalAlgorithm {
-    /// Whether the matcher should hand this algorithm a whole document's spans at once.
-    pub(crate) fn per_document(self) -> bool {
-        match self {
-            Self::CpMerge => false,
-            Self::Faerie => true,
-        }
-    }
 }
 
 impl RetrievalAlgorithm {
@@ -66,32 +32,12 @@ impl RetrievalAlgorithm {
     pub(crate) fn over(self, index: &Index) -> Box<dyn CandidateRetriever + '_> {
         match self {
             Self::CpMerge => Box::new(CpMerge(index)),
-            Self::Faerie => Box::new(Faerie(index)),
         }
     }
 }
 
 /// CPMerge retrieval over one index, as the matcher uses it.
 pub(crate) struct CpMerge<'a>(pub(crate) &'a Index);
-
-/// Faerie-style retrieval over one index, as the matcher uses it.
-pub(crate) struct Faerie<'a>(pub(crate) &'a Index);
-
-impl CandidateRetriever for Faerie<'_> {
-    fn retrieve(&self, query: &str, measure: Measure, threshold: f64) -> Result<Vec<u32>, Damaged> {
-        let mut found = crate::faerie::retrieve_document(self.0, &[query], measure, threshold)?;
-        found.pop().ok_or(Damaged)
-    }
-
-    fn retrieve_all(
-        &self,
-        queries: &[&str],
-        measure: Measure,
-        threshold: f64,
-    ) -> Result<Vec<Vec<u32>>, Damaged> {
-        crate::faerie::retrieve_document(self.0, queries, measure, threshold)
-    }
-}
 
 impl CandidateRetriever for CpMerge<'_> {
     fn retrieve(&self, query: &str, measure: Measure, threshold: f64) -> Result<Vec<u32>, Damaged> {
@@ -140,12 +86,7 @@ impl InvertedIndex {
 /// Smallest overlap with which a term of `size` grams reaches the threshold
 /// against a query of `query_size` grams, using the same score function and
 /// comparison as the final check.
-pub(crate) fn min_overlap(
-    measure: Measure,
-    threshold: f64,
-    query_size: usize,
-    size: usize,
-) -> Option<usize> {
+fn min_overlap(measure: Measure, threshold: f64, query_size: usize, size: usize) -> Option<usize> {
     let most = query_size.min(size);
     if measure.retrieval_from_counts(most, query_size, size) < threshold {
         return None;
@@ -331,25 +272,8 @@ mod tests {
                                 .then_some(id as u32)
                         })
                         .collect();
-                    assert_eq!(
-                        index.retrieve(query, measure, threshold),
-                        Ok(expected.clone())
-                    );
-                    let faerie = Faerie(&index.index);
-                    assert_eq!(faerie.retrieve(query, measure, threshold), Ok(expected));
+                    assert_eq!(index.retrieve(query, measure, threshold), Ok(expected));
                 }
-            }
-        }
-        // The whole vocabulary as one document, with a repeat and absent grams.
-        let mut document: Vec<&str> = terms.to_vec();
-        document.extend(["absent", "x", "", "aaaaab"]);
-        for measure in [Jaccard, Dice, Cosine, Overlap] {
-            for threshold in [0.0, 0.3, 0.5, 0.7, 1.0] {
-                let expected = CpMerge(&index.index)
-                    .retrieve_all(&document, measure, threshold)
-                    .unwrap();
-                let found = Faerie(&index.index).retrieve_all(&document, measure, threshold);
-                assert_eq!(found.unwrap(), expected, "{measure:?} {threshold}");
             }
         }
     }
@@ -467,13 +391,6 @@ mod tests {
                             expected,
                             "seed {seed}, query {query:?}, {measure:?}, threshold {threshold}"
                         );
-                        assert_eq!(
-                            Faerie(&new.index)
-                                .retrieve(&query, measure, threshold)
-                                .unwrap(),
-                            expected,
-                            "Faerie: seed {seed}, query {query:?}, {measure:?}, {threshold}"
-                        );
                         cases += 1;
                         // A case is nontrivial when it returns some, but not all, terms.
                         nontrivial +=
@@ -485,74 +402,6 @@ mod tests {
         assert_eq!(cases, 620 * 4 * 18);
         // Guard against a generator that only produces trivial cases.
         assert!(nontrivial > cases / 4, "{nontrivial} of {cases}");
-    }
-
-    /// Candidate spans of a random text, as the span rules would give them: every window of
-    /// up to five words, so neighbouring spans share most of their grams.
-    fn random_document(rng: &mut Rng, terms: &[String]) -> Vec<String> {
-        let mut words: Vec<String> = Vec::new();
-        for _ in 0..1 + rng.below(8) {
-            let source = &terms[rng.below(terms.len())];
-            let piece = match rng.below(4) {
-                0 => edit(rng, source),
-                1 => random_term(rng),
-                _ => source.clone(),
-            };
-            words.extend(piece.split(' ').map(str::to_owned));
-        }
-        let mut spans = Vec::new();
-        for start in 0..words.len() {
-            for end in start + 1..=words.len().min(start + 5) {
-                spans.push(words[start..end].join(" "));
-            }
-        }
-        // A repeated span and edge cases: empty, padded short strings, absent grams.
-        let again = spans[rng.below(spans.len())].clone();
-        spans.push(again);
-        spans.extend(["", "a", "\u{1}", "zzzzzzzz"].map(str::to_owned));
-        spans
-    }
-
-    #[test]
-    fn faerie_documents_equal_oracle() {
-        // D13: per-document retrieval returns, for every span, exactly the per-span answer.
-        let mut cases = 0usize;
-        let mut nonempty = 0usize;
-        for (seed, vocab_size, documents) in [(11, 200, 40), (12, 1000, 30), (13, 3000, 20)] {
-            let mut rng = Rng(seed);
-            let terms: Vec<String> = (0..vocab_size).map(|_| random_term(&mut rng)).collect();
-            let index = InvertedIndex::from_terms(terms.iter().map(String::as_str));
-            let oracle = OracleIndex::from_terms(terms.iter().map(String::as_str));
-            let faerie = Faerie(&index.index);
-            for _ in 0..documents {
-                let document = random_document(&mut rng, &terms);
-                let queries: Vec<&str> = document.iter().map(String::as_str).collect();
-                for measure in [Jaccard, Dice, Cosine, Overlap] {
-                    let mut thresholds = vec![0.0, 0.3, 0.5, 0.7, 0.8, 0.9, 1.0, 2.0 / 3.0, 0.75];
-                    for _ in 0..3 {
-                        let query_size = 1 + rng.below(12);
-                        let size = 1 + rng.below(20);
-                        let common = 1 + rng.below(query_size.min(size));
-                        thresholds.push(measure.retrieval_from_counts(common, query_size, size));
-                    }
-                    for threshold in thresholds {
-                        let found = faerie.retrieve_all(&queries, measure, threshold).unwrap();
-                        assert_eq!(found.len(), queries.len());
-                        for (query, found) in queries.iter().zip(found) {
-                            let expected = oracle.retrieve(query, measure, threshold).unwrap();
-                            assert_eq!(
-                                found, expected,
-                                "seed {seed}, query {query:?}, {measure:?}, {threshold}"
-                            );
-                            cases += 1;
-                            nonempty += usize::from(!expected.is_empty());
-                        }
-                    }
-                }
-            }
-        }
-        println!("Faerie document cases: {cases}, nonempty {nonempty}");
-        assert!(nonempty > cases / 4, "{nonempty} of {cases}");
     }
 
     // Syllables for word-like synthetic terms with realistic trigram sharing.

@@ -108,11 +108,3 @@ pub fn synthetic(sample: &[String], counts: Counts, seed: u64) -> TextSet {
             .collect(),
     }
 }
-
-/// Mean word count, for the report.
-pub fn mean_words(docs: &[String]) -> f64 {
-    if docs.is_empty() {
-        return 0.0;
-    }
-    docs.iter().map(|d| d.split_whitespace().count()).sum::<usize>() as f64 / docs.len() as f64
-}

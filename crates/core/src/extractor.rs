@@ -517,10 +517,6 @@ pub(crate) fn run(
 
     let mut found = Vec::new();
     let mut queries: Vec<Option<String>> = vec![None; runs.len()];
-    // A per-document retriever sees all of its source's spans at once, after span generation;
-    // the others match span by span.
-    let mut pending: Vec<Vec<(CandidateSpan<'_>, String)>> =
-        (0..runs.len()).map(|_| Vec::new()).collect();
     let mut damaged = None;
     span_rules.visit_spans(
         text,
@@ -542,21 +538,13 @@ pub(crate) fn run(
                 }
                 let slot = shared[source];
                 let query = queries[slot].get_or_insert_with(|| normalizers[slot](&span.text));
-                if r.retrieval.per_document() {
-                    let copy = CandidateSpan {
-                        start: span.start,
-                        end: span.end,
-                        text: span.text.clone(),
-                        char_length: span.char_length,
-                        token_count: span.token_count,
-                    };
-                    pending[source].push((copy, query.clone()));
-                    continue;
-                }
-                let group = retrievers[source]
-                    .retrieve(query, r.settings.measure, r.settings.threshold)
-                    .and_then(|ids| match_span(r.index, &span, query, ids, &r.settings));
-                match group {
+                match match_span(
+                    r.index,
+                    retrievers[source].as_ref(),
+                    &span,
+                    query,
+                    &r.settings,
+                ) {
                     Ok(entries) if !entries.is_empty() => found.push(Found {
                         source,
                         char_length: span.char_length,
@@ -573,25 +561,6 @@ pub(crate) fn run(
     )?;
     if let Some(damaged) = damaged {
         return Err(damaged.into());
-    }
-    for (source, spans) in pending.iter().enumerate() {
-        if spans.is_empty() {
-            continue;
-        }
-        let r = &runs[source];
-        let batch: Vec<&str> = spans.iter().map(|(_, query)| query.as_str()).collect();
-        let ids =
-            retrievers[source].retrieve_all(&batch, r.settings.measure, r.settings.threshold)?;
-        for ((span, query), ids) in spans.iter().zip(ids) {
-            let entries = match_span(r.index, span, query, ids, &r.settings)?;
-            if !entries.is_empty() {
-                found.push(Found {
-                    source,
-                    char_length: span.char_length,
-                    entries,
-                });
-            }
-        }
     }
     // Spans were visited in generation order, sources in order within each span. A stable sort
     // by source gives source-major order with each source in generation order.
@@ -612,13 +581,13 @@ pub(crate) fn run(
 /// preferred synonym, then the lexical first term. Entries sort by `entry_order`.
 fn match_span(
     index: &Index,
+    retriever: &dyn CandidateRetriever,
     span: &CandidateSpan<'_>,
     query: &str,
-    term_ids: Vec<u32>,
     settings: &Settings<'_>,
 ) -> Result<MatchGroup, Damaged> {
     let mut best = BTreeMap::new();
-    for term_id in term_ids {
+    for term_id in retriever.retrieve(query, settings.measure, settings.threshold)? {
         let term_id = usize::try_from(term_id).map_err(|_| Damaged)?;
         let term = index.term(term_id)?;
         let score = settings.measure.reported_similarity(query, term);

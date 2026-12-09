@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 
 use speed_metal_oxide::{
     BuildOptions, ConceptStore, ConceptStoreBuilder, IndexError, MatchOptions, Matcher, Measure,
-    OverlappingCriteria, RetrievalAlgorithm, SpanRules, build_index, check_source_name,
-    collect_stopwords, load_rrf, read_index_info, validate_index,
+    OverlappingCriteria, SpanRules, build_index, check_source_name, collect_stopwords, load_rrf,
+    read_index_info, validate_index,
 };
 use tempfile::tempdir;
 
@@ -235,11 +235,6 @@ fn opened_index_matches_in_memory_path() {
             let (c, g) = assert_same(&memory, &opened, &fixture_texts());
             cases += c;
             groups += g;
-            // D13: the retriever changes speed only, never match groups.
-            let faerie = opened.with_retrieval(RetrievalAlgorithm::Faerie);
-            let (c, g) = assert_same(&memory, &faerie, &fixture_texts());
-            cases += c;
-            groups += g;
         }
         let direct = Matcher::open(&info.data_file, false).unwrap();
         assert_same(&memory, &direct, &fixture_texts());
@@ -254,12 +249,6 @@ fn opened_index_matches_in_memory_path() {
         build_index(&store, &pointer, None).unwrap();
         let memory = Matcher::new(generated(seed, size, build).0).unwrap();
         let (c, g) = assert_same(&memory, &Matcher::open(&pointer, false).unwrap(), &texts);
-        cases += c;
-        groups += g;
-        let faerie = Matcher::open(&pointer, false)
-            .unwrap()
-            .with_retrieval(RetrievalAlgorithm::Faerie);
-        let (c, g) = assert_same(&memory, &faerie, &texts);
         cases += c;
         groups += g;
     }

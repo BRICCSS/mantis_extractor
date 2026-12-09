@@ -16,7 +16,6 @@
 #![warn(missing_docs)]
 
 mod extractor;
-mod faerie;
 mod index;
 mod matcher;
 mod ngrams;

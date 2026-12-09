@@ -298,8 +298,8 @@ mod tests {
         assert_eq!(default.retrieval(), RetrievalAlgorithm::CpMerge);
         let chosen = Matcher::new(store().unwrap())
             .unwrap()
-            .with_retrieval(RetrievalAlgorithm::Faerie);
-        assert_eq!(chosen.retrieval(), RetrievalAlgorithm::Faerie);
+            .with_retrieval(RetrievalAlgorithm::CpMerge);
+        assert_eq!(chosen.retrieval(), RetrievalAlgorithm::CpMerge);
         let text = "The amber spindle and amber spindels.";
         for threshold in [0.5, 0.7, 1.0] {
             let options = MatchOptions {

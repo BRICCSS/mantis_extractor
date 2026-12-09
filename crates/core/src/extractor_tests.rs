@@ -7,8 +7,8 @@ use std::sync::Arc;
 use super::*;
 use crate::test_support::{Rng, STOPWORDS, text, vocabulary};
 use crate::{
-    BuildOptions, ConceptStore, ConceptStoreBuilder, MatchOptions, Matcher, RetrievalAlgorithm,
-    build_index, collect_stopwords,
+    BuildOptions, ConceptStore, ConceptStoreBuilder, MatchOptions, Matcher, build_index,
+    collect_stopwords,
 };
 
 /// A copy of `Matcher`'s matching code before M5, kept as a test-only oracle for P1 and P2.
@@ -369,11 +369,6 @@ fn matcher_errors_are_unchanged() {
 /// Two to four sources with their own vocabularies (sometimes shared), normalization and
 /// options, and texts that mix all their terms.
 fn random_extractor(rng: &mut Rng, seed: u64) -> (Extractor, Vec<String>) {
-    random_extractor_with(rng, seed, false)
-}
-
-/// As `random_extractor`; with `faerie`, each new vocabulary uses Faerie half the time.
-fn random_extractor_with(rng: &mut Rng, seed: u64, faerie: bool) -> (Extractor, Vec<String>) {
     let mut vocabularies: Vec<(Arc<Vocabulary>, bool)> = Vec::new();
     let mut builder = Extractor::builder().span_rules(random_rules(rng));
     let mut terms = Vec::new();
@@ -384,11 +379,7 @@ fn random_extractor_with(rng: &mut Rng, seed: u64, faerie: bool) -> (Extractor, 
             let build = random_build(rng);
             let (vocab_store, vocab_terms) = store(seed * 10 + k as u64, &build);
             terms.extend(vocab_terms);
-            let mut vocabulary = Vocabulary::new(vocab_store).unwrap();
-            if faerie && rng.chance(50) {
-                vocabulary = vocabulary.with_retrieval(RetrievalAlgorithm::Faerie);
-            }
-            let shared = Arc::new(vocabulary);
+            let shared = Arc::new(Vocabulary::new(vocab_store).unwrap());
             vocabularies.push((Arc::clone(&shared), build.lowercase));
             (shared, build.lowercase)
         };
@@ -427,37 +418,6 @@ fn several_sources_equal_each_source_alone() {
     assert_eq!(calls, 1200);
     assert!(groups > 3000, "only {groups} groups compared");
     assert!(mixed > 200, "only {mixed} calls matched several sources");
-}
-
-#[test]
-fn several_sources_with_faerie_equal_each_source_alone() {
-    // Proposal §2, P2, with D13: retrieval changes speed only. Sources that hand a whole
-    // document's spans to Faerie, mixed with CPMerge sources, give the oracle's groups in the
-    // oracle's order.
-    let (mut calls, mut groups, mut faerie) = (0, 0, 0);
-    for seed in 0..40 {
-        let mut rng = Rng(9100 + seed);
-        let (extractor, terms) = random_extractor_with(&mut rng, seed, true);
-        faerie += (0..extractor.source_count())
-            .filter(|&i| extractor.vocabulary(i).unwrap().retrieval() == RetrievalAlgorithm::Faerie)
-            .count();
-        for _ in 0..15 {
-            let text = text(&mut rng, &terms);
-            let tokens = tokens(&mut rng, &text);
-            let call = random_call(&mut rng);
-            let found = extractor.match_tokens(&text, &tokens, &call).unwrap();
-            assert_eq!(
-                found,
-                each_alone(&extractor, &text, &tokens, call),
-                "seed {seed}"
-            );
-            calls += 1;
-            groups += found.len();
-        }
-    }
-    assert_eq!(calls, 600);
-    assert!(faerie > 20, "only {faerie} Faerie sources");
-    assert!(groups > 1000, "only {groups} groups compared");
 }
 
 // ---------------------------------------------------------------------------------------------
