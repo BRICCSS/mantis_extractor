@@ -1,6 +1,6 @@
 # M8 notes: Retrieval algorithms and performance
 
-Status: steps 1–5 done. The retrieval benchmark is complete enough to decide D13 (see "Step 2–4: Faerie and the retrieval decision"). Steps 6 and 7 (parallel scaling, large builds) have tests and tool commands but no committed results yet. The full set of sections the task asks for comes at the end of the task.
+Status: done, apart from one item of step 5 (see Questions). Step 1 was reviewed on its own; steps 2–4 decided D13 and Faerie was removed; steps 6 and 7 were measured on 2026-12-09 with CPMerge only.
 
 ## Step 1: retriever interface
 
@@ -131,3 +131,72 @@ After commit `3477f16` (the last commit with Faerie):
 
 - The per-document path moved from `Matcher::match_tokens` to `extractor::run` when M5 was merged in, because M5 made `Matcher` a one-source extractor.
 - Only the 100k-term vocabulary has the full step 4 matrix; 1M is missing and 10M covers MedMentions text only (see "Not completed").
+
+## Steps 6–7: parallel, long-running and large-index measurements
+
+Measured on 2026-12-09 after Faerie was removed, so every number is CPMerge. Same machine as above (i9-12900K, 16 cores and 24 threads, 128 GB RAM, Windows 11 Pro, rustc 1.100.1, release build). Text: 50 MedMentions abstracts, Jaccard 0.7, default options, warm page cache. Real UMLS wasn't used (`SMO_UMLS_DIR` isn't set on this machine), so step 7 uses the synthetic 10M-term vocabulary, as the task allows. Full tables: [build.md](../../tools/retrieval-eval/results/build.md), [parallel.md](../../tools/retrieval-eval/results/parallel.md), [python-threads.md](../../tools/retrieval-eval/results/python-threads.md) and [large.md](../../tools/retrieval-eval/results/large.md).
+
+### Builds (R7.2)
+
+| Requested terms | Distinct terms | Concepts | Generate s | Build s | File MiB | Peak resident MiB |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1,000,000 | 876,105 | 400,241 | 3.3 | 8.9 | 269.3 | 1,109 |
+| 10,000,000 | 8,320,195 | 4,000,790 | 38.8 | 105.5 | 2,449.0 | 9,642 |
+
+Build time covers writing, flushing, fully validating and swapping in the file. The 100k-term index was kept from the D13 benchmark and not rebuilt, so it has no row.
+
+### Parallel scaling (R7.1, R2.7), 1M terms
+
+| Threads or processes | Rust threads, docs/s | Speed-up | Processes, docs/s | Speed-up | Python threads, docs/s | Speed-up |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 125.6 | 1.00 | 127.7 | 1.00 | 124.8 | 1.00 |
+| 2 | 243.8 | 1.94 | 243.6 | 1.91 | 238.8 | 1.91 |
+| 4 | 464.3 | 3.70 | 447.5 | 3.50 | 456.7 | 3.66 |
+| 8 | 870.7 | 6.93 | 857.6 | 6.72 | 818.9 | 6.56 |
+| 16 | 1,239.5 | 9.87 | 1,339.0 | 10.48 | 1,213.4 | 9.73 |
+| 24 | 1,544.3 | 12.29 | 1,742.1 | 13.64 | 1,409.2 | 11.29 |
+
+- **Near-linear to 8,** then flatter. Past 8 the machine's efficiency cores and hyper-threads take over, so 16 and 24 are not 16 and 24 full cores.
+- **Every thread and process returned the single-thread results** (compared by digest).
+- **Processes share the index.** Each process holds about 36 MiB resident and under 4 MiB private, whatever the count, because the mapped index pages are shared.
+- **Python releases the GIL.** Threads calling `Matcher.match` scale almost as well as Rust threads; one Python thread matches at the same speed as one Rust thread.
+
+### Large index (R7.3), 10M terms
+
+Median of 3 new processes each.
+
+| Open | Open ms | Private added by open, MiB | Docs/s | Private after matching, MiB | Resident after matching, MiB |
+|---|---:|---:|---:|---:|---:|
+| validated | 1,396.1 | 4.8 | 69.5 | 8.3 | 2,456.1 |
+| trusted | 0.3 | 4.8 | 68.0 | 8.4 | 68.9 |
+
+- **A trusted open is instant** and reads almost nothing: resident memory grows only with the pages matching touches. A validated open reads the whole 2.4 GB file, which is why its resident memory is the file size.
+- **Matching speed on 10M terms** is about half the speed on 1M terms (68–70 against 126 documents/s), with the same text and options.
+
+### Long-running tests
+
+Run as the tool README describes. All pass.
+
+- `threads_share_one_matcher`: 24 threads × 3 rounds × 240 cases in 6.6 s, all equal to the single-thread results.
+- `processes_share_one_index_file`: 8 processes agree with the single-process results.
+- `reload_while_matching`: 8 threads matched during a rebuild and `reload()`. Of 3,584 matches, 2,041 used the old index and 1,543 the new one; none failed, and none mixed the two.
+- Python `test_threads_calling_match_overlap_in_time`: passes.
+
+## Summary
+
+- **Retrieval (D13):** CPMerge is the only retriever. A Faerie-style retriever was built, proven exact and benchmarked; it was slower in 95 of 96 cells at 100k terms and in every cell at 10M terms, so it was removed. Commit `3477f16` holds its last version.
+- **Retriever interface:** `CandidateRetriever` returns `Result<Vec<u32>, Damaged>`. The algorithm is a `RetrievalAlgorithm` value chosen per `Vocabulary` (since M5), with one variant, `CpMerge`, and stays `#[non_exhaustive]`.
+- **Parallel use works and scales:** about 7 times faster on 8 threads or processes, with identical results, a shared index across processes and the GIL released in Python.
+- **Large vocabularies:** a 10M-term index builds in under 2.5 minutes with under 10 GB of RAM, opens trusted in 0.3 ms, and matches abstracts at about 70 documents/s.
+- **QuickUMLS (step 5):** about 4 times as fast as QuickUMLS's `_match` on synthetic 100k and 1M vocabularies ([results](../../tools/retrieval-eval/results/quickumls.md)).
+
+## Questions
+
+1. **`performance-predictions.md` isn't filled in.** Step 5 asks for its "What happened" section (P1–P5). The QuickUMLS timings exist in `results/quickumls.md`, but nobody has written them up against the predictions yet. Should that be done before M8 is closed, or as a small follow-up?
+2. **Real UMLS:** steps 4 and 7 used synthetic vocabularies because `SMO_UMLS_DIR` isn't set on this machine. Is a run on real UMLS English wanted before release (M7 or M10), or are the synthetic numbers enough?
+
+## Suggested next steps
+
+- Fill in P1–P5 in `performance-predictions.md` from `results/quickumls.md` (question 1).
+- Update the M8 row in `plan.md` to done.
+- M6 (the spaCy component) is next; its design brief is [tasks/M6-design-brief.md](../tasks/M6-design-brief.md). P6–P9 are measured there.
