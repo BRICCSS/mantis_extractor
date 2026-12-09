@@ -197,7 +197,7 @@ class Source:
         ...
     @property
     def vocabulary(self) -> Vocabulary:
-        """The vocabulary this source matches against."""
+        """The vocabulary this source matches against: the same object that was passed in."""
         ...
 
 @final

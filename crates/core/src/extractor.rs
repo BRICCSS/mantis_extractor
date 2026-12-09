@@ -84,12 +84,17 @@ impl Default for CallOptions {
 /// source. Groups are ranked by the mode's key with a stable sort over the input order (sources
 /// in declaration order, each in span-generation order), so ties go to the earlier source and
 /// then to the earlier span.
+///
+/// A group's similarity, here and in [`OverlappingCriteria`](crate::OverlappingCriteria), is
+/// that of its first entry. Entries are ordered by similarity plus one for a preferred term, so
+/// the first entry can be a preferred term with a lower similarity than another entry in the
+/// group. This is the key `Matcher` has always used (reference §§6–7).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CrossSource {
-    /// Higher top similarity, then longer character interval. Every source must use the same
-    /// measure, so that scores are comparable.
+    /// Higher similarity of the group's first entry, then longer character interval. Every
+    /// source must use the same measure, so that scores are comparable.
     Score,
-    /// Longer character interval, then higher top similarity.
+    /// Longer character interval, then higher similarity of the group's first entry.
     Length,
     /// Earlier source, then that source's own `overlapping_criteria`.
     SourceOrder,
