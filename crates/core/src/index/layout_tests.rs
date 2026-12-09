@@ -160,7 +160,7 @@ fn read_all(index: Index, texts: &[String]) -> Outcome {
         }
         results
     };
-    let matcher = Matcher::from_index(index, None);
+    let matcher = Matcher::from_index(index);
     let results = match_all(&matcher, &mut failed);
     let matcher = matcher.with_retrieval(RetrievalAlgorithm::Faerie);
     let faerie = match_all(&matcher, &mut failed);

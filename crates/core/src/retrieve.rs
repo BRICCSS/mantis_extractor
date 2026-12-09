@@ -61,6 +61,16 @@ impl RetrievalAlgorithm {
     }
 }
 
+impl RetrievalAlgorithm {
+    /// This algorithm's retriever over one index, for one matching call.
+    pub(crate) fn over(self, index: &Index) -> Box<dyn CandidateRetriever + '_> {
+        match self {
+            Self::CpMerge => Box::new(CpMerge(index)),
+            Self::Faerie => Box::new(Faerie(index)),
+        }
+    }
+}
+
 /// CPMerge retrieval over one index, as the matcher uses it.
 pub(crate) struct CpMerge<'a>(pub(crate) &'a Index);
 

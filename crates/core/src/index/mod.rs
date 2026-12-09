@@ -23,7 +23,7 @@ use crate::{BuildOptions, ConceptStore};
 
 pub use layout::Damaged;
 pub(crate) use layout::{Index, U32s, unpack_link};
-pub(crate) use storage::{open_index, reopen_index};
+pub(crate) use storage::{info_of, open_index, reopen_index};
 
 #[cfg(test)]
 pub(crate) use layout::{Parts, write_index};
@@ -112,6 +112,14 @@ pub enum IndexError {
         /// The largest allowed value.
         limit: u64,
     },
+    /// The source name to store in the index is not a valid source name.
+    #[error(
+        "the source name {name:?} is invalid; use only A-Z, a-z, 0-9, '_', '-' and '.' (an extractor reports this name)"
+    )]
+    SourceName {
+        /// The rejected name.
+        name: String,
+    },
     /// A path that can't be used for an index.
     #[error("{}: {what}", path.display())]
     Path {
@@ -159,6 +167,20 @@ pub struct IndexInfo {
     pub file_size: u64,
 }
 
+/// Check that `name` can be stored as an index's source name: nonempty, and only
+/// `A-Z a-z 0-9 _ - .`. These are the names an [`Extractor`](crate::Extractor) accepts, so a
+/// source can always take the name stored in its index. [`build_index`] runs this check; a
+/// caller can run it before loading a large vocabulary.
+pub fn check_source_name(name: &str) -> Result<(), IndexError> {
+    if crate::extractor::valid_source_name(name) {
+        Ok(())
+    } else {
+        Err(IndexError::SourceName {
+            name: name.to_owned(),
+        })
+    }
+}
+
 /// Build an index from a loaded vocabulary and swap it in at `output`.
 ///
 /// `output` is the pointer file. The new data file is written beside it, flushed to disk and
@@ -169,7 +191,8 @@ pub struct IndexInfo {
 /// Run one build per pointer file at a time. Concurrent builds never corrupt a file, but the
 /// last swap wins and its cleanup may delete the other build's data file.
 ///
-/// Fails if `output` exists and is not a pointer file, if the vocabulary exceeds a limit of the
+/// Fails, before writing anything, if `source_name` is not valid ([`check_source_name`]). Fails if
+/// `output` exists and is not a pointer file, if the vocabulary exceeds a limit of the
 /// format, or if a file can't be written or replaced. The swap error names the pointer file and
 /// the likely cause.
 pub fn build_index(
@@ -177,6 +200,9 @@ pub fn build_index(
     output: &Path,
     source_name: Option<&str>,
 ) -> Result<IndexInfo, IndexError> {
+    if let Some(name) = source_name {
+        check_source_name(name)?;
+    }
     storage::build(store, output, source_name)
 }
 

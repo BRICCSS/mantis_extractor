@@ -269,3 +269,32 @@ fn build_refuses_to_replace_other_files() {
     );
     assert_eq!(fs::read_to_string(&target).unwrap(), "keep me");
 }
+
+#[test]
+fn build_refuses_an_invalid_source_name_before_reading() {
+    // Review of M5, finding 1: the name is checked by the argument parser, so a missing RRF
+    // file is never reached and nothing is written.
+    let dir = tempdir().unwrap();
+    let pointer = dir.path().join("vocab.smo");
+    let message = stderr(
+        cli()
+            .args([
+                "build",
+                "--mrconso",
+                "missing.RRF",
+                "--mrsty",
+                "missing.RRF",
+            ])
+            .arg("--output")
+            .arg(&pointer)
+            .args(["--source-name", "UMLS 2025AA"])
+            .output()
+            .unwrap(),
+    );
+    assert!(
+        message.contains("UMLS 2025AA") && message.contains("A-Z"),
+        "{message}"
+    );
+    assert!(!message.contains("missing.RRF"), "{message}");
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
+}

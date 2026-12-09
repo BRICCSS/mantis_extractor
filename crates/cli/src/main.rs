@@ -1,4 +1,7 @@
-//! Match local text files against a single vocabulary, and build, check and inspect index files.
+//! Match local text files against one vocabulary or several (`match --config`), and build, check
+//! and inspect index files.
+
+mod config;
 
 use std::error::Error;
 use std::fs::{self, File};
@@ -9,8 +12,9 @@ use std::process::ExitCode;
 use clap::{Args, Parser, Subcommand};
 use serde::Serialize;
 use speed_metal_oxide::{
-    BuildOptions, CharOffsets, IndexInfo, MatchOptions, Matcher, Measure, OverlappingCriteria,
-    SpanRules, build_index, collect_stopwords, load_rrf_files, read_index_info, validate_index,
+    BuildOptions, CallOptions, CharOffsets, Extractor, IndexInfo, MatchGroup, MatchOptions,
+    Matcher, Measure, OverlappingCriteria, SpanRules, build_index, check_source_name,
+    collect_stopwords, load_rrf_files, read_index_info, validate_index,
 };
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -25,7 +29,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Match UTF-8 .txt files in a directory and write one JSON line per concept.
+    /// Match UTF-8 .txt files in a directory and write one JSON line per concept. With
+    /// --config, match several sources described in a TOML file.
     Match(MatchArgs),
     /// Build an index file from RRF tables and swap it in at PATH.
     Build(BuildArgs),
@@ -47,9 +52,9 @@ struct BuildSettings {
 }
 
 impl BuildSettings {
-    fn options(self) -> BuildOptions {
+    fn options(&self) -> BuildOptions {
         BuildOptions {
-            language: self.language,
+            language: self.language.clone(),
             lowercase: self.lowercase,
             normalize_unicode: self.normalize_unicode,
         }
@@ -69,8 +74,9 @@ struct BuildArgs {
     output: PathBuf,
     #[command(flatten)]
     settings: BuildSettings,
-    /// Optional name recorded in the index header.
-    #[arg(long)]
+    /// Optional name recorded in the index header, which `match --config` uses when a source
+    /// has no name. Only A-Z, a-z, 0-9, '_', '-' and '.'.
+    #[arg(long, value_parser = source_name)]
     source_name: Option<String>,
 }
 
@@ -93,10 +99,10 @@ struct InfoArgs {
 #[derive(Args)]
 struct MatchArgs {
     /// Path to the MRCONSO vocabulary table.
-    #[arg(long, required_unless_present = "index", requires = "mrsty")]
+    #[arg(long, required_unless_present_any = ["index", "config"], requires = "mrsty")]
     mrconso: Option<PathBuf>,
     /// Path to the MRSTY category table.
-    #[arg(long, required_unless_present = "index", requires = "mrconso")]
+    #[arg(long, required_unless_present_any = ["index", "config"], requires = "mrconso")]
     mrsty: Option<PathBuf>,
     /// Index pointer file (or data file) from `build`, instead of RRF tables.
     #[arg(
@@ -105,6 +111,19 @@ struct MatchArgs {
         conflicts_with_all = ["mrconso", "mrsty", "language", "lowercase", "normalize_unicode"]
     )]
     index: Option<PathBuf>,
+    /// TOML file describing several sources, their settings, stopwords and cross_source.
+    /// Replaces every vocabulary and per-source flag. Each JSON line gains source and
+    /// qualified_id.
+    #[arg(
+        long,
+        value_name = "FILE",
+        conflicts_with_all = [
+            "mrconso", "mrsty", "index", "language", "lowercase", "normalize_unicode",
+            "threshold", "similarity", "window", "min_match_length", "overlapping_criteria",
+            "accepted_categories", "keep_uppercase", "stopwords",
+        ]
+    )]
+    config: Option<PathBuf>,
     /// Directory containing the input documents.
     #[arg(long, value_name = "DIR")]
     input: PathBuf,
@@ -144,6 +163,13 @@ struct MatchArgs {
     /// UTF-8 file with one stopword per line.
     #[arg(long, value_name = "FILE")]
     stopwords: Option<PathBuf>,
+}
+
+/// Checked before any vocabulary is loaded.
+fn source_name(value: &str) -> std::result::Result<String, String> {
+    check_source_name(value)
+        .map(|()| value.to_owned())
+        .map_err(|e| e.to_string())
 }
 
 fn threshold(value: &str) -> std::result::Result<f64, &'static str> {
@@ -190,6 +216,10 @@ struct Record<'a> {
     text: &'a str,
     term: &'a str,
     concept_id: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    source: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    qualified_id: Option<String>,
     similarity: f64,
     preferred: bool,
     categories: &'a [String],
@@ -203,22 +233,45 @@ fn read_document(path: &Path) -> Result<(&str, String)> {
     Ok((file, read_text(path)?))
 }
 
+/// One vocabulary with options per call, or several sources from a config file.
+enum Engine {
+    Matcher(Matcher, MatchOptions),
+    Extractor(Extractor, CallOptions),
+}
+
+impl Engine {
+    /// Groups in output order, each with its source name in config mode.
+    fn groups(&self, text: &str) -> Result<Vec<(Option<&str>, MatchGroup)>> {
+        Ok(match self {
+            Self::Matcher(matcher, options) => matcher
+                .match_text(text, options)?
+                .into_iter()
+                .map(|group| (None, group))
+                .collect(),
+            Self::Extractor(extractor, call) => extractor
+                .match_text(text, call)?
+                .into_iter()
+                .map(|group| (extractor.source_name(group.source), group.entries))
+                .collect(),
+        })
+    }
+}
+
 fn write_matches<'a>(
     out: impl Write,
     documents: impl IntoIterator<Item = Result<(&'a str, String)>>,
-    matcher: &Matcher,
-    options: &MatchOptions,
+    engine: &Engine,
 ) -> Result<()> {
     let mut out = BufWriter::new(out);
     for document in documents {
         let (file, text) = document?;
-        let groups = matcher.match_text(&text, options)?;
+        let groups = engine.groups(&text)?;
         let bytes = groups
             .iter()
-            .flatten()
+            .flat_map(|(_, entries)| entries)
             .flat_map(|entry| [entry.start, entry.end]);
         let offsets = CharOffsets::for_offsets(&text, bytes);
-        for (group, entries) in groups.into_iter().enumerate() {
+        for (group, (source, entries)) in groups.into_iter().enumerate() {
             for entry in entries {
                 let row = Record {
                     file,
@@ -228,6 +281,8 @@ fn write_matches<'a>(
                     text: &entry.span_text,
                     term: &entry.term,
                     concept_id: &entry.concept_id,
+                    source,
+                    qualified_id: source.map(|name| format!("{name}:{}", entry.concept_id)),
                     similarity: entry.similarity,
                     preferred: entry.preferred,
                     categories: &entry.categories,
@@ -285,24 +340,35 @@ impl BuildArgs {
 }
 
 impl MatchArgs {
-    fn run(self) -> Result<()> {
-        let (matcher, mut inputs) = match (self.index, self.mrconso, self.mrsty) {
-            (Some(index), ..) => {
-                let data_file = read_index_info(&index)?.data_file;
-                (Matcher::open(&index, false)?, vec![index, data_file])
-            }
-            (None, Some(mrconso), Some(mrsty)) => {
-                let store = load_rrf_files(&mrconso, &mrsty, self.settings.options())?;
-                (Matcher::new(store)?, vec![mrconso, mrsty])
-            }
-            _ => return Err("supply --index or both --mrconso and --mrsty".into()),
+    /// The engine and every file it read, so the output can't replace one of them.
+    fn engine(&mut self) -> Result<(Engine, Vec<PathBuf>)> {
+        let call = CallOptions {
+            best_match: !self.no_best_match,
+            ignore_syntax: self.ignore_syntax,
         };
+        if let Some(config) = &self.config {
+            let loaded = config::load(config)?;
+            return Ok((Engine::Extractor(loaded.extractor, call), loaded.inputs));
+        }
+        let (matcher, mut inputs) =
+            match (self.index.take(), self.mrconso.take(), self.mrsty.take()) {
+                (Some(index), ..) => {
+                    let data_file = read_index_info(&index)?.data_file;
+                    (Matcher::open(&index, false)?, vec![index, data_file])
+                }
+                (None, Some(mrconso), Some(mrsty)) => {
+                    let store = load_rrf_files(&mrconso, &mrsty, self.settings.options())?;
+                    (Matcher::new(store)?, vec![mrconso, mrsty])
+                }
+                _ => return Err("supply --config, --index or both --mrconso and --mrsty".into()),
+            };
         let stopwords = self
             .stopwords
             .as_deref()
             .map(read_text)
             .transpose()?
             .unwrap_or_default();
+        inputs.extend(self.stopwords.iter().cloned());
         let options = MatchOptions {
             threshold: self.threshold,
             measure: self.similarity,
@@ -311,21 +377,26 @@ impl MatchArgs {
             overlapping_criteria: self.overlapping_criteria,
             accepted_categories: self
                 .accepted_categories
+                .take()
                 .map(|items| items.into_iter().collect()),
             keep_uppercase: self.keep_uppercase,
-            best_match: !self.no_best_match,
-            ignore_syntax: self.ignore_syntax,
+            best_match: call.best_match,
+            ignore_syntax: call.ignore_syntax,
             span_rules: SpanRules {
                 stopwords: collect_stopwords(stopwords.lines().map(str::trim)),
                 ..Default::default()
             },
         };
+        Ok((Engine::Matcher(matcher, options), inputs))
+    }
+
+    fn run(mut self) -> Result<()> {
+        let (engine, inputs) = self.engine()?;
         let paths = documents(&self.input)?;
         let documents = paths.iter().map(|path| read_document(path));
         if let Some(path) = self.output {
             if path.try_exists().map_err(|e| file_error(&path, e))? {
                 let target = fs::canonicalize(&path).map_err(|e| file_error(&path, e))?;
-                inputs.extend(self.stopwords.iter().cloned());
                 for source in paths.iter().chain(&inputs) {
                     if fs::canonicalize(source).map_err(|e| file_error(source, e))? == target {
                         return Err(
@@ -336,9 +407,9 @@ impl MatchArgs {
             }
             let documents = documents.collect::<Result<Vec<_>>>()?;
             let out = File::create(&path).map_err(|e| file_error(&path, e))?;
-            write_matches(out, documents.into_iter().map(Ok), &matcher, &options)
+            write_matches(out, documents.into_iter().map(Ok), &engine)
         } else {
-            write_matches(io::stdout().lock(), documents, &matcher, &options)
+            write_matches(io::stdout().lock(), documents, &engine)
         }
     }
 }

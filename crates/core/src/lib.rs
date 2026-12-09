@@ -7,11 +7,15 @@
 //! A vocabulary can be matched in memory ([`Matcher::new`]) or built once into an index file
 //! ([`build_index`]) and opened by any number of processes ([`Matcher::open`]). Index data
 //! files are memory-mapped: never modify one in place while it is open.
+//!
+//! Several vocabularies are matched together by an [`Extractor`]: each [`Source`] is a shared
+//! [`Vocabulary`] with its own settings, and the text is tokenized and windowed once (D1).
 
 // The only unsafe code maps an index file; see `index::storage::map_file`.
 #![deny(unsafe_code)]
 #![warn(missing_docs)]
 
+mod extractor;
 mod faerie;
 mod index;
 mod matcher;
@@ -22,11 +26,18 @@ mod rrf;
 mod similarity;
 mod spans;
 mod store;
+#[cfg(test)]
+mod test_support;
 mod tokens;
+mod vocabulary;
 
+pub use extractor::{
+    CallOptions, CrossSource, Extractor, ExtractorBuilder, ExtractorError, Source, SourceGroup,
+    SourceOptions,
+};
 pub use index::{
     Damaged, IndexError, IndexInfo, MAX_CATEGORIES, MAX_CONCEPTS, MAX_TERMS, build_index,
-    read_index_info, validate_index,
+    check_source_name, read_index_info, validate_index,
 };
 pub use matcher::{MatchEntry, MatchError, MatchGroup, MatchOptions, Matcher, OverlappingCriteria};
 pub use normalize::{BuildOptions, IncompatibleCaseOptions};
@@ -39,6 +50,7 @@ pub use spans::{
 };
 pub use store::{ConceptStore, ConceptStoreBuilder};
 pub use tokens::{CharOffsets, SimpleTokenizer, Token, Tokenizer, byte_to_char_offset};
+pub use vocabulary::Vocabulary;
 
 /// Version of this library. Indexes record the version that built them
 /// (requirement R2.10).

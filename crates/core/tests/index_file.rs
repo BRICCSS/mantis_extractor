@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 
 use speed_metal_oxide::{
     BuildOptions, ConceptStore, ConceptStoreBuilder, IndexError, MatchOptions, Matcher, Measure,
-    OverlappingCriteria, RetrievalAlgorithm, SpanRules, build_index, collect_stopwords, load_rrf,
-    read_index_info, validate_index,
+    OverlappingCriteria, RetrievalAlgorithm, SpanRules, build_index, check_source_name,
+    collect_stopwords, load_rrf, read_index_info, validate_index,
 };
 use tempfile::tempdir;
 
@@ -556,4 +556,32 @@ fn sources_and_paths_can_be_anywhere() {
     build_index(&tiny("C9000001"), &pointer, None).unwrap();
     let opened = Matcher::open(&pointer, false).unwrap();
     assert_eq!(concept_found(&opened), "C9000001");
+}
+
+#[test]
+fn builds_store_only_valid_source_names() {
+    // Review of M5, finding 1: an index stores only a name an extractor accepts (A-Z, a-z,
+    // 0-9, '_', '-', '.'), and a build with any other name writes nothing.
+    let dir = tempfile::tempdir().unwrap();
+    let pointer = dir.path().join("vocab.smo");
+    for bad in ["", "UMLS 2025AA", "umls:2025", "é", "a/b"] {
+        let error =
+            build_index(&fixture(BuildOptions::default()), &pointer, Some(bad)).unwrap_err();
+        assert!(
+            matches!(&error, IndexError::SourceName { name } if name == bad),
+            "{error}"
+        );
+        assert!(!error.is_io());
+        assert!(check_source_name(bad).is_err());
+        assert_eq!(
+            fs::read_dir(dir.path()).unwrap().count(),
+            0,
+            "{bad:?} wrote a file"
+        );
+    }
+    for good in ["umls", "UMLS_2025AA", "geo-names.v1", "9"] {
+        assert!(check_source_name(good).is_ok());
+        let info = build_index(&fixture(BuildOptions::default()), &pointer, Some(good)).unwrap();
+        assert_eq!(info.source_name.as_deref(), Some(good));
+    }
 }
