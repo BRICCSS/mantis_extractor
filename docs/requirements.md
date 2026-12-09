@@ -92,7 +92,7 @@ Separate from the unit tests; run on a schedule or by hand rather than on every 
 ## R8. Matching behavior
 
 - **R8.1** Tokenization: when spaCy is in use, its tokens and offsets are used. Without spaCy, a built-in Rust tokenizer that reports offsets is used. *(Agreed; built-in tokenizer chosen in D2)*
-- **R8.2** Part-of-speech and stopword heuristics are optional. When spaCy is in use, spaCy's part-of-speech tags and stopwords can feed them. *(Agreed; default stopword list without spaCy open)*
+- **R8.2** Part-of-speech and stopword heuristics are optional. When spaCy is in use, spaCy's part-of-speech tags and stopwords can feed them. *(Agreed; no stopword list ships with the project: stopwords come from spaCy or the user, decided 2026-12-09)*
 - **R8.3** Offsets point into the original text. *(Agreed; unit open, see D2)*
 - **R8.4** Text normalization (lowercasing, Unicode normalization, accent folding) is applied the same way at index time and query time, and the settings are stored in the index. *(Agreed)*
 - **R8.5** Feature parity with QuickUMLS and SimString's normalization options, without libiconv. *(Agreed)*
@@ -140,11 +140,10 @@ For clinical text and locked-down machines *(Agreed)*:
 - Concrete speed and memory targets for R5.1.
 - CLI details: subcommands, input forms (directory, stdin, JSONL with document IDs), output layout and formats (JSONL, brat standoff, BioC), filters.
 - Where the long-running tests in R7 run, how often, and where the large test vocabularies come from.
-- Default stopword list when spaCy isn't in use (R8.2).
 - Which library versions can open an index built by another version (R2.10).
 - Where the repo eventually lives publicly, and who has merge and release rights.
 - **Deferred:** what to include when building from UMLS (languages, source vocabularies, suppressed terms, term types, choice of preferred name).
-- **Deferred:** Python and spaCy interface details (batch calls, result types, `doc.ents` vs. span groups, supported spaCy versions, `nlp.pipe` behavior).
+- **Decided 2026-12-09 for M6:** Python and spaCy interface details (batch calls, result types, `doc.ents` vs. span groups, supported spaCy versions, `nlp.pipe` behavior): see [notes/M6-design-proposal.md](notes/M6-design-proposal.md).
 - Benchmark details: repeated runs, cold vs. warm cache, tools, where results are published.
 
 ## Backlog

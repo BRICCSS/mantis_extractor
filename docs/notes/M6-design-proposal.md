@@ -1,20 +1,49 @@
 # M6 design proposal: the spaCy/medspaCy component
 
-Answers [tasks/M6-design-brief.md](../tasks/M6-design-brief.md). This is a proposal only: nothing here is decided until the maintainer answers the open questions at the end. Concept IDs and categories in examples are made up (D5).
+Answers [tasks/M6-design-brief.md](../tasks/M6-design-brief.md). The maintainer answered every open question on 2026-12-09; the answers are in [Decisions](#decisions) and the sections below are written to match them. Concept IDs and categories in examples are made up (D5).
 
 ## Summary
 
-- **One spaCy component**, factory `"speed_metal_oxide"`, wrapping one `Extractor`. Sources are declared in the spaCy config by name, each with an index path (or RRF paths) and its own settings. A ready-made `Extractor` can come in through a spaCy registry function instead.
-- **Tokens cross as a packed integer array** from `doc.to_array(...)`, read in Rust through the buffer protocol. The PyO3 bindings never import spaCy; only the pure-Python module `speed_metal_oxide.spacy_component` does. Estimated handoff: well under 1 ms per 500-token note, which may fall below P9's range.
-- **Results go to `doc.ents` by default** (as in medspaCy), with `result_type = "group"` available. In ents mode, cross-source overlaps default to `cross_source = "source_order"`, and entities already on the `Doc` are kept.
-- **Extension attributes** keep medspaCy's `similarity`, `semtypes` and `umls_matches` and add `concept_id`, `source`, `qualified_id`, `categories`, `term` and `preferred`. Labels are the concept ID with one source and the qualified ID with several.
-- **Packaging:** an optional extra, `speed-metal-oxide[spacy]`, with the factory registered through a `spacy_factories` entry point. medspaCy isn't needed. spaCy `>=3.7,<4`.
-- **One small core change:** a caller-set stopword flag on `Token`, so spaCy's `is_stop` can feed the span rules (R8.2). Nothing in the core knows about spaCy.
-- **Deviations from medspaCy** are listed in one place at the end of section 4: those already decided, those your answers decide, and pure additions.
+- **One spaCy component**, factory `"speed_metal_oxide"` in module `speed_metal_oxide.spacy_component`, wrapping one `Extractor`. Sources are declared in the spaCy config under `sources`, by name, each with an index path (or RRF paths) and its own settings. A ready-made `Extractor` can come in through a spaCy registry function instead.
+- **Tokens cross as a packed integer array** from `doc.to_array(...)`, read in Rust through the buffer protocol by a private method. The PyO3 bindings never import spaCy; only the pure-Python component module does. The public Python API doesn't grow.
+- **Results go to span groups by default** (`doc.spans["medspacy_spans"]`), not `doc.ents`. This is the maintainer's decision: users are advised not to use `doc.ents`, because one entity per piece of text forces overlap choices. `result_type = "ents"` remains available.
+- **Labels are always the bare concept ID**, whatever the number of sources. `span._.source` says where a span came from.
+- **Extension attributes:** `similarity`, `concept_id`, `source`, `qualified_id`, `categories`, `semtypes`, `term`, `preferred`. medspaCy's `umls_matches` is dropped.
+- **Stopwords come from spaCy** (`is_stop`) or from the user. The project ships no stopword list of its own.
+- **Packaging:** an optional extra, `speed-metal-oxide[spacy]`, `spacy>=3.7,<4`, with the factory registered through a `spacy_factories` entry point. medspaCy isn't needed.
+- **One small core change:** a caller-set stopword flag on `Token`. Nothing in the core knows about spaCy.
+- **Every difference from medspaCy** is listed in section 4, split the way the M6.5 migration guide will be: replaces 1:1, breaking changes, and deviations to be aware of.
+
+## Decisions
+
+Maintainer answers, 2026-12-09.
+
+| # | Question | Decision |
+|---|---|---|
+| Q1 | Names | Factory `"speed_metal_oxide"`, module `speed_metal_oxide.spacy_component` |
+| Q2 | Token handoff | `doc.to_array` read through PyO3's buffer protocol; the bindings never import spaCy |
+| Q3 | Core change | Add `Token.is_stop`, set by the caller |
+| Q4 | Stopwords | spaCy's `is_stop` on by default; extra word list empty by default. The repo ships no stopword list of its own: stopwords come from spaCy or the user, which keeps the project vocabulary-agnostic |
+| Q5 | Python token API | Private array method only. No public `match_tokens`; other tokenizers aren't supported from Python |
+| Q6 | `CONJ` and `CCONJ` | Keep QuickUMLS's `CONJ`-only rule. TODO (lower priority): evaluate adding `CCONJ` |
+| Q7 | Sentences | Spans cross sentence boundaries, as in medspaCy. TODO: an option to stop at them |
+| Q8 | Ents-mode overlaps between sources | `cross_source = "source_order"` by default. Users are advised not to use `doc.ents`, so this mainly sets a sane default |
+| Q9 | Labels | Always the bare concept ID, with one source or several. No label setting. Users find the source through `span._.source` |
+| Q10 | Span group name | `"medspacy_spans"`, so pipelines switching from QuickUMLS change as little as possible; `{source}` placeholder for one group per source |
+| Q11 | Category filter | Accept every category by default; no UMLS-specific default |
+| Q12 | Config shape | The `sources` table only; no flat single-source form |
+| Q13 | Ready-made `Extractor` | Through a spaCy registry function; no setter |
+| Q14 | Threads inside a batch | Build the single-threaded batch call, measure, decide afterwards |
+| Q15 | `to_disk` | Settings, paths and an index identity check; never copy index files |
+| Q16 | spaCy versions and dev setup | `spacy>=3.7,<4` in the extra; spaCy (no models) in the dev group |
+| Q17 | P8 (transformer pipeline) | Not measured. There's no requirement for it, and benchmarks stay on lightweight pipelines |
+| Q18 | Type of `_.semtypes` | Tuple, as `ConceptMatch.semtypes` (D9) |
+| Q19 | `_.umls_matches` | **Dropped entirely.** Each span already carries its concept's data, and group mode gives every concept its own span |
+| Q20 | Default `result_type` | `"group"`. The extra migration step is worth avoiding the confusion `doc.ents` causes. The migration guide records this as the maintainer's (burgersmoke's) decision |
 
 ## 1. Getting spaCy's tokens into the core
 
-**Fields needed** (reference §5): text, character offset, trailing whitespace, `is_punct`, `is_space`, `is_bracket`, `like_num`, `pos_`, `lemma_`. The core's `Token` already has a field for each. The lemma is used only for the negation exemption, and POS only for `ADP`, `DET` and `CONJ`.
+**Fields needed** (reference §5): text, character offset, trailing whitespace, `is_punct`, `is_space`, `is_bracket`, `like_num`, `pos_`, `lemma_`, plus `is_stop` (Q3, Q4). The core's `Token` has a field for each except `is_stop`. The lemma is used only for the negation exemption, and POS only for `ADP`, `DET` and `CONJ`.
 
 **Options for the handoff:**
 
@@ -24,7 +53,7 @@ Answers [tasks/M6-design-brief.md](../tasks/M6-design-brief.md). This is a propo
 | B | One `numpy` array from `doc.to_array([...])`, read in Rust with PyO3's `PyBuffer` | 0.02–0.1 ms | No |
 | C | Bindings read spaCy's internal C structs | Lowest | Yes, and tied to spaCy's binary layout |
 
-**Recommendation: B.** `to_array` is spaCy's own fast path. `PyBuffer` is part of PyO3 and works under `abi3-py311`, so no new crate is needed (no `numpy` crate). The bindings see only integers and a few lookup values, so they stay spaCy-free. Only `python/speed_metal_oxide/spacy_component.py` imports spaCy. C is ruled out by R3.2's intent and by spaCy upgrades.
+**Decided: B** (Q2). `to_array` is spaCy's own fast path. `PyBuffer` is part of PyO3 and works under `abi3-py311`, so no new crate is needed (no `numpy` crate). The bindings see only integers and a few lookup values. Only `python/speed_metal_oxide/spacy_component.py` imports spaCy.
 
 How B maps onto the core `Token`:
 
@@ -33,23 +62,20 @@ How B maps onto the core `Token`:
 - **POS.** spaCy stores POS as small symbol IDs. The component passes the IDs for `ADP`, `DET` and `CONJ`. Anything else becomes "other"; 0 (no tag) becomes `None`, as now.
 - **Lemma.** Stored as a string hash. The component passes the hashes of the negation words. The bindings set the lemma to that negation word or to an empty lemma. When spaCy has no lemmatizer, `lemma_` is `""`, and QuickUMLS then treats no token as a negation. The core's current fallback (no lemma means lowercased text) would differ, so the spaCy path must always pass a lemma, even an empty one.
 
-**Stopwords (R8.2).** QuickUMLS uses NLTK's list plus `time`, with exact, case-sensitive text matching (reference §5a). NLTK isn't available without a download, and network access is ruled out (R12.1). Options:
+**Stopwords** (Q4). QuickUMLS uses NLTK's list plus `time`, with exact, case-sensitive text matching (reference §5a). The component has two settings, combined as a union:
 
-| | Source | Notes |
-|---|---|---|
-| a | spaCy's `is_stop` | Free with the `Doc`, works with `spacy.blank`. A different and larger list than NLTK's, and case-insensitive. |
-| b | The extractor's list (`stopwords=[...]`) | Exact QuickUMLS semantics if the user passes NLTK's list. Empty by default today. |
-| c | Both (union) | What R8.2 allows. |
+- `use_spacy_stopwords` (default `true`): a token is a stopword if spaCy's `is_stop` says so. This is a different and larger list than NLTK's, and case-insensitive. It works with `spacy.blank`.
+- `stopwords` (default empty): extra words, matched exactly as QuickUMLS does.
 
-**Recommendation:** support all three with two settings, `use_spacy_stopwords` (default `true`) and `stopwords` (a list, default empty), combined as a union. Parity tests turn spaCy's off and pass NLTK's list from the `tools/compare` environment. Reading `IS_STOP` needs a `Token.is_stop: bool` field in the core, set by the caller and checked next to the text lookup. That's a small core change with no spaCy dependency.
+The project ships no stopword list. Parity tests turn spaCy's off and pass NLTK's list from the `tools/compare` environment. The core gets `Token.is_stop: bool`, set by the caller and checked next to the text lookup.
 
-**Sentences.** QuickUMLS's component passes the whole `Doc` as one sequence, so spans can cross sentence boundaries. Recommendation: keep that for parity in M6. Stopping at sentence boundaries could be a later option.
+**Sentences** (Q7). QuickUMLS's component passes the whole `Doc` as one sequence, so spans can cross sentence boundaries. M6 keeps that.
 
-**`CONJ` against `CCONJ`.** spaCy 3 tags coordinating conjunctions `CCONJ`, never `CONJ`, so QuickUMLS's `CONJ` rule never fires under spaCy 3. Only the stopword list stops spans at "and" and "or". Recommendation: keep `CONJ` only for parity, and ask the maintainer whether `CCONJ` should become a documented deviation (D12).
+**`CONJ` against `CCONJ`** (Q6). spaCy 3 tags coordinating conjunctions `CCONJ`, never `CONJ`, so QuickUMLS's `CONJ` rule never fires under spaCy 3. Only the stopword list stops spans at "and" and "or". M6 keeps `CONJ` only.
 
-**Python entry point.** The bindings gain a token-taking method on `Extractor` and `Matcher`. Recommendation: a private array method for the component (`_match_token_array`), plus a public `match_tokens(text, tokens)` taking a list of simple token records, for users with other tokenizers. Both return the same `ConceptMatch` groups as `match`. Errors for tokens that don't describe the text name the token index, never the text (R12.2).
+**Python entry point** (Q5). One private method on `Extractor`, `_match_token_array`, with a batch form, used only by the component. It returns the same `ConceptMatch` groups as `match`, with token indices. No public token API. Errors for tokens that don't describe the text name the token index, never the text (R12.2).
 
-**What to measure for P9:** per 500-token note, separately: (1) `to_array` plus the buffer read, (2) matching in Rust, (3) creating spans and setting attributes. Step (3) will probably dominate, at roughly 5–20 µs per match.
+**What to measure for P9:** per 500-token note, separately: (1) `to_array` plus the buffer read, (2) matching in Rust, (3) creating spans and setting attributes. Step (3) will probably dominate, at roughly 5–20 µs per match. The estimate for (1) is well under P9's range, so P9 may be proven wrong on the low side.
 
 ## 2. Component shape and configuration
 
@@ -68,21 +94,20 @@ nlp.add_pipe(
 )
 ```
 
-The same as a config file:
+The `config` dict is spaCy's, not a medspaCy format. spaCy saves it in the pipeline's `config.cfg`:
 
 ```ini
 [components.speed_metal_oxide]
 factory = "speed_metal_oxide"
-result_type = "ents"
-label = "auto"
-cross_source = "source_order"
+result_type = "group"
+span_group_name = "medspacy_spans"
+cross_source = null
 best_match = true
 ignore_syntax = false
 use_spacy_stopwords = true
 stopwords = []
 stop_at_invalid_middle = true
 overwrite_ents = false
-span_group_name = "medspacy_spans"
 
 [components.speed_metal_oxide.sources.findings]
 index = "${paths.findings_index}"
@@ -98,82 +123,83 @@ threshold = 0.8
 window = 4
 ```
 
-- **Sources** are a table keyed by name. The per-source keys are exactly `Source`'s keyword arguments, so the CLI's TOML config (M5) and the spaCy config read the same way. Declaration order is source order. M6 must test that the order survives `to_disk` and `from_disk`. If it doesn't, an explicit `source_order` list is the fallback.
+- **Sources** (Q12) are a table keyed by name; there is no flat single-source form. The per-source keys are exactly `Source`'s keyword arguments, so the CLI's TOML config (M5) and the spaCy config read the same way. Declaration order is source order. M6 must test that the order survives `to_disk` and `from_disk`. If it doesn't, an explicit `source_order` list is the fallback.
 - **Index or RRF:** each source gives either `index` or `mrconso` and `mrsty` (plus the build options), not both. RRF builds in memory at every pipeline load, which takes minutes for full UMLS, so the docs point to indexes.
 - **Sources sharing a vocabulary:** two sources with the same `index` path share one `Vocabulary`, as M5 allows.
-- **A ready-made `Extractor`:** spaCy configs take only serializable values, but a config can name a registered function that returns any object. So `extractor = {"@misc": "my_project.make_extractor.v1"}` is accepted in place of `sources` (one or the other). This is spaCy's standard way to pass objects, and it keeps `add_pipe` as the only entry point. Recommendation: support it, and don't add a separate setter.
+- **A ready-made `Extractor`** (Q13): `extractor = {"@misc": "my_project.make_extractor.v1"}`, naming a registered function, is accepted in place of `sources` (one or the other). This is spaCy's standard way to pass objects through a config. There is no setter.
+- **`cross_source`:** `null` means "the mode's default": `"source_order"` in ents mode (Q8) and no cross-source resolution in group mode.
 - **Call options:** `best_match` and `ignore_syntax` are component settings, as in medspaCy. R8.8 keeps them per call for `match`. A spaCy pipeline has no per-call arguments.
 
 ## 3. Results on the `Doc`
 
-**Output mode.** `result_type = "ents"` (default, as in medspaCy) or `"group"`.
+**Output mode** (Q20). `result_type = "group"` (default) or `"ents"`.
 
-| | `"ents"` | `"group"` |
+| | `"group"` (default) | `"ents"` |
 |---|---|---|
-| Where | `doc.ents` | `doc.spans[span_group_name]` |
-| Several concepts for one span | One span: the group's first entry (highest similarity, then preferred; reference §6). All entries go into `_.umls_matches`. | One span per entry, all with the same offsets. |
-| Overlaps between sources | Resolved by `cross_source` (default `"source_order"`). | Kept. `cross_source` defaults to `None`. |
-| Overlaps with `best_match = false` | Skipped in output order, as medspaCy does | Kept |
-| Existing entities | Kept. With `overwrite_ents = true`, overlapping old entities are removed. | Untouched |
+| Where | `doc.spans[span_group_name]` | `doc.ents` |
+| Several concepts for one span | One span per concept, all with the same offsets | One span: the group's first entry (highest similarity, then preferred; reference §6). The others are dropped. |
+| Overlaps between sources | Kept | Resolved by `cross_source`, default `"source_order"` (Q8) |
+| Overlaps with `best_match = false` | Kept | Skipped in output order, as medspaCy does |
+| Existing entities | Untouched | Kept. With `overwrite_ents = true`, overlapping old entities are removed. |
 
-`span_group_name` defaults to medspaCy's `"medspacy_spans"`, so downstream medspaCy components such as context find the spans where they look now. A `{source}` placeholder (`"concepts_{source}"`) gives one group per source, as M5 §7 suggested.
+`span_group_name` defaults to medspaCy's `"medspacy_spans"` (Q10), so downstream medspaCy components such as context find the spans where they look now. A `{source}` placeholder (`"concepts_{source}"`) gives one group per source.
 
-**Ents-mode overlap default.** M5's concatenated output plus medspaCy's "first span added wins" would let the first source silently win every conflict. Options: `"source_order"` (the same outcome, but explicit and documented), `"score"` (fails unless every source uses the same similarity measure), or `"length"`. **Recommendation: `"source_order"`.** It works with any source settings, does nothing with one source, and makes declaration order the stated priority. Users who want the best score across sources set `"score"`.
-
-**Labels.** Setting `label`: `"concept_id"`, `"qualified_id"`, `"source"`, `"category"` (the first category in stored order), or `"auto"`. **Recommendation: `"auto"` as the default:** the concept ID with one source, as in medspaCy, and the qualified ID with several, so bare IDs can't collide.
+**Labels** (Q9). Always the bare concept ID. There is no label setting. With several sources, two spans can have the same label from different vocabularies; `span._.source` (or `span._.qualified_id`) tells them apart.
 
 **Extension attributes** (on `Span`; every value set explicitly, never by changing a default):
 
 | Attribute | Type | Notes |
 |---|---|---|
 | `similarity` | `float` | medspaCy default `-1.0` kept |
-| `concept_id` | `str` | |
+| `concept_id` | `str` | Same as the label |
 | `source` | `str` | |
 | `qualified_id` | `str` | `"{source}:{concept_id}"` |
 | `categories` | `tuple[str, ...]` | D9 |
-| `semtypes` | `tuple[str, ...]` | D9 alias. medspaCy uses a `set`. |
+| `semtypes` | `tuple[str, ...]` | D9 alias of `categories` (Q18). medspaCy uses a `set`. |
 | `term` | `str` | Vocabulary string matched |
 | `preferred` | `bool` | |
-| `umls_matches` | `set[UmlsMatch]` | Compatibility. `UmlsMatch` is a small frozen class in our package with `cui`, `semtypes` and `similarity`, plus `source` and `qualified_id`. |
 
-If medspaCy's component is loaded in the same process, the extensions it registers are reused, not registered again. One note: medspaCy registers `umls_matches` with `default=set()` and then calls `.add()` on it. That appears to put every match into one set shared by every span that never had its own value set. M6 should confirm this in `tools/compare` and list it as a known QuickUMLS/medspaCy bug if it holds. We always assign a fresh set.
+`umls_matches` is dropped (Q19). If medspaCy's component is loaded in the same process, the `similarity` and `semtypes` extensions it registered are reused, not registered again.
 
-**Example `Doc`** (two sources, ents mode, `label = "auto"`):
+**Example `Doc`** (two sources, default group mode):
 
 ```python
 doc = nlp("Amber spindles were seen near the left whorl.")
-for ent in doc.ents:
-    print(ent.text, ent.label_, round(ent._.similarity, 2), ent._.categories)
-# Amber spindles  findings:C9000002  1.0  ('T901',)
-# whorl           devices:C9000301   1.0  ('T902',)
-
-ent = doc.ents[0]
-ent._.concept_id, ent._.source, ent._.preferred  # ('C9000002', 'findings', True)
-sorted(m.cui for m in ent._.umls_matches)  # ['C9000001', 'C9000002']
+for span in doc.spans["medspacy_spans"]:
+    print(span.text, span.label_, round(span._.similarity, 2), span._.source, span._.categories)
+# Amber spindles  C9000002  1.0   findings  ('T901',)
+# Amber spindles  C9000001  0.87  findings  ('T901',)
+# whorl           C9000301  1.0   devices   ('T902',)
 ```
 
-The same text in group mode puts three spans in `doc.spans["medspacy_spans"]`: two for "Amber spindles" (C9000002, then C9000001) and one for "whorl".
+With `result_type = "ents"`, `doc.ents` holds two entities: "Amber spindles" (C9000002) and "whorl" (C9000301). Similarity values in examples are illustrative.
 
 ## 4. Compatibility with medspaCy
 
-| medspaCy setting or attribute | Speed Metal Oxide | Status |
-|---|---|---|
-| factory `"medspacy_quickumls"` | `"speed_metal_oxide"` | Renamed |
-| `quickumls_fp` | `sources.<name>.index` | **Changed:** a Speed Metal Oxide index built from MRCONSO/MRSTY. QuickUMLS index directories can't be read. |
-| `quickumls_fp = None` (bundled sample) | Required | **Dropped:** no UMLS sample can ship (D5) |
-| `threshold`, `window`, `similarity_name`, `min_match_length`, `keep_uppercase` | Same names, per source | Same |
-| `accepted_semtypes` | Per source, alias of `accepted_categories` | Same name. **Default changed:** medspaCy defaults to its own `ACCEPTED_SEMTYPES` subset; ours accepts all. |
-| `overlapping_criteria` | Per source | Same |
-| `best_match`, `ignore_syntax` | Same | Same |
-| `result_type`, `span_group_name` | Same, plus `{source}` | Same |
-| `verbose` | — | **Dropped:** would print input text (R12.2) |
-| stopwords (NLTK plus `time`, fixed) | `use_spacy_stopwords`, `stopwords` | **Changed** (section 1) |
-| spans cross commas (reference §8 item 4) | `stop_at_invalid_middle`, default `true` | **Changed** (D12 item 2); `false` reproduces QuickUMLS |
-| span label = CUI | `label = "auto"` | Same with one source |
-| `_.similarity` | Same | Same |
-| `_.semtypes` | Same values, as a tuple | **Changed type:** code that calls set methods on it breaks |
-| `_.umls_matches` items with `.cui`, `.semtypes`, `.similarity` | Same fields | Same; a fresh set per span |
-| `medspacy.load(medspacy_enable=["medspacy_quickumls"])` | `nlp.add_pipe(...)` | No `medspacy.load` integration |
+"medspaCy" here means the `medspacy_quickumls` component of `medspacy-quickumls` 3.2 with spaCy 3. This section is the starting list for the M6.5 migration guide. M6 keeps it current as built (see [What M6's task file should contain](#what-m6s-task-file-should-contain), step 8).
+
+### Replaces 1:1
+
+Same name, same meaning:
+
+- Settings: `threshold`, `window`, `similarity_name`, `min_match_length`, `keep_uppercase`, `overlapping_criteria` (now per source); `best_match`, `ignore_syntax`; `result_type` values `"ents"` and `"group"`; `span_group_name` and its default `"medspacy_spans"`; `accepted_semtypes` (per source, alias of `accepted_categories`).
+- Results: span label = concept ID; `_.similarity`.
+- Behavior: in ents mode, the first entry of a group wins and existing entities are kept; spans cross sentence boundaries; the `CONJ` rule; the overlap score reported as a raw count (D3).
+
+### Breaking changes
+
+Code or config must change:
+
+| Change | What to do |
+|---|---|
+| Factory `"medspacy_quickumls"` is `"speed_metal_oxide"`, and per-vocabulary settings sit under `sources.<name>` | Rewrite the `add_pipe` call (example below) |
+| `quickumls_fp` is `sources.<name>.index`, a different index format | Build an index once from MRCONSO/MRSTY (CLI or `speed_metal_oxide.build_index`). QuickUMLS index folders can't be read. |
+| No bundled sample vocabulary (`quickumls_fp = None`) (D5) | Always give a source |
+| **Default `result_type` is `"group"`, not `"ents"`** (maintainer's decision, burgersmoke) | Read `doc.spans["medspacy_spans"]`, or set `result_type = "ents"` |
+| `_.umls_matches` is removed | Read the span's own attributes. All concepts for one piece of text: the spans in the group with the same offsets (snippet below) |
+| `_.semtypes` is a tuple, not a set | `in` and loops work; replace set operations (`&`, `.add`) |
+| `verbose` is removed (it would print input text, R12.2) | Drop the setting |
+| No `medspacy.load(medspacy_enable=["medspacy_quickumls"])` integration | Add the component with `nlp.add_pipe` |
 
 Migration:
 
@@ -201,55 +227,41 @@ nlp.add_pipe(
         }
     },
 )
-# ent.label_, ent._.similarity, ent._.semtypes and ent._.umls_matches read as before.
+
+# Results are in span groups by default; span.label_, span._.similarity and
+# span._.semtypes read as before. In place of ent._.umls_matches:
+same_text = [
+    s for s in doc.spans["medspacy_spans"] if (s.start, s.end) == (span.start, span.end)
+]
 ```
 
-### Every deviation from medspaCy's component, in one list
+### Deviations and non-breaking changes to be aware of
 
-"medspaCy" here means the `medspacy_quickumls` component of `medspacy-quickumls` 3.2 with spaCy 3. Each item says what a user switching over would notice.
+Results can differ, or there is something new:
 
-**Already decided (D12, D5, R12): no decision needed in M6**
+| Deviation | What users notice | Reproduce medspaCy? |
+|---|---|---|
+| Tied synonyms broken deterministically: preferred first, then term text (D12 item 1) | Occasionally a different concept or surviving span when scores tie | No; medspaCy's order is unspecified |
+| Spans stop at invalid middle tokens such as commas (D12 item 2) | Fewer spans that cross punctuation | `stop_at_invalid_middle = false` |
+| Rescoring compares normalized forms on both sides (D12 item 3) | Some extra matches on accented text | No |
+| Stopwords from spaCy's `is_stop`, not NLTK's list plus `time` | Different span edges around common words | `use_spacy_stopwords = false` and `stopwords` = NLTK's English list plus `time` |
+| All categories accepted by default, not medspaCy's `ACCEPTED_SEMTYPES` subset | More spans unless `accepted_semtypes` is set | Set `accepted_semtypes` to that list |
+| Ents mode with several sources resolves overlaps by `cross_source` (default source order) | Only with several sources | One source behaves as before |
 
-| # | Deviation | What users notice | Can reproduce medspaCy? |
-|---|---|---|---|
-| 1 | Tied synonyms broken deterministically: preferred first, then term text (D12 item 1) | Occasionally a different concept or surviving span when scores tie | No; medspaCy's order is unspecified |
-| 2 | Spans stop at invalid middle tokens such as commas (D12 item 2) | Fewer spans that cross punctuation | Yes: `stop_at_invalid_middle = false` |
-| 3 | Rescoring compares normalized forms on both sides (D12 item 3) | Some extra matches on accented text | No |
-| 4 | No bundled sample vocabulary; a source is required (D5) | `add_pipe` with no config fails with a clear error | No |
-| 5 | Index format differs; QuickUMLS index folders can't be read | Indexes must be rebuilt from MRCONSO/MRSTY | No |
-| 6 | No `verbose` setting (R12.2) | The setting is rejected | No |
-
-**Proposed here: your answers decide them**
-
-| # | Deviation | What users notice | Question |
-|---|---|---|---|
-| 7 | Stopwords from spaCy's `is_stop` by default, not NLTK's list plus `time` | Different span edges around common words | Q4 (parity: pass NLTK's list, turn spaCy's off) |
-| 8 | All categories accepted by default, not medspaCy's `ACCEPTED_SEMTYPES` subset | More entities unless `accepted_semtypes` is set | Q11 |
-| 9 | `_.semtypes` is a tuple, not a set | Code calling set methods on it breaks; `in` and iteration still work | Q18 |
-| 10 | `_.umls_matches` holds every entry of the span's group, in a fresh set per span | More match objects per entity in ents mode; no cross-span leakage | Q19 |
-| 11 | Factory and settings are renamed or nested under `sources` | The `add_pipe` call changes | Q1, Q12 |
-| 12 | `CONJ`-only POS rule kept (parity), or `CCONJ` added | If added: spans no longer start or end on "and"/"or" when the stopword list doesn't catch them | Q6 |
-| 13 | Labels with several sources are `source:concept_id` | Only with several sources; one source labels as before | Q9 |
-| 14 | Ents-mode overlaps between sources resolved by `cross_source` | Only with several sources | Q8 |
-
-**Additions: no change for existing single-source pipelines**
-
-Several sources; `_.concept_id`, `_.source`, `_.qualified_id`, `_.categories`, `_.term`, `_.preferred`; `overwrite_ents`; the `{source}` span-group placeholder; a registry-function `extractor`; `reload()`; `match_tokens`.
-
-**Kept the same on purpose:** `best_match` and `ignore_syntax` behavior; first-entry-wins in ents mode; existing entities kept; spans cross sentence boundaries (Q7); the overlap score reported as a raw count (D3); the `"medspacy_spans"` group name (Q10).
+Additions, with no effect on an existing single-source pipeline: several sources; `_.concept_id`, `_.source`, `_.qualified_id`, `_.categories`, `_.term`, `_.preferred`; `overwrite_ents`; the `{source}` span-group placeholder; a registry-function `extractor`; `reload()`.
 
 ## 5. Batches and performance
 
 - **`__call__(doc)`:** one Rust call per `Doc`, releasing the GIL once (R2.7).
-- **`pipe(docs, batch_size)`:** spaCy calls this from `nlp.pipe`. The component reads every `Doc` in the batch (with the GIL), makes one Rust call for the batch (GIL released once), then writes spans. Releasing the GIL itself costs well under a microsecond, so batching matters mainly because it allows the next item.
-- **Parallel matching inside a batch:** the Rust call could match the batch's documents on several threads (`std::thread::scope`, no new dependency). Output stays deterministic because each `Doc`'s results are independent and reassembled in order. Recommendation: build the single-threaded batch call in M6, measure, and decide on threads afterwards.
+- **`pipe(docs, batch_size)`:** spaCy calls this from `nlp.pipe`. The component reads every `Doc` in the batch (with the GIL), makes one Rust call for the batch (GIL released once), then writes spans.
+- **Threads inside a batch** (Q14): the Rust call could match the batch's documents on several threads (`std::thread::scope`, no new dependency), keeping output identical and in order. M6 builds the single-threaded batch call and measures it; threads are decided afterwards.
 - **`n_process`:** spaCy starts worker processes (spawn on Windows and macOS), so the component must pickle. It pickles its config, and each worker reopens the indexes from their paths. The indexes are memory-mapped, so workers share the operating system's page cache instead of each holding a copy. M6 tests `nlp.pipe(..., n_process=2)` on Windows.
 
-**Measuring P6–P9** (a script under `tools/compare`, in its pinned environment; not in the package):
+**Measuring P6, P7 and P9** (a script under `tools/compare`, in its pinned environment; not in the package):
 
 - The same text through the same pipeline twice, once with `medspacy_quickumls` and once with `speed_metal_oxide`, on the same synthetic vocabulary (QuickUMLS's index built from the same RRF files, as in M3).
 - Time each component separately (iterate `nlp.pipeline` with `perf_counter_ns`), and report QuickUMLS's share p, the component's share, and total speedup.
-- P6: `spacy.blank("en")` with medspaCy's PyRuSH sentence splitter and context. P7: `en_core_web_sm`. P8 needs `en_core_web_trf` and PyTorch, so it's optional in M6.
+- P6: `spacy.blank("en")` with medspaCy's PyRuSH sentence splitter and context. P7: `en_core_web_sm`. P8 (transformer pipelines) isn't measured (Q17).
 - P9: the three-part split from section 1, per 500-token note.
 - At least two vocabulary sizes, since p depends on vocabulary size. Real UMLS stays in M10.
 
@@ -261,13 +273,13 @@ Several sources; `_.concept_id`, `_.source`, `_.qualified_id`, `_.categories`, `
 | Releases | One | Two, version-matched |
 | Isolation from spaCy versions | Module imports spaCy only when used | Full |
 
-**Recommendation: the optional extra.** The component is a thin pure-Python module, and the main product (R3.6) shouldn't need a second package.
+**Decided: the optional extra** (Q16). The component is a thin pure-Python module, and the main product (R3.6) shouldn't need a second package.
 
 - **Registration:** a `spacy_factories` entry point (`speed_metal_oxide = "speed_metal_oxide.spacy_component:make_component"`), so `nlp.add_pipe("speed_metal_oxide")` works without an import, plus the usual `@Language.factory` decorator in the module. Importing `speed_metal_oxide` itself never imports spaCy.
 - **medspaCy** isn't a dependency. It's only needed in `tools/compare`.
-- **spaCy versions:** `spacy>=3.7,<4`, the 3.x lines current at the time of writing. CI tests the lowest and the newest. M6 confirms that the lowest has wheels for Python 3.11 on every platform we build for, and raises the floor if not.
+- **spaCy versions:** `spacy>=3.7,<4`. CI tests the lowest and the newest. M6 confirms that the lowest has wheels for Python 3.11 on every platform we build for, and raises the floor if not.
 - **Python 3.11** stays the floor (R1.8). The bindings stay `abi3-py311`.
-- **Dev dependencies:** spaCy (no models) goes into the dev group, so `uv run pytest`, pyright and stubtest cover the component. Tests that need `en_core_web_sm` live only in `tools/compare`. Risk: strict pyright may report unknown types from spaCy. If so, the task file says how far to relax it for that one module.
+- **Dev dependencies:** spaCy (no models) goes into the dev group, so `uv run pytest`, pyright and stubtest cover the component. This affects only the repo's development environment, not users installing from PyPI. Tests that need `en_core_web_sm` live only in `tools/compare`. Risk: strict pyright may report unknown types from spaCy. If so, the task file says how far to relax it for that one module.
 
 ## 7. Serialization and reloads
 
@@ -279,55 +291,44 @@ Options for `nlp.to_disk`:
 | b | a, plus each index's identity (size and checksum from the header) in the component's folder | No | `from_disk` warns if a path now holds a different index |
 | c | a, plus copies of the index files | Yes | GBs per pipeline, and it would copy UMLS-derived data into a package that may be shared (license) |
 
-**Recommendation: b.** Paths can use spaCy config variables (`${paths.findings_index}`), so a saved pipeline can be pointed at another machine's indexes when loaded. `from_bytes` and `to_bytes` follow the same rule, without copying the index.
+**Decided: b** (Q15). Paths can use spaCy config variables (`${paths.findings_index}`), so a saved pipeline can be pointed at another machine's indexes when loaded. `from_bytes` and `to_bytes` follow the same rule, without copying the index.
 
 **Reloads:** the component's `reload()` calls `Vocabulary.reload()` once per distinct vocabulary and returns which sources changed. Calls already running keep their snapshot, and the next `Doc` sees the new index (M5's per-call snapshot). With `n_process`, each worker has its own vocabularies, so a reload in the parent doesn't reach workers. That's documented, not solved, in M6.
 
 ## 8. Testing
 
 - **No large models:** build `Doc`s by hand with `Doc(nlp.vocab, words=..., spaces=..., pos=..., lemmas=...)` on `spacy.blank("en")`, with synthetic vocabularies from the existing fixtures. Each test names its reference section.
-- **Equivalence:** for random `Doc`s (the property style of `extractor_tests.rs`), the component's spans and attributes equal `Extractor.match_tokens` on the same tokens. Run in both output modes, both `ignore_syntax` values, and with one and several sources.
+- **Handoff equivalence:** the private array method gives the same groups as the Rust core's `match_tokens` on the same tokens, exported from the `Doc` the way `crates/cli/examples/match_tokens.rs` replays saved spaCy tokens. Random `Doc`s, in the property style of `extractor_tests.rs`; both `ignore_syntax` values; one and several sources.
+- **Span writing:** the component's spans and attributes match the groups the array method returns, in both output modes.
 - **Handoff edge cases:** non-ASCII text (offset conversion), whitespace tokens, empty `Doc`, a `Doc` with no POS or lemmas, negation lemmas, `is_stop` on and off.
-- **Behavior:** ents overlap with existing entities and `overwrite_ents`; `"auto"` labels; `{source}` span groups; reuse of extensions already registered; no shared mutable defaults; output identical across runs (R8.6).
+- **Behavior:** group mode is the default; ents mode with existing entities and `overwrite_ents`; labels are bare concept IDs with several sources; `{source}` span groups; reuse of extensions already registered; no `umls_matches` extension registered; no shared mutable defaults; output identical across runs (R8.6).
 - **Pipeline round trips:** `to_disk`/`from_disk` (source order kept, identity check warns), `nlp.pipe` with `batch_size`, `n_process=2`, a registry-function `extractor`.
-- **Against medspaCy** (in `tools/compare`, `en_core_web_sm`): the M3 fixtures through both components with identical settings and NLTK's stopword list. Differences must be explained by reference §8 or D12, as in M3. Port medspaCy's own QuickUMLS tests (threshold 1.0 with a typo gives no entities, every entity has a match object, span groups) to synthetic vocabularies.
+- **Against medspaCy** (in `tools/compare`, `en_core_web_sm`): the M3 fixtures through both components with identical settings, `result_type = "ents"`, and NLTK's stopword list. Differences must be explained by reference §8, D12 or section 4, as in M3. Port medspaCy's own QuickUMLS tests (threshold 1.0 with a typo gives no entities, span groups) to synthetic vocabularies.
 
-## Open questions for the maintainer
+## TODOs after M6
 
-1. Factory name `"speed_metal_oxide"`, module `speed_metal_oxide.spacy_component`?
-2. Handoff via `doc.to_array` and PyO3's buffer protocol, with the bindings never importing spaCy (section 1, option B)?
-3. Add `Token.is_stop` to the core so spaCy's `is_stop` can feed the span rules?
-4. Stopword defaults: `use_spacy_stopwords = true`, `stopwords = []`? (Alternative: spaCy's off by default, which gives no stopwords unless the user supplies some.)
-5. Public `match_tokens` on `Extractor` and `Matcher` in the Python API, or only the private array method?
-6. Keep QuickUMLS's `CONJ`-only rule (parity), or also treat `CCONJ` as excluded (a D12 deviation)?
-7. Ignore sentence boundaries in M6 (parity)?
-8. Ents-mode default `cross_source = "source_order"`?
-9. `label = "auto"` (concept ID with one source, qualified ID with several) as the default?
-10. `span_group_name` default `"medspacy_spans"`, with `{source}` for one group per source?
-11. Accept all categories by default, rather than medspaCy's `ACCEPTED_SEMTYPES` subset?
-12. `sources` table only, or also a flat single-source form (top-level `index`, `threshold`, …) to make migration a smaller edit?
-13. A ready-made `Extractor` through a registry function (`{"@misc": ...}`), with no separate setter?
-14. Parallel matching inside a batch: measure in M6 and decide later?
-15. `to_disk`: paths plus an index identity check, never copying index files (section 7, option b)?
-16. spaCy `>=3.7,<4` in the extra, and spaCy (no models) in the dev group so the nine standard checks cover the component?
-17. P8 (transformer pipeline) optional in M6?
-18. `_.semtypes` as a tuple (D9's type), or a set as in medspaCy?
-19. In ents mode, should `_.umls_matches` hold every concept in the span's group, or only the span's own concept?
+Not part of M6. Recorded here so they aren't lost; the maintainer decides when each one gets a milestone.
+
+1. **`CCONJ`** (lower priority): evaluate also treating `CCONJ` as a span edge, using the M6 comparison. It would be a documented deviation (D12).
+2. **Sentence boundaries:** an option to stop spans at sentence boundaries.
+3. **Threads inside a batch:** decide from M6's measurements.
+4. **All concepts on one span:** a vocabulary-neutral attribute such as `span._.concepts`, only if users ask for one after `umls_matches` is gone.
+5. **Reload in worker processes:** a way for `reload()` to reach `n_process` workers, if needed.
 
 ## What M6's task file should contain
 
 **Steps:**
-1. Core: `Token.is_stop` and its check (if Q3 is yes), with tests.
-2. Bindings: the array entry point (and `match_tokens` if Q5 is yes) on `Matcher` and `Extractor`, with the batch form; updated stubs; R12.2-safe errors.
-3. `python/speed_metal_oxide/spacy_component.py`: factory, config handling, extension registration, ents and group output, `pipe`, pickling, `to_disk`/`from_disk`, `reload()`, `UmlsMatch`.
+1. Core: `Token.is_stop` and its check, with tests.
+2. Bindings: the private `_match_token_array` method on `Extractor`, with its batch form; updated stubs; R12.2-safe errors. No public token API.
+3. `python/speed_metal_oxide/spacy_component.py`: factory, config handling, extension registration, group and ents output, `pipe`, pickling, `to_disk`/`from_disk`, `reload()`.
 4. `pyproject.toml`: the `spacy` extra, the `spacy_factories` entry point, spaCy in the dev group.
 5. Tests (section 8).
-6. `tools/compare`: the medspaCy comparison and the P6–P9 timing script; results in `tools/compare/results/`.
-7. Fill in P6, P7, P9 (and P8 if run) in `performance-predictions.md` under "What happened".
-8. Notes file `docs/notes/M6-spacy-component.md` with the compatibility table as built, measurements, and any new QuickUMLS/medspaCy bugs found. It also carries the deviations list from section 4, kept current as built: every item marked as replaces 1:1, breaking, or a deviation or non-breaking change, with the setting or test that shows it. Any behavior change during M6 updates this list in the same step. M6.5 writes the migration guide from it.
+6. `tools/compare`: the medspaCy comparison and the P6, P7 and P9 timing script; results in `tools/compare/results/`.
+7. Fill in P6, P7 and P9 in `performance-predictions.md` under "What happened", and mark P8 as not measured, by decision (Q17).
+8. Notes file `docs/notes/M6-spacy-component.md` with measurements and any new QuickUMLS/medspaCy bugs found. It also carries section 4's three lists (replaces 1:1, breaking changes, deviations), kept current as built, each item with the setting or test that shows it. Any behavior change during M6 updates the lists in the same step. M6.5 writes the migration guide from them.
 
 **Measurements:** P9 split per 500-token note; P6 and P7 component shares and speedups at two vocabulary sizes; `n_process=2` memory per worker.
 
 **Allowed dependencies:** `spacy>=3.7,<4` (optional extra and dev group). Nothing new in Rust: PyO3's buffer support is already there. No `numpy` or `rayon` crates. medspaCy, `en_core_web_sm` and NLTK data only in `tools/compare`.
 
-**Out of scope:** stopping spans at sentence boundaries; treating `CCONJ` as excluded (unless Q6 says otherwise); copying index files in `to_disk`; reaching `n_process` workers on reload; threads inside a batch (unless Q14 says otherwise); `medspacy.load` integration; spaCy 4; real UMLS measurements (M10); GeoNames (M9); retrieval changes (D13); the migration guide itself (M6.5).
+**Out of scope:** everything under [TODOs after M6](#todos-after-m6); a public token API; a label setting; `umls_matches` or any replacement for it; a flat config form; a stopword list shipped in the repo; copying index files in `to_disk`; P8 and transformer pipelines; `medspacy.load` integration; spaCy 4; real UMLS measurements (M10); GeoNames (M9); retrieval changes (D13); the migration guide itself (M6.5).
