@@ -99,6 +99,7 @@ Settled: prefer existing Rust crates; rebuild only (R2.9); one version number fo
 Decision:
 - **Layout:** M4a's custom-mmap candidate.
   - A header records magic bytes, format ID, version, body length and a CRC-32. It should also record build settings and source name.
+  - The source name must be a valid extractor source name: nonempty, only `A-Z a-z 0-9 _ - .` (D1). A build with any other name fails before writing anything (decided 2026-12-08, after the M5 review). The file format is unchanged, and indexes built earlier with other names still open; an extractor asks for a name of its own for such a source.
   - A section table follows.
   - The sections are little-endian integer arrays and UTF-8 blobs, each aligned to 8 bytes.
   - Every read is bounds-checked. The only `unsafe` code is the mapping itself.
