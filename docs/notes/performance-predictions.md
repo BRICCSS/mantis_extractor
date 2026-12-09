@@ -43,7 +43,15 @@ Caveat: about 80 syllables give fewer distinct trigrams than real vocabulary tex
 
 ## What happened
 
-_Empty. For each entry, record the date, commit, prediction number, measurement, and whether the prediction held._
+For each entry: the date, commit, prediction number, measurement, and whether the prediction held. Machine for every entry so far: Intel Core i9-12900K, 128 GB RAM, Windows 11 Pro, release builds. Vocabularies are synthetic; real UMLS is deferred to M10 (see [plan.md](../plan.md)).
+
+| Date | Commit | # | Measurement | Held? |
+|---|---|---|---|---|
+| 2026-12-09 | `8d61d34` | P4 | One `Matcher` shared by Python threads through the Python API, synthetic 1M terms, 50 MedMentions abstracts: 6.6× at 8 threads (82% efficiency), 11.3× at 24; Rust threads 6.9× and 12.3×. Every thread's results equal the single-thread results, and the reload test found no failures ([M8 notes](M8-retrieval-and-performance.md), steps 6–7). | **Held.** Close to linear up to 8 threads; the flattening past 8 matches the machine's 8 performance cores, not locking. |
+| 2026-12-08 | `bfaf65e` | P3 | Speed Metal Oxide `Matcher.match` against QuickUMLS's `_match`, one thread, same synthetic vocabulary, text, measure and threshold ([results](../../tools/retrieval-eval/results/quickumls.md)): 3.8× (abstracts) and 4.6× (long documents) at 100k terms; 4.2× and 4.3× at 1M terms. QuickUMLS's time excludes spaCy tokenization, which is reported separately; Speed Metal Oxide's includes its own tokenizer. | **Provisionally wrong:** about 4×, below the 5× floor. The criterion is stated for full UMLS, so the verdict is final only after the M10 run on real UMLS. |
+| 2026-12-09 | n/a | P1 | Not rerun. Indirect evidence: at `cdb1031`, 43 s per document at 696k synthetic terms (Xeon Gold 6240L, see [Measurement](#measurement)); QuickUMLS took 28.5 ms per abstract at 1M synthetic terms (`bfaf65e`). Different machines, texts and vocabularies. | **Probably held** (a gap of about 1,000×), not measured on equal terms. Superseded: M8a replaced that retrieval with CPMerge. Real UMLS in M10. |
+| 2026-12-09 | n/a | P2 | Not measured: no QuickUMLS timing on a vocabulary of a few thousand terms, and `cdb1031` was not rerun. | **Not tested.** Superseded by M8a; not planned to rerun. |
+| 2026-12-09 | n/a | P5 | Not measured at `cdb1031`. Superseded by M4: an index file opens trusted in 0.3 ms at 10M synthetic terms, adding 4.8 MiB of private memory (M8 step 7). Building that index from scratch took 106 s and 9.6 GB peak. | **Not tested as stated.** The problem it predicted was removed by M4. Full-UMLS build and open times are measured in M10. |
 
 ## Appendix: scaling benchmark
 
