@@ -152,7 +152,7 @@ Measured effect of class and population filters on size: allCountries `name` + `
 ```python
 with open("cities500.txt", encoding="utf-8", newline="") as f:
     rows = csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE)
-    coords = {r[0]: (float(r[4]), float(r[5])) for r in rows}   # geonameid -> (lat, lon)
+    coords = {r[0]: (float(r[4]), float(r[5])) for r in rows}  # geonameid -> (lat, lon)
 ```
 
 If a metadata field is wanted, C is the general design (D9's "new field"). It is an index format change. The strict version rule (M4 question 4) already forces a rebuild every release, so the cost is design and validator work, not migration. It should be designed for every vocabulary (for UMLS, for example, a concept's preferred name), not for GeoNames alone.
@@ -186,15 +186,21 @@ Errors follow `RrfError` and `RrfFileError`: file, line and kind only, never row
 from speed_metal_oxide import Extractor, Source, Vocabulary, build_geonames_index
 
 build_geonames_index(
-    "data/geonames/allCountries.txt", "geonames.smo",
+    "data/geonames/allCountries.txt",
+    "geonames.smo",
     alternate_names="data/geonames/alternateNamesV2.txt",
-    feature_classes=["P", "A"], min_population=1000,
-)                                                    # source_name defaults to "geonames"
-geo = Vocabulary.open("geonames.smo")                # geo.source_name == "geonames"
+    feature_classes=["P", "A"],
+    min_population=1000,
+)  # source_name defaults to "geonames"
+geo = Vocabulary.open("geonames.smo")  # geo.source_name == "geonames"
 small = Vocabulary.from_geonames("data/geonames/cities500.txt")  # in memory, no V2 file
-extractor = Extractor([Source(umls, "umls", threshold=0.7),
-                       Source(geo, threshold=1.0, accepted_categories=["P", "A"])],
-                      cross_source="length")
+extractor = Extractor(
+    [
+        Source(umls, "umls", threshold=0.7),
+        Source(geo, threshold=1.0, accepted_categories=["P", "A"]),
+    ],
+    cross_source="length",
+)
 ```
 
 - **Signatures:** `from_geonames(main, alternate_names=None, *, languages=("en",), untagged=True, historic=True, colloquial=True, feature_classes=None, countries=None, min_population=0, exclude=None, lowercase=False, normalize_unicode=False)`. `build_geonames_index` takes the same arguments plus `output` and `source_name="geonames"`.
