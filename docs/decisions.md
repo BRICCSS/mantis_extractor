@@ -18,7 +18,7 @@ Agents: do not change the status of a decision. If your work turns up evidence f
 | D10 | Type stubs | Open; starting point below |
 | D11 | Supply-chain security | Open; baseline below |
 | D12 | Intentional deviations from QuickUMLS | Decided 2026-12-07 (from the M3 comparison) |
-| D13 | Candidate retrieval algorithm | Decided 2026-12-07: keep both behind the trait for the M8 benchmark; ship the winner as default |
+| D13 | Candidate retrieval algorithm | Decided 2026-12-09: CPMerge is the only retriever; Faerie was benchmarked and removed |
 
 ---
 
@@ -250,9 +250,18 @@ The reported overlap score stays QuickUMLS's raw count (D3). The reference file 
 
 ## D13. Candidate retrieval algorithm
 
-**Status:** Decided 2026-12-07 (R5.2).
+**Status:** Decided 2026-12-09 (R5.2), after the M8 benchmark. CPMerge is the default and the only supported retriever. The Faerie-style retriever was removed after the benchmark; its last version, with the benchmark that compared them, is in commit `3477f16`. Evidence: [notes/M8-retrieval-and-performance.md](notes/M8-retrieval-and-performance.md).
 
-Both algorithms are implemented behind the core's `CandidateRetriever` trait for the M8 benchmark: window enumeration with CPMerge (the QuickUMLS/SimString approach), and a Faerie-style retriever. Both are exact, so for the same index, query, measure and threshold they must return identical candidate sets; a test proves it. The winner of the benchmark becomes the default. The other stays only if it wins clearly on some workload (for example long documents), in which case the choice is a documented option; otherwise it is removed.
+Why:
+- **CPMerge was faster almost everywhere.** On a synthetic 100,000-term vocabulary, Faerie took 1.9–5.4 times CPMerge's time (geometric mean per text type) and was faster in 1 of 96 cells, by about 2%. On 10,000,000 terms it took 11–42 times as long and was never faster.
+- **The gap grows with vocabulary size and with lower thresholds.** Faerie comes closest at threshold 1.0 and with Overlap, and falls furthest behind at thresholds 0.7–0.8 with Jaccard, Dice and Cosine.
+- **Faerie has no memory advantage.** Open and matching memory are the same for both.
+- **The condition for keeping a second retriever was not met.** It had to win clearly on some workload, and Faerie won on none.
 
-Constraints: results are defined by the per-span semantics in the reference (spans come from tokens and syntax rules), not by the algorithm; the index format (D4) must serve both retrievers; the benchmark follows R5.6 and the fair-comparison rules in D6.
+Kept from the original decision:
+- Retrieval stays behind the `CandidateRetriever` trait. Every retriever must be exact: for the same index, query, measure and threshold it returns CPMerge's candidate set.
+- Results are defined by the per-span semantics in the reference, not by the algorithm.
+- The index format (D4) does not change for retrieval.
+- The algorithm is chosen per `Vocabulary` (D1).
 
+Possible later work: a new retriever would need to beat CPMerge on the M8 benchmark (`tools/retrieval-eval`) on a stated workload before it is added.

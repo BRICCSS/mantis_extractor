@@ -22,8 +22,8 @@ After each milestone:
 | M5 | Several sources in one extractor (D1) | Done: [tasks/M5-several-sources.md](tasks/M5-several-sources.md), notes in [notes/M5-several-sources.md](notes/M5-several-sources.md). Design: [notes/M5-design-proposal.md](notes/M5-design-proposal.md) |
 | M6 | spaCy/medspaCy component (R3.4) | Not started; needs interface decisions |
 | M7 | MedMentions benchmark: download step, CUI mapping, speed and accuracy in GitHub Actions (D6) | Not started |
-| M8 | Performance: Faerie-style retriever against CPMerge, GIL release, long-running parallel tests (R5.2, R2.7, R7; D13) | Ready to assign: [tasks/M8-retrieval-and-performance.md](tasks/M8-retrieval-and-performance.md), revised 2026-12-08 after M4. Step 1 (retriever interface) done; step 2 next. Since M5, the retrieval algorithm is chosen on `Vocabulary` (`with_retrieval`), so Faerie is added there |
+| M8 | Performance: Faerie-style retriever against CPMerge, GIL release, long-running parallel tests (R5.2, R2.7, R7; D13) | Done: [tasks/M8-retrieval-and-performance.md](tasks/M8-retrieval-and-performance.md), notes in [notes/M8-retrieval-and-performance.md](notes/M8-retrieval-and-performance.md). D13 decided 2026-12-09: CPMerge only; Faerie benchmarked and removed. Measured on synthetic vocabularies only; real UMLS moved to M10 |
 | M9 | GeoNames loader and speed benchmark, flashgeotext comparison (D7). May be cut from the first release. | Not started |
-| M10 | Release: wheels for all platforms, trusted publishing, attestations, docs (R1, D11) | Not started |
+| M10 | Release: wheels for all platforms, trusted publishing, attestations, docs (R1, D11). **Before release:** benchmarks on the current UMLS release (English), deferred from M8: the large-index measurements (M8 step 7), the QuickUMLS comparison, and predictions P1, P3 and P5 in [notes/performance-predictions.md](notes/performance-predictions.md). Aggregate numbers only (R12, D5) | Not started |
 
 Order may change as decisions are made. Milestones that depend on an open decision don't start until the maintainer decides it.
