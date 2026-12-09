@@ -10,6 +10,7 @@ Answers [tasks/M6-design-brief.md](../tasks/M6-design-brief.md). This is a propo
 - **Extension attributes** keep medspaCy's `similarity`, `semtypes` and `umls_matches` and add `concept_id`, `source`, `qualified_id`, `categories`, `term` and `preferred`. Labels are the concept ID with one source and the qualified ID with several.
 - **Packaging:** an optional extra, `speed-metal-oxide[spacy]`, with the factory registered through a `spacy_factories` entry point. medspaCy isn't needed. spaCy `>=3.7,<4`.
 - **One small core change:** a caller-set stopword flag on `Token`, so spaCy's `is_stop` can feed the span rules (R8.2). Nothing in the core knows about spaCy.
+- **Deviations from medspaCy** are listed in one place at the end of section 4: those already decided, those your answers decide, and pure additions.
 
 ## 1. Getting spaCy's tokens into the core
 
@@ -79,6 +80,7 @@ best_match = true
 ignore_syntax = false
 use_spacy_stopwords = true
 stopwords = []
+stop_at_invalid_middle = true
 overwrite_ents = false
 span_group_name = "medspacy_spans"
 
@@ -166,6 +168,7 @@ The same text in group mode puts three spans in `doc.spans["medspacy_spans"]`: t
 | `result_type`, `span_group_name` | Same, plus `{source}` | Same |
 | `verbose` | — | **Dropped:** would print input text (R12.2) |
 | stopwords (NLTK plus `time`, fixed) | `use_spacy_stopwords`, `stopwords` | **Changed** (section 1) |
+| spans cross commas (reference §8 item 4) | `stop_at_invalid_middle`, default `true` | **Changed** (D12 item 2); `false` reproduces QuickUMLS |
 | span label = CUI | `label = "auto"` | Same with one source |
 | `_.similarity` | Same | Same |
 | `_.semtypes` | Same values, as a tuple | **Changed type:** code that calls set methods on it breaks |
@@ -187,6 +190,40 @@ nlp.add_pipe("speed_metal_oxide", config={"sources": {"umls": {
 }}})
 # ent.label_, ent._.similarity, ent._.semtypes and ent._.umls_matches read as before.
 ```
+
+### Every deviation from medspaCy's component, in one list
+
+"medspaCy" here means the `medspacy_quickumls` component of `medspacy-quickumls` 3.2 with spaCy 3. Each item says what a user switching over would notice.
+
+**Already decided (D12, D5, R12): no decision needed in M6**
+
+| # | Deviation | What users notice | Can reproduce medspaCy? |
+|---|---|---|---|
+| 1 | Tied synonyms broken deterministically: preferred first, then term text (D12 item 1) | Occasionally a different concept or surviving span when scores tie | No; medspaCy's order is unspecified |
+| 2 | Spans stop at invalid middle tokens such as commas (D12 item 2) | Fewer spans that cross punctuation | Yes: `stop_at_invalid_middle = false` |
+| 3 | Rescoring compares normalized forms on both sides (D12 item 3) | Some extra matches on accented text | No |
+| 4 | No bundled sample vocabulary; a source is required (D5) | `add_pipe` with no config fails with a clear error | No |
+| 5 | Index format differs; QuickUMLS index folders can't be read | Indexes must be rebuilt from MRCONSO/MRSTY | No |
+| 6 | No `verbose` setting (R12.2) | The setting is rejected | No |
+
+**Proposed here: your answers decide them**
+
+| # | Deviation | What users notice | Question |
+|---|---|---|---|
+| 7 | Stopwords from spaCy's `is_stop` by default, not NLTK's list plus `time` | Different span edges around common words | Q4 (parity: pass NLTK's list, turn spaCy's off) |
+| 8 | All categories accepted by default, not medspaCy's `ACCEPTED_SEMTYPES` subset | More entities unless `accepted_semtypes` is set | Q11 |
+| 9 | `_.semtypes` is a tuple, not a set | Code calling set methods on it breaks; `in` and iteration still work | Q18 |
+| 10 | `_.umls_matches` holds every entry of the span's group, in a fresh set per span | More match objects per entity in ents mode; no cross-span leakage | Q19 |
+| 11 | Factory and settings are renamed or nested under `sources` | The `add_pipe` call changes | Q1, Q12 |
+| 12 | `CONJ`-only POS rule kept (parity), or `CCONJ` added | If added: spans no longer start or end on "and"/"or" when the stopword list doesn't catch them | Q6 |
+| 13 | Labels with several sources are `source:concept_id` | Only with several sources; one source labels as before | Q9 |
+| 14 | Ents-mode overlaps between sources resolved by `cross_source` | Only with several sources | Q8 |
+
+**Additions: no change for existing single-source pipelines**
+
+Several sources; `_.concept_id`, `_.source`, `_.qualified_id`, `_.categories`, `_.term`, `_.preferred`; `overwrite_ents`; the `{source}` span-group placeholder; a registry-function `extractor`; `reload()`; `match_tokens`.
+
+**Kept the same on purpose:** `best_match` and `ignore_syntax` behavior; first-entry-wins in ents mode; existing entities kept; spans cross sentence boundaries (Q7); the overlap score reported as a raw count (D3); the `"medspacy_spans"` group name (Q10).
 
 ## 5. Batches and performance
 
@@ -261,6 +298,8 @@ Options for `nlp.to_disk`:
 15. `to_disk`: paths plus an index identity check, never copying index files (section 7, option b)?
 16. spaCy `>=3.7,<4` in the extra, and spaCy (no models) in the dev group so the nine standard checks cover the component?
 17. P8 (transformer pipeline) optional in M6?
+18. `_.semtypes` as a tuple (D9's type), or a set as in medspaCy?
+19. In ents mode, should `_.umls_matches` hold every concept in the span's group, or only the span's own concept?
 
 ## What M6's task file should contain
 
