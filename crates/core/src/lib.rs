@@ -12,6 +12,7 @@
 #![deny(unsafe_code)]
 #![warn(missing_docs)]
 
+mod faerie;
 mod index;
 mod matcher;
 mod ngrams;

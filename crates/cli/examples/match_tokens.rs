@@ -9,7 +9,8 @@ use std::path::{Path, PathBuf};
 use clap::Parser;
 use serde::{Deserialize, Serialize};
 use speed_metal_oxide::{
-    BuildOptions, CharOffsets, MatchOptions, Matcher, SpanRules, Token, load_rrf_files,
+    BuildOptions, CharOffsets, MatchOptions, Matcher, RetrievalAlgorithm, SpanRules, Token,
+    load_rrf_files,
 };
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -24,6 +25,10 @@ struct Args {
     tokens: PathBuf,
     #[arg(long)]
     output: PathBuf,
+    /// Experimental: retrieval algorithm, cpmerge (default) or faerie. Results are identical;
+    /// this exists to check that.
+    #[arg(long, default_value = "cpmerge")]
+    retrieval: String,
 }
 
 #[derive(Deserialize)]
@@ -148,7 +153,12 @@ fn main() -> Result<()> {
             lowercase: options.build.lowercase,
             normalize_unicode: options.build.normalize_unicode,
         },
-    )?)?;
+    )?)?
+    .with_retrieval(match args.retrieval.as_str() {
+        "cpmerge" => RetrievalAlgorithm::CpMerge,
+        "faerie" => RetrievalAlgorithm::Faerie,
+        _ => return Err("retrieval must be cpmerge or faerie".into()),
+    });
     let mut decoded = Vec::new();
     for (name, doc) in &docs {
         let (tokens, offsets) = doc.decode()?;

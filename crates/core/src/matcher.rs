@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use thiserror::Error;
 
 use crate::index::{Damaged, Index, IndexError, open_index, reopen_index, unpack_link};
-use crate::retrieve::CpMerge;
+use crate::retrieve::{CpMerge, Faerie};
 use crate::{
     CandidateRetriever, CandidateSpan, ConceptStore, IncompatibleCaseOptions, InvalidToken,
     Measure, RetrievalAlgorithm, SimpleTokenizer, SpanRules, Token, Tokenizer,
@@ -264,12 +264,17 @@ impl Matcher {
             return Err(MatchError::InvalidThreshold);
         }
         let index = self.current();
-        let retriever = match self.retrieval {
-            RetrievalAlgorithm::CpMerge => CpMerge(&index),
+        let retriever: &dyn CandidateRetriever = match self.retrieval {
+            RetrievalAlgorithm::CpMerge => &CpMerge(&index),
+            RetrievalAlgorithm::Faerie => &Faerie(&index),
         };
+        let (measure, threshold) = (options.measure, options.threshold);
+        let per_document = self.retrieval.per_document();
         let normalize = index.options().query_normalizer(options.keep_uppercase)?;
         let mut groups = Vec::new();
         let mut damaged = None;
+        // A per-document retriever sees every span first; the others match span by span.
+        let mut pending = Vec::new();
         options.span_rules.visit_spans(
             text,
             tokens,
@@ -280,7 +285,15 @@ impl Matcher {
                 if damaged.is_some() {
                     return;
                 }
-                match match_span(&index, &retriever, &span, &normalize(&span.text), options) {
+                let query = normalize(&span.text);
+                if per_document {
+                    pending.push((span, query));
+                    return;
+                }
+                let group = retriever
+                    .retrieve(&query, measure, threshold)
+                    .and_then(|ids| match_span(&index, &span, &query, ids, options));
+                match group {
                     Ok(group) if !group.is_empty() => groups.push((span.char_length, group)),
                     Ok(_) => {}
                     Err(e) => damaged = Some(e),
@@ -290,6 +303,16 @@ impl Matcher {
         if let Some(damaged) = damaged {
             return Err(damaged.into());
         }
+        if !pending.is_empty() {
+            let queries: Vec<&str> = pending.iter().map(|(_, query)| query.as_str()).collect();
+            let found = retriever.retrieve_all(&queries, measure, threshold)?;
+            for ((span, query), ids) in pending.iter().zip(found) {
+                let group = match_span(&index, span, query, ids, options)?;
+                if !group.is_empty() {
+                    groups.push((span.char_length, group));
+                }
+            }
+        }
         if options.best_match {
             select_best(&mut groups, options.overlapping_criteria);
         }
@@ -297,15 +320,16 @@ impl Matcher {
     }
 }
 
+/// Score and group one span's retrieved terms.
 fn match_span(
     index: &Index,
-    retriever: &dyn CandidateRetriever,
     span: &CandidateSpan<'_>,
     query: &str,
+    term_ids: Vec<u32>,
     options: &MatchOptions,
 ) -> Result<MatchGroup, Damaged> {
     let mut best = BTreeMap::new();
-    for term_id in retriever.retrieve(query, options.measure, options.threshold)? {
+    for term_id in term_ids {
         let term_id = usize::try_from(term_id).map_err(|_| Damaged)?;
         let term = index.term(term_id)?;
         let score = options.measure.reported_similarity(query, term);
@@ -422,8 +446,8 @@ mod tests {
         assert_eq!(default.retrieval(), RetrievalAlgorithm::CpMerge);
         let chosen = Matcher::new(store().unwrap())
             .unwrap()
-            .with_retrieval(RetrievalAlgorithm::CpMerge);
-        assert_eq!(chosen.retrieval(), RetrievalAlgorithm::CpMerge);
+            .with_retrieval(RetrievalAlgorithm::Faerie);
+        assert_eq!(chosen.retrieval(), RetrievalAlgorithm::Faerie);
         let text = "The amber spindle and amber spindels.";
         for threshold in [0.5, 0.7, 1.0] {
             let options = MatchOptions {

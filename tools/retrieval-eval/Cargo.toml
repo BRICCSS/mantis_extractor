@@ -1,0 +1,16 @@
+[package]
+name = "retrieval-eval"
+description = "Evidence tool for the retrieval algorithm decision (D13), and the M8 parallel and large-build measurements. Not shipped."
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+# Standalone: not a member of the repository's Cargo workspace.
+[workspace]
+
+[dependencies]
+speed-metal-oxide = { path = "../../crates/core" }
+
+[profile.release]
+debug = "line-tables-only"

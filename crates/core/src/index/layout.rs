@@ -232,7 +232,7 @@ impl<'a> U32s<'a> {
     /// The value at `i`. Callers keep `i < len()` by construction; out of range would read as
     /// zero rather than panic.
     #[inline]
-    fn at(&self, i: usize) -> u32 {
+    pub(crate) fn at(&self, i: usize) -> u32 {
         let start = i.wrapping_mul(4);
         match self.0.get(start..start.wrapping_add(4)) {
             Some(&[a, b, c, d]) => u32::from_le_bytes([a, b, c, d]),
