@@ -62,6 +62,9 @@ pub struct CandidateSpan<'a> {
     pub text: Cow<'a, str>,
     /// Number of scalar values in the original interval, including omitted tokens.
     pub char_length: usize,
+    /// Number of tokens in the window, counting DET and stopword tokens, as `window` does
+    /// (reference §5a).
+    pub token_count: usize,
 }
 
 /// Supplied token ranges, text or whitespace disagree with the source.
@@ -170,6 +173,7 @@ impl SpanRules {
                     end: last.end,
                     text: span_text,
                     char_length,
+                    token_count: j + 1,
                 });
             }
         }
@@ -229,6 +233,97 @@ mod tests {
             assert_eq!(found.iter().any(|s| s == "oak, ash"), !stop);
             assert_eq!(found.iter().filter(|s| *s == "123").count(), 1);
         }
+    }
+
+    type Seen = (usize, usize, String, usize, usize);
+
+    fn spans(
+        rules: &SpanRules,
+        text: &str,
+        tokens: &[Token<'_>],
+        window: usize,
+        min_match_length: usize,
+        ignore_syntax: bool,
+    ) -> Vec<Seen> {
+        let mut found = Vec::new();
+        rules
+            .visit_spans(text, tokens, window, min_match_length, ignore_syntax, |s| {
+                found.push((
+                    s.start,
+                    s.end,
+                    s.text.into_owned(),
+                    s.char_length,
+                    s.token_count,
+                ))
+            })
+            .unwrap();
+        found
+    }
+
+    #[test]
+    fn filtering_the_widest_pass_gives_each_narrower_pass() {
+        // Proposal §1: window only caps the inner loop and min_match_length only skips a span,
+        // so the spans of visit_spans(W, m) with token_count <= w and char_length >= m' are
+        // exactly visit_spans(w, m'), in the same order. token_count counts DET and stopword
+        // tokens, as QuickUMLS's window does (reference §5a).
+        use crate::test_support::{FILLER, Rng, STOPWORDS, text};
+        let mut rng = Rng(5);
+        let words: Vec<String> = FILLER
+            .iter()
+            .map(|w| (*w).to_owned())
+            .chain(["amber spindle".into(), "cinder whorl".into(), "猫 é".into()])
+            .collect();
+        let mut checked = 0;
+        for _ in 0..300 {
+            let text = text(&mut rng, &words);
+            let mut tokens = SimpleTokenizer.tokenize(&text);
+            for token in &mut tokens {
+                token.pos = match rng.below(6) {
+                    0 => Some("DET"),
+                    1 => Some("ADP"),
+                    2 => Some("NOUN"),
+                    _ => None,
+                };
+            }
+            let mut rules = SpanRules {
+                stop_at_invalid_middle: rng.chance(50),
+                ..Default::default()
+            };
+            if rng.chance(70) {
+                rules.stopwords = collect_stopwords(STOPWORDS.iter().copied());
+            }
+            for ignore_syntax in [false, true] {
+                let widest = rng.below(9);
+                let shortest = rng.below(6);
+                let all = spans(&rules, &text, &tokens, widest, shortest, ignore_syntax);
+                for span in &all {
+                    let (start, end, _, _, count) = span;
+                    let first = tokens.iter().position(|t| t.start == *start).unwrap();
+                    let last = tokens.iter().position(|t| t.end == *end).unwrap();
+                    assert_eq!(*count, last - first + 1);
+                }
+                for window in 0..=widest {
+                    for min_match_length in shortest..shortest + 8 {
+                        let filtered: Vec<_> = all
+                            .iter()
+                            .filter(|s| s.4 <= window && s.3 >= min_match_length)
+                            .cloned()
+                            .collect();
+                        let alone = spans(
+                            &rules,
+                            &text,
+                            &tokens,
+                            window,
+                            min_match_length,
+                            ignore_syntax,
+                        );
+                        assert_eq!(filtered, alone, "window {window}, min {min_match_length}");
+                        checked += 1;
+                    }
+                }
+            }
+        }
+        assert!(checked > 10_000);
     }
 
     #[test]

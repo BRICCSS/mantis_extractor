@@ -468,7 +468,7 @@ pub(crate) fn reopen_index(
     Ok(Some((index, data_file)))
 }
 
-fn info_of(index: &Index, data_file: &Path) -> IndexInfo {
+pub(crate) fn info_of(index: &Index, data_file: &Path) -> IndexInfo {
     let header = index.header();
     IndexInfo {
         version: header.version.clone(),

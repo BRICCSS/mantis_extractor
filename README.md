@@ -11,22 +11,22 @@ The project is in early development. It is written with help from coding agents,
 
 ## Architecture
 
-Speed Metal Oxide builds a matcher for one vocabulary in memory. The Rust CLI and Python package call the same Rust matcher. Solid arrows show the implemented paths. Dotted arrows show planned integrations.
+A `Vocabulary` is one index, built in memory from RRF files or opened from an index file that any number of processes can share. An `Extractor` matches several vocabularies at once: each source pairs a vocabulary with its own settings, the text is tokenized and windowed once, and every match carries its source. `Matcher` is the one-source case. The Rust CLI and the Python package call the same Rust code. Solid arrows show the implemented paths. Dotted arrows show planned integrations.
 
 ```mermaid
 flowchart TD
-    subgraph sources["Vocabulary sources"]
+    subgraph inputs["Vocabulary inputs"]
         umls["UMLS RRF · MRCONSO and MRSTY"]
         geonames["GeoNames TSV · M9 target"]
         skos["SKOS / AGROVOC · later"]
     end
 
     subgraph clients["Entry points"]
-        cli["Rust CLI · crates/cli"]
+        cli["Rust CLI · crates/cli · match, match --config, build, validate, info"]
         api["Python API · python/speed_metal_oxide"]
         spacy["spaCy / medspaCy component · M6"]
         ext["PyO3 extension · crates/python"]
-        api -->|"re-exports Matcher and ConceptMatch"| ext
+        api -->|"re-exports Matcher, Vocabulary, Source, Extractor, ConceptMatch, build_index"| ext
         spacy -.->|"Doc tokens, offsets and annotations"| ext
     end
 
@@ -34,29 +34,38 @@ flowchart TD
         rrf["RRF loader"]
         builder["ConceptStoreBuilder"]
         store["ConceptStore"]
-        index["InvertedIndex"]
+        file["Index file · pointer and memory-mapped data file"]
+        vocab["Vocabulary · one index, in memory or opened, reloadable"]
         tokenizer["SimpleTokenizer"]
-        matcher["Matcher · span generation, retrieval, rescoring and grouping"]
+        extractor["Extractor · spans once, then per source: CPMerge retrieval, rescoring, grouping, overlap resolution"]
+        matcher["Matcher · one-source extractor, options per call"]
         rrf -->|"terms, IDs, preferred flags and categories"| builder
         builder --> store
-        store -->|"normalized terms"| index
-        store -->|"concepts and categories"| matcher
-        index -->|"candidate term IDs"| matcher
-        tokenizer -->|"tokens with UTF-8 byte offsets"| matcher
+        store -->|"build_index"| file
+        store -->|"in memory"| vocab
+        file -->|"open"| vocab
+        vocab -->|"one per source, shared"| extractor
+        vocab --> matcher
+        matcher -->|"runs as"| extractor
+        tokenizer -->|"tokens with UTF-8 byte offsets"| extractor
     end
 
     umls --> rrf
     geonames -.->|"planned loader"| builder
     skos -.->|"planned loader"| builder
-    cli -->|"match_text"| tokenizer
-    ext -->|"match_text"| tokenizer
-    ext -.->|"match_tokens via planned binding"| matcher
-    matcher -->|"match groups"| output["CLI JSONL or Python ConceptMatch groups · character offsets"]
+    cli --> rrf
+    cli --> file
+    cli -->|"match_text"| extractor
+    ext --> rrf
+    ext --> file
+    ext -->|"match_text"| extractor
+    ext -.->|"match_tokens via planned binding"| extractor
+    extractor -->|"match groups tagged with their source"| output["CLI JSONL or Python ConceptMatch groups · character offsets"]
 ```
 
 ## Index file format
 
-Indexes will be saved as files (milestone M4). They will use our own simple layout and be read through memory mapping with the [`memmap2`](https://crates.io/crates/memmap2) crate. Several processes can then share one index without each loading a private copy.
+Indexes are saved as files (milestone M4, `build_index` in Python, `speed-metal-oxide build` in the CLI). They use our own simple layout and are read through memory mapping with the [`memmap2`](https://crates.io/crates/memmap2) crate, so several processes share one index without each loading a private copy. A rebuild writes a new data file and swaps a small pointer file; running processes pick it up with `reload`. The layout is described in [docs/notes/M4-index-format.md](docs/notes/M4-index-format.md).
 
 The full decision is D4 in [docs/decisions.md](docs/decisions.md#d4-index-file-format-and-rust-crates). The measurements are in [docs/notes/M4a-index-format-evidence.md](docs/notes/M4a-index-format-evidence.md).
 
@@ -70,12 +79,12 @@ Why `memmap2`:
   - Both were eliminated on these results.
 - **Maintenance.** rkyv is still before version 1.0, so its file format can change between releases. fst is mature, but has had no recent release, and it saved almost nothing on our index in testing.
 
-Limits: IDs will be stored as 32-bit integers to halve the memory they use.
+Limits: IDs are stored as 32-bit integers to halve the memory they use.
 
-- One index will hold at most 4,294,967,295 distinct normalized terms. Our largest test vocabulary used about 0.2% of this limit.
-- One index will hold at most 2,147,483,648 distinct concepts, because one bit of each concept ID records whether the term is preferred.
+- One index holds at most 4,294,967,295 distinct normalized terms. Our largest test vocabulary used about 0.2% of this limit.
+- One index holds at most 2,147,483,648 distinct concepts, because one bit of each concept ID records whether the term is preferred.
 
-Building a larger index will fail with an error.
+Building a larger index fails with an error.
 
 ## Development
 

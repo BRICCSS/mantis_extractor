@@ -19,10 +19,10 @@ After each milestone:
 | M4a | Evidence for D4: index format and crate benchmarks in an isolated tool crate | Done: [notes/M4a-index-format-evidence.md](notes/M4a-index-format-evidence.md). D4 decided 2026-12-08 |
 | M8a | Exact CPMerge retrieval for the in-memory index, pulled forward from M8; same results as before | Done: [tasks/M8a-core-cpmerge.md](tasks/M8a-core-cpmerge.md), notes in [notes/M8a-core-cpmerge.md](notes/M8a-core-cpmerge.md) |
 | M4 | Index file format, build, validate and info commands, reload (D4; R2.4, R2.6, R2.11) | Done: [tasks/M4-index-format.md](tasks/M4-index-format.md), notes in [notes/M4-index-format.md](notes/M4-index-format.md) |
-| M5 | Several sources in one extractor (D1) | Ready to assign: [tasks/M5-several-sources.md](tasks/M5-several-sources.md). Start after M8 step 1 is committed. Design: [notes/M5-design-proposal.md](notes/M5-design-proposal.md), with the maintainer's answers of 2026-12-08 in the task file |
+| M5 | Several sources in one extractor (D1) | Done: [tasks/M5-several-sources.md](tasks/M5-several-sources.md), notes in [notes/M5-several-sources.md](notes/M5-several-sources.md). Design: [notes/M5-design-proposal.md](notes/M5-design-proposal.md) |
 | M6 | spaCy/medspaCy component (R3.4) | Not started; needs interface decisions |
 | M7 | MedMentions benchmark: download step, CUI mapping, speed and accuracy in GitHub Actions (D6) | Not started |
-| M8 | Performance: Faerie-style retriever against CPMerge, GIL release, long-running parallel tests (R5.2, R2.7, R7; D13) | Ready to assign: [tasks/M8-retrieval-and-performance.md](tasks/M8-retrieval-and-performance.md), revised 2026-12-08 after M4. Step 1 (retriever interface) first, then stop for review; M5 starts from that commit |
+| M8 | Performance: Faerie-style retriever against CPMerge, GIL release, long-running parallel tests (R5.2, R2.7, R7; D13) | Ready to assign: [tasks/M8-retrieval-and-performance.md](tasks/M8-retrieval-and-performance.md), revised 2026-12-08 after M4. Step 1 (retriever interface) done; step 2 next. Since M5, the retrieval algorithm is chosen on `Vocabulary` (`with_retrieval`), so Faerie is added there |
 | M9 | GeoNames loader and speed benchmark, flashgeotext comparison (D7). May be cut from the first release. | Not started |
 | M10 | Release: wheels for all platforms, trusted publishing, attestations, docs (R1, D11) | Not started |
 

@@ -3,9 +3,46 @@ use crate::ngrams::retrieval_grams;
 use crate::{ConceptStore, Measure};
 
 /// Exact threshold retrieval over a vocabulary's normalized terms.
+///
+/// Every implementation is exact (decision D13): for the same index, query, measure and
+/// threshold, all of them return the same term IDs.
 pub trait CandidateRetriever {
-    /// Return IDs of every term at or above the retrieval threshold.
-    fn retrieve(&self, query: &str, measure: Measure, threshold: f64) -> Vec<usize>;
+    /// Return the ID of every term at or above the retrieval threshold, in ascending order
+    /// without repeats. `query` is already normalized.
+    ///
+    /// # Errors
+    ///
+    /// [`Damaged`] if a read from the index fails a bounds check. Only an index opened
+    /// without full validation can produce this.
+    fn retrieve(&self, query: &str, measure: Measure, threshold: f64) -> Result<Vec<u32>, Damaged>;
+}
+
+/// Which exact retrieval algorithm a [`Matcher`](crate::Matcher) uses. All return the same
+/// candidates; they differ only in speed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum RetrievalAlgorithm {
+    /// CPMerge (Okazaki and Tsujii 2010) over postings partitioned by term size.
+    #[default]
+    CpMerge,
+}
+
+impl RetrievalAlgorithm {
+    /// This algorithm's retriever over one index, for one matching call.
+    pub(crate) fn over(self, index: &Index) -> Box<dyn CandidateRetriever + '_> {
+        match self {
+            Self::CpMerge => Box::new(CpMerge(index)),
+        }
+    }
+}
+
+/// CPMerge retrieval over one index, as the matcher uses it.
+pub(crate) struct CpMerge<'a>(pub(crate) &'a Index);
+
+impl CandidateRetriever for CpMerge<'_> {
+    fn retrieve(&self, query: &str, measure: Measure, threshold: f64) -> Result<Vec<u32>, Damaged> {
+        retrieve_ids(self.0, query, measure, threshold)
+    }
 }
 
 /// The retrieval part of an index built in memory, with the store's term IDs.
@@ -156,14 +193,10 @@ pub(crate) fn retrieve_ids(
 }
 
 impl CandidateRetriever for InvertedIndex {
-    /// Returns candidates in term-ID order (lexical order for a ConceptStore).
-    fn retrieve(&self, query: &str, measure: Measure, threshold: f64) -> Vec<usize> {
-        // An index built in memory passes every check, so retrieval can't fail.
-        retrieve_ids(&self.index, query, measure, threshold)
-            .unwrap_or_default()
-            .into_iter()
-            .map(|id| id as usize)
-            .collect()
+    /// Returns candidates in term-ID order (lexical order for a ConceptStore). An index built
+    /// in memory passes every check, so this never returns an error.
+    fn retrieve(&self, query: &str, measure: Measure, threshold: f64) -> Result<Vec<u32>, Damaged> {
+        CpMerge(&self.index).retrieve(query, measure, threshold)
     }
 }
 
@@ -195,9 +228,14 @@ mod tests {
     }
 
     impl CandidateRetriever for OracleIndex {
-        fn retrieve(&self, query: &str, measure: Measure, threshold: f64) -> Vec<usize> {
+        fn retrieve(
+            &self,
+            query: &str,
+            measure: Measure,
+            threshold: f64,
+        ) -> Result<Vec<u32>, Damaged> {
             if threshold <= 0.0 {
-                return (0..self.sizes.len()).collect();
+                return Ok((0..self.sizes.len() as u32).collect());
             }
             let grams = retrieval_grams(query);
             let mut counts = BTreeMap::new();
@@ -208,13 +246,13 @@ mod tests {
                     }
                 }
             }
-            counts
+            Ok(counts
                 .into_iter()
                 .filter_map(|(id, common)| {
                     let score = measure.retrieval_from_counts(common, grams.len(), self.sizes[id]);
-                    (score >= threshold).then_some(id)
+                    (score >= threshold).then_some(id as u32)
                 })
-                .collect()
+                .collect())
         }
     }
 
@@ -230,10 +268,11 @@ mod tests {
                         .iter()
                         .enumerate()
                         .filter_map(|(id, term)| {
-                            (measure.retrieval_similarity(query, term) >= threshold).then_some(id)
+                            (measure.retrieval_similarity(query, term) >= threshold)
+                                .then_some(id as u32)
                         })
                         .collect();
-                    assert_eq!(index.retrieve(query, measure, threshold), expected);
+                    assert_eq!(index.retrieve(query, measure, threshold), Ok(expected));
                 }
             }
         }
@@ -346,9 +385,9 @@ mod tests {
                         thresholds.push(measure.retrieval_from_counts(common, query_size, size));
                     }
                     for threshold in thresholds {
-                        let expected = old.retrieve(&query, measure, threshold);
+                        let expected = old.retrieve(&query, measure, threshold).unwrap();
                         assert_eq!(
-                            new.retrieve(&query, measure, threshold),
+                            new.retrieve(&query, measure, threshold).unwrap(),
                             expected,
                             "seed {seed}, query {query:?}, {measure:?}, threshold {threshold}"
                         );
@@ -397,12 +436,12 @@ mod tests {
         queries: &[String],
         measure: Measure,
         threshold: f64,
-    ) -> ((f64, f64), Vec<Vec<usize>>) {
+    ) -> ((f64, f64), Vec<Vec<u32>>) {
         let mut times = Vec::with_capacity(queries.len());
         let mut results = Vec::with_capacity(queries.len());
         for query in queries {
             let start = std::time::Instant::now();
-            let found = index.retrieve(query, measure, threshold);
+            let found = index.retrieve(query, measure, threshold).unwrap();
             times.push(start.elapsed().as_secs_f64() * 1e6);
             results.push(found);
         }
@@ -488,18 +527,6 @@ mod tests {
         }
     }
 
-    struct Opened(Index);
-
-    impl CandidateRetriever for Opened {
-        fn retrieve(&self, query: &str, measure: Measure, threshold: f64) -> Vec<usize> {
-            retrieve_ids(&self.0, query, measure, threshold)
-                .unwrap()
-                .into_iter()
-                .map(|id| id as usize)
-                .collect()
-        }
-    }
-
     /// Release measurements for the M4 notes: index build, file size, open times, and query
     /// times in memory and from a mapped file. Run with:
     /// `cargo test --release -p speed-metal-oxide --lib -- --ignored --nocapture timing_index`
@@ -560,7 +587,7 @@ mod tests {
             println!(
                 "| measure | threshold | memory median µs | memory p99 µs | file median µs | file p99 µs | mean hits |"
             );
-            let (memory, file) = (Opened(memory), Opened(file));
+            let (memory, file) = (CpMerge(&memory), CpMerge(&file));
             for (measure, threshold) in [
                 (Jaccard, 0.7),
                 (Jaccard, 0.9),

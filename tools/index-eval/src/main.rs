@@ -277,8 +277,9 @@ fn cmd_verify(args: &Args) -> Result<Value, String> {
             let expected = parallel(&checks, |(measure, threshold, q)| {
                 let mut terms: Vec<String> = oracle
                     .retrieve(q, *measure, *threshold)
+                    .expect("an in-memory index is never damaged")
                     .into_iter()
-                    .map(|id| store.term(id).expect("oracle term").to_owned())
+                    .map(|id| store.term(id as usize).expect("oracle term").to_owned())
                     .collect();
                 terms.sort_unstable();
                 terms

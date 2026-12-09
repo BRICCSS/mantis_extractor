@@ -212,8 +212,9 @@ fn u64_at(bytes: &[u8], at: usize) -> Option<u64> {
 
 /// A read of index data failed a bounds or format check. Only an index that skipped full
 /// validation can produce this.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Damaged;
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("the index is damaged; validate it or rebuild it")]
+pub struct Damaged;
 
 /// Little-endian `u32` values in a byte slice whose length is a multiple of four.
 #[derive(Clone, Copy, Debug, Default)]

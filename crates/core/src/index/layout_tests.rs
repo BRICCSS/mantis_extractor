@@ -139,7 +139,7 @@ fn read_all(index: Index, texts: &[String]) -> Outcome {
             }
         }
     }
-    let matcher = Matcher::from_index(index, None);
+    let matcher = Matcher::from_index(index);
     let mut results = Vec::new();
     for options in options() {
         let mut per_text = Vec::new();

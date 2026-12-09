@@ -48,10 +48,11 @@ fn index_matches_brute_force_on_vocabulary() {
                     .terms()
                     .enumerate()
                     .filter_map(|(id, term)| {
-                        (measure.retrieval_similarity(query, term) >= threshold).then_some(id)
+                        (measure.retrieval_similarity(query, term) >= threshold)
+                            .then_some(id as u32)
                     })
                     .collect();
-                assert_eq!(index.retrieve(query, measure, threshold), expected);
+                assert_eq!(index.retrieve(query, measure, threshold), Ok(expected));
             }
         }
     }
