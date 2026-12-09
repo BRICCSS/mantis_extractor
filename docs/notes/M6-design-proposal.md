@@ -311,10 +311,10 @@ Options for `nlp.to_disk`:
 5. Tests (section 8).
 6. `tools/compare`: the medspaCy comparison and the P6–P9 timing script; results in `tools/compare/results/`.
 7. Fill in P6, P7, P9 (and P8 if run) in `performance-predictions.md` under "What happened".
-8. Notes file `docs/notes/M6-spacy-component.md` with the compatibility table as built, measurements, and any new QuickUMLS/medspaCy bugs found.
+8. Notes file `docs/notes/M6-spacy-component.md` with the compatibility table as built, measurements, and any new QuickUMLS/medspaCy bugs found. It also carries the deviations list from section 4, kept current as built: every item marked as replaces 1:1, breaking, or a deviation or non-breaking change, with the setting or test that shows it. Any behavior change during M6 updates this list in the same step. M6.5 writes the migration guide from it.
 
 **Measurements:** P9 split per 500-token note; P6 and P7 component shares and speedups at two vocabulary sizes; `n_process=2` memory per worker.
 
 **Allowed dependencies:** `spacy>=3.7,<4` (optional extra and dev group). Nothing new in Rust: PyO3's buffer support is already there. No `numpy` or `rayon` crates. medspaCy, `en_core_web_sm` and NLTK data only in `tools/compare`.
 
-**Out of scope:** stopping spans at sentence boundaries; treating `CCONJ` as excluded (unless Q6 says otherwise); copying index files in `to_disk`; reaching `n_process` workers on reload; threads inside a batch (unless Q14 says otherwise); `medspacy.load` integration; spaCy 4; real UMLS measurements (M10); GeoNames (M9); retrieval changes (D13); a migration guide beyond the docstring example (R0.5 belongs to the maintainer).
+**Out of scope:** stopping spans at sentence boundaries; treating `CCONJ` as excluded (unless Q6 says otherwise); copying index files in `to_disk`; reaching `n_process` workers on reload; threads inside a batch (unless Q14 says otherwise); `medspacy.load` integration; spaCy 4; real UMLS measurements (M10); GeoNames (M9); retrieval changes (D13); the migration guide itself (M6.5).
