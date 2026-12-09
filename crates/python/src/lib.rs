@@ -510,7 +510,8 @@ impl Extractor {
 ///
 /// output is the pointer file; the data file is written beside it. The swap uses Rust's
 /// rename, never os.replace. Older data files of the same pointer are deleted, except the one
-/// that was replaced.
+/// that was replaced. source_name may use only A-Z, a-z, 0-9, '_', '-' and '.', and is checked
+/// before the files are read.
 #[pyfunction]
 #[pyo3(signature = (mrconso, mrsty, output, *, language="ENG", lowercase=false,
     normalize_unicode=false, source_name=None))]
@@ -525,6 +526,10 @@ fn build_index(
     normalize_unicode: bool,
     source_name: Option<String>,
 ) -> PyResult<()> {
+    // Fail before loading a large vocabulary.
+    if let Some(name) = &source_name {
+        speed_metal_oxide::check_source_name(name).map_err(index_error)?;
+    }
     let options = build_options(language, lowercase, normalize_unicode);
     py.detach(|| {
         let store = load_rrf_files(&mrconso, &mrsty, options).map_err(rrf_error)?;

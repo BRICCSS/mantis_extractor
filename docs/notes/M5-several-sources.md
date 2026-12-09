@@ -233,6 +233,23 @@ From `git diff` against the task file:
    - `index/storage.rs`'s `info_of` made `pub(crate)`.
 8. **`toml` without default features.** It is used with `default-features = false, features = ["parse", "serde", "std"]`, so the writer crate isn't compiled.
 
+## Review follow-up
+
+The review found one gap: an index could store any source name up to 1,024 bytes, but an extractor accepts only `A-Z a-z 0-9 _ - .`. So an index built with `--source-name "UMLS 2025AA"` could not name its own source. The maintainer asked for both fixes:
+
+1. **Index builds check the name (this changes M4's build behavior; the file format is unchanged).**
+   - New public `check_source_name(name)`, using the same rule as the extractor.
+   - `build_index` returns the new `IndexError::SourceName` before writing anything. In Python it is a `ValueError`.
+   - The CLI `build --source-name` and Python `build_index(source_name=...)` check the name before reading the RRF files, so a large vocabulary isn't loaded for nothing.
+   - Indexes already built with other names still open as before.
+2. **A clearer error for older indexes.** When a source has no name of its own and its index stores an invalid one, building the extractor fails with the new `ExtractorError::InvalidStoredName`: "source 1: the name "UMLS 2025AA" stored in its index is invalid; give the source a name of its own (A-Z, a-z, 0-9, '_', '-' and '.')". A name given by the user still gets `InvalidName`.
+
+Tests:
+- `builds_store_only_valid_source_names` (core): invalid names fail and write no file; valid names are stored.
+- `an_invalid_stored_name_asks_for_a_name_of_its_own` (core): uses an index written with the test-only writer, as an older build could have made it.
+- `build_refuses_an_invalid_source_name_before_reading` (CLI): the name is rejected before the missing RRF files are reached.
+- `test_build_refuses_an_invalid_source_name` (Python).
+
 ## Dependencies
 
 - `toml` 1.2.3 in `crates/cli/Cargo.toml` only (pure Rust).

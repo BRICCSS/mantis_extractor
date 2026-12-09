@@ -13,8 +13,8 @@ use clap::{Args, Parser, Subcommand};
 use serde::Serialize;
 use speed_metal_oxide::{
     BuildOptions, CallOptions, CharOffsets, Extractor, IndexInfo, MatchGroup, MatchOptions,
-    Matcher, Measure, OverlappingCriteria, SpanRules, build_index, collect_stopwords,
-    load_rrf_files, read_index_info, validate_index,
+    Matcher, Measure, OverlappingCriteria, SpanRules, build_index, check_source_name,
+    collect_stopwords, load_rrf_files, read_index_info, validate_index,
 };
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -74,8 +74,9 @@ struct BuildArgs {
     output: PathBuf,
     #[command(flatten)]
     settings: BuildSettings,
-    /// Optional name recorded in the index header.
-    #[arg(long)]
+    /// Optional name recorded in the index header, which `match --config` uses when a source
+    /// has no name. Only A-Z, a-z, 0-9, '_', '-' and '.'.
+    #[arg(long, value_parser = source_name)]
     source_name: Option<String>,
 }
 
@@ -162,6 +163,13 @@ struct MatchArgs {
     /// UTF-8 file with one stopword per line.
     #[arg(long, value_name = "FILE")]
     stopwords: Option<PathBuf>,
+}
+
+/// Checked before any vocabulary is loaded.
+fn source_name(value: &str) -> std::result::Result<String, String> {
+    check_source_name(value)
+        .map(|()| value.to_owned())
+        .map_err(|e| e.to_string())
 }
 
 fn threshold(value: &str) -> std::result::Result<f64, &'static str> {

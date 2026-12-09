@@ -36,7 +36,7 @@ pub use extractor::{
 };
 pub use index::{
     Damaged, IndexError, IndexInfo, MAX_CATEGORIES, MAX_CONCEPTS, MAX_TERMS, build_index,
-    read_index_info, validate_index,
+    check_source_name, read_index_info, validate_index,
 };
 pub use matcher::{MatchEntry, MatchError, MatchGroup, MatchOptions, Matcher, OverlappingCriteria};
 pub use normalize::{BuildOptions, IncompatibleCaseOptions};

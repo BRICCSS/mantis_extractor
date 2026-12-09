@@ -224,3 +224,15 @@ def test_matching_an_opened_index_releases_the_gil(index: Path) -> None:
     # Holding the GIL for the whole match would stall this loop for about `duration`.
     assert len(ticks) > MIN_TICKS
     assert max(gaps) < duration / 2
+
+
+def test_build_refuses_an_invalid_source_name(tmp_path: Path) -> None:
+    # Review of M5, finding 1: checked before the RRF files are read; nothing is written.
+    pointer = tmp_path / "vocab.smo"
+    for bad in ["", "UMLS 2025AA", "umls:2025"]:
+        with pytest.raises(ValueError, match="source name"):
+            build_index(
+                tmp_path / "missing.RRF", tmp_path / "missing.RRF", pointer, source_name=bad
+            )
+    assert list(tmp_path.iterdir()) == []
+    build_index(CONSO, STY, pointer, source_name="UMLS_2025AA")

@@ -173,6 +173,17 @@ pub enum ExtractorError {
         /// The rejected name.
         name: String,
     },
+    /// The source has no name of its own, and the name stored in its index is invalid. Indexes
+    /// built since M5 can't store such a name; older ones can.
+    #[error(
+        "source {position}: the name {name:?} stored in its index is invalid; give the source a name of its own (A-Z, a-z, 0-9, '_', '-' and '.')"
+    )]
+    InvalidStoredName {
+        /// Position of the source, from 1.
+        position: usize,
+        /// The name stored in the index.
+        name: String,
+    },
     /// Two names are equal ignoring ASCII case.
     #[error("source {position}: the name {name} is already used (names ignore case)")]
     DuplicateName {
@@ -240,12 +251,17 @@ impl ExtractorBuilder {
         let mut built: Vec<Built> = Vec::with_capacity(self.sources.len());
         for (i, source) in self.sources.into_iter().enumerate() {
             let position = i + 1;
+            let given = source.name.is_some();
             let name = source
                 .name
                 .or_else(|| source.vocabulary.source_name())
                 .ok_or(ExtractorError::MissingName { position })?;
-            if !valid_name(&name) {
-                return Err(ExtractorError::InvalidName { position, name });
+            if !valid_source_name(&name) {
+                return Err(if given {
+                    ExtractorError::InvalidName { position, name }
+                } else {
+                    ExtractorError::InvalidStoredName { position, name }
+                });
             }
             if built.iter().any(|b| b.name.eq_ignore_ascii_case(&name)) {
                 return Err(ExtractorError::DuplicateName { position, name });
@@ -277,7 +293,8 @@ impl ExtractorBuilder {
     }
 }
 
-fn valid_name(name: &str) -> bool {
+/// Nonempty, and only `A-Z a-z 0-9 _ - .` (task decision 10). Index builds use the same rule.
+pub(crate) fn valid_source_name(name: &str) -> bool {
     !name.is_empty()
         && name
             .bytes()

@@ -247,7 +247,8 @@ def build_index(
 
     The GIL is released. output is the pointer file; the data file is written beside it. The
     swap uses Rust's rename, never os.replace. Older data files of the same pointer are deleted,
-    except the one that was replaced.
+    except the one that was replaced. source_name may use only A-Z, a-z, 0-9, '_', '-' and '.',
+    and is checked before the files are read.
     """
     ...
 

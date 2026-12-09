@@ -785,6 +785,47 @@ fn a_source_takes_its_stored_name_unless_given_one() {
 }
 
 #[test]
+fn an_invalid_stored_name_asks_for_a_name_of_its_own() {
+    // Review of M5, finding 1: indexes built before M5 may store any name. Such an index can't
+    // name its source, and the error says how to fix it. Builds now refuse such names
+    // (index_file.rs), so the old index is written with the test-only writer.
+    use crate::index::{Index, Parts, write_index};
+    let mut builder = ConceptStoreBuilder::new(BuildOptions::default());
+    builder.add_term("amber", "C9000001", true);
+    let store = builder.build();
+    let bytes = write_index(
+        &Parts::from_store(&store).unwrap(),
+        store.options(),
+        Some("UMLS 2025AA"),
+        crate::VERSION,
+    )
+    .unwrap();
+    let vocabulary = Arc::new(Vocabulary::in_memory(Index::from_written(bytes).unwrap()));
+    assert_eq!(vocabulary.source_name().as_deref(), Some("UMLS 2025AA"));
+    let error = Extractor::builder()
+        .source(Source::new(Arc::clone(&vocabulary)))
+        .build()
+        .err()
+        .unwrap();
+    assert_eq!(
+        error,
+        ExtractorError::InvalidStoredName {
+            position: 1,
+            name: "UMLS 2025AA".into()
+        }
+    );
+    assert!(
+        error.to_string().contains("give the source a name"),
+        "{error}"
+    );
+    let named = Extractor::builder()
+        .source(Source::new(vocabulary).named("umls2025aa"))
+        .build()
+        .unwrap();
+    assert_eq!(named.source_names().collect::<Vec<_>>(), ["umls2025aa"]);
+}
+
+#[test]
 fn options_are_checked_when_the_extractor_is_built() {
     let lower = {
         let mut builder = ConceptStoreBuilder::new(BuildOptions {
