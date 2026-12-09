@@ -91,7 +91,7 @@ extractor = Extractor(
   - Bad `similarity_name`, bad `overlapping_criteria`, or both category filters at once: `ValueError` at `Source()`.
   - Names, thresholds and `keep_uppercase`: checked when the `Extractor` is built.
   - Properties: `name` (the name given, else the stored name, else `None`) and `vocabulary`.
-- **`Extractor(sources, *, stopwords=None, cross_source=None)`:** a `source_names` property and `match(text, *, best_match=True, ignore_syntax=False)`. `match` releases the GIL once for all sources. Build errors are `ValueError`.
+- **`Extractor(sources, *, stopwords=None, cross_source=None)`:** a `source_names` property and `match(text, *, best_match=True, ignore_syntax=False)`. `match` releases the GIL once for all sources. Build errors are `ValueError`. An `Extractor` with no sources is allowed and matches nothing; creating one emits a `UserWarning` through `warnings.warn`, as spaCy reports problems a user should see.
 - **`ConceptMatch`:**
   - `source: str | None` is `None` for `Matcher` results.
   - `qualified_id: str` equals `concept_id` when `source` is `None`.
@@ -148,7 +148,7 @@ validate = false
 
 Every existing M1–M4 and M8a test passes. The only change to an existing test file is one line in `index/layout_tests.rs`, which calls the test-only `Matcher::from_index` with its new signature.
 
-**Python** ([tests/python/test_extractor.py](../../tests/python/test_extractor.py), 9 tests):
+**Python** ([tests/python/test_extractor.py](../../tests/python/test_extractor.py), 10 tests):
 - **P1 against `Matcher.match`:** 288 option combinations × 7 texts, more than 1,000 groups.
 - **P2:** three sources, two of them sharing a vocabulary. Also, one source's results equal a `Matcher`'s.
 - **Fields and offsets:**
@@ -160,11 +160,11 @@ Every existing M1–M4 and M8a test passes. The only change to an existing test 
 - **Threads:** the GIL is released, and 8 threads get the same output.
 - **CLI against Python:** a two-source CLI config against the same Python `Extractor`, with and without `--no-best-match` (the done-when check). It runs the CLI that `cargo test` builds (`target/debug`), or `SMO_CLI`. If the CLI is missing, it skips with a message.
 
-**CLI** ([crates/cli/tests/config.rs](../../crates/cli/tests/config.rs), 5 tests):
+**CLI** ([crates/cli/tests/config.rs](../../crates/cli/tests/config.rs), 6 tests):
 - **Two sources (one RRF fixture copied for relative paths, one index built by `build`):** config output equals the old-flag output of each source alone, with `group` renumbered and the two keys added, for default, `--no-best-match` and `--ignore-syntax`. Key order is checked.
 - **Old flags:** their output has no new keys. The existing byte-for-byte tests in `cli.rs` and `index.rs` pass unchanged.
 - **`source_order` and shared vocabularies:** `source_order` leaves no overlaps across sources. A third source naming the same files shares the vocabulary and loses every tie.
-- **12 bad configs:**
+- **11 bad configs:**
   - an unknown key in `[[source]]` and at the top level;
   - a missing name;
   - a case-only duplicate name;
@@ -173,11 +173,13 @@ Every existing M1–M4 and M8a test passes. The only change to an existing test 
   - a name with a colon;
   - a bad `similarity` or `cross_source` value;
   - a threshold of 2;
-  - no sources;
   - a missing index.
 
   Each error message names the file and key and never contains the document text. Five conflicting flags are also tested.
 - **Output paths:** `--output` can't replace the config, the stopword file, an RRF file or an index pointer.
+- **No sources:** a config with no `[[source]]` succeeds, prints `warning: <file>: no [[source]] entries; nothing will match` to stderr and writes no matches.
+
+The core test `an_extractor_without_sources_matches_nothing` covers the empty extractor: it matches nothing in every mode and still rejects bad tokens. The Python test `test_an_extractor_without_sources_warns_and_matches_nothing` checks the `UserWarning` and that the standard filters can silence it or turn it into an error.
 
 ## Measurements
 
@@ -216,7 +218,6 @@ From `git diff` against the task file:
    - **M8 step 2 should add `Faerie` there.** `RetrievalAlgorithm::over(&Index)` (crate-private, in `retrieve.rs`) is the one place an algorithm becomes a retriever.
 2. **Owned accessors on `Vocabulary`.** `build_options()` and `source_name()` return owned values (`BuildOptions`, `Option<String>`), because the index behind them can be swapped by `reload`. `info()` returns `Option<IndexInfo>`: `None` for a vocabulary built in memory.
 3. **Additions beyond the task's lists:**
-   - `ExtractorError::NoSources`: an extractor with no sources is an error.
    - `Extractor::{source_count, vocabulary, source_options, span_rules, cross_source}`.
    - `Source::{new, named, with_options}` helpers (the fields are public too).
    - Python `Source.vocabulary` and `Source.name` properties.
@@ -241,10 +242,13 @@ From `git diff` against the task file:
 
 ## Questions
 
-1. **Empty extractor:** is an error at build time (`NoSources`) right, or should it match nothing?
+1. **Empty extractor.** **Answered by the maintainer: not an error; at most a warning.** Done:
+   - the core builds it and matches nothing (the Rust library stays silent);
+   - Python emits a `UserWarning` with `warnings.warn`, as spaCy does for problems a user should see;
+   - the CLI prints a warning to stderr.
 2. **`--stopwords` with `--config`:** keep the conflict (stopwords only in the config), or allow the flag to override the config's key?
-3. **Source names after a reload:** should a source named from the index header pick up a renamed header on `reload`? I kept names fixed, because they are part of the output contract of a built extractor.
-4. **`Matcher` over a shared vocabulary:** should `Matcher` get a constructor from an `Arc<Vocabulary>` (Rust) or a `Vocabulary` (Python)? This would let a `Matcher` and an `Extractor` share one loaded index. I didn't add it, because the task keeps `Matcher`'s API unchanged.
+3. **Source names after a reload.** **Answered by the maintainer: names stay fixed when the extractor is built.** Only a user who relies on the stored name and renames a source by rebuilding its index is affected. They see the new name after building a new extractor, which also re-checks names for duplicates.
+4. **`Matcher` over a shared vocabulary.** **Answered by the maintainer: not needed now.** A one-source `Extractor` already shares a `Vocabulary`. An opened index file is memory-mapped, so a `Matcher` and an `Extractor` opening the same file share its pages anyway. The cost of not sharing falls only on vocabularies built in memory with `from_rrf`, and on calling `reload` twice.
 5. **Retrieval on `Vocabulary`** (Deviations 1): is this where you want M8 step 2 to plug in Faerie?
 
 ## Suggested next steps

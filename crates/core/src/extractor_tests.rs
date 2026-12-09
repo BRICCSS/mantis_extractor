@@ -752,10 +752,6 @@ fn names_are_checked_when_the_extractor_is_built() {
             name: "UMLS".to_owned()
         })
     );
-    assert_eq!(
-        Extractor::builder().build().err(),
-        Some(ExtractorError::NoSources)
-    );
     // A vocabulary built in memory stores no name.
     assert_eq!(
         Extractor::builder().source(Source::new(a)).build().err(),
@@ -830,6 +826,46 @@ fn options_are_checked_when_the_extractor_is_built() {
         })
     );
     assert!(build(SourceOptions::default()).is_ok());
+}
+
+#[test]
+fn an_extractor_without_sources_matches_nothing() {
+    // Maintainer's answer to M5 question 1: no sources is not an error. Tokens are still
+    // checked, as they are for any extractor.
+    let extractor = Extractor::builder().build().unwrap();
+    assert_eq!(extractor.source_count(), 0);
+    assert_eq!(extractor.source_names().count(), 0);
+    for call in [
+        CallOptions::default(),
+        CallOptions {
+            best_match: false,
+            ignore_syntax: true,
+        },
+    ] {
+        assert!(
+            extractor
+                .match_text("amber spindle", &call)
+                .unwrap()
+                .is_empty()
+        );
+    }
+    let text = "amber spindle";
+    let mut tokens = SimpleTokenizer.tokenize(text);
+    tokens[1].start += 1;
+    assert!(matches!(
+        extractor.match_tokens(text, &tokens, &CallOptions::default()),
+        Err(MatchError::Token(_))
+    ));
+    let cross = Extractor::builder()
+        .cross_source(Some(CrossSource::Score))
+        .build()
+        .unwrap();
+    assert!(
+        cross
+            .match_text(text, &CallOptions::default())
+            .unwrap()
+            .is_empty()
+    );
 }
 
 // ---------------------------------------------------------------------------------------------

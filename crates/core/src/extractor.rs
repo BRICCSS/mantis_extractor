@@ -157,9 +157,6 @@ pub struct SourceGroup {
 /// they have no valid name. Errors never contain input text (R12.2).
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ExtractorError {
-    /// The extractor has no sources.
-    #[error("an extractor needs at least one source")]
-    NoSources,
     /// The source has no name and its index stores none.
     #[error("source {position} has no name; give one, or build its index with a source name")]
     MissingName {
@@ -237,10 +234,9 @@ impl ExtractorBuilder {
     /// nonempty and use only `A-Z a-z 0-9 _ - .`; two names equal ignoring ASCII case are
     /// duplicates. Each threshold must be in [0, 1], and `keep_uppercase` needs a
     /// case-sensitive index.
+    ///
+    /// An extractor with no sources is valid: it still checks tokens, and matches nothing.
     pub fn build(self) -> Result<Extractor, ExtractorError> {
-        if self.sources.is_empty() {
-            return Err(ExtractorError::NoSources);
-        }
         let mut built: Vec<Built> = Vec::with_capacity(self.sources.len());
         for (i, source) in self.sources.into_iter().enumerate() {
             let position = i + 1;

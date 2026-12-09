@@ -207,6 +207,9 @@ class Extractor:
     Results are each source's groups, in source order. With best_match, overlaps are resolved
     within each source, or across sources with cross_source: "score" (every source must use the
     same similarity), "length" or "source_order". Ties go to the earlier source.
+
+    An Extractor with no sources is allowed and matches nothing; creating one emits a
+    UserWarning, which the standard warnings filters can silence.
     """
 
     def __new__(

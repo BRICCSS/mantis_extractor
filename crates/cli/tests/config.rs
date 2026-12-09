@@ -365,7 +365,6 @@ fn bad_configs_name_the_file_and_key() {
             "[[source]]\ntype = \"index\"\npath = \"geo.smo\"\nthreshold = 2.0\n",
             &["extractor.toml", "source geo", "threshold"],
         ),
-        ("", &["extractor.toml", "at least one source"]),
         (
             "[[source]]\ntype = \"index\"\npath = \"missing.smo\"\n",
             &["missing.smo"],
@@ -387,6 +386,25 @@ fn bad_configs_name_the_file_and_key() {
     ] {
         let message = stderr(run_config(&setup, TWO_SOURCES, flag));
         assert!(message.contains("--config"), "{flag:?}: {message}");
+    }
+}
+
+#[test]
+fn a_config_without_sources_warns_and_matches_nothing() {
+    // Maintainer's answer to M5 question 1: not an error, a warning on stderr.
+    let setup = setup();
+    for config in [
+        "",
+        "stopwords = \"stop.txt\"
+cross_source = \"score\"
+",
+    ] {
+        let output = run_config(&setup, config, &[]);
+        assert!(output.status.success());
+        assert!(output.stdout.is_empty());
+        let message = String::from_utf8(output.stderr).unwrap();
+        assert!(message.starts_with("warning: "), "{message}");
+        assert!(message.contains("extractor.toml") && message.contains("[[source]]"));
     }
 }
 

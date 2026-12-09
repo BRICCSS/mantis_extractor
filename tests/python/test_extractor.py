@@ -8,6 +8,7 @@ import subprocess
 import sys
 import threading
 import time
+import warnings
 from itertools import pairwise, product
 from pathlib import Path
 from typing import Literal
@@ -226,8 +227,6 @@ def test_build_errors_are_value_errors(synthetic: Vocabulary) -> None:
         Extractor([Source(synthetic, "umls:2025")])
     with pytest.raises(ValueError, match="no name"):
         Extractor([Source(synthetic)])
-    with pytest.raises(ValueError, match="at least one source"):
-        Extractor([])
     with pytest.raises(ValueError, match="source umls: threshold"):
         Extractor([Source(synthetic, "umls", threshold=1.5)])
     with pytest.raises(ValueError, match="same similarity"):
@@ -244,6 +243,21 @@ def test_build_errors_are_value_errors(synthetic: Vocabulary) -> None:
     lower = Vocabulary.from_rrf(CONSO, STY, lowercase=True)
     with pytest.raises(ValueError, match="keep_uppercase"):
         Extractor([Source(lower, "low", keep_uppercase=True)])
+
+
+def test_an_extractor_without_sources_warns_and_matches_nothing() -> None:
+    # Maintainer's answer to M5 question 1: not an error; a UserWarning, as spaCy reports
+    # problems a user should see. The standard filters can silence it.
+    with pytest.warns(UserWarning, match="no sources"):
+        extractor = Extractor([])
+    assert extractor.source_names == ()
+    assert extractor.match("amber spindle") == []
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        with pytest.raises(UserWarning):
+            Extractor([], cross_source="score")
+        warnings.simplefilter("ignore")
+        assert Extractor([]).match("amber spindle", best_match=False) == []
 
 
 def test_stored_names_and_shared_reload(tmp_path: Path, other: tuple[Path, Path]) -> None:

@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use pyo3::exceptions::{PyOSError, PyValueError};
+use pyo3::exceptions::{PyOSError, PyUserWarning, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PySet, PyTuple};
 use speed_metal_oxide::{
@@ -417,6 +417,9 @@ impl Source {
 /// Results are each source's groups, in source order. With best_match, overlaps are resolved
 /// within each source, or across sources with cross_source: "score" (every source must use the
 /// same similarity), "length" or "source_order". Ties go to the earlier source.
+///
+/// An Extractor with no sources is allowed and matches nothing; creating one emits a
+/// UserWarning, which the standard warnings filters can silence.
 #[pyclass(frozen, module = "speed_metal_oxide._core")]
 struct Extractor {
     inner: speed_metal_oxide::Extractor,
@@ -427,10 +430,20 @@ impl Extractor {
     #[new]
     #[pyo3(signature = (sources, *, stopwords=None, cross_source=None))]
     fn new(
+        py: Python<'_>,
         sources: Vec<PyRef<'_, Source>>,
         stopwords: Option<&Bound<'_, PyAny>>,
         cross_source: Option<&str>,
     ) -> PyResult<Self> {
+        if sources.is_empty() {
+            // Like spaCy, report a problem the user should see with warnings.warn, not logging.
+            PyErr::warn(
+                py,
+                &py.get_type::<PyUserWarning>(),
+                c"Extractor has no sources; it will match nothing",
+                1,
+            )?;
+        }
         let cross_source = cross_source
             .map(str::parse)
             .transpose()

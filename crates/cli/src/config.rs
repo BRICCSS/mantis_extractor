@@ -19,7 +19,8 @@
 //! validate = false
 //! ```
 //!
-//! Relative paths are resolved against the config file's folder. Unknown keys are errors.
+//! Relative paths are resolved against the config file's folder. Unknown keys are errors. A
+//! file with no `[[source]]` is valid: it prints a warning and matches nothing.
 //! Errors name the file, the source and the key; they never contain document text.
 
 use std::path::{Path, PathBuf};
@@ -110,6 +111,12 @@ pub(crate) fn load(file: &Path) -> Result<Loaded> {
         .transpose()
         .map_err(|e| fail(e.to_owned()))?;
 
+    if config.source.is_empty() {
+        eprintln!(
+            "warning: {}: no [[source]] entries; nothing will match",
+            file.display()
+        );
+    }
     let mut vocabularies: Vec<(Key, Arc<Vocabulary>)> = Vec::new();
     let mut builder = Extractor::builder()
         .span_rules(span_rules)
