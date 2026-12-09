@@ -192,11 +192,10 @@ Run as the tool README describes. All pass.
 
 ## Questions
 
-1. **`performance-predictions.md` isn't filled in.** Step 5 asks for its "What happened" section (P1–P5). The QuickUMLS timings exist in `results/quickumls.md`, but nobody has written them up against the predictions yet. Should that be done before M8 is closed, or as a small follow-up?
-2. **Real UMLS:** steps 4 and 7 used synthetic vocabularies because `SMO_UMLS_DIR` isn't set on this machine. Is a run on real UMLS English wanted before release (M7 or M10), or are the synthetic numbers enough?
+1. **`performance-predictions.md`.** **Answered by the maintainer: fill in what the data allows.** Done on 2026-12-09: P4 held; P3 is provisionally wrong (about 4× against a 10–50× prediction); P1, P2 and P5 concern code M4 and M8a replaced and are marked accordingly.
+2. **Real UMLS.** **Answered by the maintainer: required before the first release, on the current UMLS release, but not in M8.** Moved to M10 in [plan.md](../plan.md), to keep this milestone's scope to code.
 
 ## Suggested next steps
 
-- Fill in P1–P5 in `performance-predictions.md` from `results/quickumls.md` (question 1).
-- Update the M8 row in `plan.md` to done.
+- Before the first release (M10): the large-index measurements and QuickUMLS comparison on the current UMLS release, which also settle P1, P3 and P5.
 - M6 (the spaCy component) is next; its design brief is [tasks/M6-design-brief.md](../tasks/M6-design-brief.md). P6–P9 are measured there.
