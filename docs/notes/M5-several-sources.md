@@ -246,10 +246,10 @@ From `git diff` against the task file:
    - the core builds it and matches nothing (the Rust library stays silent);
    - Python emits a `UserWarning` with `warnings.warn`, as spaCy does for problems a user should see;
    - the CLI prints a warning to stderr.
-2. **`--stopwords` with `--config`:** keep the conflict (stopwords only in the config), or allow the flag to override the config's key?
+2. **`--stopwords` with `--config`.** **Answered by the maintainer: keep the conflict.** In config mode, stopwords come only from the config's `stopwords` key.
 3. **Source names after a reload.** **Answered by the maintainer: names stay fixed when the extractor is built.** Only a user who relies on the stored name and renames a source by rebuilding its index is affected. They see the new name after building a new extractor, which also re-checks names for duplicates.
 4. **`Matcher` over a shared vocabulary.** **Answered by the maintainer: not needed now.** A one-source `Extractor` already shares a `Vocabulary`. An opened index file is memory-mapped, so a `Matcher` and an `Extractor` opening the same file share its pages anyway. The cost of not sharing falls only on vocabularies built in memory with `from_rrf`, and on calling `reload` twice.
-5. **Retrieval on `Vocabulary`** (Deviations 1): is this where you want M8 step 2 to plug in Faerie?
+5. **Retrieval on `Vocabulary`** (Deviations 1). **Answered by the maintainer: `Vocabulary` is fine.** M8 step 2 adds Faerie as a `RetrievalAlgorithm` variant, chosen with `Vocabulary::with_retrieval`.
 
 ## Suggested next steps
 
