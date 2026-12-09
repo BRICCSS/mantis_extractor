@@ -1,12 +1,12 @@
 # M9 design proposal: GeoNames vocabulary and speed benchmark
 
-**Status:** proposal for the maintainer, written from [tasks/M9-design-brief.md](../tasks/M9-design-brief.md). Nothing here is decided. Code references are to the core as of `03feb71`.
+**Status:** proposal for the maintainer, written from [tasks/M9-design-brief.md](../tasks/M9-design-brief.md). The maintainer answered the open questions on 2026-12-09 (see [Maintainer's answers](#maintainers-answers-2026-12-09)); the M9 task file is still to be written. Code references are to the core as of `03feb71`.
 
 **Where the numbers come from.** GeoNames dump files downloaded on 2026-12-09 into a folder outside the repository, counted with throwaway scripts, then converted to the MRCONSO/MRSTY layout and built with the existing CLI (`build`, release build, on the maintainer's machine: i7-13620H, 32 GB RAM). Only counts are given. The few example rows are from GeoNames ([geonames.org](https://www.geonames.org), CC BY 4.0), shortened. MedMentions counts use the `full` corpus (1,022,917 word tokens).
 
 ## Summary
 
-- **Shape.** A loader, `load_geonames_files(main, alternate_names, BuildOptions, GeoNamesOptions) -> ConceptStore`, next to `load_rrf_files`. Concept ID = `geonameid`. Terms = `name` (preferred) and `asciiname`, plus names from `alternateNamesV2.txt` when that file is given, filtered by language (default: English and untagged names). Codes, links, postal codes and Wikidata IDs are never terms. Categories = feature class, class plus code, and country (`P`, `P.PPLC`, `country:FR`). Index file, `Vocabulary`, `Extractor` and reload are unchanged.
+- **Shape.** A loader, `load_geonames_files(main, alternate_names, BuildOptions, GeoNamesOptions) -> ConceptStore`, next to `load_rrf_files`. Concept ID = `geonameid`. Terms = `name` (preferred) and `asciiname`, plus names from `alternateNamesV2.txt` when that file is given, filtered by language (default: English and untagged names). Codes, links, postal codes and Wikidata IDs are never terms. Categories = feature class, class plus code, and country, in GeoNames' own notation (`P`, `P.PPLC`, `FR`). Index file, `Vocabulary`, `Extractor` and reload are unchanged.
 - **Don't use the `alternatenames` column.** It holds automatic ASCII transliterations and airport codes. With it, cities15000 matches nearly 8 times as often in MedMentions (10.9 against 1.4 per 1,000 tokens), mostly on words like "one", "due", "BMI" and "PCR" (§1).
 - **Case-sensitive, no folding, by default.** Lowercasing multiplies matches on ordinary words by 7–10 (§2).
 - **Filters at build time:** feature classes or codes, countries, minimum population, languages, historic and colloquial names. Category filters at match time pick among what was built (§3).
@@ -15,6 +15,13 @@
 - **Data:** a stdlib fetch tool like `tools/medmentions`. GeoNames changes daily, so the CI set is a snapshot kept as a release asset of this repo. Unit tests use synthetic GeoNames-format files (§6).
 - **Benchmark:** pinned Wikipedia revisions as place-dense text, MedMentions as the clinical case, synthetic text for stress. Full GeoNames builds here in 3 minutes with an 8.5 GiB peak (`name` and `asciiname`), or 4.7 minutes and 10.9 GiB with the column. So it runs locally (R7.2), and CI uses cities500 (§7).
 - **Smallest version worth shipping:** the main-table loader only (`name` and `asciiname`, the three filters, categories), with Python, CLI and config entry points, the fetch tool and the speed benchmark on cities500. Deferring the alternate-names file costs English exonyms only: "Cologne" for Köln, though large cities often have the English form in `name` already (Munich); deferring flashgeotext costs R5.5, which is already lower priority (§10).
+
+## Maintainer's answers (2026-12-09)
+
+- **Scope (Q13): the smallest version first** (§10). The first release gets the main-table loader, its Python, CLI and config entry points, the fetch tool and a benchmark run by hand. The alternate-names file, flashgeotext, the CI benchmark and any metadata field are follow-ups. So Q1, Q2 and Q6 (alternate names, languages, metadata) and Q8 (the CI snapshot) wait for those follow-ups.
+- **The recommendations are accepted** for Q4, Q5, Q7, Q9, Q10 and Q12: `min_population` applies to class P only; case-sensitive with no folding; numeric fixture IDs `9000001`–`9999999`; default source name `geonames`; `build --geonames`; pinned Wikipedia revisions as the benchmark text.
+- **Categories (Q3): GeoNames' own notation, `["P", "P.PPLC", "FR"]`.** The precedent is GeoNames itself: `featureCodes_en.txt` writes codes as `P.PPLC` and `A.ADM1`, and countries are bare ISO 3166 codes. The three kinds can't be confused: classes are one letter, codes contain a dot, countries are two letters. The `country:` prefix first proposed here is dropped. (GeoNames-based extractors such as Mordecai and CLIFF report class, code and country as separate result fields; that needs a metadata field, which is deferred.)
+- **Exclude list (Q11): in the benchmark only, not in the core.** The benchmark keeps its own list in `tools/geonames/` and drops matches whose `term` is on it. The loader gets no exclude option in M9. The speed numbers still include matching those names, which costs little for a short list. The extractor's existing stopwords can do part of the job with no code (§3), but they apply to every source and can't remove names like "Hospital".
 
 ---
 
@@ -91,7 +98,7 @@ With the defaults (languages `en` plus untagged):
 
 | term | concept_id | preferred | categories |
 |---|---|---|---|
-| `Paris` | `2988507` | yes | `P`, `P.PPLC`, `country:FR` |
+| `Paris` | `2988507` | yes | `P`, `P.PPLC`, `FR` |
 
 `PAR`, postal codes and links are never terms. `Lutetia` comes in with `languages=["en", "la"]`, and `Paname` with `languages=["fr"]` and colloquial names on (the default).
 
@@ -103,9 +110,9 @@ With the defaults (languages `en` plus untagged):
 **Categories.** `accepted_categories` is an exact-string, any-of filter (`extractor.rs`), so a class filter only works if the class is its own category. Each place gets:
 - the class, `P`;
 - class and code, `P.PPLC` (GeoNames defines codes within a class; the prefix keeps the two levels distinct in one filter);
-- the country, `country:FR`. It is the only way a result can show the country without a metadata field (§4), and it tells "Paris, FR" from "Paris, US".
+- the country as a bare ISO code, `FR`, as GeoNames writes it. It is the only way a result can show the country without a metadata field (§4), and it tells "Paris, FR" from "Paris, US".
 
-Then `accepted_categories=["P", "A"]` keeps populated places and admin areas, and `["P.PPLC", "A.PCLI"]` capitals and countries. Because the filter is any-of, `["P", "country:FR"]` means "P anywhere, or anything in France", not "P in France". Use the build filters for that (§3). Rows without a class (5,002) get only the country.
+Then `accepted_categories=["P", "A"]` keeps populated places and admin areas, and `["P.PPLC", "A.PCLI"]` capitals and countries. Because the filter is any-of, `["P", "FR"]` means "P anywhere, or anything in France", not "P in France". Use the build filters for that (§3). Rows without a class (5,002) get only the country.
 
 **Which alternate names to keep** (V2 only):
 
@@ -130,11 +137,11 @@ Then `accepted_categories=["P", "A"]` keeps populated places and admin areas, an
 | Filter | Loader | Match time | Note |
 |---|---|---|---|
 | feature classes and codes (`P`, `A`, `P.PPLC`) | yes | yes (categories) | Build-time filtering shrinks the index and speeds retrieval. A category filter runs after retrieval and only drops entries. |
-| countries (ISO codes) | yes | yes (`country:XX`, any-of) | Combining country with class needs the build filter. |
+| countries (ISO codes) | yes | yes (`FR`, any-of) | Combining country with class needs the build filter. |
 | minimum population | yes | no | Recommend it applies to class P only. Only 659,963 of 13.5M places have a population, so most of the 544k A-class areas would be dropped. |
 | languages (V2) | yes | no | Default `["en"]` plus untagged. |
 | historic, colloquial | yes | no | Default keep. |
-| exclude list (names to drop, case-insensitive) | yes, optional | no | For "The", "This", "Hospital" (§1). No default list in M9. Stopwords at match time help only if the list has the capitalized forms too: the lookup is exact and case-sensitive (reference §5a). |
+| exclude list (names to drop) | no (decided: benchmark only) | the benchmark drops matches by `term` | For "The", "This", "Hospital" (§1). Stopwords at match time help only if the list has the capitalized forms too: the lookup is exact and case-sensitive (reference §5a). They apply to every source in the extractor. |
 
 Measured effect of class and population filters on size: allCountries `name` + `asciiname` is 10.2M terms. Restricted to P and A it is 4.1M, and to A plus P with population ≥ 1,000 it is 0.6M (§1).
 
@@ -170,7 +177,6 @@ pub struct GeoNamesOptions {
     pub feature_classes: Option<BTreeSet<String>>, // "P", "A", "P.PPLC"
     pub countries: Option<BTreeSet<String>>,     // "FR", "US"
     pub min_population: u64,                     // class P only; default 0
-    pub exclude: BTreeSet<String>,               // compared case-insensitively
 }
 pub fn load_geonames(main: impl BufRead, alternate_names: Option<impl BufRead>,
                      options: BuildOptions, filter: &GeoNamesOptions) -> Result<ConceptStore, GeoNamesError>;
@@ -197,7 +203,7 @@ extractor = Extractor([Source(umls, "umls", threshold=0.7),
                       cross_source="length")
 ```
 
-- **Signatures:** `from_geonames(main, alternate_names=None, *, languages=("en",), untagged=True, historic=True, colloquial=True, feature_classes=None, countries=None, min_population=0, exclude=None, lowercase=False, normalize_unicode=False)`. `build_geonames_index` takes the same arguments plus `output` and `source_name="geonames"`.
+- **Signatures:** `from_geonames(main, alternate_names=None, *, languages=("en",), untagged=True, historic=True, colloquial=True, feature_classes=None, countries=None, min_population=0, lowercase=False, normalize_unicode=False)`. `build_geonames_index` takes the same arguments plus `output` and `source_name="geonames"`.
 - **GIL and errors:** both release the GIL and raise `OSError` and `ValueError` as the RRF functions do.
 - **`Matcher.from_geonames`:** only if you want symmetry with `Matcher.from_rrf`. A one-source `Extractor` covers it.
 
@@ -209,7 +215,7 @@ speed-metal-oxide build --geonames allCountries.txt --alternate-names alternateN
 ```
 
 - `--geonames` conflicts with `--mrconso`, `--mrsty` and `--language`.
-- The GeoNames flags require `--geonames`: `--alternate-names`, `--languages` (`*` for all), `--no-untagged`, `--no-historic`, `--no-colloquial`, `--feature-classes`, `--countries`, `--min-population` and `--exclude FILE`.
+- The GeoNames flags require `--geonames`: `--alternate-names`, `--languages` (`*` for all), `--no-untagged`, `--no-historic`, `--no-colloquial`, `--feature-classes`, `--countries`, and `--min-population`.
 - `--source-name` defaults to `geonames`.
 - One `build` command keeps `info` and `validate` unchanged. A separate `build-geonames` subcommand is the alternative.
 
@@ -350,7 +356,7 @@ Fuzzy matching of place names at 0.7–0.8 against millions of names mostly find
 - Equal spans go to the higher similarity, then the earlier source. "Ebola" (a river in GeoNames, class H, and a UMLS concept) goes to UMLS, unless the UMLS match was fuzzy and the GeoNames match exact.
 - `source_order` would drop every place UMLS also matches, even a longer place name.
 - Keep the extractor's default at `None` (M5). Recommend `length` in the documentation and examples.
-- With spaCy (M6), POS rules stop sentence-initial "The" and "This" (DET). Without spaCy, the loader's exclude list is the remedy.
+- With spaCy (M6), POS rules stop sentence-initial "The" and "This" (DET). Without spaCy, the benchmark's exclude list handles them; users can do the same with stopwords that include the capitalized forms.
 
 ## 10. Smallest useful version
 
@@ -368,50 +374,54 @@ The minimum is one loader of about the size of `rrf.rs`, plus entry points that 
 
 ## Open questions for the maintainer
 
-1. **Alternate names:** V2 file only, never the `alternatenames` column (recommended), or the column as an opt-in?
-2. **Default languages:** English plus untagged names (recommended), English only, or every language?
-3. **Categories:** `P`, `P.PPLC` and `country:FR` on every place (recommended)? Is the `country:` prefix the right spelling?
-4. **Population filter:** does `min_population` apply to class P only (recommended), or to every row?
-5. **Normalization defaults:** case-sensitive, no folding (recommended)?
-6. **Metadata:** none in M9 (recommended), or a general attributes section with an index format change (§4, C)?
-7. **Fixture IDs:** may synthetic fixtures use numeric IDs `9000001`–`9999999`, since `geonameid` is an integer and the loader checks it?
-8. **Data snapshot:** keep a GeoNames snapshot (cities files plus filtered V2) as a release asset for CI (recommended), or download live and record hashes only?
-9. **Source names:** `geonames` by default for builds and `type = "geonames"`, with in-memory vocabularies unnamed as for `from_rrf` (recommended)?
-10. **CLI shape:** `build --geonames` (recommended) or a `build-geonames` subcommand?
-11. **Exclude list:** should the loader take an optional list of names to drop? Should the project ship a default list (for example English function words)? Recommended: the option yes, no default list in M9.
-12. **Benchmark text:** pinned Wikipedia revisions (CC BY-SA 4.0, fetched, never committed) as the main place-dense text?
-13. **Scope:** the minimum in §10 for the first release, with V2, flashgeotext and CI as follow-ups? Or all of it in M9?
+Answered on 2026-12-09; see [Maintainer's answers](#maintainers-answers-2026-12-09). Kept here for the record.
+
+1. **Alternate names:** V2 file only, never the `alternatenames` column (recommended), or the column as an opt-in? *Deferred with the V2 follow-up.*
+2. **Default languages:** English plus untagged names (recommended), English only, or every language? *Deferred with the V2 follow-up.*
+3. **Categories:** *Answered: `P`, `P.PPLC` and the bare country code `FR`, following GeoNames' own notation.*
+4. **Population filter:** class P only. *Answered: as recommended.*
+5. **Normalization defaults:** case-sensitive, no folding. *Answered: as recommended.*
+6. **Metadata:** none in M9. *Answered: none; a general attributes section is a later decision.*
+7. **Fixture IDs:** numeric `9000001`–`9999999`. *Answered: as recommended.*
+8. **Data snapshot** as a release asset for CI. *Deferred with the CI benchmark; M9 uses live downloads with a recorded manifest.*
+9. **Source names:** `geonames` by default, in-memory vocabularies unnamed. *Answered: as recommended.*
+10. **CLI shape:** `build --geonames`. *Answered: as recommended.*
+11. **Exclude list:** *Answered: a list kept by the benchmark only; no loader option and no core change in M9.*
+12. **Benchmark text:** pinned Wikipedia revisions. *Answered: as recommended.*
+13. **Scope:** *Answered: the minimum in §10 first.*
 
 ## What M9's task file should contain
 
+Scoped to the smallest version (§10), as decided.
+
 **Steps**
-1. `crates/core/src/geonames.rs`: `GeoNamesOptions`, `load_geonames`, `load_geonames_files` and their error types, exported from `lib.rs`. Read the main file, then V2 if given. Add `name` before other terms. Skip names that are empty after normalization. Never make codes, links, postal codes or Wikidata IDs into terms. Record the language filter in `BuildOptions::language`.
-2. Python: `Vocabulary.from_geonames`, `build_geonames_index` (GIL released), stubs in `_core.pyi`, stubtest passing.
-3. CLI: `build --geonames` with its flags and conflicts; `type = "geonames"` in `config.rs`, with the same unknown-key and wrong-type checks as `rrf`; default source name `geonames`.
-4. `tools/geonames/`: `fetch.py` (snapshot and live modes, manifest), a Wikipedia text fetcher with pinned revisions, README with attribution.
+1. `crates/core/src/geonames.rs`: `GeoNamesOptions` (`feature_classes`, `countries`, `min_population`), `load_geonames(main, options, filter)` and `load_geonames_files(main, options, filter)`, their error types, exported from `lib.rs`. Terms: `name` (preferred, added first) and `asciiname`. Categories: `P`, `P.PPLC`, `FR`. Skip names that are empty after normalization. `BuildOptions::language` is `""`. The alternate-names argument comes with the V2 follow-up.
+2. Python: `Vocabulary.from_geonames` and `build_geonames_index` (GIL released), stubs in `_core.pyi`, stubtest passing.
+3. CLI: `build --geonames` with `--feature-classes`, `--countries` and `--min-population`, and its conflicts; `type = "geonames"` in `config.rs`, with the same unknown-key and wrong-type checks as `rrf`; default source name `geonames`.
+4. `tools/geonames/`: `fetch.py` (live download of `cities15000`, `cities500`, `readme.txt`, `featureCodes_en.txt`, and `allCountries` with `--all`; writes a manifest of dates, sizes and SHA-256), a Wikipedia text fetcher with pinned revisions, the benchmark's exclude list and match filter, and a README with attribution.
 5. `tools/retrieval-eval`: a generic `--text DIR` input.
-6. The benchmark and R7.2 build measurements in §7; flashgeotext in §8 if in scope.
+6. Measurements by hand: R7.2 builds and the throughput table in §7, on cities15000, cities500 and allCountries (`name` + `asciiname`), with Wikipedia and MedMentions text.
 7. Notes in `docs/notes/M9-geonames.md`.
 
 **Tests**
-- Synthetic fixtures for every edge case in §6. Each filter alone and combined. Language variants (`en-US`). Untagged, historic and colloquial switches. Category strings. Preferred flag = `name` only. Non-numeric IDs and wrong column counts fail with file and line only. No row text in any error (R12.2).
-- The same vocabulary built in memory and from a file gives identical matches. Two builds give identical bytes, and V2 row order doesn't change them (R8.6).
+- Synthetic fixtures (IDs `9000001`–`9999999`) for: an empty `asciiname`, a name that normalizes to nothing, a 20-column row, a non-numeric ID. Each filter alone and combined; `min_population` leaves class A alone. Category strings. Preferred flag = `name` only. Errors give file and line only, with no row text (R12.2).
+- The same vocabulary built in memory and from a file gives identical matches. Two builds give identical bytes (R8.6).
 - CLI: `build --geonames` then `match --index` equals config `type = "geonames"` equals Python `Vocabulary.from_geonames`.
 - Ignored test on real files with `SMO_GEONAMES_DIR`: row and term counts against the tool's own count.
 
 **Measurements**
-- Build table (§1) for the four benchmark vocabularies and full allCountries.
-- Throughput table (§7).
+- Build table (§1) for the three vocabularies.
+- Throughput table (§7), and match counts with and without the exclude filter.
 - Group-size distribution.
-- MedMentions added cost with UMLS plus GeoNames (when `SMO_UMLS_DIR` is set; otherwise a synthetic UMLS-sized vocabulary).
-- flashgeotext agreement and speed.
 
 **Allowed dependencies**
 - None new in the core, the bindings or the CLI.
 - Tools: Python standard library.
-- flashgeotext 0.5.5 and flashtext 2.7 in a pinned tool environment only.
 
 **Out of scope**
+- The alternate-names file (V2), language filters and historic or colloquial switches.
+- An exclude option in the loader or the core.
+- flashgeotext (R5.5) and the CI benchmark (R5.6), with its data snapshot.
 - A metadata field or any index format change.
 - Matching or retrieval changes (D13).
 - Reading zip files in the library.
