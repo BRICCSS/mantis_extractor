@@ -104,9 +104,38 @@ Separate from the unit tests; run on a schedule or by hand rather than on every 
 ## R9. Vocabulary input
 
 - **R9.1** The first release reads UMLS RRF files (MRCONSO and MRSTY), as QuickUMLS does. *(Agreed)*
-- **R9.2** GeoNames (tab-separated text) is supported as the first non-clinical, non-RRF vocabulary, through the source-agnostic input path (R9.4), with no GeoNames-specific code. *(Agreed; revised 2026-12-10, see D14)*
-- **R9.3** SKOS, shown with AGROVOC, is planned for later work and may move up in priority. Like every source other than UMLS RRF, it goes through the source-agnostic input path (R9.4). *(Agreed as later work; revised 2026-12-10)*
-- **R9.4** Index building is source-agnostic. Apart from UMLS RRF (R9.1), no input source gets its own Rust or Python code, CLI arguments or config type. Users control, where they need to, which values are terms, which term is preferred, the concept ID, the categories and which rows are kept. Code written for one source before this was agreed (M9's GeoNames loader, its CLI flags and its config type) is removed before the first release. How this works is open (D14). *(Agreed 2026-12-10)*
+- **R9.2** GeoNames (tab-separated text) is supported as the first non-clinical, non-RRF vocabulary, through the delimited-text input path (R9.5, R9.6), with no GeoNames-specific code. What a mapping can't express, such as GeoNames' population filter, is done by the user beforehand. *(Agreed; revised 2026-12-10, see D14)*
+- **R9.3** SKOS, shown with AGROVOC, is planned for later work and may move up in priority. SKOS is not delimited text, so users convert it to a delimited file with their own script (R9.7). *(Agreed as later work; revised 2026-12-10)*
+- **R9.4** Index building is source-agnostic. No input source gets its own Rust or Python code, CLI arguments or config type; UMLS RRF (R9.1) keeps only its shorthands (below). Users control, where they need to, which values are terms, which term is preferred, the concept ID, the categories and which rows are kept. Code written for one source before this was agreed (M9's GeoNames loader, its CLI flags and its config type) is removed before the first release. UMLS RRF itself is read through a built-in mapping, so there is one input code path; `--mrconso`/`--mrsty` and `from_rrf` stay as shorthands for it, and indexes built from RRF stay byte-identical to today's. Formats and mappings are defined in R9.5–R9.7; the remaining details are in D14. *(Agreed 2026-12-10)*
+- **R9.5** **Formats.** Any UTF-8 delimited text file that the Rust `csv` crate reads with the options this project exposes:
+  - the delimiter, which is any single byte, such as `,`, tab or `|`;
+  - quoting on or off (off for RRF, whose terms can contain a literal `"`);
+  - a header row or none, with columns named or numbered;
+  - a comment character: lines starting with it are skipped (optional, off by default).
+
+  The delimiter, the header setting and quoting have no defaults: every mapping states them, because a wrong default silently garbles data. These options are the contract; the `csv` crate is how they are implemented. Rust, Python, the CLI and the config all use the same parser with the same options, so every user gets the same formats and the same features. *(Agreed 2026-12-10)*
+- **R9.6** **Mappings use column values as they are.** A mapping says, for each file:
+  - which column holds the concept ID;
+  - which columns hold terms, and which term is preferred: a preferred column, or a column with a value that marks the preferred term (as RRF's `ISPREF = Y`);
+  - which columns hold categories;
+  - which rows are kept, with a fixed list of filters on a column's value: equals, in a list, not in a list, empty, not empty;
+  - whether the file may only add to concept IDs that earlier files in the mapping created (for example, OMOP synonyms only for the standard concepts kept from `CONCEPT.csv`). This compares no values;
+  - optionally, a free-text language label, stored in the index header and shown by `info`, never used to filter.
+
+  Several files may add terms or categories to the same concept IDs. Columns are numbered from 0, or named from the header row. A mapping is a TOML file that the user writes. The same file is used by CLI `build`, the match config and Python, and paths in it resolve against its own folder. No transformations: no joining or splitting values (including lists inside one field), no computed, conditional or numeric conditions. The one exception: a category column may have a fixed text prefix, put before each of its values, so that categories from different columns can't collide (for example GeoNames' feature code `MT`, a mountain, and country code `MT`, Malta). Anything else is the user's own script, run before building. *(Agreed 2026-12-10)*
+- **R9.7** **Not supported; users convert first:**
+  - encodings other than UTF-8, such as Latin-1 or Windows-1252;
+  - delimiters longer than one byte, such as `||`;
+  - compressed files (zip, gzip);
+  - anything that isn't delimited text: RDF and SKOS, OBO, JSON, XML, spreadsheets.
+
+  A UTF-8 byte-order mark at the very start of a file is ignored: the `csv` crate strips it, with or without a header row. This was checked in the crate's source on 2026-12-10 and must be pinned by a test when the dependency is added. *(Agreed 2026-12-10)*
+- **R9.8** **A worked example shows users how to set up a source and its column mapping, using GeoNames.** It walks from the downloaded file to a built index and a match:
+  - the format options: tab-delimited, no header, quoting off;
+  - the mapping: `geonameid` as the concept ID; `name` as the preferred term and `asciiname` as another term; feature class, feature code and country as categories; class and country filters;
+  - what the mapping can't do and is left to the user's own script, such as GeoNames' population filter (R9.6).
+
+  The example covers the CLI, the config and Python, with the same mapping in each, since they share one format (R9.5). Its code runs in CI on the synthetic GeoNames fixture. No GeoNames data is committed (D5), and the example gives GeoNames' CC BY 4.0 attribution. The first release ships no other example mappings. One for another source (such as RxNorm, OMOP or LOINC) is added only after it has been checked against that source's real files, so nothing untested suggests a source is supported. *(Agreed 2026-12-10)*
 
 ## R10. Test and evaluation data
 
@@ -122,7 +151,8 @@ The first release includes *(Agreed)*:
 - Several sources in one extractor.
 - The spaCy/medspaCy component.
 - Speed and accuracy benchmarks against QuickUMLS on MedMentions.
-- **Target, may be cut:** GeoNames support and its speed benchmark, through the source-agnostic input path (R9.4). flashgeotext as a comparison is lower priority still.
+- The GeoNames worked example of a source and its column mapping (R9.8).
+- The GeoNames speed benchmark, through the source-agnostic input path (R9.4). No longer a cuttable target (maintainer, 2026-12-10). flashgeotext as a comparison stays a lower-priority follow-up.
 - **Not included:** any source-specific input code other than UMLS RRF (R9.4).
 
 Not included: a server mode.
@@ -144,7 +174,7 @@ For clinical text and locked-down machines *(Agreed)*:
 - Where the long-running tests in R7 run, how often, and where the large test vocabularies come from.
 - Which library versions can open an index built by another version (R2.10).
 - Where the repo eventually lives publicly, and who has merge and release rights.
-- Source-agnostic index input (R9.4): the design and the user-facing form, D14.
+- Delimited-text input (R9.4–R9.8): the mapping's exact TOML keys and the API names, left to the M9a design proposal.
 - **Deferred:** what to include when building from UMLS (languages, source vocabularies, suppressed terms, term types, choice of preferred name).
 - **Decided 2026-12-09 for M6:** Python and spaCy interface details (batch calls, result types, `doc.ents` vs. span groups, supported spaCy versions, `nlp.pipe` behavior): see [notes/M6-design-proposal.md](notes/M6-design-proposal.md).
 - Benchmark details: repeated runs, cold vs. warm cache, tools, where results are published.
