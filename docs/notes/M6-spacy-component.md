@@ -9,7 +9,7 @@ Task: [tasks/M6-spacy-component.md](../tasks/M6-spacy-component.md). Design: [M6
 - **Core.** `Token.is_stop` marks a stopword like an entry in `SpanRules.stopwords`. `IndexInfo` gained `checksum`, for the saved-pipeline identity check.
 - **Span attributes are read-only getters** (Q21, decided during M6). spaCy 3 stores a plain extension value under the attribute name and character offsets only, so spans with the same offsets share values, even in different span groups. In group mode every concept for one piece of text has such a span. Each match's data is stored once on the `Doc`, keyed by offsets, label and source (`span.id_`), and every span reads its own. medspaCy has the collision; this component doesn't.
 - **Comparison with medspaCy.** 386 M3 configurations × 12 documents in ents mode: each component's entities equal the first-entry projection of M3's groups in every case. All 522 document runs that differ are explained by M3's labels (tied-synonym ordering, D12 item 1; normalized rescoring, D12 item 3). Shared entities have identical scores.
-- **Speed.** The component alone is 4.8–5.0× faster than medspaCy's in both pipelines. Pipeline speedups on dense synthetic notes: P6 2.2× and 3.2×, P7 3.1× and 4.0× (10,000 and 100,000 terms).
+- **Speed.** The component alone is 4.8–5.4× faster than medspaCy's in both pipelines. Pipeline speedups on dense synthetic notes: P6 2.4× and 3.5×, P7 3.1× and 4.0× (10,000 and 100,000 terms).
 - **Found during M6:** spaCy releases before 3.8.13 sort config sections by name, losing source order (the floor is now 3.8.13, Q22); unbounded batch memory (now capped); medspaCy's component can't be pickled, so it can't use `n_process` on Windows; medspaCy can't be installed next to spaCy 3.8 on Python 3.11.
 
 ## Using the component
@@ -169,14 +169,14 @@ Additions with no effect on a single-source pipeline: several sources; `_.concep
 | | 10,000 terms | 100,000 terms |
 |---|---|---|
 | P7 (`en_core_web_sm`): pipeline speedup, QuickUMLS share p | 3.1×, 84% | 4.0×, 94% |
-| P6 (blank + PyRuSH + context, spaCy 3.7.5): pipeline speedup, p | 2.2×, 68% | 3.2×, 86% |
-| Component alone (both pipelines) | 4.8–5.0× | 4.9–5.0× |
+| P6 (blank + PyRuSH + context, Python 3.12, spaCy 3.8.18): pipeline speedup, p | 2.4×, 71% | 3.5×, 88% |
+| Component alone (both pipelines) | 4.8–5.3× | 4.9–5.4× |
 | P9 read (`to_array` + decode) | 0.28 ms | 0.32 ms |
 | P9 write, ents mode (≈240 entities) | 0.90 ms | 1.0 ms |
 | P9 write, group mode | 9.9 ms (4,705 spans) | 85 ms (27,983 spans) |
 | `n_process=2`, peak working set per worker | 151–154 MiB | 356–370 MiB |
 
-Verdicts are in [performance-predictions.md](performance-predictions.md): P6 held by its test but at the low end; P7 borderline (4.04× at 100,000 terms, just above the 4× bound, because these notes are so dense); P8 not measured (Q17); P9 held in ents mode, and in group mode its cost grows with concept spans (2–4 µs each).
+Verdicts are in [performance-predictions.md](performance-predictions.md): P6 held by its test but at the low end (a first run on spaCy 3.7.5, now below the floor, gave 2.2× and 3.2×); P7 borderline (4.04× at 100,000 terms, just above the 4× bound, because these notes are so dense); P8 not measured (Q17); P9 held in ents mode, and in group mode its cost grows with concept spans (2–4 µs each).
 
 `pipe()` first held every match of a spaCy batch (default 1,000 `Doc`s) as Python objects before writing: on these notes peak memory grew by about 13 MB per `Doc` in the batch. It now makes one Rust call per 32 `Doc`s and frees each call's matches before the next: peak 563 MB at any batch size, against 956 MB at 64 and more beyond.
 
@@ -205,19 +205,24 @@ From the task file, checked against `git diff`:
 6. **RRF sources with the same files and build options share one `Vocabulary`**, like index paths.
 7. **With `extractor`,** `cross_source`, `stopwords`, and `stop_at_invalid_middle` are errors (the `Extractor` has its own), and `reload()` raises.
 8. **The decoder names the row that goes backwards** when token offsets overlap.
-9. **P6 ran in a clone of `smo-compare`** on spaCy 3.7.5; `environment.yml` is unchanged (see Questions).
+9. **P6 has its own environment,** `tools/compare/environment-p6.yml` (Python 3.12, spaCy 3.8.18, medspaCy 1.3.1); `environment.yml` is unchanged (maintainer's decision).
 
 ## Dependencies
 
 - Python: `spacy>=3.8.13,<4` as the `spacy` extra and in the dev group (`uv.lock` regenerated: spaCy 3.8.18). No new runtime dependency for the base package.
 - Rust: none.
-- `tools/compare`: the wheel built from this repository. medspaCy 1.3.1 (and PyRuSH 1.0.13) only in a local clone for P6; not added to `environment.yml`.
+- `tools/compare`: the wheel built from this repository. medspaCy 1.3.1 (and PyRuSH 1.0.13) only in `environment-p6.yml`, on Python 3.12; not added to `environment.yml`.
 
-## Questions
+## Decisions after review
 
-1. **P6 environment.** medspaCy 1.3.1 needs PyRuSH 1.0.13, which requires spaCy below 3.8 on Python 3.11, while `smo-compare` pins spaCy 3.8.7 (and M3's results depend on it). Options: keep the clone recipe in the README (done now); add a second environment file for P6; or move to Python 3.12, where PyRuSH allows spaCy 3.8 (needs a new SimString build and a rerun of M3). Recommendation: a second environment file, so P6 is reproducible without changing M3's pins. Since the floor became 3.8.13 (Q22), the P6 run on spaCy 3.7.5 used a spaCy the component no longer supports (it still ran correctly there). A second environment file on Python 3.12 would test P6 on a supported spaCy, if medspaCy's SimString packages install there; not yet tried.
-2. **Docs per Rust call.** Confirm 32 as the cap in `pipe()`, or prefer a cap by tokens.
-3. **`IndexInfo.checksum`** is a new public field of the core's `IndexInfo`. Confirm, or prefer a separate accessor.
+The maintainer (burgersmoke) decided the questions this report first raised:
+
+1. **Source order** (Q22): no `source_order` setting; the spaCy floor is 3.8.13, the first release whose config files keep section order.
+2. **P6 environment:** a second environment file, `tools/compare/environment-p6.yml`, on Python 3.12 so medspaCy runs next to spaCy 3.8. It installed cleanly (`medspacy-simstring` builds from source, as in `smo-compare`), and P6 was rerun there.
+3. **Docs per Rust call:** 32, a private module constant (`_DOCS_PER_CALL`), not a setting. M10 can revisit it on real notes, which are far less dense in matches.
+4. **`IndexInfo.checksum`:** kept as a public field.
+
+No questions remain open.
 
 ## Suggested next steps
 

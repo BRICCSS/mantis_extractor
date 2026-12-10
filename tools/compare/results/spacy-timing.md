@@ -15,14 +15,16 @@ Produced by [time_spacy.py](../time_spacy.py) on 2026-12-09, on uncommitted M6 w
 
 Times are per note. "Rest of pipeline" is the tokenizer plus `en_core_web_sm`'s six components.
 
-## P6: blank pipeline with PyRuSH and context (spaCy 3.7.5, clone of `smo-compare` with medspaCy 1.3.1)
+## P6: blank pipeline with PyRuSH and context (Python 3.12, spaCy 3.8.18, `smo-compare-p6` environment)
 
 | Terms | PyRuSH | Context | medspaCy component | This component | Component speedup | medspaCy share p | Pipeline speedup |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 10,000 | 132 ms | 4.6 ms | 294 ms | 58 ms | 5.0× | 68% | 2.2× |
-| 100,000 | 132 ms | 4.7 ms | 878 ms | 176 ms | 5.0× | 86% | 3.2× |
+| 10,000 | 159 ms | 6.2 ms | 413 ms | 78 ms | 5.3× | 71% | 2.4× |
+| 100,000 | 151–160 ms | 6.1 ms | 1,223 ms | 226 ms | 5.4× | 88% | 3.5× |
 
-medspaCy 1.3.1 needs PyRuSH 1.0.13, which requires spaCy below 3.8 on Python 3.11, so it can't join the pinned `smo-compare` environment. P6 ran in a clone of it where installing medspaCy moved spaCy to 3.7.5. Both components ran on that same spaCy.
+medspaCy 1.3.1 needs PyRuSH 1.0.13, which requires spaCy below 3.8 on Python 3.11, so it can't join the pinned `smo-compare` environment. P6 runs in its own environment, [environment-p6.yml](../environment-p6.yml), on Python 3.12, where PyRuSH and medspaCy allow spaCy 3.8. Both components ran on the same spaCy. PyRuSH's time is given as the range over the two runs where they differ.
+
+An earlier run on Python 3.11 with spaCy 3.7.5, below the component's supported spaCy (3.8.13), gave 2.2× (p = 68%) and 3.2× (p = 86%), component 5.0× at both sizes. Every step, both components included, took 15–40% longer per note in the Python 3.12 run, so compare ratios across the two runs, not times.
 
 ## P9: this component's own time per note
 

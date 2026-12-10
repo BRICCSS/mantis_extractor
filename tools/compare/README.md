@@ -100,13 +100,12 @@ python tools/compare/time_spacy.py memory --size 10000                  # n_proc
 
 and the same with `--size 100000`. The first run builds each engine's index under `target/time-m6` and later runs reuse it. Results from the maintainer's machine are in [spacy-timing.md](results/spacy-timing.md).
 
-**P6 needs medspaCy, which this environment can't hold.** medspaCy 1.3.1 depends on PyRuSH 1.0.13, which requires spaCy below 3.8 on Python 3.11, and `smo-compare` pins spaCy 3.8.7. The P6 run used a clone in which installing medspaCy moved spaCy to 3.7.5:
+**P6 needs medspaCy, which this environment can't hold.** medspaCy 1.3.1 depends on PyRuSH 1.0.13, which requires spaCy below 3.8 on Python 3.11, and `smo-compare` pins spaCy 3.8.7. P6 has its own environment on Python 3.12, where PyRuSH allows spaCy 3.8 (`medspacy-simstring` is built from source, as in `smo-compare`):
 
 ```powershell
-conda create -n smo-compare-p6 --clone smo-compare
+conda env create -f tools/compare/environment-p6.yml
 conda activate smo-compare-p6
-python -m pip install medspacy==1.3.1
 python tools/compare/time_spacy.py pipeline --base rush-context --size 10000
 ```
 
-Install the wheel into the clone as above. `en_core_web_sm` 3.8.0 doesn't load on spaCy 3.7.5, so run P7 in `smo-compare` itself.
+Install the wheel into it as above, and run with `--size 100000` too. It has no `en_core_web_sm`, so run P7 in `smo-compare`.
