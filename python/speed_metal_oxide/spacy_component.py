@@ -185,7 +185,6 @@ class _Settings:
         self,
         *,
         sources: Mapping[str, Mapping[str, Any]] | None,
-        source_order: Sequence[str] | None,
         has_extractor: bool,
         result_type: str,
         span_group_name: str,
@@ -215,7 +214,6 @@ class _Settings:
                 ("cross_source", cross_source, None),
                 ("stopwords", list(stopwords), []),
                 ("stop_at_invalid_middle", stop_at_invalid_middle, True),
-                ("source_order", source_order, None),
             )
             for key, value, default in preset:
                 if value != default:
@@ -223,9 +221,7 @@ class _Settings:
                         f"{FACTORY}: '{key}' can't be set with 'extractor'; give it to the "
                         "Extractor instead"
                     )
-        self.sources = (
-            _order_sources(_check_sources(sources), source_order) if sources is not None else None
-        )
+        self.sources = _check_sources(sources) if sources is not None else None
         self.result_type: ResultType = result_type
         self.span_group_name = span_group_name
         self.cross_source: CrossSource | None = cross_source
@@ -265,18 +261,6 @@ def _check_sources(sources: Mapping[str, Mapping[str, Any]]) -> dict[str, dict[s
             raise ValueError(f"{where}: give 'index', or 'mrconso' and 'mrsty'")
         checked[name] = dict(table)
     return checked
-
-
-def _order_sources(
-    sources: dict[str, dict[str, Any]], order: Sequence[str] | None
-) -> dict[str, dict[str, Any]]:
-    # spaCy 3.7's config files (thinc 8.2) sort sections by name when written and read, so a
-    # declared order doesn't survive a file; source_order states it explicitly.
-    if order is None:
-        return sources
-    if sorted(order) != sorted(sources):
-        raise ValueError(f"{FACTORY}: 'source_order' must list each source name exactly once")
-    return {name: sources[name] for name in order}
 
 
 class _Loaded:
@@ -503,8 +487,8 @@ class SpeedMetalOxideComponent:
                 changed.extend(names)
         return [name for name in self.source_names if name in changed]
 
-    # -- Serialization: settings live in spaCy's config. The component saves each index's
-    # -- identity and the source order, and checks both on load.
+    # -- Serialization: settings, and so the source order, live in spaCy's config. The
+    # -- component saves each index's identity and checks it on load.
 
     def _identities(self) -> dict[str, dict[str, object]]:
         found: dict[str, dict[str, object]] = {}
@@ -530,26 +514,16 @@ class SpeedMetalOxideComponent:
                     UserWarning,
                     stacklevel=3,
                 )
-        order = list(cast(Sequence[str], saved.get("source_order", [])))
-        current_order = list(self.source_names)
-        if sorted(order) == sorted(current_order) and order != current_order:
-            warnings.warn(
-                f"{FACTORY}: the sources load in the order {current_order}, not the saved "
-                f"order {order}. spaCy 3.7 sorts config sections by name; set 'source_order' "
-                "to keep an order",
-                UserWarning,
-                stacklevel=3,
-            )
 
     def to_bytes(self, *, exclude: Iterable[str] = ()) -> bytes:
-        """Each index's identity (size and checksum) and the source order. Never index files."""
-        state = {"indexes": self._identities(), "source_order": list(self.source_names)}
+        """Each index's identity (size and checksum). Never index files."""
+        state = {"indexes": self._identities()}
         return json.dumps(state, sort_keys=True).encode("utf-8")
 
     def from_bytes(
         self, bytes_data: bytes, *, exclude: Iterable[str] = ()
     ) -> "SpeedMetalOxideComponent":
-        """Warn if an index path now holds a different index, or if the source order changed."""
+        """Warn if an index path now holds a different index."""
         self._check_state(json.loads(bytes_data.decode("utf-8")))
         return self
 
@@ -562,7 +536,7 @@ class SpeedMetalOxideComponent:
     def from_disk(
         self, path: str | Path, *, exclude: Iterable[str] = ()
     ) -> "SpeedMetalOxideComponent":
-        """Warn if an index path now holds a different index, or if the source order changed."""
+        """Warn if an index path now holds a different index."""
         file = Path(path) / _STATE_FILE
         if file.exists():
             self.from_bytes(file.read_bytes())
@@ -607,7 +581,6 @@ def make_component(  # noqa: PLR0913, PLR0917
     nlp: Language,
     name: str,
     sources: dict[str, dict[str, Any]] | None,
-    source_order: list[str] | None,
     extractor: Any,
     result_type: str,
     span_group_name: str,
@@ -621,9 +594,7 @@ def make_component(  # noqa: PLR0913, PLR0917
 ) -> SpeedMetalOxideComponent:
     """The ``"speed_metal_oxide"`` factory. Give ``sources`` or ``extractor``, not both.
 
-    ``sources`` is a table keyed by source name, in source order; ``source_order`` (a list of
-    the names) states the order explicitly, which spaCy 3.7's config files need because they
-    sort sections by name. Each source gives ``index``
+    ``sources`` is a table keyed by source name, in source order. Each source gives ``index``
     (and ``validate``), or ``mrconso`` and ``mrsty`` (and ``language``, ``lowercase``,
     ``normalize_unicode``), plus any of Source's keyword arguments. Sources with the same index
     path share one Vocabulary. ``extractor`` is an Extractor from a registered function, such as
@@ -634,7 +605,6 @@ def make_component(  # noqa: PLR0913, PLR0917
         raise ValueError(f"{FACTORY}: 'extractor' must resolve to a speed_metal_oxide.Extractor")
     settings = _Settings(
         sources=sources,
-        source_order=source_order,
         has_extractor=extractor is not None,
         result_type=result_type,
         span_group_name=span_group_name,
@@ -651,7 +621,6 @@ def make_component(  # noqa: PLR0913, PLR0917
 
 _DEFAULT_CONFIG: dict[str, object] = {
     "sources": None,
-    "source_order": None,
     "extractor": None,
     "result_type": "group",
     "span_group_name": "medspacy_spans",

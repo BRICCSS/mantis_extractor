@@ -36,7 +36,7 @@ All in the proposal's Decisions table (2026-12-09). The ones that shape the code
 10. **Config:** sources only under a `sources` table keyed by name; no flat form (Q12). Or a ready-made `Extractor` through a spaCy registry function (Q13). No setter.
 11. **Batches:** single-threaded batch call; threads inside a batch are not built (Q14).
 12. **`to_disk`:** settings and paths, plus an index identity check; never copy index files (Q15).
-13. **Packaging:** optional extra `speed-metal-oxide[spacy]` with `spacy>=3.7,<4`; spaCy (no models) in the dev group (Q16).
+13. **Packaging:** optional extra `speed-metal-oxide[spacy]` with `spacy>=3.8.13,<4`; spaCy (no models) in the dev group (Q16). The floor was 3.7 until M6 found that older spaCy releases sort config sections by name (Q22).
 14. **P8 isn't measured** (Q17).
 
 ## Consequences the proposal didn't spell out
@@ -62,7 +62,7 @@ All in the proposal's Decisions table (2026-12-09). The ones that shape the code
 
 **spaCy component** (`python/speed_metal_oxide/spacy_component.py`)
 5. The factory, with `@Language.factory` and the settings in proposal §2: `sources` or `extractor` (exactly one), `result_type`, `span_group_name`, `cross_source`, `best_match`, `ignore_syntax`, `use_spacy_stopwords`, `stopwords`, `stop_at_invalid_middle`, `overwrite_ents`. Per-source keys: `Source`'s keyword arguments, plus `index` (and `validate`) or `mrconso` and `mrsty` (and `language`, `lowercase`, `normalize_unicode`). Unknown keys and invalid combinations are errors that name the key, never text.
-6. Build one `Extractor` from the config. Sources with the same `index` path share one `Vocabulary`. Source order is declaration order.
+6. Build one `Extractor` from the config. Sources with the same `index` path share one `Vocabulary`. Source order is declaration order (no separate `source_order` setting, Q22).
 7. `__call__` and `pipe(docs, batch_size)`: read `to_array` for each `Doc` (with the GIL), call the private method once per `Doc` or once per batch, then write the results:
    - Group mode: one span per concept, same offsets for concepts that share text, in result order, appended to `doc.spans[name]` (created if missing). `{source}` in the name is replaced by the source name.
    - Ents mode: the first entry of each group; skip spans that overlap existing entities or ones already added, unless `overwrite_ents` is true, in which case overlapping existing entities are removed.
@@ -73,7 +73,7 @@ All in the proposal's Decisions table (2026-12-09). The ones that shape the code
 11. `reload()`: reloads each distinct `Vocabulary` once and returns the names of the sources that changed. Document that `n_process` workers don't see it.
 
 **Packaging and CI**
-12. `pyproject.toml`: the `spacy` optional extra (`spacy>=3.7,<4`), a `spacy_factories` entry point (`speed_metal_oxide = "speed_metal_oxide.spacy_component:make_component"`), and spaCy in the dev group. Importing `speed_metal_oxide` must not import spaCy; add a test.
+12. `pyproject.toml`: the `spacy` optional extra (`spacy>=3.8.13,<4`), a `spacy_factories` entry point (`speed_metal_oxide = "speed_metal_oxide.spacy_component:make_component"`), and spaCy in the dev group. Importing `speed_metal_oxide` must not import spaCy; add a test.
 13. `.github/workflows/ci.yml`: add one job that runs the component tests with the lowest spaCy the extra allows. The existing job covers the newest through `uv.lock`. Confirm that the lowest spaCy has Python 3.11 wheels for every platform in `wheel.yml`; if not, raise the floor and say so in the notes.
 
 **Comparison and measurements** (`tools/compare`)
@@ -112,7 +112,7 @@ All in the `tools/compare` environment, on the machine of your choice (report it
 
 ## Allowed dependencies
 
-- Python: `spacy>=3.7,<4` as the `spacy` extra and in the dev group.
+- Python: `spacy>=3.8.13,<4` as the `spacy` extra and in the dev group.
 - Rust: nothing new. PyO3's buffer support is already available; no `numpy` or `rayon` crates.
 - `tools/compare` only: the wheel built from this repo, and medspaCy (pinned) if P6 needs it. `en_core_web_sm` and NLTK data are already there.
 

@@ -1017,13 +1017,21 @@ def order_config(synthetic_index: Path, other_index: Path) -> dict[str, Any]:
     }
 
 
-def test_to_disk_round_trip_with_source_order(
+def test_to_disk_round_trip_keeps_source_order(
     tmp_path: Path, synthetic_index: Path, other_index: Path
 ) -> None:
-    # §2, §7: settings and paths live in config.cfg. source_order keeps the order through a
-    # file with every spaCy version; spaCy 3.7 sorts config sections by name.
-    config = order_config(synthetic_index, other_index) | {"source_order": ["zeta", "alpha", "mid"]}
-    nlp = pipeline(config)
+    # §2, §7: settings and paths live in config.cfg. Source order is the order of the sources
+    # table. From spaCy 3.8.13 (confection 1.3.2) config files keep section order when written
+    # and read (Q22); "zeta" is declared before "alpha", so sorting by name would show.
+    nlp = pipeline(order_config(synthetic_index, other_index))
+    assert component(nlp).source_names == ("zeta", "alpha", "mid")
+    text = nlp.config.to_str()
+    sections = [
+        f"[components.speed_metal_oxide.sources.{name}]" for name in ("zeta", "alpha", "mid")
+    ]
+    assert [text.index(section) for section in sections] == sorted(
+        text.index(section) for section in sections
+    )
     nlp.to_disk(tmp_path / "pipeline")
     assert (tmp_path / "pipeline/speed_metal_oxide/component.json").exists()
     with warnings.catch_warnings():
@@ -1033,44 +1041,12 @@ def test_to_disk_round_trip_with_source_order(
     assert outputs(list(loaded.pipe(corpus()))) == outputs(list(nlp.pipe(corpus())))
 
 
-def test_lost_source_order_warns(tmp_path: Path, synthetic_index: Path, other_index: Path) -> None:
-    # §2: without source_order, declaration order survives a file only where spaCy's config
-    # keeps section order (3.8). Where it doesn't (3.7), loading warns instead of silently
-    # changing the order.
-    nlp = pipeline(order_config(synthetic_index, other_index))
-    assert component(nlp).source_names == ("zeta", "alpha", "mid")
-    nlp.to_disk(tmp_path / "pipeline")
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        loaded = spacy.load(tmp_path / "pipeline")
-    order_warnings = [w for w in caught if "source_order" in str(w.message)]
-    if component(loaded).source_names == ("zeta", "alpha", "mid"):
-        assert order_warnings == []
-    else:
-        assert component(loaded).source_names == ("alpha", "mid", "zeta")
-        assert len(order_warnings) == 1
-
-
-def test_source_order_setting() -> None:
-    nlp = pipeline({"sources": {"a": rrf(), "b": rrf()}, "source_order": ["b", "a"]})
-    assert component(nlp).source_names == ("b", "a")
-    for order in (["a"], ["a", "b", "c"], ["a", "a"]):
-        expect_error({"sources": {"a": rrf(), "b": rrf()}, "source_order": order}, "source_order")
-    expect_error(
-        {
-            "extractor": {"@misc": "smo_test.make_extractor.v1", "threshold": 0.7},
-            "source_order": ["registered"],
-        },
-        "'source_order' can't be set",
-    )
-
-
 def test_to_bytes_round_trip(synthetic_index: Path) -> None:
     nlp = pipeline({"sources": {"s": {"index": str(synthetic_index)}, "t": rrf()}})
     state = json.loads(component(nlp).to_bytes())
     assert state["indexes"]["s"]["index"] == str(synthetic_index)
     assert "t" not in state["indexes"]
-    assert state["source_order"] == ["s", "t"]
+    assert set(state) == {"indexes"}
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         component(nlp).from_bytes(component(nlp).to_bytes())

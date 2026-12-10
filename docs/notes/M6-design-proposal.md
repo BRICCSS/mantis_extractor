@@ -10,7 +10,7 @@ Answers [tasks/M6-design-brief.md](../tasks/M6-design-brief.md). The maintainer 
 - **Labels are always the bare concept ID**, whatever the number of sources. `span._.source` says where a span came from.
 - **Extension attributes:** `similarity`, `concept_id`, `source`, `qualified_id`, `categories`, `semtypes`, `term`, `preferred`. medspaCy's `umls_matches` is dropped.
 - **Stopwords come from spaCy** (`is_stop`) or from the user. The project ships no stopword list of its own.
-- **Packaging:** an optional extra, `speed-metal-oxide[spacy]`, `spacy>=3.7,<4`, with the factory registered through a `spacy_factories` entry point. medspaCy isn't needed.
+- **Packaging:** an optional extra, `speed-metal-oxide[spacy]`, `spacy>=3.8.13,<4` (Q22), with the factory registered through a `spacy_factories` entry point. medspaCy isn't needed.
 - **One small core change:** a caller-set stopword flag on `Token`. Nothing in the core knows about spaCy.
 - **Every difference from medspaCy** is listed in section 4, split the way the M6.5 migration guide will be: replaces 1:1, breaking changes, and deviations to be aware of.
 
@@ -35,12 +35,13 @@ Maintainer answers, 2026-12-09.
 | Q13 | Ready-made `Extractor` | Through a spaCy registry function; no setter |
 | Q14 | Threads inside a batch | Build the single-threaded batch call, measure, decide afterwards |
 | Q15 | `to_disk` | Settings, paths and an index identity check; never copy index files |
-| Q16 | spaCy versions and dev setup | `spacy>=3.7,<4` in the extra; spaCy (no models) in the dev group |
+| Q16 | spaCy versions and dev setup | `spacy>=3.8.13,<4` in the extra (raised from 3.7 during M6, Q22); spaCy (no models) in the dev group |
 | Q17 | P8 (transformer pipeline) | Not measured. There's no requirement for it, and benchmarks stay on lightweight pipelines |
 | Q18 | Type of `_.semtypes` | Tuple, as `ConceptMatch.semtypes` (D9) |
 | Q19 | `_.umls_matches` | **Dropped entirely.** Each span already carries its concept's data, and group mode gives every concept its own span |
 | Q20 | Default `result_type` | `"group"`. The extra migration step is worth avoiding the confusion `doc.ents` causes. The migration guide records this as the maintainer's (burgersmoke's) decision |
 | Q21 | Spans with the same offsets (found during M6) | Extensions are read-only getters over match data stored on the `Doc`, so every span reads its own values. spaCy 3.8 stores plain extension values by attribute name and character offsets only, so same-offset spans overwrite each other's values, even across span groups (checked on 3.8.18) |
+| Q22 | Source order in config files (found during M6) | Source order is the order of the `sources` table; no separate `source_order` setting (maintainer's decision, burgersmoke). The order survives config files only with confection 1.3.2 or later, which spaCy first requires in 3.8.13. Older spaCy releases, 3.7 and 3.8 up to 3.8.11, sort config sections by name when they write or read them. So the spaCy floor is 3.8.13 (Q16) |
 
 ## 1. Getting spaCy's tokens into the core
 
@@ -124,7 +125,7 @@ threshold = 0.8
 window = 4
 ```
 
-- **Sources** (Q12) are a table keyed by name; there is no flat single-source form. The per-source keys are exactly `Source`'s keyword arguments, so the CLI's TOML config (M5) and the spaCy config read the same way. Declaration order is source order. M6 must test that the order survives `to_disk` and `from_disk`. If it doesn't, an explicit `source_order` list is the fallback.
+- **Sources** (Q12) are a table keyed by name; there is no flat single-source form. The per-source keys are exactly `Source`'s keyword arguments, so the CLI's TOML config (M5) and the spaCy config read the same way. Declaration order is source order, and it survives `to_disk` and `from_disk` (Q22). There is no separate `source_order` setting. A user who wants a fixed order without relying on the table can add one component per source, each with its own span group name.
 - **Index or RRF:** each source gives either `index` or `mrconso` and `mrsty` (plus the build options), not both. RRF builds in memory at every pipeline load, which takes minutes for full UMLS, so the docs point to indexes.
 - **Sources sharing a vocabulary:** two sources with the same `index` path share one `Vocabulary`, as M5 allows.
 - **A ready-made `Extractor`** (Q13): `extractor = {"@misc": "my_project.make_extractor.v1"}`, naming a registered function, is accepted in place of `sources` (one or the other). This is spaCy's standard way to pass objects through a config. There is no setter.
@@ -204,6 +205,7 @@ Code or config must change:
 | `_.umls_matches` is removed | Read the span's own attributes. All concepts for one piece of text: the spans in the group with the same offsets (snippet below) |
 | Span attributes are read-only (Q21) | Code that assigns `span._.similarity` or `span._.semtypes` must keep its own data instead |
 | medspaCy's QuickUMLS component and this one can't run in the same process (Q21) | Replace the component, don't run both |
+| Needs spaCy 3.8.13 or later (Q22) | Upgrade spaCy. On Python 3.11, medspaCy 1.3.1 can't be installed next to spaCy 3.8, because its PyRuSH dependency requires spaCy below 3.8 there; pipelines that keep other medspaCy components need Python 3.12 or later |
 | `_.semtypes` is a tuple, not a set | `in` and loops work; replace set operations (`&`, `.add`) |
 | `verbose` is removed (it would print input text, R12.2) | Drop the setting |
 | No `medspacy.load(medspacy_enable=["medspacy_quickumls"])` integration | Add the component with `nlp.add_pipe` |
@@ -285,7 +287,7 @@ Additions, with no effect on an existing single-source pipeline: several sources
 
 - **Registration:** a `spacy_factories` entry point (`speed_metal_oxide = "speed_metal_oxide.spacy_component:make_component"`), so `nlp.add_pipe("speed_metal_oxide")` works without an import, plus the usual `@Language.factory` decorator in the module. Importing `speed_metal_oxide` itself never imports spaCy.
 - **medspaCy** isn't a dependency. It's only needed in `tools/compare`.
-- **spaCy versions:** `spacy>=3.7,<4`. CI tests the lowest and the newest. M6 confirms that the lowest has wheels for Python 3.11 on every platform we build for, and raises the floor if not.
+- **spaCy versions:** `spacy>=3.8.13,<4` (Q22). CI tests the lowest and the newest. 3.8.13 has Python 3.11 wheels for every platform we build for.
 - **Python 3.11** stays the floor (R1.8). The bindings stay `abi3-py311`.
 - **Dev dependencies:** spaCy (no models) goes into the dev group, so `uv run pytest`, pyright and stubtest cover the component. This affects only the repo's development environment, not users installing from PyPI. Tests that need `en_core_web_sm` live only in `tools/compare`. Risk: strict pyright may report unknown types from spaCy. If so, the task file says how far to relax it for that one module.
 
@@ -337,6 +339,6 @@ Not part of M6. Recorded here so they aren't lost; the maintainer decides when e
 
 **Measurements:** P9 split per 500-token note; P6 and P7 component shares and speedups at two vocabulary sizes; `n_process=2` memory per worker.
 
-**Allowed dependencies:** `spacy>=3.7,<4` (optional extra and dev group). Nothing new in Rust: PyO3's buffer support is already there. No `numpy` or `rayon` crates. medspaCy, `en_core_web_sm` and NLTK data only in `tools/compare`.
+**Allowed dependencies:** `spacy>=3.8.13,<4` (optional extra and dev group). Nothing new in Rust: PyO3's buffer support is already there. No `numpy` or `rayon` crates. medspaCy, `en_core_web_sm` and NLTK data only in `tools/compare`.
 
 **Out of scope:** everything under [TODOs after M6](#todos-after-m6); a public token API; a label setting; `umls_matches` or any replacement for it; a flat config form; a stopword list shipped in the repo; copying index files in `to_disk`; P8 and transformer pipelines; `medspacy.load` integration; spaCy 4; real UMLS measurements (M10); GeoNames (M9); retrieval changes (D13); the migration guide itself (M6.5).
