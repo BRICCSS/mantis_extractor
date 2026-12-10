@@ -182,6 +182,11 @@ Each prediction has a new 2026-12-10 row in [performance-predictions.md](perform
 1. **Is the 2× speedup acceptable for now, or should finding out where the time goes come before M6.5?** M6.5's migration guide will quote these numbers. If a profiling and tuning pass could raise them, it may be worth doing first.
 2. **Should the default-settings story in the docs warn against Overlap, Cosine and Dice at 0.7 on full UMLS?** Overlap 0.7 took 30 s per abstract here, and Cosine and Dice took 0.6 s.
 
+## Decisions after review
+
+- **Question 1 (2026-12-10, maintainer):** yes. A profiling pass on full UMLS comes before the migration guide. M6.5 should come late in the plan, so the guide quotes numbers after any tuning that follows. The profiling task is [M8b](../tasks/M8b-umls-profiling.md).
+- **Question 2 (2026-12-10, maintainer):** deferred. Whether the docs warn against Overlap, Cosine and Dice at 0.7 on full UMLS is decided at a later stage, closer to the migration guide.
+
 ## Suggested next steps
 
 - **A performance investigation (new task)** of the matcher on full UMLS. Measure, per span:
