@@ -188,7 +188,7 @@ speed-metal-oxide build --mrconso MRCONSO.RRF --mrsty MRSTY.RRF --output umls.sm
 ```python
 from speed_metal_oxide import Matcher, Vocabulary, build_index_from_mapping
 
-geo = Vocabulary.from_mapping("geonames.toml")                  # in memory
+geo = Vocabulary.from_mapping("geonames.toml")  # in memory
 build_index_from_mapping("geonames.toml", "geonames.smo", source_name="geonames")
 matcher = Matcher.from_mapping("geonames.toml", lowercase=False)
 ```
