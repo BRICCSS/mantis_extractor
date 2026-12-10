@@ -1,0 +1,299 @@
+"""Agreement between QuickUMLS and Speed Metal Oxide on a full vocabulary (M10a step 4, R8.9).
+
+Both engines match the same MedMentions documents over the same en_core_web_sm tokens, with
+Jaccard 0.7, window 5, minimum length 3, score overlap criteria, syntax rules, every category,
+QuickUMLS's stopwords, and invalid middle tokens allowed (stop_at_invalid_middle = false, so
+QuickUMLS's §8 item 4 bug isn't a difference). Each engine runs in its own process and saves its
+match groups, with best match on and off, under --work; those files hold vocabulary strings and
+stay there (git-ignored). The compare step writes aggregate counts only.
+
+Differences get labels that don't depend on the M3 fixtures:
+
+- ordering (D12 item 1): the two sides differ only in which tied synonym leads a concept (term
+  and preferred flag), in the order of entries whose ranks are sorted on both sides, or, with
+  best match, in which overlapping span wins although both engines found exactly the same
+  candidates (concept IDs and similarities) around it.
+- normalization (D12 item 3): the matched text changes under Unicode NFKD.
+- unexplained: anything else. Counted, and listed with offsets (no text) under --work.
+
+    conda activate smo-compare
+    $env:PYTHONHASHSEED = '0'
+    python tools/compare/agreement_umls.py run --engine quickumls --index <folder> --work <dir> \
+        [--budget <seconds>]
+    python tools/compare/agreement_umls.py run --engine smo --index <pointer> --work <dir>
+
+With --budget, QuickUMLS stops after the document that passes that many seconds, and the
+Speed Metal Oxide run then matches the same documents.
+    python tools/compare/agreement_umls.py compare --work <dir> --out <markdown>
+"""
+
+import argparse
+import gzip
+import hashlib
+import json
+import os
+import sys
+import time
+import unicodedata
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+MEDMENTIONS = ROOT / "tools/medmentions/data/full/data/corpus_pubtator.txt"
+OPTIONS: dict[str, Any] = {
+    "threshold": 0.7,
+    "similarity_name": "jaccard",
+    "window": 5,
+    "min_match_length": 3,
+    "overlapping_criteria": "score",
+    "keep_uppercase": False,
+}
+MODES = {"best": True, "all": False}
+# Differences in which spans or concepts were found, as opposed to order or tied synonyms.
+CONCEPT_KINDS = {"quick-only", "rust-only", "cui-set", "group-count"}
+FIELDS = ("start", "end", "cui", "similarity", "term", "preferred")
+
+Entry = dict[str, Any]
+Group = list[Entry]
+
+
+TEXT_FILE: list[Path] = []  # set by --text-file: one document per line, for testing the tool
+
+
+def documents(count: int) -> list[str]:
+    if TEXT_FILE:
+        return TEXT_FILE[0].read_text(encoding="utf-8").splitlines()[:count]
+    sys.path.insert(0, str(ROOT / "tools/medmentions"))
+    from pubtator import read  # noqa: PLC0415
+
+    return [doc.text for doc in read(MEDMENTIONS)[:count]]
+
+
+def token_digest(doc: Any) -> str:
+    """A fingerprint of the token fields the engines read, to check both saw the same Doc."""
+    fields = [(t.idx, len(t), t.pos_, t.lemma_, t.is_punct, t.like_num, t.is_space) for t in doc]
+    return hashlib.sha256(json.dumps(fields).encode("utf-8")).hexdigest()
+
+
+def quickumls_groups(index: str, stopwords_out: Path) -> Any:
+    from quickumls import QuickUMLS  # noqa: PLC0415
+
+    matcher = QuickUMLS(index, spacy_component=True, accepted_semtypes=None, **OPTIONS)
+    stopwords_out.write_text(json.dumps(sorted(matcher._stopwords)), encoding="utf-8")
+
+    def match(doc: Any, best_match: bool) -> list[Group]:
+        groups = matcher._match(doc, best_match=best_match, ignore_syntax=False)
+        return [
+            [{k: (int(e[k]) if k == "preferred" else e[k]) for k in FIELDS} for e in group]
+            for group in groups
+        ]
+
+    return match
+
+
+def smo_groups(index: str, stopwords: list[str]) -> Any:
+    from speed_metal_oxide import Extractor, Source, Vocabulary  # noqa: PLC0415
+    from speed_metal_oxide import spacy_component as sc  # noqa: PLC0415
+
+    extractor = Extractor(
+        [Source(Vocabulary.open(index), "umls", **OPTIONS)],
+        stopwords=stopwords,
+        stop_at_invalid_middle=False,
+    )
+
+    def match(doc: Any, best_match: bool) -> list[Group]:
+        found = extractor._match_token_array(  # pyright: ignore[reportPrivateUsage]
+            doc.text,
+            doc.to_array(sc._COLUMNS),  # pyright: ignore[reportPrivateUsage]
+            sc._POS_IDS,  # pyright: ignore[reportPrivateUsage]
+            sc._NEGATIONS,  # pyright: ignore[reportPrivateUsage]
+            use_is_stop=False,
+            best_match=best_match,
+            ignore_syntax=False,
+        )
+        groups = []
+        for first, end, matches in found:
+            start_char, end_char = doc[first:end].start_char, doc[first:end].end_char
+            groups.append(
+                [
+                    {
+                        "start": start_char,
+                        "end": end_char,
+                        "cui": m.concept_id,
+                        "similarity": m.similarity,
+                        "term": m.term,
+                        "preferred": int(m.preferred),
+                    }
+                    for m in matches
+                ]
+            )
+        return groups
+
+    return match
+
+
+def run(engine: str, index: str, work: Path, count: int, budget: float) -> None:
+    """Match up to count documents. QuickUMLS stops after the document that passes budget
+    seconds (if given); Speed Metal Oxide then matches the same documents QuickUMLS did."""
+    import spacy  # noqa: PLC0415
+
+    if os.environ.get("PYTHONHASHSEED") != "0":
+        raise SystemExit("set PYTHONHASHSEED=0 before starting Python, as M3 does")
+    stopwords_file = work / "agreement-stopwords.json"
+    quickumls_file = work / "agreement-quickumls.json.gz"
+    if engine == "smo" and quickumls_file.exists():
+        with gzip.open(quickumls_file, "rt", encoding="utf-8") as f:
+            count = len(json.load(f)["tokens"])
+    nlp = spacy.load("en_core_web_sm", exclude=["ner"])
+    docs = list(nlp.pipe(documents(count)))
+    if engine == "quickumls":
+        match = quickumls_groups(index, stopwords_file)
+    else:
+        match = smo_groups(index, json.loads(stopwords_file.read_text(encoding="utf-8")))
+    groups: dict[str, list[list[Group]]] = {mode: [] for mode in MODES}
+    started = time.perf_counter()
+    done = 0
+    for doc in docs:
+        for mode, best in MODES.items():
+            groups[mode].append(match(doc, best))
+        done += 1
+        if budget and time.perf_counter() - started >= budget:
+            break
+    print(f"{engine}: {done} of {len(docs)} documents in {time.perf_counter() - started:.0f} s")
+    result = {"tokens": [token_digest(doc) for doc in docs[:done]], "groups": groups}
+    with gzip.open(work / f"agreement-{engine}.json.gz", "wt", encoding="utf-8") as out:
+        json.dump(result, out)
+
+
+def nfkd_changes(text: str) -> bool:
+    return unicodedata.normalize("NFKD", text) != text
+
+
+def candidates_around(groups: list[Group], start: int, end: int) -> dict[tuple[int, int], Any]:
+    """Each candidate span overlapping [start, end), with its concept IDs and similarities."""
+    found = {}
+    for group in groups:
+        s, e = group[0]["start"], group[0]["end"]
+        if s < end and start < e:
+            found[(s, e)] = sorted((x["cui"], round(x["similarity"], 9)) for x in group)
+    return found
+
+
+def label(  # noqa: PLR0911 - one return per label rule
+    event: dict[str, Any], text: str, mode: str, all_q: list[Group], all_r: list[Group]
+) -> str:
+    kind = event["kind"]
+    if kind == "group-order":
+        return "group-order"
+    start, end = event["span"]
+    if nfkd_changes(text[start:end]):
+        return "normalization"
+    if kind == "entry-fields":
+        return "ordering" if set(event["quickumls"]) <= {"term", "preferred"} else "unexplained"
+    if kind == "entry-order":
+        ranked = all(
+            side["ranks"] == sorted(side["ranks"], reverse=True)
+            for side in (event["quickumls"], event["rust"])
+        )
+        return "ordering" if ranked else "unexplained"
+    if kind in {"quick-only", "rust-only", "cui-set"} and mode == "best":
+        q, r = candidates_around(all_q, start, end), candidates_around(all_r, start, end)
+        if q == r:
+            return "ordering"
+        changed = [span for span in q.keys() | r.keys() if q.get(span) != r.get(span)]
+        if changed and all(nfkd_changes(text[s:e]) for s, e in changed):
+            return "normalization"
+    return "unexplained"
+
+
+def compare(work: Path, out: Path) -> None:
+    sys.path.insert(0, str(HERE))
+    from compare import Metrics, compare_document  # noqa: PLC0415
+
+    def load(engine: str) -> dict[str, Any]:
+        with gzip.open(work / f"agreement-{engine}.json.gz", "rt", encoding="utf-8") as f:
+            return json.load(f)
+
+    quick, rust = load("quickumls"), load("smo")
+    if quick["tokens"] != rust["tokens"]:
+        raise SystemExit("the two runs saw different tokens")
+    texts = documents(len(quick["tokens"]))
+    lines = []
+    unexplained = []
+    for mode, best in MODES.items():
+        total = Metrics()
+        labels: Counter[str] = Counter()
+        kinds: Counter[tuple[str, str]] = Counter()
+        identical = same_concepts = 0
+        for i, text in enumerate(texts):
+            q, r = quick["groups"][mode][i], rust["groups"][mode][i]
+            metrics, events = compare_document(q, r)
+            total.add(metrics)
+            identical += int(not events)
+            same_concepts += int(not any(e["kind"] in CONCEPT_KINDS for e in events))
+            for event in events:
+                name = label(event, text, mode, quick["groups"]["all"][i], rust["groups"]["all"][i])
+                labels[name] += 1
+                kinds[(event["kind"], name)] += 1
+                if name == "unexplained":
+                    unexplained.append(
+                        {"mode": mode, "doc": i, "kind": event["kind"], "span": event.get("span")}
+                    )
+        report = total.report()
+        lines += [
+            f"### Best match {'on' if best else 'off'}",
+            "",
+            f"- Documents: {len(texts)}; identical output: {identical} "
+            f"({identical / len(texts):.1%}); same spans and concepts: {same_concepts} "
+            f"({same_concepts / len(texts):.1%})",
+            f"- Groups: QuickUMLS {report['quick_groups']}, Speed Metal Oxide "
+            f"{report['rust_groups']}; with the same concept set at the same span: "
+            f"{report['equal_groups']}",
+            f"- Spans found by both: {report['shared_spans']}; QuickUMLS only: "
+            f"{report['quick_only_spans']}; Speed Metal Oxide only: {report['rust_only_spans']}; "
+            f"shared spans with different concept sets: {report['different_cui_sets']}",
+            f"- Concept pairs compared: {report['common_pairs']}; similarity difference mean "
+            f"{report['absolute_error_mean']}, max {report['absolute_error_max']}",
+            "",
+            "| Difference | Label | Count |",
+            "|---|---|---:|",
+            *[f"| {k} | {lab} | {n} |" for (k, lab), n in sorted(kinds.items())],
+            "",
+            "Totals by label: " + ", ".join(f"{k} {n}" for k, n in sorted(labels.items())),
+            "",
+        ]
+    out.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    (work / "agreement-unexplained.json").write_text(json.dumps(unexplained), encoding="utf-8")
+    print(f"wrote {out}; {len(unexplained)} unexplained differences listed under {work}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("run", "compare"))
+    parser.add_argument("--engine", choices=("quickumls", "smo"))
+    parser.add_argument("--index")
+    parser.add_argument("--work", type=Path, required=True)
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--count", type=int, default=500)
+    parser.add_argument("--text-file", type=Path, help="one document per line, not MedMentions")
+    parser.add_argument(
+        "--budget", type=float, default=0, help="QuickUMLS: stop after this many seconds"
+    )
+    args = parser.parse_args()
+    if args.text_file:
+        TEXT_FILE.append(args.text_file)
+    args.work.mkdir(parents=True, exist_ok=True)
+    if args.command == "run":
+        if not args.engine or not args.index:
+            parser.error("run needs --engine and --index")
+        run(args.engine, args.index, args.work, args.count, args.budget)
+    else:
+        if not args.out:
+            parser.error("compare needs --out")
+        compare(args.work, args.out)
+
+
+if __name__ == "__main__":
+    main()

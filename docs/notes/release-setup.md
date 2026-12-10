@@ -1,0 +1,32 @@
+# Release setup
+
+A running note of account and registry setup done outside the repo for publishing (R0.5, R1.7, D11). M10 (release) must match what is recorded here.
+
+## PyPI
+
+Set up 2026-12-10 as a **pending trusted publisher** (nothing published yet):
+
+| Setting | Value |
+|---|---|
+| Project name | `speed-metal-oxide` |
+| Publisher | GitHub |
+| Repository | `burgersmoke/speed_metal_oxide` |
+| Workflow | `release.yml` |
+| Environment | none (shown as "Any") |
+
+What this means for M10:
+
+- The publishing workflow must be `.github/workflows/release.yml` in that repository, or PyPI rejects the upload.
+- With no environment set, any job in `release.yml` can publish. A named environment (for example `pypi`, with required reviewers in GitHub) is tighter and fits D11. Changing it means updating the publisher on PyPI too.
+- A pending publisher doesn't fully reserve the name: if someone else uploads `speed-metal-oxide` first, it stops working.
+- If the public repo moves to another GitHub org, remove this pending publisher and add one for the new owner, repository, workflow and environment before the first release.
+
+## crates.io
+
+Not done on purpose. Publishing the core crate makes its source public and can't be undone, so it waits until the project goes public, possibly under a different GitHub org. crates.io can't reserve a name without publishing.
+
+When it's time:
+
+- `cargo publish -p speed-metal-oxide` publishes only `crates/core`. The CLI and Python crates have `publish = false`.
+- `crates/core/Cargo.toml` still needs `repository` (or `homepage`/`documentation`) and `readme` metadata; `cargo package` warns about this.
+- The first publish is manual with an API token. Trusted publishing on crates.io can only be set up after the crate exists.

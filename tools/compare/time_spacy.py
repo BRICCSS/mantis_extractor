@@ -14,6 +14,11 @@ runs in its own process (proposal Q21). Only aggregate numbers are printed.
     python tools/compare/time_spacy.py memory --size 10000 --work target/time-m6
 
 memory measures this component only: medspaCy's can't be pickled for n_process workers.
+
+M10a runs the same commands on indexes built beforehand from real UMLS and on MedMentions
+abstracts: add --quickumls-index <folder> --smo-index <pointer> --text medmentions (--size is
+then only a label). batches (this component only) times nlp.pipe at one batch size in its own
+process and reports that process's peak memory, for the cap on Docs per Rust call.
 """
 
 import argparse
@@ -40,6 +45,10 @@ OPTIONS: dict[str, Any] = {
 }
 WARMUP = 20
 COMPONENTS = ("medspacy", "smo")
+MEDMENTIONS = ROOT / "tools/medmentions/data/full/data/corpus_pubtator.txt"
+# Set from the command line in each process: indexes built beforehand, and the text source.
+PREBUILT: dict[str, str] = {}
+TEXT_SOURCE = ["synthetic"]
 
 
 def quickumls_stopwords() -> list[str]:
@@ -51,12 +60,19 @@ def quickumls_stopwords() -> list[str]:
 
 
 def texts(size: int, count: int) -> list[str]:
+    if TEXT_SOURCE[0] == "medmentions":
+        sys.path.insert(0, str(ROOT / "tools/medmentions"))
+        from pubtator import read  # noqa: PLC0415
+
+        return [doc.text for doc in read(MEDMENTIONS)[:count]]
     lines = (DATA / f"texts-{size}.txt").read_text(encoding="utf-8").splitlines()
     return lines[:count]
 
 
 def index(kind: str, size: int, work: Path) -> str:
     """Build each engine's lowercase index from the same RRF files once, and reuse it."""
+    if kind in PREBUILT:
+        return PREBUILT[kind]
     rrf = DATA / f"rrf-{size}"
     if kind == "medspacy":
         folder = work / f"quickumls-{size}"
@@ -265,6 +281,47 @@ def memory_worker(kind: str, size: int, work: Path, count: int) -> dict[str, Any
     return {"workers": sorted(peaks.values()), "ents": found_ents}
 
 
+def own_peak_mib() -> tuple[float, float]:
+    """This process's peak working set and current private bytes, in MiB (Windows)."""
+    kernel32 = ctypes.WinDLL("kernel32")
+    kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+    counters = Counters()
+    counters.cb = ctypes.sizeof(Counters)
+    kernel32.K32GetProcessMemoryInfo(
+        ctypes.c_void_p(kernel32.GetCurrentProcess()), ctypes.byref(counters), counters.cb
+    )
+    return counters.peak_working_set_size / 2**20, counters.peak_pagefile_usage / 2**20
+
+
+def batches_worker(
+    size: int, work: Path, count: int, result_type: str, batch_size: int
+) -> dict[str, Any]:
+    """nlp.pipe over count documents at one batch size: time, and this process's peak memory."""
+    import spacy  # noqa: PLC0415
+
+    nlp = spacy.blank("en")
+    add_component(nlp, "smo", size, work, result_type)
+    docs = texts(size, count)
+    for _ in nlp.pipe(docs[:WARMUP]):
+        pass
+    before = own_peak_mib()
+    started = time.perf_counter()
+    spans = 0
+    for doc in nlp.pipe(docs, batch_size=batch_size):
+        spans += len(doc.ents) if result_type == "ents" else sum(len(g) for g in doc.spans.values())
+    seconds = time.perf_counter() - started
+    peak = own_peak_mib()
+    return {
+        "batch_size": batch_size,
+        "docs": len(docs),
+        "spans": spans,
+        "seconds": round(seconds, 2),
+        "peak_working_set_mib": round(peak[0]),
+        "peak_private_mib": round(peak[1]),
+        "peak_private_before_mib": round(before[1]),
+    }
+
+
 def run_worker(argv: list[str]) -> dict[str, Any]:
     output = subprocess.run(
         [sys.executable, __file__, *argv, "--worker"],
@@ -277,27 +334,52 @@ def run_worker(argv: list[str]) -> dict[str, Any]:
     return json.loads(output.stdout.strip().splitlines()[-1])
 
 
+def worker(args: argparse.Namespace) -> dict[str, Any]:
+    """The measurement itself, in a fresh process started by run_worker."""
+    if args.command == "batches":
+        return batches_worker(args.size, args.work, args.count, args.result_type, args.batch_size)
+    if args.command == "pipeline":
+        return pipeline_worker(args.kind, args.base, args.size, args.work, args.count)
+    if args.command == "split":
+        return split_worker(args.size, args.work, args.count, args.result_type)
+    return memory_worker(args.kind, args.size, args.work, args.count)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("pipeline", "split", "memory"))
+    parser.add_argument("command", choices=("pipeline", "split", "memory", "batches"))
     parser.add_argument("--base", choices=("sm", "rush-context"), default="sm")
     parser.add_argument("--size", type=int, default=10000)
     parser.add_argument("--work", type=Path, default=ROOT / "target/time-m6")
     parser.add_argument("--count", type=int, default=200)
     parser.add_argument("--kind", choices=COMPONENTS, default="smo")
     parser.add_argument("--result-type", choices=("ents", "group"), default="ents")
+    parser.add_argument("--quickumls-index", help="QuickUMLS index folder built beforehand")
+    parser.add_argument("--smo-index", help="speed_metal_oxide pointer built beforehand")
+    parser.add_argument("--text", choices=("synthetic", "medmentions"), default="synthetic")
+    parser.add_argument("--batch-sizes", default="1,32,128,1000", help="for batches")
+    parser.add_argument("--batch-size", type=int, default=1000, help=argparse.SUPPRESS)
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)
+    TEXT_SOURCE[0] = args.text
+    if args.quickumls_index:
+        PREBUILT["medspacy"] = args.quickumls_index
+    if args.smo_index:
+        PREBUILT["smo"] = args.smo_index
     common = ["--size", str(args.size), "--work", str(args.work), "--count", str(args.count)]
+    common += ["--text", args.text]
+    common += ["--quickumls-index", args.quickumls_index] if args.quickumls_index else []
+    common += ["--smo-index", args.smo_index] if args.smo_index else []
     if args.worker:
-        if args.command == "pipeline":
-            result = pipeline_worker(args.kind, args.base, args.size, args.work, args.count)
-        elif args.command == "split":
-            result = split_worker(args.size, args.work, args.count, args.result_type)
-        else:
-            result = memory_worker(args.kind, args.size, args.work, args.count)
-        print(json.dumps(result))
+        print(json.dumps(worker(args)))
+        return
+    if args.command == "batches":
+        for result_type in ("ents", "group"):
+            for batch_size in (int(b) for b in args.batch_sizes.split(",")):
+                argv = ["batches", *common, "--result-type", result_type]
+                found = run_worker([*argv, "--batch-size", str(batch_size)])
+                print(json.dumps({"result_type": result_type} | found))
         return
     if args.command == "split":
         for result_type in ("ents", "group"):
