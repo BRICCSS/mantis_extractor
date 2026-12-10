@@ -16,6 +16,7 @@
 #![warn(missing_docs)]
 
 mod extractor;
+mod geonames;
 mod index;
 mod matcher;
 mod ngrams;
@@ -33,6 +34,10 @@ mod vocabulary;
 pub use extractor::{
     CallOptions, CrossSource, Extractor, ExtractorBuilder, ExtractorError, Source, SourceGroup,
     SourceOptions,
+};
+pub use geonames::{
+    GeoNamesError, GeoNamesFileError, GeoNamesOptions, GeoNamesRowError, InvalidFeatureClass,
+    check_feature_class, load_geonames, load_geonames_files,
 };
 pub use index::{
     Damaged, IndexError, IndexInfo, MAX_CATEGORIES, MAX_CONCEPTS, MAX_TERMS, build_index,
