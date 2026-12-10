@@ -1,6 +1,6 @@
 # M9: GeoNames loader and speed benchmark (smallest version)
 
-**Status:** Ready to assign.
+**Status:** Paused 2026-12-10 after steps 1–3 and 5–6. Superseded by [M9a](M9a-source-agnostic-input-brief.md): don't build step 4 in its GeoNames-specific form, and don't start steps 7–12 until M9a is decided.
 **Assigned to:** whichever agent the maintainer chooses (local mode).
 **Read first:**
 - [AGENTS.md](../../AGENTS.md)
