@@ -200,10 +200,22 @@ Every behavior gets a test. For each one, say in a comment which section of the 
 
 ## Measurements
 
-On the maintainer's machine, with M10a's UMLS 2026AB files, reported in the notes:
-- Build `MRCONSO.RRF` and `MRSTY.RRF` with the commit before M9a and with M9a, default settings.
-- **Accepted** if the data files are byte-identical and M9a's build time is no more than 10% slower (median of three builds each).
+On the maintainer's machine, reusing M10a's UMLS build as the "before" result, so the old loader isn't built again. Reported in the notes.
+
+- **Settings, the same as M10a's** (M10a decision 5):
+  - UMLS 2026AB from `SMO_UMLS_DIR`;
+  - every English row (`LAT = ENG`), with no SAB, TTY or SUPPRESS filter, and every semantic type;
+  - lowercase on, Unicode normalization off;
+  - the same entry point (CLI `build` or Python `build_index`) and release build that M10a used.
+
+  Read these from M10a's notes and results. If they're missing or unclear, stop and write the question.
+- **Before:** M10a's recorded build time and peak memory, its index data file, and the commit it was built from. Don't rebuild them.
+- **After:** build three times with M9a through the RRF shorthand. Report the median time and peak memory, measured as M10a measures them.
+- **Bytes:** compare M9a's data file with M10a's. If the version string in the header differs, compare the bodies instead: the bytes after the header, and the stored body CRC.
+- **Accepted** if the bytes (or bodies) are identical and M9a's median build time is no more than 10% above M10a's.
+  - M10a built once, so a single slow run is noise until confirmed. If M9a is more than 10% slower, check out M10a's commit, build three times there, and compare medians before concluding.
 - Give the agent's own build-time comparison on the synthetic and generated vocabularies too.
+- If M10a hasn't recorded its UMLS build when M9a reaches this point, list the measurement in the notes as waiting for it.
 
 ## Allowed dependencies
 
