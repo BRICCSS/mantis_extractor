@@ -6,7 +6,8 @@ Fails (exit 1) and lists file and line for:
 - a semantic type code (T plus three digits) outside the synthetic range T900-T999;
 - a run of three or more words that is an English MRCONSO term (STR, LAT = ENG), compared
   lowercase and word by word. Shorter terms are skipped: single words and pairs such as "cell"
-  or "peak memory" are ordinary English and would flag every report.
+  or "peak memory" are ordinary English and would flag every report, and so are terms with no
+  letter in them, which would flag the numbers in every table.
 
 Hits are printed for the reviewer on this machine; nothing is written to disk.
 
@@ -37,7 +38,8 @@ def mrconso_terms(meta: Path) -> set[str]:
             if fields[1] != "ENG":
                 continue
             parts = words(fields[14])
-            if MIN_WORDS <= len(parts) <= MAX_WORDS:
+            # Terms with no letter (such as "2 5 2") would flag rows of numbers.
+            if MIN_WORDS <= len(parts) <= MAX_WORDS and any(c.isalpha() for c in fields[14]):
                 terms.add(" ".join(parts))
     return terms
 

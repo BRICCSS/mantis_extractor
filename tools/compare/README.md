@@ -109,3 +109,45 @@ python tools/compare/time_spacy.py pipeline --base rush-context --size 10000
 ```
 
 Install the wheel into it as above, and run with `--size 100000` too. It has no `en_core_web_sm`, so run P7 in `smo-compare`.
+
+## Real UMLS (M10a)
+
+Agreement and spaCy timing on UMLS 2026AB, with the indexes built as in [tools/retrieval-eval](../retrieval-eval/README.md#real-umls-m10a) (under `target/m10a`, git-ignored). Results: [umls-2026AB-agreement.md](results/umls-2026AB-agreement.md) and [umls-2026AB-spacy.md](results/umls-2026AB-spacy.md). From the repository root, in bash, with the wheel installed in both environments as above:
+
+```console
+W=target/m10a
+QI=$W/quickumls-index
+SI=$W/smo/umls-2026AB.smo
+PY=<path to the smo-compare python>
+PY6=<path to the smo-compare-p6 python>
+export PYTHONHASHSEED=0
+```
+
+**Agreement** (R8.9). Each engine runs in its own process and saves its groups, which hold UMLS strings, under `$W`; `compare` writes aggregate counts only, and lists any unexplained difference by document and offsets (no text) in `$W/agreement-unexplained.json`.
+
+```console
+$PY tools/compare/agreement_umls.py run --engine quickumls --index $QI --work $W --count 1000 --budget 3600
+$PY tools/compare/agreement_umls.py run --engine smo --index $SI --work $W --count 1000
+$PY tools/compare/agreement_umls.py compare --work $W --out $W/out/agreement.md
+```
+
+`--budget` stops QuickUMLS after the document that passes that many seconds; the Speed Metal Oxide run then matches the same documents. The 1,000 documents took QuickUMLS about 10 minutes.
+
+**Timing** (P7, P6, P9 and the batch sizes for the 32-note cap), on MedMentions instead of synthetic notes. `--size 0` only labels the runs; the indexes come from `--quickumls-index` and `--smo-index`.
+
+```console
+$PY tools/compare/time_spacy.py pipeline --base sm --text medmentions --count 500 --size 0 --work $W/spacy --quickumls-index $QI --smo-index $SI > $W/out/p7.jsonl
+$PY6 tools/compare/time_spacy.py pipeline --base rush-context --text medmentions --count 500 --size 0 --work $W/spacy --quickumls-index $QI --smo-index $SI > $W/out/p6.jsonl
+$PY tools/compare/time_spacy.py split --text medmentions --count 500 --size 0 --work $W/spacy --smo-index $SI > $W/out/p9.jsonl
+$PY tools/compare/time_spacy.py batches --text medmentions --count 2000 --size 0 --work $W/spacy --smo-index $SI > $W/out/batches.jsonl
+```
+
+These take about 6, 8, 3 and 47 minutes. `batches` runs `nlp.pipe` at batch sizes 1, 32, 128 and 1,000 (`--batch-sizes`) in both result types, one process each, and reports time and peak memory.
+
+**Before committing results**, check them for UMLS strings:
+
+```console
+$PY tools/compare/check_no_umls.py --meta 'D:\temp_umls\2026AB\META' <results and notes files>
+```
+
+It fails on any concept ID or semantic type code outside the synthetic ranges, and on any run of 3–12 words that is an English MRCONSO term.

@@ -289,7 +289,9 @@ def run_quickumls_prebuilt(
     print(f"\nQuickUMLS after matching: resident {resident:.0f} MiB, private {private:.0f} MiB")
 
 
-def run_smo_prebuilt(pointer: Path, work: Path, docs: dict[str, list[str]], grid: str) -> None:
+def run_smo_prebuilt(
+    pointer: Path, work: Path, docs: dict[str, list[str]], grid: str, budget: float = 0
+) -> None:
     """Time an index built beforehand (M10a) over an option grid."""
     from speed_metal_oxide import Matcher  # noqa: PLC0415
 
@@ -310,6 +312,7 @@ def run_smo_prebuilt(pointer: Path, work: Path, docs: dict[str, list[str]], grid
         f"Speed Metal Oxide open: {load * 1e3:.1f} ms, resident +{after_load[0] - before[0]:.0f} "
         f"MiB, private +{after_load[1] - before[1]:.0f} MiB"
     )
+    stopped: list[str] = []
     for options in option_sets(grid):
         print(f"\nOptions: {option_label(options)}\n")
         print("| Engine | Length | Docs | p50 ms | p99 ms | Documents/s | Groups per doc |")
@@ -319,9 +322,16 @@ def run_smo_prebuilt(pointer: Path, work: Path, docs: dict[str, list[str]], grid
             def match(text: str) -> Sequence[object]:
                 return matcher.match(text, stopwords=stopwords, **options)  # noqa: B023
 
-            timed(match, texts[:2])  # warm up
-            times, groups = timed(match, texts)
+            timed(match, texts[:2], budget)  # warm up
+            times, groups = timed(match, texts, budget)
             print(row("Speed Metal Oxide match", length, times, groups))
+            label = f"{option_label(options)} {length}"
+            if len(times) < len(texts):
+                stopped.append(f"{label}: {len(times)} of {len(texts)}")
+            sys.stdout.flush()
+            progress(f"{label}: {len(times)} docs, {sum(times) / 1e3:.0f} s")
+    if stopped:
+        print(f"\nStopped at the {budget:.0f} s limit per cell: " + "; ".join(stopped))
     resident, private = memory_mib()
     print(
         f"\nSpeed Metal Oxide after matching: resident {resident:.0f} MiB, "
@@ -375,16 +385,14 @@ def main() -> None:
     parser.add_argument("--long", type=int, default=4)
     parser.add_argument("--titles", type=int, default=0)
     parser.add_argument("--grid", choices=sorted(GRIDS), default="m8")
-    parser.add_argument(
-        "--budget", type=float, default=0, help="seconds per option set and length (QuickUMLS)"
-    )
+    parser.add_argument("--budget", type=float, default=0, help="seconds per option set and length")
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)
     docs = documents(args.docs, args.long, args.titles)
     if args.engine == "quickumls":
         run_quickumls(args.rrf, args.work, docs, args.grid, args.quickumls_index, args.budget)
     elif args.smo_index is not None:
-        run_smo_prebuilt(args.smo_index, args.work, docs, args.grid)
+        run_smo_prebuilt(args.smo_index, args.work, docs, args.grid, args.budget)
     elif args.rrf is not None:
         run_smo(args.rrf, args.work, docs)
     else:
