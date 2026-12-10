@@ -1,0 +1,14 @@
+9000001	Zélbrook	Zelbrook		10.5	-20.25	P	PPLC	FR		01				2100000		0	Etc/UTC	2026-01-01
+9000002	Zélbrook	Zelbrook		11.5	-19.25	P	PPL	CA		01				800		5	Etc/UTC	2026-01-01
+9000003	Amber Haven	Amber Haven		12.5	-18.25	P	PPLA	US		01				45000		10	Etc/UTC	2026-01-01
+9000004	Quorvale	Quorvale		13.5	-17.25	A	ADM1	US		01						15	Etc/UTC	2026-01-01
+9000005	Port Cinderwick	Port Cinderwick		14.5	-16.25	P	PPL	GB		01				1200		20	Etc/UTC	2026-01-01
+9000006	Mirthon Lake	Mirthon Lake		15.5	-15.25	H	LK	CA		01				0		25	Etc/UTC	2026-01-01
+9000007	Østvarde	Ostvarde		16.5	-14.25	P	PPL	NO		01						30	Etc/UTC	2026-01-01
+9000008	Brennoch	Brennoch		17.5	-13.25			GB		01						35	Etc/UTC	2026-01-01
+9000009	Tallow Reef	Tallow Reef		18.5	-12.25	U	RFU			01				0		40	Etc/UTC	2026-01-01
+9000010	Saint Orvel	Saint Orvel		19.5	-11.25	S	CH	FR		01				0		45	Etc/UTC	2026-01-01
+9000011	Kessrin	Kessrin		20.5	-10.25	A	PCLI	KS		01				5400000		50	Etc/UTC	2026-01-01
+9000012	Amber Haven	Amber Haven		21.5	-9.25	T	MT	US		01						55	Etc/UTC	2026-01-01
+9000013	Quorvale Springs	Quorvale Springs		22.5	-8.25	P	PPL	US		01				350		60	Etc/UTC	2026-01-01
+9000014	Dûnmarrow	Dunmarrow		23.5	-7.25	P	PPLA2	FR		01				15000		65	Etc/UTC	2026-01-01
