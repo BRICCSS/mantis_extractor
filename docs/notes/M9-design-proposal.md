@@ -1,6 +1,6 @@
 # M9 design proposal: GeoNames vocabulary and speed benchmark
 
-**Status:** proposal for the maintainer, written from [tasks/M9-design-brief.md](../tasks/M9-design-brief.md). The maintainer answered the open questions on 2026-12-09 (see [Maintainer's answers](#maintainers-answers-2026-12-09)); the M9 task file is still to be written. Code references are to the core as of `03feb71`.
+**Status:** proposal for the maintainer, written from [tasks/M9-design-brief.md](../tasks/M9-design-brief.md). The maintainer answered the open questions on 2026-12-09 (see [Maintainer's answers](#maintainers-answers-2026-12-09)); the task file is [tasks/M9-geonames.md](../tasks/M9-geonames.md). Code references are to the core as of `03feb71`.
 
 **Where the numbers come from.** GeoNames dump files downloaded on 2026-12-09 into a folder outside the repository, counted with throwaway scripts, then converted to the MRCONSO/MRSTY layout and built with the existing CLI (`build`, release build, on the maintainer's machine: i7-13620H, 32 GB RAM). Only counts are given. The few example rows are from GeoNames ([geonames.org](https://www.geonames.org), CC BY 4.0), shortened. MedMentions counts use the `full` corpus (1,022,917 word tokens).
 
@@ -13,14 +13,15 @@
 - **No metadata field and no index format change in M9.** `geonameid` is the join key for coordinates; country goes in categories (§4).
 - **Interfaces:** `Vocabulary.from_geonames(...)`, `build_geonames_index(...)`, CLI `build --geonames`, config `type = "geonames"`, default source name `geonames` (§5).
 - **Data:** a stdlib fetch tool like `tools/medmentions`. GeoNames changes daily, so the CI set is a snapshot kept as a release asset of this repo. Unit tests use synthetic GeoNames-format files (§6).
-- **Benchmark:** pinned Wikipedia revisions as place-dense text, MedMentions as the clinical case, synthetic text for stress. Full GeoNames builds here in 3 minutes with an 8.5 GiB peak (`name` and `asciiname`), or 4.7 minutes and 10.9 GiB with the column. So it runs locally (R7.2), and CI uses cities500 (§7).
+- **Benchmark:** GeoVirus as real place-dense news text (downloaded from a pinned commit, checked by hash, never committed), MedMentions as the real, clinical text, and synthetic text generated locally from GeoNames names (Wikipedia was dropped; see the maintainer's answers). Full GeoNames builds here in 3 minutes with an 8.5 GiB peak (`name` and `asciiname`), or 4.7 minutes and 10.9 GiB with the column. So it runs locally (R7.2), and CI uses cities500 (§7).
 - **Smallest version worth shipping:** the main-table loader only (`name` and `asciiname`, the three filters, categories), with Python, CLI and config entry points, the fetch tool and the speed benchmark on cities500. Deferring the alternate-names file costs English exonyms only: "Cologne" for Köln, though large cities often have the English form in `name` already (Munich); deferring flashgeotext costs R5.5, which is already lower priority (§10).
 
 ## Maintainer's answers (2026-12-09)
 
 - **Scope (Q13): the smallest version first** (§10). The first release gets the main-table loader, its Python, CLI and config entry points, the fetch tool and a benchmark run by hand. The alternate-names file, flashgeotext, the CI benchmark and any metadata field are follow-ups. So Q1, Q2 and Q6 (alternate names, languages, metadata) and Q8 (the CI snapshot) wait for those follow-ups.
-- **The recommendations are accepted** for Q4, Q5, Q7, Q9, Q10 and Q12: `min_population` applies to class P only; case-sensitive with no folding; numeric fixture IDs `9000001`–`9999999`; default source name `geonames`; `build --geonames`; pinned Wikipedia revisions as the benchmark text.
+- **The recommendations are accepted** for Q4, Q5, Q7, Q9, Q10 and Q12: `min_population` applies to class P only; case-sensitive with no folding; numeric fixture IDs `9000001`–`9999999`; default source name `geonames`; `build --geonames`.
 - **Categories (Q3): GeoNames' own notation, `["P", "P.PPLC", "FR"]`.** The precedent is GeoNames itself: `featureCodes_en.txt` writes codes as `P.PPLC` and `A.ADM1`, and countries are bare ISO 3166 codes. The three kinds can't be confused: classes are one letter, codes contain a dot, countries are two letters. The `country:` prefix first proposed here is dropped. (GeoNames-based extractors such as Mordecai and CLIFF report class, code and country as separate result fields; that needs a metadata field, which is deferred.)
+- **Benchmark text (Q12): no Wikipedia.** Wikipedia was only a source of unlabeled, place-dense text; nothing was to be scored against it. Fetching it needed a network script, a User-Agent with a contact supplied through an environment variable, and pinned revisions, which is too many moving parts for what it gives. The benchmark uses MedMentions (already fetched by `tools/medmentions`) for real text, and synthetic text generated offline from the GeoNames file for place-dense text. The maintainer then found **GeoVirus** (Gritta et al.): 229 Wikinews articles on disease outbreaks with annotated place mentions, published in the GitHub repository `milangritta/Pragmatic-Guide-to-Geoparsing-Evaluation`. That repository is GPL-3.0, and this project is MIT, so the file is not committed. `fetch.py` downloads it from a pinned commit (`6947d46`, 2019-11-09) and checks a pinned SHA-256, so it never changes. It supplies the real general-domain prose that Wikipedia would have, and its annotations would allow an accuracy check later.
 - **Exclude list (Q11): in the benchmark only, not in the core.** The benchmark keeps its own list in `tools/geonames/` and drops matches whose `term` is on it. The loader gets no exclude option in M9. The speed numbers still include matching those names, which costs little for a short list. The extractor's existing stopwords can do part of the job with no code (§3), but they apply to every source and can't remove names like "Hospital".
 
 ---
@@ -274,12 +275,11 @@ The IDs are integers, so fixtures use `9000001`–`9999999`, the numeric form of
 
 | Text | License | Places | Role |
 |---|---|---|---|
-| **Wikipedia articles, pinned by revision ID** (recommended), about 300 articles on countries, cities and travel | CC BY-SA 4.0; fetched, not committed | dense, real | Main GeoNames benchmark text |
+| **GeoVirus** (chosen), 229 Wikinews articles, 385k characters, pinned commit and SHA-256 | GPL-3.0 repository, Wikinews text; downloaded, not committed | dense, real, annotated | Real place-dense text |
 | MedMentions (already fetched) | CC0 | rare, collision-dense (§1) | The clinical case: the cost and noise of a GeoNames source next to UMLS |
-| Synthetic text from vocabulary names (as `retrieval-eval` does) | none | as dense as wanted | Stress and scaling |
-| Project Gutenberg travel books | public domain in the US | dense, old spellings | Alternative to Wikipedia. Files are re-released, and Gutenberg limits automated downloads. |
-
-Wikipedia: fetch each pinned revision's HTML (`/api/rest_v1/page/html/{title}/{revision}`) and strip it to text with `html.parser`. Then record the text's SHA-256. Wikimedia asks for a User-Agent that names the tool and a contact; the maintainer supplies the contact.
+| **Synthetic text from GeoNames names** (chosen), generated offline with a fixed seed (as `retrieval-eval` does) | GeoNames attribution only | as dense as wanted | Place-dense text, stress and scaling |
+| ~~Wikipedia articles, pinned by revision ID~~ | CC BY-SA 4.0 | dense, real | Dropped by the maintainer (Q12): a network fetcher, a User-Agent contact and pinned revisions, for unlabeled text only |
+| ~~Project Gutenberg travel books~~ | public domain in the US | dense, old spellings | Not used: still a download, and Gutenberg limits automated downloads |
 
 **Vocabularies:** cities15000, cities500 with V2 English names (the CI pair), allCountries P and A with V2 English names, and allCountries `name` + `asciiname`. That spans 39k to 10.2M terms, comparable with M8's synthetic 100k–10M.
 
@@ -313,7 +313,7 @@ A first look, with the CLI as is (1,000 MedMentions abstracts, 1.59M characters,
 - **Speed is in line with M8.** M8 matched MedMentions abstracts at 126 documents/s on 1M synthetic terms and 68–70 on 10M (Jaccard 0.7, a faster desktop). At threshold 1.0, vocabulary size costs little.
 - **The output is the problem, not the speed.** allCountries gives 7.5–15 groups per abstract in biomedical text, nearly all of them common words (§1).
 
-**Tool.** A new `tools/geonames/` for fetching, text preparation and the flashgeotext comparison (Python). `tools/retrieval-eval` gains a generic `--text DIR` input so its `build`, `large`, `threads` and `cold` commands run on GeoNames indexes and Wikipedia text unchanged. No second Rust harness.
+**Tool.** A new `tools/geonames/` for fetching, text preparation and the flashgeotext comparison (Python). `tools/retrieval-eval` gains a generic `--text DIR` input so its `build`, `large`, `threads` and `cold` commands run on GeoNames indexes and other text unchanged. (Deferred: the M9 task leaves `tools/retrieval-eval` alone.) No second Rust harness.
 
 **GitHub Actions (R5.6), later:**
 - **Data:** the snapshot is an estimated 20–40 MB zipped, cached by hash; the cities500 build takes 2 s and 230 MiB.
@@ -371,7 +371,7 @@ Fuzzy matching of place names at 0.7–0.8 against millions of names mostly find
 | Loader | main table: `name`, `asciiname`, filters, categories | V2 alternate names and language filter | No English exonyms that `name` lacks (for example "Cologne" for Köln) and no historic or colloquial names. cities500 has 244,554 terms instead of 417,310. |
 | Entry points | Python `from_geonames`, `build_geonames_index`; CLI `build --geonames`; config `type = "geonames"` | `Matcher.from_geonames` | none |
 | Data | fetch tool, synthetic fixtures | release-asset snapshot | the CI benchmark waits |
-| Benchmark | cities500 and allCountries names on Wikipedia and MedMentions, run by hand; R7.2 build numbers | CI job, flashgeotext | R5.5 and R5.6 for GeoNames slip |
+| Benchmark | cities500 and allCountries names on GeoVirus, MedMentions and synthetic text, run by hand; R7.2 build numbers | CI job, flashgeotext | R5.5 and R5.6 for GeoNames slip |
 | Metadata | none | attributes section (§4, C) | users join on `geonameid` |
 
 The minimum is one loader of about the size of `rrf.rs`, plus entry points that mirror the RRF ones. Nothing else in the core changes.
@@ -393,7 +393,7 @@ Answered on 2026-12-09; see [Maintainer's answers](#maintainers-answers-2026-12-
 9. **Source names:** `geonames` by default, in-memory vocabularies unnamed. *Answered: as recommended.*
 10. **CLI shape:** `build --geonames`. *Answered: as recommended.*
 11. **Exclude list:** *Answered: a list kept by the benchmark only; no loader option and no core change in M9.*
-12. **Benchmark text:** pinned Wikipedia revisions. *Answered: as recommended.*
+12. **Benchmark text:** pinned Wikipedia revisions were recommended. *Answered: no Wikipedia; GeoVirus (pinned download), MedMentions and synthetic text generated offline.*
 13. **Scope:** *Answered: the minimum in §10 first.*
 
 ## What M9's task file should contain
@@ -404,9 +404,9 @@ Scoped to the smallest version (§10), as decided.
 1. `crates/core/src/geonames.rs`: `GeoNamesOptions` (`feature_classes`, `countries`, `min_population`), `load_geonames(main, options, filter)` and `load_geonames_files(main, options, filter)`, their error types, exported from `lib.rs`. Terms: `name` (preferred, added first) and `asciiname`. Categories: `P`, `P.PPLC`, `FR`. Skip names that are empty after normalization. `BuildOptions::language` is `""`. The alternate-names argument comes with the V2 follow-up.
 2. Python: `Vocabulary.from_geonames` and `build_geonames_index` (GIL released), stubs in `_core.pyi`, stubtest passing.
 3. CLI: `build --geonames` with `--feature-classes`, `--countries` and `--min-population`, and its conflicts; `type = "geonames"` in `config.rs`, with the same unknown-key and wrong-type checks as `rrf`; default source name `geonames`.
-4. `tools/geonames/`: `fetch.py` (live download of `cities15000`, `cities500`, `readme.txt`, `featureCodes_en.txt`, and `allCountries` with `--all`; writes a manifest of dates, sizes and SHA-256), a Wikipedia text fetcher with pinned revisions, the benchmark's exclude list and match filter, and a README with attribution.
+4. `tools/geonames/`: `fetch.py` (live download of `cities15000`, `cities500`, `readme.txt`, `featureCodes_en.txt`, and `allCountries` with `--all`; writes a manifest of dates, sizes and SHA-256; GeoVirus from a pinned commit, checked against a pinned SHA-256), an offline generator of synthetic place-dense text, the benchmark's exclude list and match filter, and a README with attribution.
 5. `tools/retrieval-eval`: a generic `--text DIR` input.
-6. Measurements by hand: R7.2 builds and the throughput table in §7, on cities15000, cities500 and allCountries (`name` + `asciiname`), with Wikipedia and MedMentions text.
+6. Measurements by hand: R7.2 builds and the throughput table in §7, on cities15000, cities500 and allCountries (`name` + `asciiname`), with GeoVirus, MedMentions and synthetic text.
 7. Notes in `docs/notes/M9-geonames.md`.
 
 **Tests**
