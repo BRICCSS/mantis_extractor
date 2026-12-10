@@ -165,6 +165,9 @@ pub struct IndexInfo {
     pub data_file: PathBuf,
     /// Size of the data file in bytes.
     pub file_size: u64,
+    /// CRC-32 of the data file's body, as its header records it. With `file_size`, this tells
+    /// one build of an index from another without reading the body.
+    pub checksum: u32,
 }
 
 /// Check that `name` can be stored as an index's source name: nonempty, and only

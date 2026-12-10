@@ -2,14 +2,16 @@
 
 from collections.abc import Iterable, Sequence
 from os import PathLike
-from typing import Literal, final
+from typing import Final, Literal, final
 
 __all__ = [
+    "_TOKEN_COLUMNS",
     "ConceptMatch",
     "Extractor",
     "Matcher",
     "Source",
     "Vocabulary",
+    "_negation_words",
     "build_index",
     "validate_index",
     "version",
@@ -167,6 +169,12 @@ class Vocabulary:
     def source_name(self) -> str | None:
         """The source name stored in the index, or None. from_rrf vocabularies have none."""
         ...
+    def _identity(self) -> tuple[int, int] | None:
+        """For the spaCy component: the current index's data file size and body checksum.
+
+        None for a vocabulary built in memory. Two different builds give different values.
+        """
+        ...
 
 @final
 class Source:
@@ -218,7 +226,10 @@ class Extractor:
         *,
         stopwords: Iterable[str] | None = None,
         cross_source: Literal["score", "length", "source_order"] | None = None,
-    ) -> Extractor: ...
+        stop_at_invalid_middle: bool = True,
+    ) -> Extractor:
+        """stop_at_invalid_middle=False lets spans run through punctuation, as QuickUMLS does."""
+        ...
     @property
     def source_names(self) -> tuple[str, ...]:
         """Source names in declaration order."""
@@ -230,6 +241,41 @@ class Extractor:
 
         Each group holds one source's concepts for one span; entries carry source and
         qualified_id. Offsets are Python string indices.
+        """
+        ...
+    def _match_token_array(
+        self,
+        text: str,
+        tokens: object,
+        pos: tuple[int, int, int],
+        negations: Sequence[tuple[int, str]],
+        *,
+        use_is_stop: bool,
+        best_match: bool = True,
+        ignore_syntax: bool = False,
+    ) -> list[tuple[int, int, list[ConceptMatch]]]:
+        """Private, for the spaCy component: match one document given as a token array.
+
+        tokens is a 2-D, C-contiguous uint64 buffer with one row per token and _TOKEN_COLUMNS
+        columns: IDX, LENGTH, IS_PUNCT, IS_SPACE, IS_BRACKET, LIKE_NUM, IS_STOP, POS, LEMMA.
+        pos gives the POS values of ADP, DET and CONJ; negations pairs each negation word's
+        lemma value with the word. Returns (first token, end token, group) triples, with end
+        exclusive.
+        """
+        ...
+    def _match_token_arrays(
+        self,
+        docs: Sequence[tuple[str, object]],
+        pos: tuple[int, int, int],
+        negations: Sequence[tuple[int, str]],
+        *,
+        use_is_stop: bool,
+        best_match: bool = True,
+        ignore_syntax: bool = False,
+    ) -> list[list[tuple[int, int, list[ConceptMatch]]]]:
+        """Private, for the spaCy component: _match_token_array for several documents.
+
+        docs are (text, tokens) pairs. The GIL is released once for all of them.
         """
         ...
 
@@ -261,6 +307,13 @@ def validate_index(
     that names the checked data file, so later opens of a copied or downloaded data file are
     fast.
     """
+    ...
+
+_TOKEN_COLUMNS: Final[int]
+"""Private, for the spaCy component: the number of columns of a token array."""
+
+def _negation_words() -> list[str]:
+    """Private, for the spaCy component: the lemmas the span rules treat as negations."""
     ...
 
 def version() -> str:

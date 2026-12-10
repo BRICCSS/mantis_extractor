@@ -58,3 +58,37 @@ jobs:
 
       - name: Check extension type stubs
         run: uv run --locked python -m mypy.stubtest speed_metal_oxide._core
+
+  spacy-lowest:
+    # The spaCy component's tests with the lowest spaCy the "spacy" extra allows. The checks
+    # job covers the newest through uv.lock.
+    runs-on: ubuntu-24.04
+    env:
+      UV_PYTHON: "3.11"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: latest-known
+          require-checksums: true
+
+      - name: Build extension and install locked dependencies
+        run: uv sync --locked
+
+      - name: Install the lowest spaCy the extra allows
+        shell: bash
+        run: |
+          floor=$(.venv/bin/python - <<'PY'
+          import tomllib
+          extra = tomllib.load(open("pyproject.toml", "rb"))["project"]["optional-dependencies"]["spacy"]
+          (requirement,) = [r for r in extra if r.startswith("spacy")]
+          print(requirement.split(">=")[1].split(",")[0])
+          PY
+          )
+          uv pip install --python .venv/bin/python "spacy==${floor}"
+
+      - name: Run the component tests
+        run: uv run --no-sync pytest tests/python/test_spacy_component.py

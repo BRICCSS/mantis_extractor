@@ -97,11 +97,17 @@ fn valid_token(token: &Token<'_>) -> bool {
 }
 
 impl SpanRules {
+    /// A stopword is marked by the caller (`Token::is_stop`) or listed in `stopwords`
+    /// by its exact text (reference §5a).
+    fn is_stopword(&self, token: &Token<'_>) -> bool {
+        token.is_stop || self.stopwords.contains(token.text)
+    }
+
     fn valid_start(&self, token: &Token<'_>) -> bool {
         if token.like_num {
             return false;
         }
-        if !self.stopwords.contains(token.text) {
+        if !self.is_stopword(token) {
             return true;
         }
         let lemma = token
@@ -143,10 +149,7 @@ impl SpanRules {
                     if self.stop_at_invalid_middle && !self.valid_middle(last) {
                         break;
                     }
-                    if (j == 0 && skip_single)
-                        || !valid_token(last)
-                        || self.stopwords.contains(last.text)
-                    {
+                    if (j == 0 && skip_single) || !valid_token(last) || self.is_stopword(last) {
                         continue;
                     }
                 }
@@ -214,6 +217,35 @@ mod tests {
             tokens[1].pos = Some(pos);
             assert!(!valid_token(&tokens[1]));
         }
+    }
+
+    #[test]
+    fn caller_marked_stopwords_act_like_listed_ones() {
+        // Reference §5a: a stopword can't start a span unless its lemma is a negation, and
+        // can't end one. M6: a token marked `is_stop` is a stopword whatever its text.
+        let text = "the amber no ash of";
+        let tokens = SimpleTokenizer.tokenize(text);
+        let listed = SpanRules {
+            stopwords: collect_stopwords(["the", "no", "of"]),
+            ..Default::default()
+        };
+        let mut marked_tokens = tokens.clone();
+        for token in &mut marked_tokens {
+            token.is_stop = matches!(token.text, "the" | "no" | "of");
+        }
+        let marked = SpanRules::default();
+        assert!(!marked.valid_start(&marked_tokens[0]));
+        assert!(marked.valid_start(&marked_tokens[2]), "negation exemption");
+        for ignore_syntax in [false, true] {
+            assert_eq!(
+                spans(&marked, text, &marked_tokens, 5, 1, ignore_syntax),
+                spans(&listed, text, &tokens, 5, 1, ignore_syntax)
+            );
+        }
+        let found = spans(&marked, text, &marked_tokens, 5, 1, false);
+        assert!(found.iter().all(|s| !s.2.ends_with(" of")));
+        assert!(found.iter().any(|s| s.2 == "no ash"));
+        assert!(!found.iter().any(|s| s.2 == "the"));
     }
 
     #[test]

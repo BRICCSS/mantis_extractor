@@ -357,6 +357,7 @@ fn touching_intervals_survive_and_ties_keep_generation_order() {
         is_space: false,
         is_bracket: false,
         like_num: false,
+        is_stop: false,
         pos: None,
         lemma: None,
     };

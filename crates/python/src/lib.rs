@@ -2,17 +2,22 @@
 //! `speed_metal_oxide._core`. Keep this layer thin: matching logic belongs
 //! in the core crate.
 
+mod token_array;
+
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use pyo3::buffer::PyBuffer;
 use pyo3::exceptions::{PyOSError, PyUserWarning, PyValueError};
 use pyo3::prelude::*;
+use pyo3::pybacked::PyBackedStr;
 use pyo3::types::{PyDict, PySet, PyTuple};
 use speed_metal_oxide::{
     BuildOptions, CallOptions, CharOffsets, IndexError, MatchEntry, MatchOptions, RrfFileError,
-    SourceOptions, SpanRules, collect_stopwords, load_rrf_files,
+    SourceGroup, SourceOptions, SpanRules, collect_stopwords, load_rrf_files,
 };
+use token_array::{COLUMNS, Codes};
 
 /// One immutable concept match in an original document.
 #[pyclass(frozen, get_all, module = "speed_metal_oxide._core")]
@@ -49,9 +54,21 @@ impl ConceptMatch {
                 .get(byte)
                 .ok_or_else(|| PyValueError::new_err("invalid match offset"))
         };
+        let (start, end) = (offset(entry.start)?, offset(entry.end)?);
+        Self::at(py, entry, start, end, source)
+    }
+
+    /// An entry whose character offsets are already known.
+    fn at(
+        py: Python<'_>,
+        entry: MatchEntry,
+        start: usize,
+        end: usize,
+        source: Option<&str>,
+    ) -> PyResult<Self> {
         Ok(Self {
-            start: offset(entry.start)?,
-            end: offset(entry.end)?,
+            start,
+            end,
             text: entry.span_text,
             term: entry.term,
             concept_id: entry.concept_id,
@@ -159,13 +176,17 @@ fn category_filter(
         .transpose()
 }
 
-fn span_rules(stopwords: Option<&Bound<'_, PyAny>>) -> PyResult<SpanRules> {
+fn span_rules(
+    stopwords: Option<&Bound<'_, PyAny>>,
+    stop_at_invalid_middle: bool,
+) -> PyResult<SpanRules> {
     Ok(SpanRules {
         stopwords: stopwords
             .map(strings::<Vec<String>>)
             .transpose()?
             .map(collect_stopwords)
             .unwrap_or_default(),
+        stop_at_invalid_middle,
         ..Default::default()
     })
 }
@@ -259,7 +280,7 @@ impl Matcher {
             keep_uppercase,
             best_match,
             ignore_syntax,
-            span_rules: span_rules(stopwords)?,
+            span_rules: span_rules(stopwords, true)?,
         };
         let (groups, offsets) = py
             .detach(|| {
@@ -343,6 +364,14 @@ impl Vocabulary {
     #[getter]
     fn source_name(&self) -> Option<String> {
         self.inner.source_name()
+    }
+
+    /// For the spaCy component: the current index's data file size and body checksum, or
+    /// None for a vocabulary built in memory. Two different builds give different values.
+    fn _identity(&self) -> Option<(u64, u32)> {
+        self.inner
+            .info()
+            .map(|info| (info.file_size, info.checksum))
     }
 }
 
@@ -429,12 +458,14 @@ struct Extractor {
 #[pymethods]
 impl Extractor {
     #[new]
-    #[pyo3(signature = (sources, *, stopwords=None, cross_source=None))]
+    #[pyo3(signature = (sources, *, stopwords=None, cross_source=None,
+        stop_at_invalid_middle=true))]
     fn new(
         py: Python<'_>,
         sources: Vec<PyRef<'_, Source>>,
         stopwords: Option<&Bound<'_, PyAny>>,
         cross_source: Option<&str>,
+        stop_at_invalid_middle: bool,
     ) -> PyResult<Self> {
         if sources.is_empty() {
             // Like spaCy, report a problem the user should see with warnings.warn, not logging.
@@ -455,7 +486,7 @@ impl Extractor {
                 speed_metal_oxide::Extractor::builder(),
                 |builder, source| builder.source(source.inner.clone()),
             )
-            .span_rules(span_rules(stopwords)?)
+            .span_rules(span_rules(stopwords, stop_at_invalid_middle)?)
             .cross_source(cross_source)
             .build()
             .map_err(|e| PyValueError::new_err(e.to_string()))?;
@@ -500,6 +531,164 @@ impl Extractor {
                     .entries
                     .into_iter()
                     .map(|entry| ConceptMatch::from_entry(py, entry, &offsets, source))
+                    .collect()
+            })
+            .collect()
+    }
+
+    /// Private, for the spaCy component: match one document given as a token array.
+    ///
+    /// tokens is a 2-D, C-contiguous uint64 buffer with one row per token and _TOKEN_COLUMNS
+    /// columns: IDX, LENGTH, IS_PUNCT, IS_SPACE, IS_BRACKET, LIKE_NUM, IS_STOP, POS, LEMMA.
+    /// pos gives the POS values of ADP, DET and CONJ; negations pairs each negation word's
+    /// lemma value with the word. Returns (first token, end token, group) triples, with end
+    /// exclusive.
+    #[allow(clippy::too_many_arguments)]
+    #[pyo3(signature = (text, tokens, pos, negations, *, use_is_stop, best_match=true,
+        ignore_syntax=false))]
+    fn _match_token_array(
+        &self,
+        py: Python<'_>,
+        text: PyBackedStr,
+        tokens: &Bound<'_, PyAny>,
+        pos: [u64; 3],
+        negations: Vec<(u64, String)>,
+        use_is_stop: bool,
+        best_match: bool,
+        ignore_syntax: bool,
+    ) -> PyResult<Vec<TokenGroup>> {
+        let docs = vec![(text, token_rows(tokens)?)];
+        let codes = Codes {
+            pos,
+            negations,
+            use_is_stop,
+        };
+        let call = CallOptions {
+            best_match,
+            ignore_syntax,
+        };
+        let mut results = self.match_arrays(py, docs, &codes, &call)?;
+        Ok(results.pop().unwrap_or_default())
+    }
+
+    /// Private, for the spaCy component: _match_token_array for several documents, given as
+    /// (text, tokens) pairs, with the GIL released once for all of them.
+    #[allow(clippy::too_many_arguments)]
+    #[pyo3(signature = (docs, pos, negations, *, use_is_stop, best_match=true,
+        ignore_syntax=false))]
+    fn _match_token_arrays(
+        &self,
+        py: Python<'_>,
+        docs: Vec<(PyBackedStr, Bound<'_, PyAny>)>,
+        pos: [u64; 3],
+        negations: Vec<(u64, String)>,
+        use_is_stop: bool,
+        best_match: bool,
+        ignore_syntax: bool,
+    ) -> PyResult<Vec<Vec<TokenGroup>>> {
+        let docs = docs
+            .into_iter()
+            .map(|(text, tokens)| Ok((text, token_rows(&tokens)?)))
+            .collect::<PyResult<Vec<_>>>()?;
+        let codes = Codes {
+            pos,
+            negations,
+            use_is_stop,
+        };
+        let call = CallOptions {
+            best_match,
+            ignore_syntax,
+        };
+        self.match_arrays(py, docs, &codes, &call)
+    }
+}
+
+/// One group for the spaCy component: first token, end token (exclusive) and the entries.
+type TokenGroup = (usize, usize, Vec<ConceptMatch>);
+
+/// Copy a 2-D uint64 token array; the copy lets matching run without the GIL.
+fn token_rows(tokens: &Bound<'_, PyAny>) -> PyResult<Vec<u64>> {
+    let invalid = || {
+        PyValueError::new_err(format!(
+            "tokens must be a 2-D, C-contiguous uint64 array with {COLUMNS} columns"
+        ))
+    };
+    let buffer = PyBuffer::<u64>::get(tokens).map_err(|_| invalid())?;
+    let shape = buffer.shape();
+    let rows_ok = match shape {
+        [_, columns] => *columns == COLUMNS,
+        // A Doc with no tokens can give an empty array of any shape.
+        _ => buffer.item_count() == 0,
+    };
+    if !rows_ok || !buffer.is_c_contiguous() {
+        return Err(invalid());
+    }
+    buffer.to_vec(tokens.py())
+}
+
+/// Where a group's byte range starts and ends, as token indices.
+fn token_span(
+    tokens: &[speed_metal_oxide::Token<'_>],
+    group: &SourceGroup,
+) -> Option<(usize, usize)> {
+    let entry = group.entries.first()?;
+    let first = tokens
+        .binary_search_by_key(&entry.start, |t| t.start)
+        .ok()?;
+    let last = tokens.binary_search_by_key(&entry.end, |t| t.end).ok()?;
+    Some((first, last + 1))
+}
+
+impl Extractor {
+    fn match_arrays(
+        &self,
+        py: Python<'_>,
+        docs: Vec<(PyBackedStr, Vec<u64>)>,
+        codes: &Codes,
+        call: &CallOptions,
+    ) -> PyResult<Vec<Vec<TokenGroup>>> {
+        type Found = Vec<(usize, usize, usize, usize, SourceGroup)>;
+        let found: Vec<Found> = py
+            .detach(|| {
+                docs.iter()
+                    .map(|(text, rows)| {
+                        let decoded = token_array::decode(text, rows, codes)?;
+                        let groups = self
+                            .inner
+                            .match_tokens(text, &decoded.tokens, call)
+                            .map_err(|e| e.to_string())?;
+                        groups
+                            .into_iter()
+                            .map(|group| {
+                                let (first, end) = token_span(&decoded.tokens, &group)
+                                    .ok_or("match does not align with tokens")?;
+                                Ok((
+                                    first,
+                                    end,
+                                    decoded.char_starts[first],
+                                    decoded.char_ends[end - 1],
+                                    group,
+                                ))
+                            })
+                            .collect::<Result<Found, String>>()
+                    })
+                    .collect::<Result<Vec<Found>, String>>()
+            })
+            .map_err(PyValueError::new_err)?;
+        found
+            .into_iter()
+            .map(|groups| {
+                groups
+                    .into_iter()
+                    .map(|(first, end, start_char, end_char, group)| {
+                        let source = self.inner.source_name(group.source);
+                        let entries = group
+                            .entries
+                            .into_iter()
+                            .map(|entry| ConceptMatch::at(py, entry, start_char, end_char, source))
+                            .collect::<PyResult<_>>()?;
+                        Ok((first, end, entries))
+                    })
                     .collect()
             })
             .collect()
@@ -561,6 +750,17 @@ mod _core {
     use super::{
         ConceptMatch, Extractor, Matcher, Source, Vocabulary, build_index, validate_index,
     };
+
+    /// Private, for the spaCy component: the number of columns of a token array.
+    #[pymodule_export]
+    const _TOKEN_COLUMNS: usize = super::COLUMNS;
+
+    /// Private, for the spaCy component: the lemmas the span rules treat as negations
+    /// (reference §5a). The component passes their spaCy hashes to the token-array methods.
+    #[pyfunction]
+    fn _negation_words() -> Vec<&'static str> {
+        speed_metal_oxide::QUICKUMLS_NEGATIONS.to_vec()
+    }
 
     /// Return the version of the Rust core library.
     #[pyfunction]
