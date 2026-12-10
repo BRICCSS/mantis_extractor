@@ -1,16 +1,16 @@
 # M9a: source-agnostic index input (draft brief)
 
-**Status:** Draft. Not ready to assign. The principle, the formats and the mapping rule were decided on 2026-12-10: R9.4–R9.7 in [requirements.md](../requirements.md) and D14 in [decisions.md](../decisions.md). The questions at the end come next, then a design proposal.
+**Status:** Done. Design proposal: [notes/M9a-design-proposal.md](../notes/M9a-design-proposal.md), all questions answered. Task file: [M9a-source-agnostic-input.md](M9a-source-agnostic-input.md). The principle, the formats, the mapping rule and the brief's questions were all decided on 2026-12-10: R9.4–R9.8 in [requirements.md](../requirements.md) and D14 in [decisions.md](../decisions.md).
 **Blocks:** M10 (release). GeoNames-specific code must not ship.
 
 ## What is decided (2026-12-10)
 
-- **Only UMLS RRF has its own input code** (R9.4). No other source gets its own Rust or Python code, CLI flags or config type. Code per source doesn't generalize to the vocabularies in D7, so the project couldn't be useful at scale that way.
+- **No source has its own input code** (R9.4). No source gets its own Rust or Python code, CLI flags or config type. UMLS RRF becomes a built-in mapping with shorthands (answer 1). Code per source doesn't generalize to the vocabularies in D7, so the project couldn't be useful at scale that way.
 - **Formats** (R9.5): any UTF-8 delimited text file that the Rust `csv` crate reads with the options the project exposes:
   - a one-byte delimiter;
   - quoting on or off;
   - a header row or none, with columns named or numbered;
-  - possibly a comment character.
+  - an optional comment character.
 - **Mappings use column values as they are** (R9.6): ID, terms, preferred term, categories, and row filters (equals, in a list, not in a list, empty, not empty). Several files may feed the same concept IDs.
   - No transformations: no joining, no splitting (including lists inside one field), no computed, conditional or numeric conditions.
   - Anything else is the user's script, run before building.
@@ -25,12 +25,12 @@
 
 ## Sources the design must handle
 
-Named by the maintainer on 2026-12-10, plus GeoNames from M9. The details come from public documentation and memory, and **must be checked against real files** before the proposal depends on them.
+Named by the maintainer on 2026-12-10, plus GeoNames from M9. Checked against official documentation on 2026-12-10 ([proposal §1](../notes/M9a-design-proposal.md#1-checking-the-sources-brief-next-step)): GeoNames and RxNorm confirmed; OMOP partly; GUDID partly; LOINC not reachable. Unconfirmed details must be checked against real files before any example mapping for that source ships (R9.8).
 
 | Source | Layout | ID | Terms | Categories | Likely filters |
 |---|---|---|---|---|---|
 | UMLS (RRF) | `\|`, no header, trailing `\|`, quoting off; MRCONSO + MRSTY | CUI (column 0) | `STR`, preferred where `ISPREF = Y` | MRSTY `TUI` | `LAT`; perhaps `SAB`, `SUPPRESS` |
-| RxNorm (RRF) | `RXNCONSO.RRF`, the same 18 columns as MRCONSO; no MRSTY | `RXCUI` | `STR` | none per concept; `TTY` and `SAB` are per atom | `SAB = RXNORM`, `SUPPRESS`, `TTY` |
+| RxNorm (RRF) | `RXNCONSO.RRF` + `RXNSTY.RRF`: the same layouts as MRCONSO and MRSTY (corrected 2026-12-10; RxNorm does have semantic types) | `RXCUI` | `STR` | `RXNSTY` `TUI` | `SAB = RXNORM`, `SUPPRESS`, `TTY` |
 | OMOP vocabularies (Athena) | `CONCEPT.csv` + `CONCEPT_SYNONYM.csv`. Athena's ".csv" files are believed to be **tab**-delimited | `concept_id` | `concept_name` (preferred); synonyms from the second file | `domain_id`, `vocabulary_id`, `concept_class_id` | `standard_concept = S`, empty `invalid_reason`, `vocabulary_id` |
 | LOINC | `Loinc.csv`: comma-separated, quoted fields that can contain commas | `LOINC_NUM` | `LONG_COMMON_NAME` (preferred), `SHORTNAME`, `DisplayName`. `RELATEDNAMES2` is a `;`-separated list, so splitting it is the user's script (R9.6) | `CLASS`, `CLASSTYPE` | `STATUS = ACTIVE` |
 | GUDID | `\|`-delimited `.txt`, several files | device identifier | name and description fields | from a GMDN file | to be worked out |
@@ -39,9 +39,9 @@ Named by the maintainer on 2026-12-10, plus GeoNames from M9. The details come f
 What this shows:
 - **Quoting must be switchable.** LOINC needs it on; RRF and GeoNames need it off, because their values can contain a literal `"`.
 - **Columns must be addressable by name** (OMOP, LOINC) **and by position** (RRF, GeoNames).
-- **Two files per vocabulary is common** (MRCONSO + MRSTY, CONCEPT + CONCEPT_SYNONYM). Since the store merges by concept ID, each file only adds terms or categories; no real join is needed. The exception is filtering across files (question 3).
+- **Two files per vocabulary is common** (MRCONSO + MRSTY, RXNCONSO + RXNSTY, CONCEPT + CONCEPT_SYNONYM). Since the store merges by concept ID, each file only adds terms or categories; no real join is needed. The exception is filtering across files, decided as a per-file flag (answer 3).
 - **A preferred flag comes in two forms:** a dedicated column (`concept_name`, `LONG_COMMON_NAME`, `name`) or a flag value in another column (`ISPREF = Y`).
-- **RRF fits the mapping completely,** which is why question 1 asks whether the RRF loader should become a built-in mapping.
+- **RRF fits the mapping completely,** so the RRF loader becomes a built-in mapping (answer 1).
 
 ## The GeoNames worked example (R9.8)
 
@@ -62,7 +62,7 @@ Delivered with the mapping, as part of M9a:
   - The text tells users to download `cities500` or another file themselves.
   - No GeoNames data is committed (D5).
   - It includes the attribution: "Contains data from GeoNames (https://www.geonames.org), licensed under CC BY 4.0."
-- **Where it lives:** with the user documentation, for example `docs/examples/geonames.md` plus the mapping file it uses (question 4 decides the mapping's form).
+- **Where it lives:** with the user documentation, for example `docs/examples/geonames.md` plus the mapping file it uses (the mapping is a user-written TOML file, answer 4).
 
 M9's benchmark, when it resumes, builds its GeoNames indexes with this same mapping.
 
@@ -91,18 +91,29 @@ From the RRF and GeoNames loaders:
 - **Normalization options** (`lowercase`, `normalize_unicode`) are recorded in the index (R8.4).
 - **Every interface works:** Rust, Python, CLI `build`, and the match config. An in-memory vocabulary and a built index give identical matches.
 
-## Open questions for the maintainer
+## Answers (maintainer, 2026-12-10)
 
-1. **RRF as a built-in mapping:** should the RRF loader become one, so there is a single code path, with `--mrconso` and `--mrsty` kept as a shorthand? If so, RxNorm is the same mapping without MRSTY.
-2. **Shipped example mappings:** the GeoNames example is required (R9.8). May mappings for RxNorm, OMOP and LOINC also ship as data, for example under `docs/` or `examples/`? They are data, not code, but they name sources.
-3. **Filtering across files:** should "keep rows only for concept IDs another file kept" be in the first version? OMOP needs it to keep synonyms of standard concepts only. It compares values as they are, but spans two files.
-4. **Where the mapping lives and how it's named:** a TOML file of its own, a section of the match config, or a Python argument (likely all three, sharing one format)? And how does CLI `build` take it, for example `build --mapping loinc.toml`?
-5. **Comment character:** exposed or not?
-6. **Language:** `BuildOptions::language` is RRF's `LAT` filter, recorded in the index header. With mappings, language is just a filter (`LAT = ENG`). What should the header record?
-7. **Benchmark scripts:** do the M9 scripts in `tools/geonames/` (fetch, synthetic text, benchmark) count as source-specific code? They are outside the library, bindings and CLI.
+Recorded in D14 and R9.4–R9.8.
+
+1. **RRF becomes a built-in mapping:** one code path. `--mrconso`/`--mrsty` and `from_rrf` stay as shorthands, and RRF indexes stay byte-identical (the golden body CRC test). RxNorm is the same mapping with `RXNCONSO.RRF` and `RXNSTY.RRF`.
+2. **No example mappings besides GeoNames in the first release.** Others come only after being checked against real files.
+3. **Filtering across files: a per-file flag.** A file may add only to concept IDs that earlier files created (OMOP synonyms of standard concepts).
+4. **The mapping is a TOML file the user writes,** the same for CLI `build`, the match config and Python. Paths in it resolve against its folder. The maintainer's worry, that extra files suggest which sources are supported, is met by answer 2.
+5. **The comment character is exposed:** optional, off by default.
+6. **Language is an optional free-text label** in the mapping, stored in the header and shown by `info`, never used to filter. The RRF mapping sets `ENG`.
+7. **Benchmark scripts in `tools/` may name GeoNames,** but build indexes only through the example mapping.
 
 ## Next step
 
-The maintainer answers the questions above. Then an agent:
+An agent:
 - checks the source table against real files where they can be downloaded;
-- writes the design proposal (`docs/notes/M9a-design-proposal.md`) with the mapping's format, the Rust and Python API, the CLI and config forms, the GeoNames worked example, and the removal of the GeoNames code, as for M5, M6 and M9.
+- writes the design proposal (`docs/notes/M9a-design-proposal.md`) covering, as for M5, M6 and M9:
+  - the mapping's TOML keys;
+  - the Rust and Python API;
+  - the CLI `build --mapping` and the match-config source form;
+  - RRF as a built-in mapping, with a byte-identical test;
+  - the GeoNames worked example;
+  - the removal of the GeoNames code;
+  - an estimate of the work.
+
+The maintainer then decides from the proposal, and the task file follows.

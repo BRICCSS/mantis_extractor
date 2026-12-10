@@ -19,7 +19,7 @@ Agents: do not change the status of a decision. If your work turns up evidence f
 | D11 | Supply-chain security | Open; baseline below |
 | D12 | Intentional deviations from QuickUMLS | Decided 2026-12-07 (from the M3 comparison) |
 | D13 | Candidate retrieval algorithm | Decided 2026-12-09: CPMerge is the only retriever; Faerie was benchmarked and removed |
-| D14 | Source-agnostic index input | Decided 2026-12-10: no source-specific input code other than UMLS RRF (R9.4); delimited text read by the `csv` crate (R9.5), mapped with column values as they are (R9.6). Details open |
+| D14 | Source-agnostic index input | Decided 2026-12-10: one delimited-text input path for every source, RRF included as a built-in mapping (R9.4); the `csv` crate (R9.5); user-written TOML mappings using column values as they are (R9.6); GeoNames as the worked example (R9.8). Exact keys and API names left to the design proposal |
 
 ---
 
@@ -275,7 +275,7 @@ Possible later work: a new retriever would need to beat CPMerge on the M8 benchm
 **Status:** Decided 2026-12-10: the principle (R9.4), the formats (R9.5), the mapping rule (R9.6) and what's out (R9.7). Details still **Open**, listed below. Brief: [tasks/M9a-source-agnostic-input-brief.md](tasks/M9a-source-agnostic-input-brief.md).
 
 Decided:
-- **UMLS RRF is the only source with its own input code** (R9.1). No other source gets its own Rust or Python code, CLI arguments or config type.
+- **No source gets its own input code.** No source gets its own Rust or Python code, CLI arguments or config type. UMLS RRF (R9.1) is read through a built-in mapping and keeps its shorthands (answer 1 below).
 - **Why:** code per source doesn't generalize. Each vocabulary in D7 (GeoNames, SKOS/AGROVOC, LCSH, RxNorm, OBO, TSV) would bring its own loader, flags, bindings and tests, and the project can't be useful at scale that way.
 - **Formats: delimited UTF-8 text, as the `csv` crate reads it with the exposed options** (R9.5).
   - The maintainer chose this boundary, so the `csv` crate is accepted as a core dependency.
@@ -293,12 +293,23 @@ Decided:
 
 **Sources the design must handle** (maintainer, 2026-12-10): UMLS (RRF), RxNorm (RRF), OMOP vocabularies (CSV), LOINC (CSV), and pipe-delimited text such as GUDID. GeoNames (TSV) stays the test case from M9. The brief has a table mapping each one.
 
-**Still open:**
-- Whether the RRF loader becomes a built-in mapping, so there is one code path, with `--mrconso` and `--mrsty` as a shorthand.
-- Whether example mappings for RxNorm, OMOP and LOINC ship as data, for example under `docs/` or `examples/`. The GeoNames example is required (R9.8, decided 2026-12-10).
-- Filtering across files, such as keeping OMOP synonyms only for standard concepts. This needs "keep rows only for concept IDs another file kept", which compares values as they are but spans two files.
-- The mapping's exact keys, where it lives (a TOML file, a section of the match config, a Python argument) and how the CLI `build` names it.
-- Whether the comment character is exposed.
-- How the index header records a mapping's language filter, if any, since `BuildOptions::language` is RRF's `LAT` today.
-- Whether the benchmark scripts in `tools/` count as source-specific code.
-- What is kept from M9 besides the fixture.
+**Answered 2026-12-10** (the brief's questions):
+1. **RRF becomes a built-in mapping.** One input code path. `--mrconso`/`--mrsty` and `from_rrf` stay as shorthands, and a test shows RRF indexes are byte-identical to the current loader's (the golden body CRC). RxNorm is the same mapping with `RXNCONSO.RRF` and `RXNSTY.RRF` (corrected 2026-12-10: RxNorm has semantic types).
+2. **No example mappings other than GeoNames in the first release.** Others are added only after being checked against the source's real files.
+3. **Filtering across files: yes, as one per-file flag.** A file may add only to concept IDs that earlier files created. It compares no values, so it stays within R9.6, and lookups don't affect output order (R8.6).
+4. **A mapping is a TOML file the user writes.** The same file serves CLI `build` (for example `build --mapping my_source.toml`), the match config (a generic source naming the file) and Python (the file's path). Paths in it resolve against its folder.
+   - The maintainer first preferred no extra files, so as not to suggest which sources are supported.
+   - That concern is met by shipping only the GeoNames example (answer 2). A user's own file is the clearest place for a multi-file mapping such as OMOP's.
+5. **The comment character is exposed** in the first version: optional, off by default.
+6. **Language becomes an optional free-text label** in the mapping, stored in the header and shown by `info`, never used to filter. The built-in RRF mapping sets `ENG`, keeping today's indexes unchanged.
+7. **Benchmark scripts in `tools/` are allowed** to name GeoNames, since they are measurement code that never ships. They must build indexes only through the GeoNames example mapping, never with a loader of their own.
+
+**Design proposal:** [notes/M9a-design-proposal.md](notes/M9a-design-proposal.md), 2026-12-10. The maintainer's answers to it the same day:
+- the core may depend on `toml` and `serde`, next to `csv`, so the mapping is parsed once for every interface;
+- a fixed `prefix` per category column is allowed, the one exception to "values as they are" (R9.6);
+- columns count from 0;
+- `Matcher.from_mapping` is added;
+- an empty RRF term is skipped instead of indexed;
+- `delimiter`, `header` and `quoting` are required in every mapping, with no defaults.
+
+Nothing in D14 is open. Task file: [tasks/M9a-source-agnostic-input.md](tasks/M9a-source-agnostic-input.md).
