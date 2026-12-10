@@ -14,6 +14,9 @@ Differences get labels that don't depend on the M3 fixtures:
   best match, in which overlapping span wins although both engines found exactly the same
   candidates (concept IDs and similarities) around it.
 - normalization (D12 item 3): the matched text changes under Unicode NFKD.
+- duplicate: with best match off, QuickUMLS returns the same group twice at a span where Speed
+  Metal Oxide returns it once (the last-token shortcut in the reference's §5a; see
+  docs/notes/M1-core-matcher.md).
 - unexplained: anything else. Counted, and listed with offsets (no text) under --work.
 
     conda activate smo-compare
@@ -198,6 +201,11 @@ def label(  # noqa: PLR0911 - one return per label rule
             for side in (event["quickumls"], event["rust"])
         )
         return "ordering" if ranked else "unexplained"
+    if kind == "group-count" and mode == "all":
+        at_q = [g for g in all_q if (g[0]["start"], g[0]["end"]) == (start, end)]
+        at_r = [g for g in all_r if (g[0]["start"], g[0]["end"]) == (start, end)]
+        if len(at_r) == 1 and len(at_q) > 1 and all(g == at_q[0] for g in at_q):
+            return "duplicate"
     if kind in {"quick-only", "rust-only", "cui-set"} and mode == "best":
         q, r = candidates_around(all_q, start, end), candidates_around(all_r, start, end)
         if q == r:
