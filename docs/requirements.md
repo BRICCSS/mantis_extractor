@@ -104,8 +104,9 @@ Separate from the unit tests; run on a schedule or by hand rather than on every 
 ## R9. Vocabulary input
 
 - **R9.1** The first release reads UMLS RRF files (MRCONSO and MRSTY), as QuickUMLS does. *(Agreed)*
-- **R9.2** GeoNames (tab-separated text) is supported as the first non-clinical, non-RRF vocabulary. *(Agreed)*
-- **R9.3** SKOS, shown with AGROVOC, is planned for later work and may move up in priority. *(Agreed as later work)*
+- **R9.2** GeoNames (tab-separated text) is supported as the first non-clinical, non-RRF vocabulary, through the source-agnostic input path (R9.4), with no GeoNames-specific code. *(Agreed; revised 2026-12-10, see D14)*
+- **R9.3** SKOS, shown with AGROVOC, is planned for later work and may move up in priority. Like every source other than UMLS RRF, it goes through the source-agnostic input path (R9.4). *(Agreed as later work; revised 2026-12-10)*
+- **R9.4** Index building is source-agnostic. Apart from UMLS RRF (R9.1), no input source gets its own Rust or Python code, CLI arguments or config type. Users control, where they need to, which values are terms, which term is preferred, the concept ID, the categories and which rows are kept. Code written for one source before this was agreed (M9's GeoNames loader, its CLI flags and its config type) is removed before the first release. How this works is open (D14). *(Agreed 2026-12-10)*
 
 ## R10. Test and evaluation data
 
@@ -121,7 +122,8 @@ The first release includes *(Agreed)*:
 - Several sources in one extractor.
 - The spaCy/medspaCy component.
 - Speed and accuracy benchmarks against QuickUMLS on MedMentions.
-- **Target, may be cut:** GeoNames support and its speed benchmark. flashgeotext as a comparison is lower priority still.
+- **Target, may be cut:** GeoNames support and its speed benchmark, through the source-agnostic input path (R9.4). flashgeotext as a comparison is lower priority still.
+- **Not included:** any source-specific input code other than UMLS RRF (R9.4).
 
 Not included: a server mode.
 
@@ -142,6 +144,7 @@ For clinical text and locked-down machines *(Agreed)*:
 - Where the long-running tests in R7 run, how often, and where the large test vocabularies come from.
 - Which library versions can open an index built by another version (R2.10).
 - Where the repo eventually lives publicly, and who has merge and release rights.
+- Source-agnostic index input (R9.4): the design and the user-facing form, D14.
 - **Deferred:** what to include when building from UMLS (languages, source vocabularies, suppressed terms, term types, choice of preferred name).
 - **Decided 2026-12-09 for M6:** Python and spaCy interface details (batch calls, result types, `doc.ents` vs. span groups, supported spaCy versions, `nlp.pipe` behavior): see [notes/M6-design-proposal.md](notes/M6-design-proposal.md).
 - Benchmark details: repeated runs, cold vs. warm cache, tools, where results are published.

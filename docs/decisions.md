@@ -19,6 +19,7 @@ Agents: do not change the status of a decision. If your work turns up evidence f
 | D11 | Supply-chain security | Open; baseline below |
 | D12 | Intentional deviations from QuickUMLS | Decided 2026-12-07 (from the M3 comparison) |
 | D13 | Candidate retrieval algorithm | Decided 2026-12-09: CPMerge is the only retriever; Faerie was benchmarked and removed |
+| D14 | Source-agnostic index input | Principle decided 2026-12-10: no source-specific input code other than UMLS RRF (R9.4). Design open: directions A–C below |
 
 ---
 
@@ -199,6 +200,7 @@ Alternatives with no licensing question:
 - **SKOS with AGROVOC:** later work; may move up.
 - **QuickUMLS on GeoNames converted to RRF:** backlog, lowest priority.
 - Other later candidates: Library of Congress Subject Headings (SKOS), RxNorm (RRF), simple TSV/CSV, OBO ontologies.
+- **Revised 2026-12-10 (D14):** every vocabulary here except UMLS RRF is read through the source-agnostic input path, with no code of its own. The GeoNames-specific loader built in M9 is removed before release.
 
 ---
 
@@ -265,3 +267,22 @@ Kept from the original decision:
 - The algorithm is chosen per `Vocabulary` (D1).
 
 Possible later work: a new retriever would need to beat CPMerge on the M8 benchmark (`tools/retrieval-eval`) on a stated workload before it is added.
+
+---
+
+## D14. Source-agnostic index input
+
+**Status:** Principle decided 2026-12-10 (R9.4). The design is **Open**. Brief: [tasks/M9a-source-agnostic-input-brief.md](tasks/M9a-source-agnostic-input-brief.md).
+
+Decided:
+- **UMLS RRF is the only source with its own input code** (R9.1). No other source gets its own Rust or Python code, CLI arguments or config type.
+- **Users keep control where they need it:** which values are terms, which term is preferred, the concept ID, the categories and which rows are kept.
+- **Why:** code per source doesn't generalize. Each vocabulary in D7 (GeoNames, SKOS/AGROVOC, LCSH, RxNorm, OBO, TSV) would bring its own loader, flags, bindings and tests, and the project can't be useful at scale that way.
+- **M9's GeoNames-specific code is removed before the first release:** `crates/core/src/geonames.rs` and its exports, `build --geonames` with `--feature-classes`, `--countries` and `--min-population`, and config `type = "geonames"`. The synthetic GeoNames fixture can stay as test data.
+
+Open: how sources get in. Directions under consideration, none decided; they may be combined, for example A for the CLI and config and C for Python:
+- **A. One neutral input format,** such as TSV or JSONL with concept ID, term, preferred flag and categories. Users convert their sources to it outside the library. Filtering becomes the user's job. The smallest library surface.
+- **B. A column and filter mapping in the TOML config.** Users name the ID, term and category columns and the rows to keep. More control, at the risk of growing into a small query language.
+- **C. The core's source-neutral `ConceptStoreBuilder` exposed to Python,** so users load any source in a few lines of their own code. Not available from the CLI alone.
+
+Still to settle, listed in the brief: whether the benchmark scripts in `tools/` count as source-specific code; whether RRF eventually goes through the general path too; whether filtering is in scope; and what is kept from M9.

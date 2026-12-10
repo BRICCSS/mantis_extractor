@@ -1,6 +1,6 @@
 # M9a: source-agnostic index input (draft brief)
 
-**Status:** Draft. Captures the maintainer's concern of 2026-12-10. Not ready to assign: the plan is still to be written, and the principle below is not yet in [requirements.md](../requirements.md) or [decisions.md](../decisions.md).
+**Status:** Draft. Captures the maintainer's concern of 2026-12-10. Not ready to assign: the plan is still to be written. The principle is recorded as R9.4 in [requirements.md](../requirements.md) and D14 in [decisions.md](../decisions.md); the design is open.
 **Blocks:** M10 (release). GeoNames-specific code must not ship.
 
 ## The principle
