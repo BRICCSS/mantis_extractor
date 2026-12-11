@@ -1,6 +1,6 @@
 # M7a: Follow-ups from the MedMentions benchmark
 
-**Status:** Ready to assign. The maintainer answered the questions on 2026-12-11 (see the end). Must be done before the first release (M10).
+**Status:** Complete (2026-12-11). Results are recorded in the notes for [Part A](../notes/M7a-A-exact-threshold.md), [Part B](../notes/M7a-B-similarity-ranking.md), [Part C](../notes/M7a-C-offset-fix.md) and [Part D](../notes/M7a-D-published-results.md).
 **Machine:** Parts B and C run on the maintainer's UMLS machine, where `target/m7/` still holds M7's saved spaCy parse, indexes and runs. Part D can run anywhere with web access.
 **Source:** [notes/M7-medmentions-benchmark.md](../notes/M7-medmentions-benchmark.md), questions 1–3, answered by the maintainer.
 
