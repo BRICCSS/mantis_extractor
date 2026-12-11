@@ -40,6 +40,8 @@ Order may change as decisions are made. Milestones that depend on an open decisi
 
 ## M10 architecture documentation
 
+**Complete.** The maintainer approved the architecture documentation and its companion artifacts on 2026-12-11.
+
 The [README overview](../README.md#architecture) links to the [Rust architecture diagrams](architecture.md). They cover index building, plain-text matching and supplied tokens from spaCy through PyO3 (R2.13).
 
 - The [worked match trace](guides/match-trace.md) follows synthetic input through normalization, retrieval, rescoring and overlap resolution. Its [executable example](../tests/python/test_match_trace.py) checks the groups, order and original character offsets.
