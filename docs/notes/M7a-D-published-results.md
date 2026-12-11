@@ -61,18 +61,27 @@
 
 ## Draft README paragraph
 
-On MedMentions, Speed Metal Oxide matches QuickUMLS's accuracy. Given the same tokens, vocabulary and settings, their exact-match F1 scores differ by at most 0.1 point across every threshold, index and annotation set we tried. On the st21pv test split both score 33.1 at Jaccard 1.0, and Speed Metal Oxide was 3 to 5 times faster. For context, the MedMentions paper's trained baseline (TaggerOne) scores 45.3 on the same task, and later trained models score up to 57.0. A published QuickUMLS run scored 21.30 on UMLS 2017AA, with its settings not stated. Our results use UMLS 2026AB with the gold concepts mapped forward, so they aren't directly comparable with published numbers; [the published-results summary](tools/accuracy/results/medmentions-published.md) lists them with their caveats. Speed Metal Oxide is a dictionary matcher with no training: its case is speed and working with any vocabulary, not accuracy against trained models.
+On MedMentions, Speed Metal Oxide matches QuickUMLS's accuracy when both match the same spaCy tokens. With the same vocabulary and settings, their exact-match F1 scores differ by at most 0.1 point across every threshold, index and annotation set we tried (33.1 for both on the st21pv test split at Jaccard 1.0), and Speed Metal Oxide was 3 to 5 times faster. With its own built-in tokenizer instead of spaCy's, Speed Metal Oxide's exact-match F1 is 2.5 to 4.8 points lower, because it makes more predictions at similar recall. For context, trained systems score far higher on the same task: 45.3 for the MedMentions paper's TaggerOne baseline, and up to 57.0 for later models. A published QuickUMLS run scored 21.30. Our benchmark deliberately uses a current UMLS release (2026AB, with the gold concepts mapped forward from 2017AA) and its own settings, so its numbers aren't directly comparable with published ones; [the published-results summary](tools/accuracy/results/medmentions-published.md) lists them with their caveats.
 
 ## Deviations
 
 - **Two titles shortened** in the sources list ("… Biomedical …" for scispaCy, "Multi-domain Clinical … with MedCAT" for MedCAT): both contain a three-word phrase that `check_no_umls.py` flags as an MRCONSO term. The file says so, and the links give the full titles. Two phrases in my own text were reworded for the same reason.
 - **Venues not confirmed** for Bhowmik et al., Zhang et al. (KRISSBERT), Kraljevic et al. (MedCAT) and Garda et al. (BELB): the arXiv metadata gives no venue, so the arXiv version read is cited. Their numbers come from those arXiv versions.
 - **QuickUMLS's defaults** are quoted from its source code, not from a paper, to explain what "default" means in the MedType result. This is a code fact, not a published result.
-- **One sentence appended** in `medmentions-umls-2026AB.md`, next to its UMLS-version caveat, as the task asks. Nothing else in that file changed.
+- **Two sentences appended** in `medmentions-umls-2026AB.md`'s UMLS-version caveat: the link the task asks for, and, after the maintainer's answer to question 1, that using a current release is deliberate. Nothing else in that file changed.
+- **README and plan edited at the maintainer's request** (2026-12-11), though the task kept the README out of scope. The README has a new "Accuracy on MedMentions" section with the draft paragraph below and links to both results files. The M7a row in `docs/plan.md` marks part D done.
 - No other files changed. Parts A, B and C weren't touched.
 
 ## Questions
 
-1. **Re-scoring M7 to match a published setup (not done; out of scope).** The closest published setup is Loureiro and Jorge's QuickUMLS run: st21pv test, UMLS 2017AA, the st21pv subset. Running both engines on UMLS 2017AA with the original gold, with no CUI mapping, would make M7's numbers directly comparable with theirs, and with TaggerOne's and MedLinker's. It needs a 2017AA release on the UMLS machine, and roughly as long as one M7 run list. Is that worth doing before the release, or is the caveat enough?
-2. **QuickUMLS's default semantic types.** MedType's QuickUMLS run used QuickUMLS's built-in list of accepted semantic types. M7 used the st21pv types for st21pv and no filter for `full`. A `full` run with QuickUMLS's default list would match MedType's setup more closely. Is it worth adding to M7's run list? In M7, one QuickUMLS run over all documents took about 2 minutes at Jaccard 1.0 and 23 minutes at 0.7.
-3. **The README paragraph** says Speed Metal Oxide "matches QuickUMLS's accuracy". This holds in M7 with the same tokens; with its own tokenizer, Speed Metal Oxide's exact F1 is 3–5 points lower. Should the paragraph mention the tokenizer, or is that detail for the results file?
+None open. The maintainer answered the three questions below on 2026-12-11.
+
+1. **Re-scoring M7 on UMLS 2017AA to match a published setup.**
+   - **Answer:** no. Users will match against a current UMLS, so M7 stays on a current release. The difference from the 2017AA results is deliberate and acknowledged.
+   - **Done:** the results file's "Different UMLS releases" caveat and the 2026AB results file's UMLS-version caveat say that the choice is deliberate. So does the draft README paragraph.
+2. **A `full` run with QuickUMLS's default semantic types, to match MedType's setup.**
+   - **Answer:** no new run. Acknowledge instead that the benchmark's parameters differ from the published runs.
+   - **Done:** the results file's "Settings matter" caveat now lists M7's settings (Jaccard 0.7 to 1.0, window 5, QuickUMLS's stopwords, st21pv types or no filter, not QuickUMLS's built-in type list) and says that M7 doesn't try to reproduce any paper's setup. The draft README paragraph says the benchmark uses its own settings.
+3. **The tokenizer in the README paragraph.**
+   - **Answer:** say that the engines score alike under the same tokens, acknowledge the difference with the other tokenizer, and name the tokenizer with the lower F1.
+   - **Done:** the lower F1 comes from Speed Metal Oxide's own built-in Rust tokenizer (`Matcher.match` on plain text). With spaCy's tokens, the same ones QuickUMLS gets, the two engines are within 0.1 point. The gap is 2.5 to 4.8 exact-F1 points across M7's thresholds and annotation sets (test split, every English source), because the built-in tokenizer gives about 28% more predictions at similar recall (M7 notes). This is now in the results file, under section 1's M7 table, and in the draft README paragraph.

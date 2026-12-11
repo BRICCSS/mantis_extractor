@@ -67,6 +67,13 @@ flowchart TD
 
 Every vocabulary is read the same way: UTF-8 delimited text files (CSV, TSV, pipe-separated and others) described by a mapping file you write in TOML, which says what each column means. UMLS and RxNorm RRF files use a built-in mapping (`--mrconso` and `--mrsty`). The worked example in [docs/examples/geonames/](docs/examples/geonames/) builds a vocabulary of place names step by step, from the command line, a config file and Python.
 
+## Accuracy on MedMentions
+
+On MedMentions, Speed Metal Oxide matches QuickUMLS's accuracy when both match the same spaCy tokens. With the same vocabulary and settings, their exact-match F1 scores differ by at most 0.1 point across every threshold, index and annotation set we tried (33.1 for both on the st21pv test split at Jaccard 1.0), and Speed Metal Oxide was 3 to 5 times faster. With its own built-in tokenizer instead of spaCy's, Speed Metal Oxide's exact-match F1 is 2.5 to 4.8 points lower, because it makes more predictions at similar recall. For context, trained systems score far higher on the same task: 45.3 for the MedMentions paper's TaggerOne baseline, and up to 57.0 for later models. A published QuickUMLS run scored 21.30. Our benchmark deliberately uses a current UMLS release (2026AB, with the gold concepts mapped forward from 2017AA) and its own settings, so its numbers aren't directly comparable with published ones.
+
+- Results and how to reproduce them: [tools/accuracy/results/medmentions-umls-2026AB.md](tools/accuracy/results/medmentions-umls-2026AB.md)
+- Published results, with their caveats: [tools/accuracy/results/medmentions-published.md](tools/accuracy/results/medmentions-published.md)
+
 ## Index file format
 
 Indexes are saved as files (milestone M4, `build_index` in Python, `speed-metal-oxide build` in the CLI). They use our own simple layout and are read through memory mapping with the [`memmap2`](https://crates.io/crates/memmap2) crate, so several processes share one index without each loading a private copy. A rebuild writes a new data file and swaps a small pointer file; running processes pick it up with `reload`. The layout is described in [docs/notes/M4-index-format.md](docs/notes/M4-index-format.md).
