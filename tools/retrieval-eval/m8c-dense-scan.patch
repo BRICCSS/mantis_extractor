@@ -1,0 +1,56 @@
+diff --git a/crates/core/src/retrieve.rs b/crates/core/src/retrieve.rs
+index d0465e0..a92db53 100644
+--- a/crates/core/src/retrieve.rs
++++ b/crates/core/src/retrieve.rs
+@@ -208,6 +208,19 @@ fn merge_short_lists(
+     }
+ }
+ 
++/// Count hits in this list and discard IDs that cannot reach the required overlap.
++fn probe_candidates(
++    candidates: &mut Vec<(u32, usize)>,
++    remaining: usize,
++    tau: usize,
++    mut contains: impl FnMut(u32) -> bool,
++) {
++    candidates.retain_mut(|(id, count)| {
++        *count += usize::from(contains(*id));
++        *count + remaining >= tau
++    });
++}
++
+ /// Exact CPMerge retrieval over an index. Returns term IDs in ascending order.
+ ///
+ /// Fails only if a read is out of bounds, which full validation rules out.
+@@ -287,14 +300,23 @@ fn retrieve_ids_with_buffers<'a>(
+         // Candidates are ascending, so each list is searched forward from the last hit.
+         for (k, slice) in slices.iter().enumerate().skip(split) {
+             let remaining = slices.len() - k - 1;
+-            let mut cursor = 0;
+-            candidates.retain_mut(|(id, count)| {
+-                cursor = slice.seek(cursor, *id);
+-                if slice.has_at(cursor, *id) {
+-                    *count += 1;
+-                }
+-                *count + remaining >= tau
+-            });
++            // M8c found predominantly short or stationary advances at this density.
++            if candidates.len() >= slice.len().div_ceil(4) {
++                let mut postings = slice.iter();
++                let mut current = postings.next();
++                probe_candidates(candidates, remaining, tau, |id| {
++                    while current.is_some_and(|posting| posting < id) {
++                        current = postings.next();
++                    }
++                    current == Some(id)
++                });
++            } else {
++                let mut cursor = 0;
++                probe_candidates(candidates, remaining, tau, |id| {
++                    cursor = slice.seek(cursor, id);
++                    slice.has_at(cursor, id)
++                });
++            }
+             if candidates.is_empty() {
+                 break;
+             }
