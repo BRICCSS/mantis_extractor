@@ -189,20 +189,15 @@ Each prediction has a new 2026-12-10 row in [performance-predictions.md](perform
 
 ## Suggested next steps
 
-- **A performance investigation (new task)** of the matcher on full UMLS. Measure, per span:
-  - how many candidates CPMerge retrieves
-  - how long retrieval takes compared with rescoring and selection
-  - how long the posting lists are for common trigrams
-
-  Then compare with QuickUMLS's SimString on the same spans. The rising speedup with the threshold points at candidate volume. The synthetic vocabularies in M8 underestimated it.
-- **M6.5 (migration guide)** can quote these numbers:
+- **Performance investigation completed in M8b.** Merging and probing posting lists accounted for most of the time at Jaccard 0.7. The [tuning follow-up](cpmerge-retrieval-tuning.md) records the subsequent matcher timings.
+- **M6.5 (migration guide)** has these pre-tuning M10a measurements available:
   - Matching is about 2× faster per document on one thread at Jaccard 0.7.
   - The spaCy pipeline is 2.4–2.6× faster.
   - The index builds 10× faster and takes 2.0 GB on disk against QuickUMLS's 4.6 GB.
   - It opens in milliseconds without loading the index into memory (0.65 s and 714 MiB for QuickUMLS).
   - Threads share one index, 15× faster at 24 threads, where QuickUMLS needs a process and its memory for each.
   - Agreement: the same spans and concepts in 97.5% of abstracts, with every difference explained.
-- **Group mode's extra time** in `nlp.pipe` (45 ms per document on these abstracts) is worth finding before M6.5 recommends group mode for anything.
+- **Group mode investigated in M8b.** The 45 ms gap seen here did not reproduce in either the 200-abstract or the 2,000-abstract comparison.
 - **M7** can reuse `target/m10a/quickumls-index` and `target/m10a/smo/umls-2026AB.smo` as they are, with `accepted_semtypes` for MedMentions' types.
 - **The 32-note cap:** keep it. Real text shows no cost at any batch size. A test on dense clinical notes, if those are added as a second text set, would show whether it matters.
 - **Benchmark tools:** every long-running timing loop should have a time limit and progress output from the start. Both stalls in this task came from loops without them.

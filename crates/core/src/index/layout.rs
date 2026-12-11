@@ -249,10 +249,24 @@ impl<'a> U32s<'a> {
         }
     }
 
-    pub(crate) fn iter(&self) -> impl Iterator<Item = u32> + 'a {
+    pub(crate) fn iter(self) -> impl Iterator<Item = u32> + 'a {
         self.0
             .chunks_exact(4)
             .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+    }
+
+    /// Split a sorted size table at the first value for which the predicate is false.
+    pub(crate) fn partition_point(&self, mut before: impl FnMut(u32) -> bool) -> usize {
+        let (mut lo, mut hi) = (0, self.len());
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            if before(self.at(mid)) {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        lo
     }
 
     /// Binary search, assuming ascending values. On unsorted data the answer is unspecified

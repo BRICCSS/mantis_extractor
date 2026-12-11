@@ -129,12 +129,12 @@ The layout itself adds about 16 bytes per size run (1.5 MiB at 1M terms), 24 byt
 ## Questions
 
 1. **`u32` postings.** Narrowing would halve posting memory (about 92 MiB to 46 MiB at 1M terms). `InvertedIndex::new` returns `Self`, so there is no error path for a vocabulary over 4,294,967,295 terms without an API change. Should this wait for the D4 on-disk format, where the limit can be checked at build time?
-   **Maintainer answer (2026-12-07):** yes. TODO after D4: consider `u32` postings, with the term-count limit checked when the index is built. Possibly a good win.
+   **Maintainer answer (2026-12-07):** yes. M4 subsequently implemented `u32` postings and the build-time term-count check specified by D4.
 2. **M3.5 README timings.** `tools/tokenizer-eval/README.md` still says steps 3 and 4 take about 35 and 20 minutes. I left it as written, as a record of M3.5. Should it be updated?
 
 ## Suggested next steps
 
-- **TODO (after D4):** consider `u32` postings (question 1). Check the limit when the index is built and report it as an error, not a panic.
+- **Done in M4** (question 1). [D4](../decisions.md#d4-index-file-format-and-rust-crates) settled `u32` postings and the build-time term-count check.
 - With matching now under a minute per 500 documents, the full 4,392-document MedMentions run (M7, and the M3.5 note's suggestion) is practical.
 - In M8, use this retriever as the CPMerge implementation behind the trait. The randomized test and the `OracleIndex` can serve as the equivalence harness for the Faerie-style retriever.
-- Profiling candidates if more speed is needed: the merge step (sort of concatenated lists) dominates at low `τ`, especially for Overlap, and a heap-based k-way merge or a per-query reusable count buffer could help.
+- **Follow-up completed.** M8b profiled retrieval on full UMLS. The [tuning follow-up](cpmerge-retrieval-tuning.md) measured pairwise short-list merging and buffer reuse at four Jaccard thresholds.

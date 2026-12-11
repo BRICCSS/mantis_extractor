@@ -22,7 +22,7 @@ use thiserror::Error;
 use crate::{BuildOptions, ConceptStore};
 
 pub use layout::Damaged;
-pub(crate) use layout::{Index, unpack_link};
+pub(crate) use layout::{Index, Runs, U32s, unpack_link};
 pub(crate) use storage::{info_of, open_index, reopen_index};
 
 #[cfg(test)]

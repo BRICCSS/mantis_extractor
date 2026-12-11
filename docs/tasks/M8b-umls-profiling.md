@@ -1,7 +1,6 @@
 # M8b: Profiling the matcher on full UMLS
 
-**Status:** Draft, 2026-12-10. Ready to assign once the maintainer has reviewed it.
-**Assigned to:** whichever agent the maintainer chooses (local mode, on the maintainer's machine, which holds the UMLS release and the M10a indexes).
+**Status:** Complete. All five profiling steps are recorded in the M8b report (commit `1e85d93`). The selected optimizations were completed in the [separate tuning follow-up](../notes/cpmerge-retrieval-tuning.md).
 **Read first:**
 - [AGENTS.md](../../AGENTS.md)
 - [requirements.md](../requirements.md): R5.1, R5.2, R7, R12
@@ -17,7 +16,7 @@ M10a found Speed Metal Oxide only about 2× faster than QuickUMLS on full UMLS a
 
 Find out where the time goes, so that the maintainer can decide on tuning work. This is measurement only, like M10a: it changes no library code and ends with a ranked list of possible improvements, not with any of them built.
 
-The migration guide (M6.5) waits for this task and any tuning that follows (decided 2026-12-10).
+The migration guide's profiling and tuning prerequisite is complete.
 
 ## Constraints
 
