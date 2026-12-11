@@ -48,17 +48,7 @@ Our rows: Jaccard 1.0, every English source in the index.
 
 Indexes are saved as files (milestone M4, `build_index` in Python, `speed-metal-oxide build` in the CLI). They use our own simple layout and are read through memory mapping with the [`memmap2`](https://crates.io/crates/memmap2) crate, so several processes share one index without each loading a private copy. A rebuild writes a new data file and swaps a small pointer file; running processes pick it up with `reload`. The layout is described in [docs/notes/M4-index-format.md](docs/notes/M4-index-format.md).
 
-The full decision is D4 in [docs/decisions.md](docs/decisions.md#d4-index-file-format-and-rust-crates). The measurements are in [docs/notes/M4a-index-format-evidence.md](docs/notes/M4a-index-format-evidence.md).
-
-Why `memmap2`:
-
-- **Adoption in other projects.** Polars, ripgrep and gitoxide all depend on `memmap2`. As of December 2026 it has about 476 million downloads on crates.io and 2,838 crates that depend on it. Its GitHub repository has fewer stars (668) than rkyv's (4,411) or redb's (5,119), but downloads and dependents show better how much software relies on it.
-- **Speed and resources.** We tested every candidate on a synthetic vocabulary of about 8.3 million terms.
-  - A memory-mapped index used about 5 MB of private memory per process.
-  - postcard loads the whole index into each process's memory: about 3.3 GB per process.
-  - redb answered queries about 20 times slower and kept a private cache of 1.3–1.7 GB per process.
-  - Both were eliminated on these results.
-- **Maintenance.** rkyv is still before version 1.0, so its file format can change between releases. fst is mature, but has had no recent release, and it saved almost nothing on our index in testing.
+The widely used `memmap2` crate was selected with a layout controlled by this repo because the combination kept private memory low, matched in-memory query speed in testing, and allows decisions of when a format change requires a rebuild. [Full decision and benchmark evidence](docs/decisions.md#d4-index-file-format-and-rust-crates)
 
 Limits: IDs are stored as 32-bit integers to halve the memory they use.
 
