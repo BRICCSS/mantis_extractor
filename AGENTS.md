@@ -35,7 +35,7 @@ Speed Metal Oxide is fast concept extraction from text: finding mentions of voca
 - No network access from library or CLI code (R12.1). No input text in logs, errors or panics (R12.2).
 - Results must be deterministic (R8.6): never let hash-map iteration order affect output.
 - No C or C++ dependencies (R1.1, R1.5). Prefer pure-Rust crates.
-- No UMLS content in the repo (D5). Use synthetic fixtures with made-up concept IDs (`C9000001`–`C9999999`).
+- No UMLS files, indexes or vocabulary tables in the repo (D5). Results may name CUIs and semantic types, with counts and a CUI's preferred name, but nothing that rebuilds part of UMLS. Tests use synthetic fixtures with made-up concept IDs (`C9000001`–`C9999999`).
 - The core crate must not depend on PyO3 or spaCy (R2.2, R3.2).
 - Python 3.11 is the lowest supported version (R1.8).
 
