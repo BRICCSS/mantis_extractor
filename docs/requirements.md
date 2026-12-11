@@ -12,7 +12,7 @@ These are the source of truth for every contributor, human or agent. Agents must
 - **R0.2** Repo: a private repo on the maintainer's own GitHub account for now. *(Agreed)*
 - **R0.3** License: MIT. *(Agreed)*
 - **R0.4** The README openly says the project is written with help from coding agents. *(Agreed)*
-- **R0.5** Maintainer TODOs: register the name on PyPI and crates.io; start a docs site. A migration guide for medspaCy's QuickUMLS component in spaCy pipelines is drafted by an agent in M6.5 and reviewed by the maintainer. *(Agreed)*
+- **R0.5** Maintainer TODOs: register the name on PyPI and crates.io; start a docs site. A migration guide for medspaCy's QuickUMLS component in spaCy pipelines is drafted by an agent in M6.5, then reviewed by the maintainer and revised together until it's ready. *(Agreed)*
 - **R0.6** The first commit is a short README crediting QuickUMLS, SimString, and the maintainer's experience at the University of Utah and the U.S. Department of Veterans Affairs. *(Agreed)*
 
 ## R1. Installation and packaging
