@@ -1,6 +1,6 @@
 # MedMentions accuracy and speed against QuickUMLS (M7)
 
-This folder scores Speed Metal Oxide and QuickUMLS against MedMentions' gold annotations on a current UMLS release (R5.3, D6), and times the same runs. Both engines use the same vocabulary, settings and tokens. The results are in [results/medmentions-umls-2026AB.md](results/medmentions-umls-2026AB.md).
+This folder scores Speed Metal Oxide and QuickUMLS against MedMentions' gold annotations on a current UMLS release (R5.3, D6), and times the same runs. Both engines use the same vocabulary, settings and tokens. The results are in [results/medmentions-umls-2026AB.md](results/medmentions-umls-2026AB.md). Published MedMentions results from other papers, as context for these numbers, are in [results/medmentions-published.md](results/medmentions-published.md).
 
 Nothing from UMLS is committed (D5). Mapped gold, CUI and type lists go in `tools/accuracy/data/` and runs in `target/m7/`, both git-ignored. The scripts print and write aggregate numbers only.
 
