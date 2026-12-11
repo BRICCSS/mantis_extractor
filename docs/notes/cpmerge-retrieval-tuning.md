@@ -1,5 +1,7 @@
 # CPMerge retrieval tuning
 
+**Status:** Complete. M8b's first follow-up question is settled for this pass. It covered short-list merging, term-size pruning and buffer reuse. Changing trigram representation, caching gram lookups, tuning long-list probes and caching repeated queries remain optional ideas for future profiling.
+
 ## Changes
 
 - For up to eight short posting lists, merge ascending term IDs and count hits directly. With one list, each ID starts with one hit. Larger sets of lists use the previous sort strategy to bound the cost of repeatedly copying partial merges. Eight is an implementation choice.
