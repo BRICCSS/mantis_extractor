@@ -1,0 +1,104 @@
+# GeoNames speed benchmark (M9)
+
+Measures building and matching GeoNames place names at several sizes (R5.4, R7.2, R7.3). Nothing here is shipped, and there is no GeoNames-specific code: every index is built with `build --mapping`, from a mapping file, exactly as a user following the [GeoNames worked example](../../docs/examples/geonames/README.md) would. So the benchmark also checks that the example's mapping scales to the full GeoNames table.
+
+Results from the maintainer's machine are in [results/](results/) and summarized in [docs/notes/M9-geonames.md](../../docs/notes/M9-geonames.md). They hold aggregate numbers only.
+
+| File | What it is |
+|---|---|
+| `fetch.py` | Downloads GeoNames and GeoVirus into `data/`. The only script here that uses the network. |
+| `synthtext.py` | Generates place-dense synthetic text from a GeoNames file, offline. |
+| `bench.py` | Builds the indexes, checks their concept counts, and times matching. |
+| `mappings/` | One mapping per benchmark vocabulary. |
+| `exclude.txt` | Common words that are also place names, filtered out of the match counts. |
+| `tests/` | Offline tests on synthetic data. |
+
+Everything the scripts download or generate goes into `data/`, which git ignores. All scripts need Python 3.11 or later and only the standard library, apart from `bench.py`, which runs in the project's uv environment because it imports `speed_metal_oxide`.
+
+## Reproduce
+
+From the repository root:
+
+```console
+python tools/geonames/fetch.py --all
+python tools/geonames/synthtext.py tools/geonames/data/cities500.txt
+python tools/medmentions/fetch.py
+uv sync
+uv run python tools/geonames/bench.py
+```
+
+### fetch.py
+
+```console
+python tools/geonames/fetch.py               # cities15000, cities500, readme.txt, featureCodes_en.txt, GeoVirus
+python tools/geonames/fetch.py --all         # also allCountries (420 MB zipped, 1.8 GB unzipped)
+python tools/geonames/fetch.py --verify-only # check the files without the network
+```
+
+- **GeoNames** files come from <https://download.geonames.org/export/dump/>. The zips are unpacked with `zipfile`; only the table named after the zip is extracted.
+- GeoNames changes every day, so there are no pinned hashes. Instead `data/manifest.json` records each file's size, SHA-256 and download date (UTC). A file already in the manifest and unchanged isn't downloaded again; `--refresh` downloads it anyway.
+- **GeoVirus** is pinned: commit `6947d464da1904e5ce68e90ea906997eb02ea73f` of its repository, 1,066,418 bytes, SHA-256 `2f8a928b9af4a44232493b37c5324bcb14a06873a4d97315cf3b2c7653ea06b1`. The download is checked before it gets its final name. A download that differs is deleted and the script stops, so no unchecked file is ever parsed.
+- `--verify-only` checks every file in the manifest, and GeoVirus against its pinned values.
+
+### mappings/
+
+Each file is a copy of the worked example's [geonames.toml](../../docs/examples/geonames/geonames.toml), which explains every key. The copies differ only in:
+
+- `path`, which points into `../data/` (paths in a mapping are relative to the mapping file);
+- `keep_if`: `cities15000.toml`, `cities500.toml` and `allCountries.toml` have none, so every row is kept; `allCountries-PA.toml` keeps the example's filter (feature classes `P` and `A`).
+
+A test checks that the copies equal the example apart from those two keys, so the two can't drift apart.
+
+### synthtext.py
+
+```console
+python tools/geonames/synthtext.py tools/geonames/data/cities500.txt [--seed 1] [--docs 1000] [--words 200]
+```
+
+Writes one `.txt` file per document and a `manifest.json` into `data/synthetic/<file stem>-<seed>/`. The text is sentences of 8 to 20 words over a fixed list of 210 common English words, written in the script. About one word in five starts a place name instead: 70% exactly as in the file, 30% with one character changed, inserted or deleted, so that threshold 0.8 has something to find. Place names are the file's distinct `name` and `asciiname` values. This mirrors the synthetic text of `tools/retrieval-eval`.
+
+The same file, seed and sizes give byte-identical output on every Python version: every choice comes from `random.Random.random()`, the only method whose output Python keeps the same across versions. The manifest records the inputs, the GeoNames file's SHA-256, how many words were place names, and each document's SHA-256.
+
+### bench.py
+
+```console
+uv run python tools/geonames/bench.py [--vocabularies cities15000,cities500] [--texts geovirus,medmentions] [--budget 600]
+```
+
+1. Builds the release CLI (`cargo build --release -p speed-metal-oxide-cli`; `--no-cargo` skips it). The Python extension is the one `uv sync` installed, which maturin builds with the release profile.
+2. **Builds** each vocabulary with `build --mapping mappings/<vocabulary>.toml --source-name geonames` into `data/indexes/`. [measure_command.py](../retrieval-eval/measure_command.py) records the wall time and peak memory (Windows; elsewhere only the time). The CLI's output goes to `data/logs/`. `info` gives the term and concept counts and the file size. `--skip-build` reuses built indexes.
+3. **Count check:** counts, in Python and independently of the core, the rows each mapping keeps: 19 fields, every `keep_if` test passed, at least one term that isn't blank. The result is reported next to the index's concept count. `--skip-count` skips it; on allCountries it takes about a minute.
+4. **Matching:** opens each index trusted (`Vocabulary.open`) and matches with a one-source `Extractor`, one document per call on one thread. Jaccard at thresholds 1.0 and 0.8, other options default. One untimed pass warms the cache, then a timed pass records each document's time. Every loop stops after `--budget` seconds (default 600) and prints progress every 10 s.
+   - **GeoVirus:** each `<article>`'s `<text>`, read with `xml.etree.ElementTree` after the hash check. The annotations are ignored.
+   - **Synthetic:** the text `synthtext.py` generated from `cities500.txt` with the default settings, for every index, so all indexes see the same text. Each document is checked against the manifest.
+   - **MedMentions:** the first 1,000 documents (title and abstract) of the `full` corpus, read with `tools/medmentions/pubtator.py`.
+5. **Reports** open time, documents/s, MB/s, p50 and p99 per document, groups, entries, the largest group, and groups and entries again after the exclude list. Writes `results/benchmark.md` and `results/benchmark.json` (`--out` changes the name), with the machine, the commit, how the CLI and the extension were built, the GeoNames download dates and hashes, and the SHA-256 of the synthetic text's manifest.
+
+Nothing from GeoNames, GeoVirus, MedMentions or the generated text is written to the results or to the logs. `--top-terms N` prints the N most frequent matched terms on MedMentions to the terminal, to help review `exclude.txt`. Don't save that output in the repository.
+
+### exclude.txt
+
+One name per line, compared exactly with a match's `term`: case and spaces count. Blank lines and lines starting with `#` are skipped. An entry whose term is in the list is dropped from the counts, and a group with no entries left is dropped too. This is a filter in the benchmark only: the core has no exclude option. The list has fewer than 200 names, in these groups:
+
+1. **Function words** that are also GeoNames names, found in the M9 proposal (10): "The", "This", "Our", "Here", "All", "For", "Among", "Thus", "Both" and "During". Capitalized at the start of a sentence, they match places exactly.
+2. **Other function words and common English words** (67), from the 200 most frequent terms on MedMentions with `allCountries` and `allCountries-PA` at thresholds 1.0 and 0.8 (`--top-terms 200`): words that are nearly always ordinary English when capitalized at the start of a sentence or in a title. Examples: "May", "Most", "Central", "First", "English", "Green", "Valley". Also "Equality" and "Independence", which threshold 0.8 matches in "quality" and "independent".
+3. **Biomedical and research words** (61), from the same counts: words such as "Hospital", "Health", "Data", "Bone" and "Patient", which are places somewhere but in clinical text are nearly always the ordinary word; prefixes and abbreviations such as "Non", "Meta", "Ser" and "Pol"; and "Wiley", from copyright lines.
+
+Left off the list, although they top the counts:
+- **Real places,** such as countries, cities and US states, even where the text names an institution there ("Lund", "Oxford", "Bethesda").
+- **Personal names and eponyms,** such as "Cox", "Lee", "Hamilton", "Kawasaki" and "Cochrane".
+- **Fuzzy matches whose term isn't an English word,** such as "Espinal" (matched in "spinal") or "Americana". An exact-term list can only remove these place by place.
+
+## Tests
+
+```console
+uv run pytest tools/geonames
+```
+
+Offline, on synthetic data only: the GeoNames fixture `crates/core/tests/fixtures/synthetic/geonames.txt` (made-up names, IDs `9000001`–`9000014`) and small files written by the tests. They cover the mappings against the example, the manifest and the pinned-hash check of `fetch.py`, the determinism and place-name share of `synthtext.py`, and the exclude filter and count check of `bench.py`.
+
+## Attribution and licences
+
+- **GeoNames:** Contains data from GeoNames (https://www.geonames.org), licensed under CC BY 4.0. The synthetic text contains GeoNames names, so it carries the same attribution. It is generated locally and never committed.
+- **GeoVirus:** a corpus of news articles about disease outbreaks with annotated place names, from the repository [milangritta/Pragmatic-Guide-to-Geoparsing-Evaluation](https://github.com/milangritta/Pragmatic-Guide-to-Geoparsing-Evaluation) at commit `6947d464da1904e5ce68e90ea906997eb02ea73f`, which accompanies the paper Milan Gritta, Mohammad Taher Pilehvar and Nigel Collier, "A Pragmatic Guide to Geoparsing Evaluation" (preprint [arXiv:1810.12368](https://arxiv.org/abs/1810.12368); accepted by Springer's *Language Resources and Evaluation*). The repository is licensed under GPL-3.0, and GeoVirus's article texts come from Wikinews. It is downloaded by `fetch.py`, never committed, and used only as text to match.
+- **MedMentions** (CC0) is fetched by [tools/medmentions](../medmentions/README.md).

@@ -1,0 +1,650 @@
+{
+  "environment": {
+    "date": "2026-12-10",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "ram_gib": 31.7,
+    "os": "Windows-11-10.0.26300-SP0",
+    "commit": "84c241622694913ca1ffd68a814f81cf0ea173df",
+    "code_changes": false,
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cli": {
+      "build": "cargo build --release -p speed-metal-oxide-cli",
+      "version": "speed-metal-oxide 0.0.1"
+    },
+    "python": "3.14.5",
+    "extension": {
+      "version": "0.0.1",
+      "file": "_core.pyd",
+      "build": "uv sync (maturin PEP 517 backend, release profile)"
+    }
+  },
+  "builds": {
+    "cities15000": {
+      "measured": {
+        "label": "cities15000",
+        "returncode": 0,
+        "seconds": 0.2,
+        "peak_working_set_mib": 36,
+        "peak_private_mib": 35
+      },
+      "info": {
+        "version": "0.0.1",
+        "language": "",
+        "lowercase": false,
+        "normalize_unicode": false,
+        "source_name": "geonames",
+        "term_count": 39192,
+        "concept_count": 34272,
+        "file_size": 5278428
+      }
+    },
+    "cities500": {
+      "measured": {
+        "label": "cities500",
+        "returncode": 0,
+        "seconds": 1.4,
+        "peak_working_set_mib": 195,
+        "peak_private_mib": 209
+      },
+      "info": {
+        "version": "0.0.1",
+        "language": "",
+        "lowercase": false,
+        "normalize_unicode": false,
+        "source_name": "geonames",
+        "term_count": 244559,
+        "concept_count": 237769,
+        "file_size": 28634324
+      }
+    },
+    "allCountries": {
+      "measured": {
+        "label": "allCountries",
+        "returncode": 0,
+        "seconds": 198.0,
+        "peak_working_set_mib": 8941,
+        "peak_private_mib": 9309
+      },
+      "info": {
+        "version": "0.0.1",
+        "language": "",
+        "lowercase": false,
+        "normalize_unicode": false,
+        "source_name": "geonames",
+        "term_count": 10180112,
+        "concept_count": 13484939,
+        "file_size": 1404175388
+      }
+    },
+    "allCountries-PA": {
+      "measured": {
+        "label": "allCountries-PA",
+        "returncode": 0,
+        "seconds": 53.7,
+        "peak_working_set_mib": 3843,
+        "peak_private_mib": 3957
+      },
+      "info": {
+        "version": "0.0.1",
+        "language": "",
+        "lowercase": false,
+        "normalize_unicode": false,
+        "source_name": "geonames",
+        "term_count": 4078217,
+        "concept_count": 5779522,
+        "file_size": 519175100
+      }
+    }
+  },
+  "counts": {
+    "cities15000": {
+      "rows": 34272,
+      "passed_filter": 34272,
+      "concepts": 34272
+    },
+    "cities500": {
+      "rows": 237769,
+      "passed_filter": 237769,
+      "concepts": 237769
+    },
+    "allCountries": {
+      "rows": 13484939,
+      "passed_filter": 13484939,
+      "concepts": 13484939
+    },
+    "allCountries-PA": {
+      "rows": 13484939,
+      "passed_filter": 5779522,
+      "concepts": 5779522
+    }
+  },
+  "texts": {
+    "geovirus": {
+      "documents": 229,
+      "characters": 385316,
+      "bytes": 385500
+    },
+    "synthetic": {
+      "documents": 1000,
+      "characters": 1191573,
+      "bytes": 1200945
+    },
+    "medmentions": {
+      "documents": 1000,
+      "characters": 1591570,
+      "bytes": 1593054
+    }
+  },
+  "open_ms": {
+    "cities15000": 0.298099999781698,
+    "cities500": 0.2757999754976481,
+    "allCountries": 0.22640000679530203,
+    "allCountries-PA": 0.2361000224482268
+  },
+  "cells": [
+    {
+      "vocabulary": "cities15000",
+      "text": "geovirus",
+      "threshold": 1.0,
+      "documents": 229,
+      "timed_documents": 229,
+      "seconds": 0.8862873001489788,
+      "docs_per_second": 258.3812269018259,
+      "mb_per_second": 0.434960536989755,
+      "p50_ms": 3.1716999947093427,
+      "p99_ms": 17.717800015816465,
+      "stopped_by_budget": false,
+      "warm_documents": 229,
+      "tally": {
+        "groups": 1011,
+        "entries": 1585,
+        "largest_group": 9,
+        "groups_after_exclude": 959,
+        "entries_after_exclude": 1524
+      }
+    },
+    {
+      "vocabulary": "cities15000",
+      "text": "geovirus",
+      "threshold": 0.8,
+      "documents": 229,
+      "timed_documents": 229,
+      "seconds": 1.0135306998854503,
+      "docs_per_second": 225.94283530423073,
+      "mb_per_second": 0.38035355026105216,
+      "p50_ms": 3.5945000126957893,
+      "p99_ms": 19.553499994799495,
+      "stopped_by_budget": false,
+      "warm_documents": 229,
+      "tally": {
+        "groups": 1112,
+        "entries": 1806,
+        "largest_group": 10,
+        "groups_after_exclude": 1065,
+        "entries_after_exclude": 1738
+      }
+    },
+    {
+      "vocabulary": "cities15000",
+      "text": "synthetic",
+      "threshold": 1.0,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 3.151746499177534,
+      "docs_per_second": 317.28440096973395,
+      "mb_per_second": 0.3810411149225971,
+      "p50_ms": 3.11879999935627,
+      "p99_ms": 3.843699989374727,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 7744,
+        "entries": 11333,
+        "largest_group": 9,
+        "groups_after_exclude": 7614,
+        "entries_after_exclude": 11177
+      }
+    },
+    {
+      "vocabulary": "cities15000",
+      "text": "synthetic",
+      "threshold": 0.8,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 3.623444299621042,
+      "docs_per_second": 275.9805084086942,
+      "mb_per_second": 0.33143741167087926,
+      "p50_ms": 3.6060000129509717,
+      "p99_ms": 4.291899997042492,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 8347,
+        "entries": 12335,
+        "largest_group": 10,
+        "groups_after_exclude": 8223,
+        "entries_after_exclude": 12179
+      }
+    },
+    {
+      "vocabulary": "cities15000",
+      "text": "medmentions",
+      "threshold": 1.0,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 3.6833268000918906,
+      "docs_per_second": 271.49369422638586,
+      "mb_per_second": 0.43250411556212087,
+      "p50_ms": 3.7295000220183283,
+      "p99_ms": 7.234499993501231,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 330,
+        "entries": 450,
+        "largest_group": 5,
+        "groups_after_exclude": 231,
+        "entries_after_exclude": 339
+      }
+    },
+    {
+      "vocabulary": "cities15000",
+      "text": "medmentions",
+      "threshold": 0.8,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 4.256391099712346,
+      "docs_per_second": 234.94081642722674,
+      "mb_per_second": 0.3742734073726593,
+      "p50_ms": 4.263500013621524,
+      "p99_ms": 8.265600015874952,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 447,
+        "entries": 614,
+        "largest_group": 5,
+        "groups_after_exclude": 342,
+        "entries_after_exclude": 475
+      }
+    },
+    {
+      "vocabulary": "cities500",
+      "text": "geovirus",
+      "threshold": 1.0,
+      "documents": 229,
+      "timed_documents": 229,
+      "seconds": 0.9523170998436399,
+      "docs_per_second": 240.46612209063485,
+      "mb_per_second": 0.40480214002593773,
+      "p50_ms": 3.2918000069912523,
+      "p99_ms": 19.006999995326623,
+      "stopped_by_budget": false,
+      "warm_documents": 229,
+      "tally": {
+        "groups": 2300,
+        "entries": 8006,
+        "largest_group": 58,
+        "groups_after_exclude": 2089,
+        "entries_after_exclude": 7564
+      }
+    },
+    {
+      "vocabulary": "cities500",
+      "text": "geovirus",
+      "threshold": 0.8,
+      "documents": 229,
+      "timed_documents": 229,
+      "seconds": 1.1806126999726985,
+      "docs_per_second": 193.96708167318172,
+      "mb_per_second": 0.3265253711135876,
+      "p50_ms": 4.211200022837147,
+      "p99_ms": 22.574300004635006,
+      "stopped_by_budget": false,
+      "warm_documents": 229,
+      "tally": {
+        "groups": 2603,
+        "entries": 9158,
+        "largest_group": 58,
+        "groups_after_exclude": 2364,
+        "entries_after_exclude": 8518
+      }
+    },
+    {
+      "vocabulary": "cities500",
+      "text": "synthetic",
+      "threshold": 1.0,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 3.462623299943516,
+      "docs_per_second": 288.798380123045,
+      "mb_per_second": 0.34683097061687024,
+      "p50_ms": 3.4299000108148903,
+      "p99_ms": 4.3110999977216125,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 30060,
+        "entries": 46413,
+        "largest_group": 69,
+        "groups_after_exclude": 29432,
+        "entries_after_exclude": 45425
+      }
+    },
+    {
+      "vocabulary": "cities500",
+      "text": "synthetic",
+      "threshold": 0.8,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 4.318461700400803,
+      "docs_per_second": 231.56393859118594,
+      "mb_per_second": 0.27809555423139176,
+      "p50_ms": 4.310799995437264,
+      "p99_ms": 5.083800002466887,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 31545,
+        "entries": 50465,
+        "largest_group": 69,
+        "groups_after_exclude": 30922,
+        "entries_after_exclude": 49472
+      }
+    },
+    {
+      "vocabulary": "cities500",
+      "text": "medmentions",
+      "threshold": 1.0,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 3.8693384997022804,
+      "docs_per_second": 258.44210840611214,
+      "mb_per_second": 0.41171223456479056,
+      "p50_ms": 3.871099994285032,
+      "p99_ms": 7.590399996843189,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 1208,
+        "entries": 2588,
+        "largest_group": 25,
+        "groups_after_exclude": 820,
+        "entries_after_exclude": 1905
+      }
+    },
+    {
+      "vocabulary": "cities500",
+      "text": "medmentions",
+      "threshold": 0.8,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 4.913190600229427,
+      "docs_per_second": 203.5337281548377,
+      "mb_per_second": 0.32424021977197676,
+      "p50_ms": 4.929099988657981,
+      "p99_ms": 9.74739997764118,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 1714,
+        "entries": 3610,
+        "largest_group": 25,
+        "groups_after_exclude": 1178,
+        "entries_after_exclude": 2591
+      }
+    },
+    {
+      "vocabulary": "allCountries",
+      "text": "geovirus",
+      "threshold": 1.0,
+      "documents": 229,
+      "timed_documents": 229,
+      "seconds": 1.3329384003009181,
+      "docs_per_second": 171.80088738406965,
+      "mb_per_second": 0.28921066413344476,
+      "p50_ms": 4.5686999801546335,
+      "p99_ms": 28.484199981903657,
+      "stopped_by_budget": false,
+      "warm_documents": 229,
+      "tally": {
+        "groups": 6120,
+        "entries": 114555,
+        "largest_group": 3173,
+        "groups_after_exclude": 4712,
+        "entries_after_exclude": 106583
+      }
+    },
+    {
+      "vocabulary": "allCountries",
+      "text": "geovirus",
+      "threshold": 0.8,
+      "documents": 229,
+      "timed_documents": 229,
+      "seconds": 3.2006640999170486,
+      "docs_per_second": 71.5476516282777,
+      "mb_per_second": 0.1204437541602666,
+      "p50_ms": 11.460400011856109,
+      "p99_ms": 69.38259999151342,
+      "stopped_by_budget": false,
+      "warm_documents": 229,
+      "tally": {
+        "groups": 7042,
+        "entries": 130820,
+        "largest_group": 3180,
+        "groups_after_exclude": 5721,
+        "entries_after_exclude": 121896
+      }
+    },
+    {
+      "vocabulary": "allCountries",
+      "text": "synthetic",
+      "threshold": 1.0,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 5.753748399933102,
+      "docs_per_second": 173.7997441827013,
+      "mb_per_second": 0.2087239337774942,
+      "p50_ms": 5.386500008171424,
+      "p99_ms": 9.688999998616055,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 39727,
+        "entries": 587054,
+        "largest_group": 3262,
+        "groups_after_exclude": 38140,
+        "entries_after_exclude": 566113
+      }
+    },
+    {
+      "vocabulary": "allCountries",
+      "text": "synthetic",
+      "threshold": 0.8,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 12.653427900222596,
+      "docs_per_second": 79.0299678383917,
+      "mb_per_second": 0.09491064472567731,
+      "p50_ms": 12.179200013633817,
+      "p99_ms": 20.356799999717623,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 41321,
+        "entries": 656049,
+        "largest_group": 3285,
+        "groups_after_exclude": 39745,
+        "entries_after_exclude": 634490
+      }
+    },
+    {
+      "vocabulary": "allCountries",
+      "text": "medmentions",
+      "threshold": 1.0,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 4.887112199532567,
+      "docs_per_second": 204.61981619649455,
+      "mb_per_second": 0.32597041667109045,
+      "p50_ms": 4.858800006331876,
+      "p99_ms": 9.914399997796863,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 7496,
+        "entries": 51347,
+        "largest_group": 272,
+        "groups_after_exclude": 3465,
+        "entries_after_exclude": 26835
+      }
+    },
+    {
+      "vocabulary": "allCountries",
+      "text": "medmentions",
+      "threshold": 0.8,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 11.821479800157249,
+      "docs_per_second": 84.59177843256967,
+      "mb_per_second": 0.13475927099911883,
+      "p50_ms": 11.508399999001995,
+      "p99_ms": 25.878500018734485,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 9853,
+        "entries": 67119,
+        "largest_group": 273,
+        "groups_after_exclude": 5741,
+        "entries_after_exclude": 40159
+      }
+    },
+    {
+      "vocabulary": "allCountries-PA",
+      "text": "geovirus",
+      "threshold": 1.0,
+      "documents": 229,
+      "timed_documents": 229,
+      "seconds": 1.180530599958729,
+      "docs_per_second": 193.9805711160776,
+      "mb_per_second": 0.32654807932422675,
+      "p50_ms": 4.124099999899045,
+      "p99_ms": 23.69390000239946,
+      "stopped_by_budget": false,
+      "warm_documents": 229,
+      "tally": {
+        "groups": 5606,
+        "entries": 87512,
+        "largest_group": 2478,
+        "groups_after_exclude": 4129,
+        "entries_after_exclude": 81698
+      }
+    },
+    {
+      "vocabulary": "allCountries-PA",
+      "text": "geovirus",
+      "threshold": 0.8,
+      "documents": 229,
+      "timed_documents": 229,
+      "seconds": 1.8839153998706024,
+      "docs_per_second": 121.55535222851778,
+      "mb_per_second": 0.20462702307464456,
+      "p50_ms": 6.717799988109618,
+      "p99_ms": 39.44369999226183,
+      "stopped_by_budget": false,
+      "warm_documents": 229,
+      "tally": {
+        "groups": 6453,
+        "entries": 99438,
+        "largest_group": 2485,
+        "groups_after_exclude": 4986,
+        "entries_after_exclude": 92493
+      }
+    },
+    {
+      "vocabulary": "allCountries-PA",
+      "text": "synthetic",
+      "threshold": 1.0,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 5.011680600116961,
+      "docs_per_second": 199.5338649427624,
+      "mb_per_second": 0.23962919743368577,
+      "p50_ms": 4.752599983476102,
+      "p99_ms": 8.19629998295568,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 37794,
+        "entries": 447496,
+        "largest_group": 2624,
+        "groups_after_exclude": 36247,
+        "entries_after_exclude": 433839
+      }
+    },
+    {
+      "vocabulary": "allCountries-PA",
+      "text": "synthetic",
+      "threshold": 0.8,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 7.876224000239745,
+      "docs_per_second": 126.96439308602206,
+      "mb_per_second": 0.15247725305469276,
+      "p50_ms": 7.546899985754862,
+      "p99_ms": 12.224900012370199,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 39355,
+        "entries": 500089,
+        "largest_group": 2646,
+        "groups_after_exclude": 37813,
+        "entries_after_exclude": 486068
+      }
+    },
+    {
+      "vocabulary": "allCountries-PA",
+      "text": "medmentions",
+      "threshold": 1.0,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 4.4648478999733925,
+      "docs_per_second": 223.97179532273861,
+      "mb_per_second": 0.35679916442607,
+      "p50_ms": 4.473900015000254,
+      "p99_ms": 9.066900005564094,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 6422,
+        "entries": 34921,
+        "largest_group": 192,
+        "groups_after_exclude": 2619,
+        "entries_after_exclude": 18496
+      }
+    },
+    {
+      "vocabulary": "allCountries-PA",
+      "text": "medmentions",
+      "threshold": 0.8,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 7.211229799780995,
+      "docs_per_second": 138.6726020061613,
+      "mb_per_second": 0.22091294331632325,
+      "p50_ms": 7.139599998481572,
+      "p99_ms": 14.744700019946322,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 8254,
+        "entries": 46163,
+        "largest_group": 198,
+        "groups_after_exclude": 4196,
+        "entries_after_exclude": 27914
+      }
+    }
+  ]
+}

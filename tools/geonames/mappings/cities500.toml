@@ -1,0 +1,20 @@
+# M9 benchmark copy of docs/examples/geonames/geonames.toml. It differs only in `path`
+# (relative to this file) and in having no `keep_if`, so every row is kept.
+# Contains data from GeoNames (https://www.geonames.org), licensed under CC BY 4.0.
+
+[[file]]
+path = "../data/cities500.txt"
+delimiter = "\t"
+header = false
+quoting = false             # names can contain a literal "
+columns = 19
+id = 0                      # geonameid
+terms = [
+  { column = 1, preferred = true },   # name
+  { column = 2 },                     # asciiname
+]
+categories = [
+  6,                                  # feature class: P, A, ...
+  { column = 7, prefix = "code:" },   # feature code: code:PPLC, code:ADM1, ...
+  8,                                  # country code: FR, US, ...
+]
