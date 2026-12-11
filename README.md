@@ -11,57 +11,9 @@ The project is in early development. It is written with help from coding agents,
 
 ## Architecture
 
-A `Vocabulary` is one index, built in memory from delimited text files or opened from an index file that any number of processes can share. An `Extractor` matches several vocabularies at once: each source pairs a vocabulary with its own settings, the text is tokenized and windowed once, and every match carries its source. `Matcher` is the one-source case. The Rust CLI and the Python package call the same Rust code. Solid arrows show the implemented paths. Dotted arrows show planned integrations.
+The Rust CLI and the Python bindings share one Rust matching engine. A `Vocabulary` holds a searchable index. A `Matcher` searches one vocabulary, and an `Extractor` can search several with one pass over the text. The spaCy component supplies the tokens and annotations from the pipeline.
 
-```mermaid
-flowchart TD
-    subgraph inputs["Vocabulary inputs"]
-        umls["UMLS or RxNorm RRF · MRCONSO and MRSTY"]
-        delimited["Other UTF-8 delimited text · CSV, TSV, pipe-separated"]
-        mappingfile["Mapping file · TOML written by the user"]
-        delimited --- mappingfile
-    end
-
-    subgraph clients["Entry points"]
-        cli["Rust CLI · crates/cli · match, match --config, build, validate, info"]
-        api["Python API · python/speed_metal_oxide"]
-        spacy["spaCy / medspaCy component · M6"]
-        ext["PyO3 extension · crates/python"]
-        api -->|"re-exports Matcher, Vocabulary, Source, Extractor, ConceptMatch, build_index, build_index_from_mapping"| ext
-        spacy -.->|"Doc tokens, offsets and annotations"| ext
-    end
-
-    subgraph core["Rust library · crates/core"]
-        mapping["Mapping reader · csv crate · RRF is a built-in mapping"]
-        builder["ConceptStoreBuilder"]
-        store["ConceptStore"]
-        file["Index file · pointer and memory-mapped data file"]
-        vocab["Vocabulary · one index, in memory or opened, reloadable"]
-        tokenizer["SimpleTokenizer"]
-        extractor["Extractor · spans once, then per source: CPMerge retrieval, rescoring, grouping, overlap resolution"]
-        matcher["Matcher · one-source extractor, options per call"]
-        mapping -->|"terms, IDs, preferred flags and categories"| builder
-        builder --> store
-        store -->|"build_index"| file
-        store -->|"in memory"| vocab
-        file -->|"open"| vocab
-        vocab -->|"one per source, shared"| extractor
-        vocab --> matcher
-        matcher -->|"runs as"| extractor
-        tokenizer -->|"tokens with UTF-8 byte offsets"| extractor
-    end
-
-    umls --> mapping
-    mappingfile --> mapping
-    cli --> mapping
-    cli --> file
-    cli -->|"match_text"| extractor
-    ext --> mapping
-    ext --> file
-    ext -->|"match_text"| extractor
-    ext -.->|"match_tokens via planned binding"| extractor
-    extractor -->|"match groups tagged with their source"| output["CLI JSONL or Python ConceptMatch groups · character offsets"]
-```
+Follow vocabulary records into the index, or follow a document from tokens to ranked concepts, in the [Rust architecture diagrams](docs/architecture.md). For a concrete result, [trace a match](docs/guides/match-trace.md). To check implementation claims or operate a shared index, see the [verification table](docs/architecture.md#verification) and [index lifecycle guide](docs/guides/index-lifecycle.md).
 
 ## Using your own vocabulary
 
