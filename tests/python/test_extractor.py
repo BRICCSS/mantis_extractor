@@ -109,8 +109,14 @@ def test_one_source_equals_matcher() -> None:
     measures: list[Measure] = ["jaccard", "dice", "cosine", "overlap"]
     criteria: list[Criteria] = ["score", "length"]
     compared = 0
-    for measure, criterion, threshold, window, best_match, ignore_syntax in product(
-        measures, criteria, (0.5, 0.7, 1.0), (1, 3, 5), (True, False), (True, False)
+    for measure, criterion, threshold, window, best_match, ignore_syntax, rank in product(
+        measures,
+        criteria,
+        (0.5, 0.7, 1.0),
+        (1, 3, 5),
+        (True, False),
+        (True, False),
+        (True, False),
     ):
         source = Source(
             vocabulary,
@@ -119,6 +125,7 @@ def test_one_source_equals_matcher() -> None:
             similarity_name=measure,
             window=window,
             overlapping_criteria=criterion,
+            rank_by_similarity=rank,
         )
         extractor = Extractor([source], stopwords=["the", "of"])
         for text in TEXTS:
@@ -128,6 +135,7 @@ def test_one_source_equals_matcher() -> None:
                 similarity_name=measure,
                 window=window,
                 overlapping_criteria=criterion,
+                rank_by_similarity=rank,
                 best_match=best_match,
                 ignore_syntax=ignore_syntax,
                 stopwords=["the", "of"],
@@ -138,6 +146,20 @@ def test_one_source_equals_matcher() -> None:
             assert all(entry.source is None for group in expected for entry in group)
             compared += len(expected)
     assert compared > MIN_COMPARED_GROUPS
+
+
+def test_source_entry_order(synthetic: Vocabulary) -> None:
+    # D12 item 5: a source orders entries by similarity first unless rank_by_similarity is
+    # False, which gives QuickUMLS's order (reference §6).
+    def order(source: Source) -> list[str]:
+        [group] = Extractor([source]).match("drovex")
+        return [entry.concept_id for entry in group]
+
+    default = order(Source(synthetic, "synthetic", threshold=0.6))
+    on = order(Source(synthetic, "synthetic", threshold=0.6, rank_by_similarity=True))
+    off = order(Source(synthetic, "synthetic", threshold=0.6, rank_by_similarity=False))
+    assert default == on == ["C9000014", "C9000012", "C9000013"]
+    assert off == ["C9000012", "C9000014", "C9000013"]
 
 
 def test_several_sources_equal_each_alone(synthetic: Vocabulary, other: tuple[Path, Path]) -> None:

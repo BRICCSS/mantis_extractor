@@ -212,16 +212,27 @@ def test_syntax_rules(
 
 
 def test_synonym_and_group_priorities(matcher: Matcher) -> None:
-    # §6: preference breaks synonym ties and adds to score for ordering concepts.
-    [group] = matcher.match("drovex", threshold=0.6)
+    # §6, QuickUMLS order (rank_by_similarity off): preference breaks synonym ties and adds to
+    # score for ordering concepts.
+    [group] = matcher.match("drovex", threshold=0.6, rank_by_similarity=False)
     assert [(e.concept_id, e.term) for e in group] == [
         ("C9000012", "drovec"),
         ("C9000014", "drovex"),
         ("C9000013", "drovea"),
     ]
-    [group] = matcher.match("droveb", threshold=0.6)
+    [group] = matcher.match("droveb", threshold=0.6, rank_by_similarity=False)
     assert ids([group]) == [["C9000012", "C9000013", "C9000014"]]
     assert (group[0].term, group[0].preferred) == ("droveb", False)
+
+
+def test_similarity_first_order_is_the_default(matcher: Matcher) -> None:
+    # D12 item 5: by default the exact term leads; preference only breaks equal similarities.
+    expected = [("C9000014", "drovex"), ("C9000012", "drovec"), ("C9000013", "drovea")]
+    for [group] in (
+        matcher.match("drovex", threshold=0.6),
+        matcher.match("drovex", threshold=0.6, rank_by_similarity=True),
+    ):
+        assert [(e.concept_id, e.term) for e in group] == expected
 
 
 def test_overlap_resolution(matcher: Matcher) -> None:

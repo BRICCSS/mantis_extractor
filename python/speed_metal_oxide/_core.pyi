@@ -134,6 +134,7 @@ class Matcher:
         accepted_categories: Iterable[str] | None = None,
         accepted_semtypes: Iterable[str] | None = None,
         keep_uppercase: bool = False,
+        rank_by_similarity: bool = True,
         best_match: bool = True,
         ignore_syntax: bool = False,
         stopwords: Iterable[str] | None = None,
@@ -141,6 +142,8 @@ class Matcher:
         """Match plain text with the GIL released and return groups in core order.
 
         Offsets are Python string indices. Supply at most one of the two category filters.
+        rank_by_similarity=False orders a group's entries by similarity plus one for a preferred
+        term, as QuickUMLS does; best match ranks groups by their first entry's similarity.
         """
         ...
 
@@ -211,7 +214,9 @@ class Source:
 
     name defaults to the vocabulary's stored source name. Names use only A-Z, a-z, 0-9, '_',
     '-' and '.', and are checked when the Extractor is built, as are the options. Supply at
-    most one of the two category filters.
+    most one of the two category filters. rank_by_similarity=False orders a group's entries by
+    similarity plus one for a preferred term, as QuickUMLS does; best match ranks groups by
+    their first entry's similarity.
     """
 
     def __new__(
@@ -227,6 +232,7 @@ class Source:
         accepted_categories: Iterable[str] | None = None,
         accepted_semtypes: Iterable[str] | None = None,
         keep_uppercase: bool = False,
+        rank_by_similarity: bool = True,
     ) -> Source: ...
     @property
     def name(self) -> str | None:

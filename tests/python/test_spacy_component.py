@@ -288,6 +288,7 @@ EQUIVALENCE_RUN: dict[str, Any] = {
     "overlapping_criteria": "score",
     "accepted_categories": None,
     "keep_uppercase": False,
+    "rank_by_similarity": True,
 }
 
 
@@ -391,11 +392,17 @@ def test_handoff_equals_core_match_tokens(tmp_path: Path, other: tuple[Path, Pat
         "other": Vocabulary.from_rrf(*other),
     }
     runs: dict[str, dict[str, Any]] = {
-        f"{ignore}-{middle}-{best}": EQUIVALENCE_RUN
-        | {"ignore_syntax": ignore, "stop_at_invalid_middle": middle, "best_match": best}
+        f"{ignore}-{middle}-{best}-{rank}": EQUIVALENCE_RUN
+        | {
+            "ignore_syntax": ignore,
+            "stop_at_invalid_middle": middle,
+            "best_match": best,
+            "rank_by_similarity": rank,
+        }
         for ignore in (False, True)
         for middle in (False, True)
         for best in (False, True)
+        for rank in (False, True)
     }
     compared = 0
     for use_is_stop in (False, True):
@@ -845,6 +852,19 @@ def test_values_move_with_span_as_doc() -> None:
 
 # ---------------------------------------------------------------------------------------------
 # Config (§2).
+
+
+def test_rank_by_similarity_is_a_source_setting() -> None:
+    # D12 item 5: the source table passes rank_by_similarity to Source; it defaults to True.
+    def order(source: dict[str, object]) -> list[str]:
+        nlp = pipeline({"sources": {"synthetic": source}})
+        return [s.label_ for s in group(nlp("drovex"), "medspacy_spans")]
+
+    default = order(rrf(threshold=0.6))
+    on = order(rrf(threshold=0.6, rank_by_similarity=True))
+    off = order(rrf(threshold=0.6, rank_by_similarity=False))
+    assert default == on == ["C9000014", "C9000012", "C9000013"]
+    assert off == ["C9000012", "C9000014", "C9000013"]
 
 
 def test_every_setting_reaches_the_extractor() -> None:

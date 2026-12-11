@@ -101,7 +101,8 @@ def smo_groups(index: str, stopwords: list[str]) -> Any:
     from speed_metal_oxide import spacy_component as sc  # noqa: PLC0415
 
     extractor = Extractor(
-        [Source(Vocabulary.open(index), "umls", **OPTIONS)],
+        # QuickUMLS's entry order (D12 item 5), so ordering isn't a difference.
+        [Source(Vocabulary.open(index), "umls", rank_by_similarity=False, **OPTIONS)],
         stopwords=stopwords,
         stop_at_invalid_middle=False,
     )

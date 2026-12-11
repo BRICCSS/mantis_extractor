@@ -243,3 +243,66 @@ QuickUMLS's match time divided by Speed Metal Oxide's: total match time over all
 | sources | st21pv | 0.8 | 3.60× | 3.62× | | |
 | sources | st21pv | 0.9 | 4.32× | 4.40× | | |
 | sources | st21pv | 1 | 5.34× | 5.35× | | |
+
+## Similarity-first entry order (M7a)
+
+M7a Part B added `rank_by_similarity`, on by default (D12 item 5). A group's entries now sort by similarity first, and the preferred flag only breaks ties. With the option off they sort by similarity plus the preferred flag, as in QuickUMLS and every run above. Best match ranks overlapping groups by their first entry's similarity, so the new order changes which spans survive as well as which concept is predicted.
+
+**What was rerun.** The "SMO, same tokens" runs on the all index (st21pv filter and none) and on the sources index (st21pv), and the "SMO, own tokenizer" runs on the all index (both filters), at every threshold. Everything else was as above: the same saved spaCy parse (same token digest), indexes, settings, environment and pinned CPU. The wheel was built from `ee60e08` plus the Part B change, which also includes M7a Parts A and C. Every span fell on token boundaries.
+
+**Option off reproduces M7.** One `--compat` run (all index, st21pv, 0.7) gave groups identical to M7's in all 4,392 documents.
+
+**Exact, overlap and document F1, all documents** (QuickUMLS and "M7" are the runs above; predictions are counted as in the tables above):
+
+| Index, filter | Jaccard | QuickUMLS exact | M7 SMO exact | New SMO exact | M7 overlap | New overlap | M7 document | New document | M7 predictions | New predictions |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| all, none | 0.7 | 21.9 | 21.9 | 30.4 | 24.9 | 33.5 | 27.3 | 35.2 | 497,028 | 486,582 |
+| all, none | 0.8 | 26.7 | 26.7 | 30.8 | 29.7 | 34.0 | 32.3 | 35.8 | 472,991 | 468,362 |
+| all, none | 0.9 | 30.7 | 30.7 | 31.0 | 33.9 | 34.2 | 35.9 | 36.2 | 445,970 | 444,955 |
+| all, none | 1 | 30.9 | 30.9 | 30.9 | 34.1 | 34.1 | 36.2 | 36.2 | 443,348 | 443,348 |
+| all, st21pv | 0.7 | 17.8 | 17.8 | 24.5 | 20.5 | 27.3 | 21.9 | 28.5 | 400,326 | 391,875 |
+| all, st21pv | 0.8 | 23.3 | 23.3 | 26.1 | 26.3 | 29.0 | 28.0 | 30.8 | 354,910 | 351,224 |
+| all, st21pv | 0.9 | 27.2 | 27.1 | 27.5 | 30.2 | 30.6 | 32.1 | 32.5 | 314,206 | 313,506 |
+| all, st21pv | 1 | 27.5 | 27.5 | 27.5 | 30.6 | 30.6 | 32.5 | 32.5 | 311,927 | 311,927 |
+| sources, st21pv | 0.7 | 22.1 | 22.1 | 29.3 | 25.1 | 32.5 | 26.8 | 33.9 | 353,080 | 346,376 |
+| sources, st21pv | 0.8 | 28.5 | 28.5 | 31.3 | 31.8 | 34.7 | 33.9 | 36.8 | 308,825 | 306,149 |
+| sources, st21pv | 0.9 | 32.2 | 32.3 | 32.7 | 35.8 | 36.2 | 38.4 | 38.9 | 268,959 | 268,409 |
+| sources, st21pv | 1 | 32.4 | 32.4 | 32.4 | 35.8 | 35.8 | 38.6 | 38.6 | 265,001 | 265,001 |
+
+**Test documents, exact F1:**
+
+| Index, filter | Jaccard | M7 SMO | New SMO |
+|---|---:|---:|---:|
+| all, none | 0.7 | 21.9 | 30.5 |
+| all, none | 0.8 | 26.7 | 30.9 |
+| all, none | 0.9 | 30.7 | 31.1 |
+| all, none | 1 | 31.0 | 31.0 |
+| all, st21pv | 0.7 | 17.9 | 24.7 |
+| all, st21pv | 0.8 | 23.4 | 26.3 |
+| all, st21pv | 0.9 | 27.3 | 27.8 |
+| all, st21pv | 1 | 27.8 | 27.8 |
+| sources, st21pv | 0.7 | 22.4 | 29.9 |
+| sources, st21pv | 0.8 | 29.1 | 32.0 |
+| sources, st21pv | 0.9 | 33.0 | 33.5 |
+| sources, st21pv | 1 | 33.1 | 33.1 |
+
+**Notes:**
+- **More than the offline estimate.** M7 estimated exact F1 at 0.7 by re-ranking saved groups without rerunning best match: 17.8 → 21.6, 21.9 → 28.0 and 22.1 → 26.5. Measured with best match, it is 24.5, 30.4 and 29.3. Under QuickUMLS's order, a long span whose first entry is a weaker preferred term loses to a shorter overlapping span. Under the new order its key is its best similarity, so it more often survives, and the run makes fewer, longer predictions.
+- **No change at 1.0.** Every entry then has similarity 1, so both orders agree.
+- **Speed is unchanged.** Match time is within 5% of M7's in every run (for example 422 s → 419 s and 434 s → 418 s at 0.7 on the all index); sorting is a negligible part of the work.
+
+**SMO, own tokenizer** (`Matcher.match` with its defaults, all index; exact, overlap and document F1 over all documents, and predictions):
+
+| Filter | Jaccard | M7 exact | New exact | M7 overlap | New overlap | M7 document | New document | M7 predictions | New predictions |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| none | 0.7 | 19.4 | 26.8 | 22.1 | 29.3 | 25.1 | 31.9 | 623,354 | 612,744 |
+| none | 0.8 | 23.5 | 27.1 | 26.0 | 29.7 | 29.3 | 32.4 | 598,402 | 593,801 |
+| none | 0.9 | 26.9 | 27.2 | 29.4 | 29.7 | 32.4 | 32.7 | 572,455 | 571,446 |
+| none | 1 | 27.1 | 27.1 | 29.6 | 29.6 | 32.6 | 32.6 | 569,885 | 569,885 |
+| st21pv | 0.7 | 15.0 | 20.6 | 17.6 | 23.0 | 19.8 | 25.3 | 514,277 | 505,819 |
+| st21pv | 0.8 | 19.6 | 21.9 | 22.1 | 24.4 | 24.8 | 27.3 | 464,573 | 460,935 |
+| st21pv | 0.9 | 22.5 | 22.8 | 25.1 | 25.4 | 28.2 | 28.6 | 424,013 | 423,308 |
+| st21pv | 1 | 22.8 | 22.8 | 25.4 | 25.4 | 28.6 | 28.6 | 421,775 | 421,775 |
+
+- The gain at 0.7 is 5.6–7.4 exact F1 points, like the same-token runs. Match time is within 9% of M7's (the largest gap is at 0.9, 72 s against 78 s, where noise is a larger share), and every entry's text matched its offsets in all eight runs.
+- The own-tokenizer runs above this section (Setup, Accuracy, Speed) are M7's, with QuickUMLS's entry order.

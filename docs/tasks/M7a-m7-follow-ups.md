@@ -191,6 +191,6 @@ None new in any part. Part D uses web access for research only; nothing it write
 ## Questions answered (maintainer, 2026-12-11)
 
 1. **Part B's option name:** `rank_by_similarity` (bool, default `true`).
-2. **Part B in the CLI and config file:** not in this task.
+2. **Part B in the CLI and config file:** deferred to the separate [M7b CLI task](M7b-cli-match-options.md).
 3. **The migration guide (M6.5):** an agent drafts it, the maintainer reviews it, and they iterate. Part B doesn't touch it; the M6.5 task has been updated to draft from every D12 item, including 4 and 5.
 4. **Order:** C first, then A, then B. C is the smallest and touches nothing the others touch. A and B both touch D12, and B's measurement takes the longest. Part D is independent and can run whenever convenient, alongside the others.

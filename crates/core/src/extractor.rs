@@ -15,7 +15,7 @@ use std::sync::Arc;
 use thiserror::Error;
 
 use crate::index::{Damaged, Index, unpack_link};
-use crate::matcher::entry_order;
+use crate::matcher::{entry_order, similarity_order};
 use crate::vocabulary::Snapshot;
 use crate::{
     CandidateRetriever, CandidateSpan, MatchEntry, MatchError, MatchGroup, Measure,
@@ -44,6 +44,15 @@ pub struct SourceOptions {
     pub accepted_categories: Option<HashSet<String>>,
     /// Preserve uppercase queries against a case-sensitive index.
     pub keep_uppercase: bool,
+    /// Order a group's entries by similarity first (default true): similarity descending, then
+    /// preferred before not preferred, then concept ID, then term.
+    ///
+    /// With this off, entries follow QuickUMLS: (similarity + one for a preferred term)
+    /// descending, then concept ID, then term (reference §6), so a preferred term can come
+    /// before an entry with a higher similarity. Best match ranks a group by its first entry's
+    /// similarity under whichever order is in effect (reference §7), so this option can change
+    /// which overlapping span survives. Turn it off to reproduce QuickUMLS output (D12).
+    pub rank_by_similarity: bool,
 }
 
 impl Default for SourceOptions {
@@ -56,6 +65,7 @@ impl Default for SourceOptions {
             overlapping_criteria: OverlappingCriteria::Score,
             accepted_categories: None,
             keep_uppercase: false,
+            rank_by_similarity: true,
         }
     }
 }
@@ -86,9 +96,11 @@ impl Default for CallOptions {
 /// then to the earlier span.
 ///
 /// A group's similarity, here and in [`OverlappingCriteria`](crate::OverlappingCriteria), is
-/// that of its first entry. Entries are ordered by similarity plus one for a preferred term, so
-/// the first entry can be a preferred term with a lower similarity than another entry in the
-/// group. This is the key `Matcher` has always used (reference §§6–7).
+/// that of its first entry. By default entries are ordered by similarity first, so the first
+/// entry has the group's highest similarity. With
+/// [`rank_by_similarity`](SourceOptions::rank_by_similarity) off, entries are ordered by
+/// similarity plus one for a preferred term, so the first entry can be a preferred term with a
+/// lower similarity than another entry in the group (reference §§6–7).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CrossSource {
     /// Higher similarity of the group's first entry, then longer character interval. Every
@@ -439,6 +451,7 @@ impl SourceOptions {
             overlapping_criteria: self.overlapping_criteria,
             accepted_categories: self.accepted_categories.as_ref(),
             keep_uppercase: self.keep_uppercase,
+            rank_by_similarity: self.rank_by_similarity,
         }
     }
 }
@@ -456,6 +469,7 @@ pub(crate) struct Settings<'a> {
     pub(crate) overlapping_criteria: OverlappingCriteria,
     pub(crate) accepted_categories: Option<&'a HashSet<String>>,
     pub(crate) keep_uppercase: bool,
+    pub(crate) rank_by_similarity: bool,
 }
 
 /// One source in one call: the index snapshot and its settings.
@@ -583,7 +597,8 @@ pub(crate) fn run(
 }
 
 /// Within one span, each concept keeps its highest reported score; equal scores favor a
-/// preferred synonym, then the lexical first term. Entries sort by `entry_order`.
+/// preferred synonym, then the lexical first term. Entries sort by `similarity_order`, or by
+/// `entry_order` when `rank_by_similarity` is off. For equal scores both orders agree.
 fn match_span(
     index: &Index,
     retriever: &dyn CandidateRetriever,
@@ -633,7 +648,11 @@ fn match_span(
         }
     }
     let mut entries: Vec<_> = best.into_values().collect();
-    entries.sort_by(entry_order);
+    if settings.rank_by_similarity {
+        entries.sort_by(similarity_order);
+    } else {
+        entries.sort_by(entry_order);
+    }
     Ok(entries)
 }
 

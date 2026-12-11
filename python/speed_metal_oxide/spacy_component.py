@@ -70,6 +70,7 @@ _SOURCE_KEYS = frozenset(
         "accepted_categories",
         "accepted_semtypes",
         "keep_uppercase",
+        "rank_by_similarity",
     }
 )
 _INDEX_KEYS = frozenset({"index", "validate"})

@@ -269,6 +269,8 @@ pub(crate) fn load(file: &Path) -> Result<Loaded> {
                 .accepted_categories
                 .map(|items| items.into_iter().collect()),
             keep_uppercase: entry.keep_uppercase.unwrap_or(defaults.keep_uppercase),
+            // Not a config-file key yet (M7a): the core default.
+            rank_by_similarity: defaults.rank_by_similarity,
         };
         builder = builder.source(Source {
             name: entry.name,
