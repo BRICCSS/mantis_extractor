@@ -69,7 +69,7 @@ On MedMentions, Speed Metal Oxide matches QuickUMLS's accuracy when both match t
 - **Venues not confirmed** for Bhowmik et al., Zhang et al. (KRISSBERT), Kraljevic et al. (MedCAT) and Garda et al. (BELB): the arXiv metadata gives no venue, so the arXiv version read is cited. Their numbers come from those arXiv versions.
 - **QuickUMLS's defaults** are quoted from its source code, not from a paper, to explain what "default" means in the MedType result. This is a code fact, not a published result.
 - **Two sentences appended** in `medmentions-umls-2026AB.md`'s UMLS-version caveat: the link the task asks for, and, after the maintainer's answer to question 1, that using a current release is deliberate. Nothing else in that file changed.
-- **README and plan edited at the maintainer's request** (2026-12-11), though the task kept the README out of scope. The README has a new "Accuracy on MedMentions" section with the draft paragraph below and links to both results files. The M7a row in `docs/plan.md` marks part D done.
+- **README and plan edited at the maintainer's request** (2026-12-11), though the task kept the README out of scope. The README has a new "Accuracy on MedMentions" section with links to both results files. At the maintainer's request, the section gives the draft paragraph below as a table (exact-match F1 on st21pv test, with the M7 rows on the every-English-source index at Jaccard 1.0) and two short notes. The M7a row in `docs/plan.md` marks part D done.
 - No other files changed. Parts A, B and C weren't touched.
 
 ## Questions

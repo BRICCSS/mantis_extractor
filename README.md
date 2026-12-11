@@ -69,10 +69,24 @@ Every vocabulary is read the same way: UTF-8 delimited text files (CSV, TSV, pip
 
 ## Accuracy on MedMentions
 
-On MedMentions, Speed Metal Oxide matches QuickUMLS's accuracy when both match the same spaCy tokens. With the same vocabulary and settings, their exact-match F1 scores differ by at most 0.1 point across every threshold, index and annotation set we tried (33.1 for both on the st21pv test split at Jaccard 1.0), and Speed Metal Oxide was 3 to 5 times faster. With its own built-in tokenizer instead of spaCy's, Speed Metal Oxide's exact-match F1 is 2.5 to 4.8 points lower, because it makes more predictions at similar recall. For context, trained systems score far higher on the same task: 45.3 for the MedMentions paper's TaggerOne baseline, and up to 57.0 for later models. A published QuickUMLS run scored 21.30. Our benchmark deliberately uses a current UMLS release (2026AB, with the gold concepts mapped forward from 2017AA) and its own settings, so its numbers aren't directly comparable with published ones.
+Exact-match F1 (span and concept both correct) on the MedMentions st21pv test split:
 
-- Results and how to reproduce them: [tools/accuracy/results/medmentions-umls-2026AB.md](tools/accuracy/results/medmentions-umls-2026AB.md)
-- Published results, with their caveats: [tools/accuracy/results/medmentions-published.md](tools/accuracy/results/medmentions-published.md)
+| System | Tokens | Trained on MedMentions | UMLS | F1 | Speed vs QuickUMLS |
+|---|---|---|---|---:|---:|
+| QuickUMLS (our benchmark) | spaCy | no | 2026AB | 27.8 | 1× |
+| Speed Metal Oxide (our benchmark) | spaCy, same as QuickUMLS | no | 2026AB | 27.8 | 5.3× |
+| Speed Metal Oxide (our benchmark) | built-in Rust tokenizer | no | 2026AB | 23.0 | 3.3× |
+| QuickUMLS (published) | QuickUMLS's own | no | 2017AA | 21.30 | |
+| TaggerOne (MedMentions paper) | | yes | 2017AA | 45.3 | |
+| Best published trained model | | yes | 2017AA | 57.0 | |
+
+Our rows: Jaccard 1.0, every English source in the index.
+
+- **Same tokens, same accuracy.** Given spaCy's tokens, the two engines are within 0.1 F1 at every threshold, index and annotation set we tried, and Speed Metal Oxide is 3 to 5 times faster. Its built-in tokenizer makes more predictions at similar recall, so its F1 is 2.5 to 4.8 points lower.
+- **Not directly comparable with published rows.** We deliberately use a current UMLS release, with the gold concepts mapped forward from 2017AA, and our own settings.
+
+- Results and how to reproduce them: [medmentions-umls-2026AB.md](tools/accuracy/results/medmentions-umls-2026AB.md)
+- Published results, with their caveats: [medmentions-published.md](tools/accuracy/results/medmentions-published.md)
 
 ## Index file format
 
