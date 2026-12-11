@@ -7,6 +7,7 @@ from speed_metal_oxide._core import (
     Source,
     Vocabulary,
     build_index,
+    build_index_from_mapping,
     validate_index,
     version,
 )
@@ -21,6 +22,7 @@ __all__ = [
     "Vocabulary",
     "__version__",
     "build_index",
+    "build_index_from_mapping",
     "validate_index",
     "version",
 ]

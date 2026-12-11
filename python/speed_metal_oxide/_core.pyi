@@ -13,6 +13,7 @@ __all__ = [
     "Vocabulary",
     "_negation_words",
     "build_index",
+    "build_index_from_mapping",
     "validate_index",
     "version",
 ]
@@ -76,8 +77,8 @@ class ConceptMatch:
 class Matcher:
     """A vocabulary matcher that can be shared across threads.
 
-    Built in memory with from_rrf, or opened from an index file with open. An opened matcher
-    picks up a rebuilt index when reload is called.
+    Built in memory with from_rrf or from_mapping, or opened from an index file with open. An
+    opened matcher picks up a rebuilt index when reload is called.
     """
 
     @staticmethod
@@ -90,6 +91,20 @@ class Matcher:
         normalize_unicode: bool = False,
     ) -> Matcher:
         """Load UTF-8 MRCONSO and MRSTY files and build the index with the GIL released."""
+        ...
+    @staticmethod
+    def from_mapping(
+        mapping: str | PathLike[str],
+        *,
+        lowercase: bool = False,
+        normalize_unicode: bool = False,
+    ) -> Matcher:
+        """Load the files a mapping file describes and build the index with the GIL released.
+
+        mapping is a TOML file that names UTF-8 delimited text files and their columns. Paths in
+        it resolve against its folder. A file that can't be read raises OSError; a bad mapping
+        or row raises ValueError.
+        """
         ...
     @staticmethod
     def open(path: str | PathLike[str], *, validate: bool = False) -> Matcher:
@@ -133,8 +148,8 @@ class Matcher:
 class Vocabulary:
     """An immutable, loaded vocabulary that several sources and extractors can share.
 
-    Built in memory with from_rrf, or opened from an index file with open. reload switches every
-    source that uses the vocabulary to a rebuilt index.
+    Built in memory with from_rrf or from_mapping, or opened from an index file with open.
+    reload switches every source that uses the vocabulary to a rebuilt index.
     """
 
     @staticmethod
@@ -147,6 +162,20 @@ class Vocabulary:
         normalize_unicode: bool = False,
     ) -> Vocabulary:
         """Load UTF-8 MRCONSO and MRSTY files and build the index with the GIL released."""
+        ...
+    @staticmethod
+    def from_mapping(
+        mapping: str | PathLike[str],
+        *,
+        lowercase: bool = False,
+        normalize_unicode: bool = False,
+    ) -> Vocabulary:
+        """Load the files a mapping file describes and build the index with the GIL released.
+
+        mapping is a TOML file that names UTF-8 delimited text files and their columns. Paths in
+        it resolve against its folder. A file that can't be read raises OSError; a bad mapping
+        or row raises ValueError.
+        """
         ...
     @staticmethod
     def open(path: str | PathLike[str], *, validate: bool = False) -> Vocabulary:
@@ -295,6 +324,22 @@ def build_index(
     swap uses Rust's rename, never os.replace. Older data files of the same pointer are deleted,
     except the one that was replaced. source_name may use only A-Z, a-z, 0-9, '_', '-' and '.',
     and is checked before the files are read.
+    """
+    ...
+
+def build_index_from_mapping(
+    mapping: str | PathLike[str],
+    output: str | PathLike[str],
+    *,
+    lowercase: bool = False,
+    normalize_unicode: bool = False,
+    source_name: str | None = None,
+) -> None:
+    """Build an index file from the files a mapping file describes, with the GIL released.
+
+    output is the pointer file; the data file is written beside it, as with build_index.
+    source_name is checked, and the mapping read and checked, before any data file is read. A
+    file that can't be read raises OSError; a bad mapping, row or name raises ValueError.
     """
     ...
 

@@ -14,11 +14,9 @@
 //! accepted_categories = ["T047"]   # overlapping_criteria, keep_uppercase
 //!
 //! [[source]]
-//! type = "geonames"                # name defaults to "geonames"
-//! path = "cities500.txt"           # GeoNames main table, unzipped
-//! feature_classes = ["P", "A.ADM1"]  # optional: classes or class.code
-//! countries = ["FR", "US"]         # optional: ISO codes, compared exactly
-//! min_population = 1000            # optional: class P rows only
+//! name = "places"                  # required for type = "mapping"
+//! type = "mapping"
+//! mapping = "geonames.toml"        # delimited text files and their columns (R9.4–R9.6)
 //! threshold = 1.0                  # also lowercase, normalize_unicode and the matching keys
 //!
 //! [[source]]
@@ -27,8 +25,9 @@
 //! validate = false
 //! ```
 //!
-//! Relative paths are resolved against the config file's folder. Unknown keys are errors. A
-//! file with no `[[source]]` is valid: it prints a warning and matches nothing.
+//! Relative paths are resolved against the config file's folder; paths inside a mapping file
+//! resolve against the mapping's own folder. Unknown keys are errors. A file with no
+//! `[[source]]` is valid: it prints a warning and matches nothing.
 //! Errors name the file, the source and the key; they never contain document text.
 
 use std::path::{Path, PathBuf};
@@ -36,12 +35,11 @@ use std::sync::Arc;
 
 use serde::Deserialize;
 use speed_metal_oxide::{
-    BuildOptions, CrossSource, Extractor, GeoNamesOptions, Measure, OverlappingCriteria, Source,
-    SourceOptions, SpanRules, Vocabulary, check_feature_class, collect_stopwords,
-    load_geonames_files, load_rrf_files,
+    BuildOptions, CrossSource, Extractor, Mapping, Measure, OverlappingCriteria, Source,
+    SourceOptions, SpanRules, Vocabulary, collect_stopwords, load_mapping, load_rrf_files,
 };
 
-use crate::{GEONAMES_SOURCE, Result, read_text};
+use crate::{Result, read_text};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -57,7 +55,7 @@ struct ConfigFile {
 enum Kind {
     Rrf,
     Index,
-    Geonames,
+    Mapping,
 }
 
 #[derive(Deserialize)]
@@ -72,14 +70,11 @@ struct SourceEntry {
     language: Option<String>,
     lowercase: Option<bool>,
     normalize_unicode: Option<bool>,
-    // type = "index" and type = "geonames"
-    path: Option<PathBuf>,
     // type = "index"
+    path: Option<PathBuf>,
     validate: Option<bool>,
-    // type = "geonames"
-    feature_classes: Option<Vec<String>>,
-    countries: Option<Vec<String>>,
-    min_population: Option<u64>,
+    // type = "mapping"
+    mapping: Option<PathBuf>,
     // Matching settings of this source.
     threshold: Option<f64>,
     similarity: Option<String>,
@@ -102,7 +97,8 @@ pub(crate) struct Loaded {
 enum Key {
     Rrf(PathBuf, PathBuf, BuildOptions),
     Index(PathBuf, bool),
-    Geonames(PathBuf, BuildOptions, GeoNamesOptions),
+    /// The canonical mapping path, lowercase and normalize_unicode.
+    Mapping(PathBuf, bool, bool),
 }
 
 pub(crate) fn load(file: &Path) -> Result<Loaded> {
@@ -154,11 +150,7 @@ pub(crate) fn load(file: &Path) -> Result<Loaded> {
             (entry.mrsty.is_some(), "mrsty"),
             (entry.language.is_some(), "language"),
         ];
-        let geonames_keys = [
-            (entry.feature_classes.is_some(), "feature_classes"),
-            (entry.countries.is_some(), "countries"),
-            (entry.min_population.is_some(), "min_population"),
-        ];
+        let mapping_keys = [(entry.mapping.is_some(), "mapping")];
         let reject = |keys: &[(bool, &str)], kind: &str| {
             keys.iter()
                 .try_for_each(|&(present, key)| only(present, key, kind))
@@ -168,11 +160,13 @@ pub(crate) fn load(file: &Path) -> Result<Loaded> {
             lowercase: entry.lowercase.unwrap_or(false),
             normalize_unicode: entry.normalize_unicode.unwrap_or(false),
         };
+        // The mapping file as the config names it, for loading and messages.
+        let mut mapping_file = None;
         let key = match entry.kind {
             Kind::Rrf => {
                 only(entry.path.is_some(), "path", "rrf")?;
                 only(entry.validate.is_some(), "validate", "rrf")?;
-                reject(&geonames_keys, "rrf")?;
+                reject(&mapping_keys, "rrf")?;
                 let required = |value: &Option<PathBuf>, key: &str| {
                     value
                         .as_deref()
@@ -194,7 +188,7 @@ pub(crate) fn load(file: &Path) -> Result<Loaded> {
                     ],
                     "index",
                 )?;
-                reject(&geonames_keys, "index")?;
+                reject(&mapping_keys, "index")?;
                 let path = entry
                     .path
                     .as_deref()
@@ -202,32 +196,26 @@ pub(crate) fn load(file: &Path) -> Result<Loaded> {
                     .ok_or_else(|| fail("`path` is required for type = \"index\""))?;
                 Key::Index(path, entry.validate.unwrap_or(false))
             }
-            Kind::Geonames => {
-                reject(&rrf_keys, "geonames")?;
-                only(entry.validate.is_some(), "validate", "geonames")?;
+            Kind::Mapping => {
+                reject(&rrf_keys, "mapping")?;
+                only(entry.path.is_some(), "path", "mapping")?;
+                only(entry.validate.is_some(), "validate", "mapping")?;
+                if entry.name.is_none() {
+                    return Err(fail("`name` is required for type = \"mapping\"").into());
+                }
                 let path = entry
-                    .path
+                    .mapping
                     .as_deref()
                     .map(resolve)
-                    .ok_or_else(|| fail("`path` is required for type = \"geonames\""))?;
-                // Checked before the file is read.
-                for class in entry.feature_classes.iter().flatten() {
-                    check_feature_class(class)
-                        .map_err(|e| fail(&format!("`feature_classes`: {e}")))?;
-                }
-                let filter = GeoNamesOptions {
-                    feature_classes: entry
-                        .feature_classes
-                        .clone()
-                        .map(|items| items.into_iter().collect()),
-                    countries: entry
-                        .countries
-                        .clone()
-                        .map(|items| items.into_iter().collect()),
-                    min_population: entry.min_population.unwrap_or(0),
-                };
-                // The main table has no language column; the vocabulary records none.
-                Key::Geonames(path, build(String::new()), filter)
+                    .ok_or_else(|| fail("`mapping` is required for type = \"mapping\""))?;
+                let canonical = std::fs::canonicalize(&path)
+                    .map_err(|e| fail(&format!("could not read {}: {e}", path.display())))?;
+                mapping_file = Some(path);
+                Key::Mapping(
+                    canonical,
+                    entry.lowercase.unwrap_or(false),
+                    entry.normalize_unicode.unwrap_or(false),
+                )
             }
         };
         let vocabulary = match vocabularies.iter().find(|(k, _)| *k == key) {
@@ -240,9 +228,14 @@ pub(crate) fn load(file: &Path) -> Result<Loaded> {
                             .map_err(|e| fail(&e.to_string()))?;
                         Vocabulary::new(store).map_err(|e| fail(&e.to_string()))?
                     }
-                    Key::Geonames(path, build, filter) => {
-                        inputs.push(path.clone());
-                        let store = load_geonames_files(path, build.clone(), filter)
+                    Key::Mapping(_, lowercase, normalize_unicode) => {
+                        let file = mapping_file
+                            .ok_or_else(|| fail("`mapping` is required for type = \"mapping\""))?;
+                        let mapping =
+                            Mapping::from_file(&file).map_err(|e| fail(&e.to_string()))?;
+                        inputs.push(file);
+                        inputs.extend(mapping.paths().map(Path::to_owned));
+                        let store = load_mapping(&mapping, *lowercase, *normalize_unicode)
                             .map_err(|e| fail(&e.to_string()))?;
                         Vocabulary::new(store).map_err(|e| fail(&e.to_string()))?
                     }
@@ -277,12 +270,8 @@ pub(crate) fn load(file: &Path) -> Result<Loaded> {
                 .map(|items| items.into_iter().collect()),
             keep_uppercase: entry.keep_uppercase.unwrap_or(defaults.keep_uppercase),
         };
-        let name = match entry.kind {
-            Kind::Geonames => Some(entry.name.unwrap_or_else(|| GEONAMES_SOURCE.to_owned())),
-            Kind::Rrf | Kind::Index => entry.name,
-        };
         builder = builder.source(Source {
-            name,
+            name: entry.name,
             vocabulary,
             options,
         });
@@ -296,35 +285,40 @@ mod tests {
     use super::*;
 
     #[test]
-    fn geonames_sources_with_the_same_file_and_settings_share_a_vocabulary() {
-        // Task step 6: sources naming the same file with the same settings share one loaded
-        // vocabulary, as RRF sources do. Country order doesn't matter; another filter does.
+    fn mapping_sources_with_the_same_file_and_settings_share_a_vocabulary() {
+        // Task step 13: sources naming the same mapping (by canonical path) with the same
+        // normalization share one loaded vocabulary; other normalization loads another.
         let dir = tempfile::tempdir().unwrap();
         let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../core/tests/fixtures/synthetic/geonames.txt");
         std::fs::copy(fixture, dir.path().join("places.txt")).unwrap();
+        std::fs::create_dir(dir.path().join("sub")).unwrap();
+        std::fs::write(
+            dir.path().join("places.toml"),
+            "[[file]]\npath = \"places.txt\"\ndelimiter = \"\\t\"\nheader = false\n\
+             quoting = false\nid = 0\nterms = [{ column = 1, preferred = true }]\n",
+        )
+        .unwrap();
         let config = dir.path().join("extractor.toml");
         std::fs::write(
             &config,
             r#"
 [[source]]
-type = "geonames"
-path = "places.txt"
-countries = ["FR", "US"]
+name = "places"
+type = "mapping"
+mapping = "places.toml"
 
 [[source]]
 name = "same"
-type = "geonames"
-path = "places.txt"
-countries = ["US", "FR"]
+type = "mapping"
+mapping = "sub/../places.toml"
 threshold = 1.0
 
 [[source]]
-name = "filtered"
-type = "geonames"
-path = "places.txt"
-countries = ["US", "FR"]
-min_population = 1000
+name = "folded"
+type = "mapping"
+mapping = "places.toml"
+lowercase = true
 "#,
         )
         .unwrap();
@@ -332,13 +326,14 @@ min_population = 1000
         let extractor = &loaded.extractor;
         assert_eq!(
             extractor.source_names().collect::<Vec<_>>(),
-            ["geonames", "same", "filtered"]
+            ["places", "same", "folded"]
         );
         let vocabulary = |i| extractor.vocabulary(i).unwrap();
         assert!(Arc::ptr_eq(vocabulary(0), vocabulary(1)));
         assert!(!Arc::ptr_eq(vocabulary(0), vocabulary(2)));
-        assert_eq!(vocabulary(0).build_options().language, "");
-        // The file is an input, so `--output` can't replace it.
+        assert!(vocabulary(2).build_options().lowercase);
+        // The mapping and its data file are inputs, so `--output` can't replace them.
+        assert!(loaded.inputs.contains(&dir.path().join("places.toml")));
         assert!(loaded.inputs.contains(&dir.path().join("places.txt")));
     }
 }

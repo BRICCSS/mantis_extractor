@@ -2,6 +2,8 @@
 
 **Status:** partial. Done, in the order the maintainer asked for: the core (steps 1–3 of [tasks/M9-geonames.md](../tasks/M9-geonames.md)), then the CLI and config (steps 5–6). Python (step 4), the tools (steps 7–12) and the measurements are not started. The sections below cover only what is done; the full notes come when the task is finished.
 
+**Replaced by M9a.** M9a removed the GeoNames loader and everything built on it: `geonames.rs`, `build --geonames` and its filter flags, and config `type = "geonames"`. GeoNames is now read through a mapping file like every other source; see [docs/examples/geonames/](../examples/geonames/README.md) and [M9a-source-agnostic-input.md](M9a-source-agnostic-input.md). The sections below that describe the API, the CLI and the config are kept as history only. The synthetic fixture stays.
+
 ## Summary
 
 - New `crates/core/src/geonames.rs`, exported from `lib.rs`: `load_geonames`, `load_geonames_files`, `GeoNamesOptions` and `check_feature_class`, plus their error types.
@@ -14,6 +16,8 @@
 - New synthetic fixture `crates/core/tests/fixtures/synthetic/geonames.txt`: 14 rows, IDs `9000001`–`9000014`, made-up names. It covers shared names, accents, multiword names, empty class, empty country and empty population. The CLI and Python tests can reuse it.
 
 ## Public API
+
+*Replaced by M9a: this API no longer exists. Kept as history.*
 
 ### Rust
 

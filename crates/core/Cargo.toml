@@ -11,9 +11,12 @@ name = "speed_metal_oxide"
 
 [dependencies]
 crc32fast = "1.5"
+csv = "1.4"
 deunicode = "1.6"
 memmap2 = "0.9"
+serde = { version = "1", features = ["derive"] }
 thiserror = "2"
+toml = { version = "1.2.3", default-features = false, features = ["parse", "serde", "std"] }
 unicode-normalization = "0.1"
 unicode-segmentation = "1.12"
 
