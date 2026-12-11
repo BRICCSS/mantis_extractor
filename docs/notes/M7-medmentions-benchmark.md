@@ -170,7 +170,9 @@ From the task file, checked against `git diff` (the only changes are the new `to
 ## Questions
 
 1. **Exact-threshold candidates.** At Jaccard 0.9, QuickUMLS (through pysimstring) seems to lose candidates whose similarity is exactly the threshold; Speed Metal Oxide keeps them. Should this be added to D12 as a known deviation? Should `--compat`-style behavior copy it? I suggest documenting it and not copying it, since keeping them matches what the threshold means. Someone should first confirm the cause in pysimstring.
+   - **Answer:** document it as a deviation; don't copy it.
 2. **Prediction rule.** Ranking by similarity plus the preferred flag costs 1.3–6.1 exact F1 points at 0.7 and 0.8. Should Speed Metal Oxide offer a ranking by similarity first, with the preferred flag as a tie-break, as an option or as the default? The default would be a new D12-style deviation.
+   - **Answer:** add it as an option, on by default, and document the difference from QuickUMLS together with this finding.
 3. **The U+200E offset bug.** Should it get a small core task? The reproduction above uses synthetic data, so it can become a test as is.
 4. **GitHub Actions** (A, B or C in the task file) is still open; see the next steps.
 
