@@ -591,6 +591,16 @@ fn read_table(
     options: &BuildOptions,
     builder: &mut ConceptStoreBuilder,
 ) -> Result<(), FailureKind> {
+    // csv accepts EOF inside a quoted field. Give it two final record terminators when
+    // quoting is on: a valid last record ends after at most one, whereas an open quote
+    // absorbs both. Blank lines produce no records. Tail counts only the real input.
+    let terminator = if table.delimiter == b'\n' {
+        b'\r'
+    } else {
+        b'\n'
+    };
+    let markers = [terminator; 2];
+    let suffix = if table.quoting { &markers[..] } else { &[] };
     let mut csv = csv::ReaderBuilder::new()
         .delimiter(table.delimiter)
         .has_headers(false)
@@ -598,36 +608,45 @@ fn read_table(
         .comment(table.comment)
         .flexible(true)
         .buffer_capacity(1 << 16)
-        .from_reader(Tail::new(reader));
+        .from_reader(Tail::new(reader).chain(suffix));
     let mut raw = csv::ByteRecord::new();
     let mut record = csv::StringRecord::new();
     // Never show the csv crate's own message: only the line where the record starts. The crate
     // stamps a record's position before it skips comment and blank lines, so the start line is
     // worked out from where reading stopped: that line, less the line breaks inside the record's
     // fields and the one that ended it.
-    let mut read = |csv: &mut csv::Reader<Tail<_>>, record: &mut csv::StringRecord| {
-        let reached = |csv: &csv::Reader<Tail<_>>| csv.position().line() as usize;
+    let mut read = |record: &mut csv::StringRecord| {
         match csv.read_byte_record(&mut raw) {
             Ok(false) => return Ok(None),
             Ok(true) => {}
             Err(e) => {
+                let reached = csv.position().line() as usize;
                 return Err(match e.kind() {
-                    csv::ErrorKind::Io(io) => FailureKind::Io(io.kind(), reached(csv)),
-                    _ => FailureKind::Row(e.position().map_or(reached(csv), |p| p.line() as usize)),
+                    csv::ErrorKind::Io(io) => FailureKind::Io(io.kind(), reached),
+                    _ => FailureKind::Row(e.position().map_or(reached, |p| p.line() as usize)),
                 });
             }
         }
         let end = csv.position().byte();
-        let ended_by_newline = end > 0 && csv.get_ref().byte_at(end - 1) == Some(b'\n');
+        let (input, _) = csv.get_ref().get_ref();
+        let markers_read = end.saturating_sub(input.total);
+        let ended_by_newline = match markers_read {
+            0 => end > 0 && input.byte_at(end - 1) == Some(b'\n'),
+            1 => terminator == b'\n',
+            _ => false, // Both markers are part of the unterminated field.
+        };
         // Without quoting, a field can't hold a line break.
         let inside = if table.quoting {
             raw.as_slice().iter().filter(|&&b| b == b'\n').count()
         } else {
             0
         };
-        let line = reached(csv)
+        let line = (csv.position().line() as usize)
             .saturating_sub(inside + usize::from(ended_by_newline))
             .max(1);
+        if markers_read == 2 {
+            return Err(FailureKind::Row(line));
+        }
         // Swap the two records' buffers, so reading a row allocates nothing new.
         let bytes = std::mem::replace(&mut raw, std::mem::take(record).into_byte_record());
         match csv::StringRecord::from_byte_record(bytes) {
@@ -653,7 +672,7 @@ fn read_table(
     let mut names = None;
     let mut expected = table.columns;
     if table.header {
-        let Some(line) = read(&mut csv, &mut record)? else {
+        let Some(line) = read(&mut record)? else {
             return Ok(());
         };
         let n = width(&record, expected);
@@ -667,7 +686,7 @@ fn read_table(
         Some(n) => Some(table.resolve(n, names.as_deref())?),
         None => None,
     };
-    while let Some(line) = read(&mut csv, &mut record)? {
+    while let Some(line) = read(&mut record)? {
         let n = width(&record, expected);
         if resolved.is_none() {
             // No header and no `columns`: the first row sets the width.
@@ -747,7 +766,19 @@ impl<R> Tail<R> {
 
 impl<R: Read> Read for Tail<R> {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        let n = self.inner.read(buf)?;
+        let mut n = self.inner.read(buf)?;
+        // csv recognizes the BOM only on its first buffer. A buffer containing exactly
+        // the BOM also looks like EOF after stripping it, so include one data byte if present.
+        if self.total == 0 {
+            let bom = b"\xef\xbb\xbf";
+            while n > 0 && n < buf.len() && bom.starts_with(&buf[..n]) {
+                let more = self.inner.read(&mut buf[n..])?;
+                if more == 0 {
+                    break;
+                }
+                n += more;
+            }
+        }
         if n > 0 {
             self.chunks.swap(0, 1);
             let (start, bytes) = &mut self.chunks[1];
