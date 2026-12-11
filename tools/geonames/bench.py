@@ -546,6 +546,13 @@ def report(results: Results, settings: Settings) -> str:
         "",
         "Produced by `tools/geonames/bench.py`. Aggregate numbers only.",
         "",
+        (
+            "A raw extraction pass, to measure speed and show the output. No place names are "
+            "disambiguated: a match only means that the text contains a GeoNames name or, at "
+            "0.8, something like one. Many matches aren't places, above all in MedMentions; "
+            "this is intentional. See tools/geonames/README.md."
+        ),
+        "",
         f"- **Machine:** {env['cpu']}, {env['ram_gib']} GiB RAM, {env['os']}",
         f"- **Commit:** `{env['commit']}`"
         + (" with uncommitted changes to library code" if env["code_changes"] else "")

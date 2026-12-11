@@ -4,6 +4,18 @@ Measures building and matching GeoNames place names at several sizes (R5.4, R7.2
 
 Results from the maintainer's machine are in [results/](results/) and summarized in [docs/notes/M9-geonames.md](../../docs/notes/M9-geonames.md). They hold aggregate numbers only.
 
+## A raw extraction pass
+
+This benchmark measures speed and shows what matching GeoNames produces as it is. It is not geotagging. Nothing decides whether a matched name refers to a place in the text, or which of the places with that name is meant. A match only means that a span of text equals a GeoNames name or, at threshold 0.8, resembles one. Telling places from other uses of their names was left out on purpose.
+
+So many matches aren't place names, above all in MedMentions, clinical text that mentions few places. GeoNames holds millions of names, and many of them are also:
+- common words, such as "The", "Most" or "Data";
+- personal names, and the parts of eponyms. In the MedMentions abstracts, "Lund" is always the Lund and Browder chart for burn size, named after two physicians. "Kawasaki" is mostly Kawasaki disease, named after the physician who described it. Both still match the towns with those names.
+
+At threshold 0.8, ordinary words also match place names that look like them: "spinal" matches "Espinal". And a common name matches every place that has it, so one mention can return thousands of entries.
+
+`exclude.txt` shows how much a simple word list would remove, as a second set of counts next to the raw ones. It isn't part of the raw results, and it isn't an attempt at disambiguation.
+
 | File | What it is |
 |---|---|
 | `fetch.py` | Downloads GeoNames and GeoVirus into `data/`. The only script here that uses the network. |
@@ -85,8 +97,8 @@ One name per line, compared exactly with a match's `term`: case and spaces count
 3. **Biomedical and research words** (61), from the same counts: words such as "Hospital", "Health", "Data", "Bone" and "Patient", which are places somewhere but in clinical text are nearly always the ordinary word; prefixes and abbreviations such as "Non", "Meta", "Ser" and "Pol"; and "Wiley", from copyright lines.
 
 Left off the list, although they top the counts:
-- **Real places,** such as countries, cities and US states, even where the text names an institution there ("Lund", "Oxford", "Bethesda").
-- **Personal names and eponyms,** such as "Cox", "Lee", "Hamilton", "Kawasaki" and "Cochrane".
+- **Real places,** such as countries, cities and US states, even where the text names an institution there ("Oxford", "Bethesda").
+- **Personal names and eponyms,** such as "Cox", "Lee", "Hamilton", "Cochrane", "Lund" (the Lund and Browder chart) and "Kawasaki" (Kawasaki disease).
 - **Fuzzy matches whose term isn't an English word,** such as "Espinal" (matched in "spinal") or "Americana". An exact-term list can only remove these place by place.
 
 ## Tests
