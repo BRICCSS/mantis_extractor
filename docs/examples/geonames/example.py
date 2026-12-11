@@ -3,6 +3,7 @@
 Keep this script next to geonames.toml and cities500.txt.
 """
 
+import sys
 from pathlib import Path
 
 from speed_metal_oxide import Extractor, Source, Vocabulary, build_index_from_mapping
@@ -12,6 +13,7 @@ build_index_from_mapping(here / "geonames.toml", here / "geonames.smo", source_n
 
 places = Vocabulary.open(here / "geonames.smo")
 extractor = Extractor([Source(places, threshold=0.8)])
-for group in extractor.match("The ferry left Port Cinderwick for Zélbrook at dawn."):
+sentence = sys.argv[1] if len(sys.argv) > 1 else "The train arrived in Paris."
+for group in extractor.match(sentence):
     for match in group:
         print(match.qualified_id, match.text, ", ".join(match.categories))

@@ -74,6 +74,8 @@ What each part does:
 - **`categories`** are what `accepted_categories` filters on. The feature code gets a fixed prefix because codes and country codes share values: `MT` is a mountain and also Malta, and `CH` is a church and also Switzerland. With the prefix, `accepted_categories = ["code:PPLC"]` keeps capitals and `["MT"]` keeps places in Malta. A fixed prefix is the only change a mapping can make to a value.
 - **`keep_if`** keeps only populated places (`P`) and administrative areas (`A`). Each test compares a column with fixed values: `equals`, `in`, `not_in` or `empty`.
 
+To keep only those places in France and Canada, add `{ column = 8, in = ["FR", "CA"] },` as a second entry in the same `keep_if` array. A row must pass both filters.
+
 Paths in a mapping are relative to the mapping file's folder.
 
 ## 4. Filter by population with your own script
@@ -124,12 +126,14 @@ Then change `path` in `geonames.toml` to `"cities1000.txt"`. The rest of this wa
 
 ## 5. Build an index and match from the command line
 
+Create a folder named `texts` and put a UTF-8 file named `trip.txt` in it with the sentence `The train arrived in Paris.`
+
 ```
 speed-metal-oxide build --mapping geonames.toml --output geonames.smo --source-name geonames
 speed-metal-oxide match --index geonames.smo --input texts --threshold 0.8
 ```
 
-`texts` is a folder of UTF-8 `.txt` files. `match` writes one JSON line per match, with the GeoNames ID as `concept_id` and the categories, such as `["FR", "P", "code:PPLC"]`.
+`match` writes one JSON line per match, with the GeoNames ID as `concept_id` and the categories, such as `["FR", "P", "code:PPLC"]`.
 
 `match --mapping geonames.toml` builds the vocabulary in memory instead, for a quick try without an index file.
 
@@ -166,6 +170,7 @@ Each JSON line also has `"source": "geonames"` and a `qualified_id` such as `geo
 Keep this script next to geonames.toml and cities500.txt.
 """
 
+import sys
 from pathlib import Path
 
 from speed_metal_oxide import Extractor, Source, Vocabulary, build_index_from_mapping
@@ -175,7 +180,8 @@ build_index_from_mapping(here / "geonames.toml", here / "geonames.smo", source_n
 
 places = Vocabulary.open(here / "geonames.smo")
 extractor = Extractor([Source(places, threshold=0.8)])
-for group in extractor.match("The ferry left Port Cinderwick for Zélbrook at dawn."):
+sentence = sys.argv[1] if len(sys.argv) > 1 else "The train arrived in Paris."
+for group in extractor.match(sentence):
     for match in group:
         print(match.qualified_id, match.text, ", ".join(match.categories))
 ```
@@ -183,6 +189,8 @@ for group in extractor.match("The ferry left Port Cinderwick for Zélbrook at da
 ```
 python example.py
 ```
+
+The script matches the same Paris sentence. To try another, pass it as a quoted argument, for example `python example.py "We took the train to Lyon."`.
 
 `Vocabulary.from_mapping("geonames.toml")` and `Matcher.from_mapping("geonames.toml")` build the vocabulary in memory instead.
 

@@ -87,6 +87,19 @@ The RRF loader is now the built-in RRF mapping read by the same code as every ot
 
 ## Tests
 
+### Follow-up on `feature/m9a_round2`
+
+Two additional core regression tests failed on the merged implementation and passed after the reader fixes.
+
+- With quoting enabled, an unclosed field at EOF now raises `LoadError::Row` at the starting line of the record, including in a header or a multiline field. The test also covers valid escaped quotes and a closed final field without a final newline (task step 6).
+- A short first read could leave the UTF-8 BOM in an ID or header name. The reader now supplies the complete initial BOM and, when available, the first data byte to the CSV parser. Tests split the input after each of the three BOM bytes, with and without a header (R9.7).
+
+The GeoNames walkthrough shows how to combine a country filter with the class filter. The CLI and Python instructions use the same Paris sentence with the downloaded vocabulary. The Python example also accepts a sentence as an argument so the tests can use the synthetic fixture (R9.8).
+
+All nine repository checks passed on Windows, including the unchanged golden body CRC, 123 Rust tests and 106 Python tests. Seven Rust tests were ignored and one Python test was skipped. The full UMLS measurements below are from the original implementation.
+
+### Original implementation
+
 - **`crates/core/src/mapping_tests.rs`** (unit, 15 tests): every mapping check with its file and key; paths resolved against the mapping's folder; `"\t"` as a delimiter; tab, comma and pipe; quoting on (quoted comma, escaped `""`) and off (literal `"` kept); header with named columns and without; `trailing_delimiter` with and without the extra field; comments, blank lines, CRLF and a UTF-8 BOM with and without a header; line numbers after comment and blank lines, CRLF line ends and a quoted line break; invalid UTF-8; wrong column counts; `preferred`, `preferred_when` and the first flag winning; empty and fold-to-nothing terms skipped; categories with and without a prefix, empty values skipped; each `keep_if` form alone and combined; `required`; `existing_concepts_only` across files; a concept with only categories left out; several files feeding one concept; the language label; the RRF mapping's paths.
 - **`crates/core/src/rrf.rs`:** one new test, rows with and without the trailing bar and empty required fields.
 - **`crates/core/tests/mapping.rs`** (6 tests, replacing `tests/geonames.rs`): the example's mapping on the fixture through files in a temporary folder; file and line errors with no word from the row; a missing data file as `LoadError::Io`; `Mapping::from_file` path resolution; byte-identical builds in any row order (R8.6); in-memory against opened index over an option grid (693 cases, 620 groups).

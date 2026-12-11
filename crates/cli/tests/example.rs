@@ -8,7 +8,7 @@ use std::process::{Command, Output};
 use serde_json::Value;
 use tempfile::tempdir;
 
-/// The sentence `example.py` matches. `tests/python/test_example.py` expects the same matches.
+/// The synthetic sentence passed to `example.py` in `tests/python/test_example.py`.
 const SENTENCE: &str = "The ferry left Port Cinderwick for Zélbrook at dawn.";
 
 /// (qualified_id, text, categories) for every match of SENTENCE, in output order.

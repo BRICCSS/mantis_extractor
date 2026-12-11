@@ -319,7 +319,7 @@ fn comments_blank_lines_crlf_and_the_byte_order_mark() {
 }
 
 #[test]
-fn invalid_utf8_and_quoting_errors_give_only_the_line() {
+fn invalid_utf8_and_empty_required_fields_give_only_the_line() {
     // R9.7 and R12.2: not UTF-8 is a row error; messages never contain row text.
     let plain = one_file(&format!("{TSV}terms = [{{ column = 1 }}]"));
     let error = load_with(
@@ -342,6 +342,59 @@ fn invalid_utf8_and_quoting_errors_give_only_the_line() {
         let error = load(&required, &[data]).unwrap_err();
         assert_eq!(error, LoadError::Row(Path::new("maps").join("data.txt"), 1));
         assert!(!error.to_string().contains("quixotrel"));
+    }
+}
+
+#[test]
+fn short_first_reads_preserve_bom_handling() {
+    // R9.7 also applies to load_mapping_from: a reader may split the initial BOM.
+    for (header, id, term, data) in [
+        (false, "0", "1", "C9000001,amber"),
+        (true, "\"id\"", "\"term\"", "id,term\nC9000001,amber"),
+    ] {
+        let mapping = parse(&one_file(&format!(
+            "delimiter = \",\"\nheader = {header}\nquoting = true\nid = {id}\nterms = [{{ column = {term} }}]"
+        )))
+        .unwrap();
+        let data = format!("\u{feff}{data}");
+        for split in 1..=3 {
+            let (first, rest) = data.as_bytes().split_at(split);
+            let reader = Box::new(first.chain(rest));
+            let store = load_mapping_from(&mapping, vec![reader], false, false).unwrap();
+            assert_eq!(links(&store), [link("amber", "C9000001", false, &[])]);
+        }
+    }
+}
+
+#[test]
+fn unclosed_quoted_fields_report_the_record_start() {
+    // M9a step 6 and R12.2: an open quote at EOF is a row error, including in a header.
+    let mapping = one_file(
+        "delimiter = \",\"\nheader = false\nquoting = true\ncomment = \"#\"\nid = 0\nterms = [{ column = 1 }]",
+    );
+    for tail in [
+        "\"",
+        "\"quixotrel",
+        "\"quixotrel\r\ncontinued\n",
+        "\"quixotrel\"\"",
+    ] {
+        let data = format!("C9000001,\"valid\"\r\n\n# ignored \"\nC9000002,{tail}");
+        let error = load(&mapping, &[&data]).unwrap_err();
+        assert_eq!(error, LoadError::Row(Path::new("maps").join("data.txt"), 4));
+    }
+    let header = mapping.replace("header = false", "header = true");
+    let error = load(&header, &["# ignored\nid,\"quixotrel"]).unwrap_err();
+    assert_eq!(error, LoadError::Row(Path::new("maps").join("data.txt"), 2));
+    // A literal quote within an unquoted field, an escaped quote and a properly closed
+    // multiline field are valid, including when the final record has no terminator.
+    for tail in [
+        "literal\"quote",
+        "\"escaped\"\"\"",
+        "\"multi\nline\"",
+        "\"\"",
+    ] {
+        let data = format!("C9000001,{tail}");
+        assert!(load(&mapping, &[&data]).is_ok());
     }
 }
 

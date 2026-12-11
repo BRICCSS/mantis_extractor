@@ -46,7 +46,8 @@ def run(folder: Path, *args: str) -> str:
 def test_example_py_prints_the_expected_matches(tmp_path: Path) -> None:
     # R9.8: example.py builds the index, opens it and matches one sentence.
     copy_example(tmp_path)
-    assert run(tmp_path, "example.py").splitlines() == EXPECTED
+    sentence = "The ferry left Port Cinderwick for Zélbrook at dawn."
+    assert run(tmp_path, "example.py", sentence).splitlines() == EXPECTED
     assert (tmp_path / "geonames.smo").exists()
 
 
