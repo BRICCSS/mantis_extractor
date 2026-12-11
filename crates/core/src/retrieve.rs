@@ -1,4 +1,6 @@
-use crate::index::{Damaged, Index, IndexError};
+use std::cell::RefCell;
+
+use crate::index::{Damaged, Index, IndexError, Runs, U32s};
 use crate::ngrams::retrieval_grams;
 use crate::{ConceptStore, Measure};
 
@@ -31,17 +33,46 @@ impl RetrievalAlgorithm {
     /// This algorithm's retriever over one index, for one matching call.
     pub(crate) fn over(self, index: &Index) -> Box<dyn CandidateRetriever + '_> {
         match self {
-            Self::CpMerge => Box::new(CpMerge(index)),
+            Self::CpMerge => Box::new(CpMerge::new(index)),
         }
     }
 }
 
 /// CPMerge retrieval over one index, as the matcher uses it.
-pub(crate) struct CpMerge<'a>(pub(crate) &'a Index);
+struct CpMerge<'a> {
+    index: &'a Index,
+    buffers: RefCell<Buffers<'a>>,
+}
+
+impl<'a> CpMerge<'a> {
+    fn new(index: &'a Index) -> Self {
+        Self {
+            index,
+            buffers: RefCell::default(),
+        }
+    }
+}
+
+// Each matching call owns its retriever. Spans reuse capacity, while concurrent
+// calls and reloads never share cursors or references into different index snapshots.
+#[derive(Default)]
+struct Buffers<'a> {
+    lists: Vec<(Runs<'a>, usize)>,
+    slices: Vec<U32s<'a>>,
+    scratch: Vec<(u32, usize)>,
+    postings: Vec<u32>,
+    candidates: Vec<(u32, usize)>,
+}
 
 impl CandidateRetriever for CpMerge<'_> {
     fn retrieve(&self, query: &str, measure: Measure, threshold: f64) -> Result<Vec<u32>, Damaged> {
-        retrieve_ids(self.0, query, measure, threshold)
+        retrieve_ids_with_buffers(
+            self.index,
+            query,
+            measure,
+            threshold,
+            &mut self.buffers.borrow_mut(),
+        )
     }
 }
 
@@ -94,6 +125,78 @@ fn min_overlap(measure: Measure, threshold: f64, query_size: usize, size: usize)
     (1..=most).find(|&c| measure.retrieval_from_counts(c, query_size, size) >= threshold)
 }
 
+/// For Jaccard, Dice and Cosine the best attainable score increases up to the query
+/// size, then decreases. Compare with the scoring function itself so floating-point
+/// rounding at an inclusive threshold is identical to the final check.
+fn reachable_sizes(
+    sizes: U32s<'_>,
+    measure: Measure,
+    threshold: f64,
+    query_size: usize,
+) -> impl Iterator<Item = u32> {
+    let (start, end) = if measure == Measure::Overlap {
+        // Full containment can score one at every size.
+        (0, sizes.len())
+    } else {
+        let reaches = |size| {
+            measure.retrieval_from_counts(query_size.min(size), query_size, size) >= threshold
+        };
+        let start = sizes.partition_point(|s| (s as usize) < query_size && !reaches(s as usize));
+        let end = sizes.partition_point(|s| (s as usize) <= query_size || reaches(s as usize));
+        (start, end)
+    };
+    sizes.iter().skip(start).take(end.saturating_sub(start))
+}
+
+/// Accumulate hit counts in ID order. The caller supplies nonempty lists in ascending
+/// length order, so the largest list is read only once, in the final merge.
+fn merge_short_lists(
+    lists: &[U32s<'_>],
+    candidates: &mut Vec<(u32, usize)>,
+    scratch: &mut Vec<(u32, usize)>,
+    postings: &mut Vec<u32>,
+) {
+    candidates.clear();
+    // Repeated pairwise merges would take quadratic time on many equal-length lists.
+    // Keep the sort path for wide queries, bounding the number of pairwise passes.
+    if lists.len() > 8 {
+        postings.clear();
+        for list in lists {
+            list.append_to(postings);
+        }
+        postings.sort_unstable();
+        candidates.extend(
+            postings
+                .chunk_by(|a, b| a == b)
+                .map(|run| (run[0], run.len())),
+        );
+        return;
+    }
+    candidates.extend(lists[0].iter().map(|id| (id, 1)));
+    for list in &lists[1..] {
+        scratch.clear();
+        scratch.reserve(candidates.len().max(list.len()));
+        let mut previous = candidates.as_slice();
+        for id in list.iter() {
+            let mut hits = 1;
+            while let Some((&entry, rest)) = previous.split_first() {
+                if entry.0 > id {
+                    break;
+                }
+                previous = rest;
+                if entry.0 == id {
+                    hits += entry.1;
+                    break;
+                }
+                scratch.push(entry);
+            }
+            scratch.push((id, hits));
+        }
+        scratch.extend_from_slice(previous);
+        std::mem::swap(candidates, scratch);
+    }
+}
+
 /// Exact CPMerge retrieval over an index. Returns term IDs in ascending order.
 ///
 /// Fails only if a read is out of bounds, which full validation rules out.
@@ -102,6 +205,16 @@ pub(crate) fn retrieve_ids(
     query: &str,
     measure: Measure,
     threshold: f64,
+) -> Result<Vec<u32>, Damaged> {
+    retrieve_ids_with_buffers(index, query, measure, threshold, &mut Buffers::default())
+}
+
+fn retrieve_ids_with_buffers<'a>(
+    index: &'a Index,
+    query: &str,
+    measure: Measure,
+    threshold: f64,
+    buffers: &mut Buffers<'a>,
 ) -> Result<Vec<u32>, Damaged> {
     if threshold <= 0.0 {
         let terms = u32::try_from(index.term_count()).map_err(|_| Damaged)?;
@@ -114,7 +227,14 @@ pub(crate) fn retrieve_ids(
     // A gram missing from the vocabulary has an empty list for every size, and empty lists
     // only count toward the query size, so only grams that occur are kept.
     let table = index.gram_table();
-    let mut lists = Vec::with_capacity(grams.len());
+    let Buffers {
+        lists,
+        slices,
+        scratch,
+        candidates,
+        postings,
+    } = buffers;
+    lists.clear();
     for gram in &grams {
         if let Some(gram) = table.find(gram)? {
             lists.push((index.runs(gram)?, 0));
@@ -123,10 +243,7 @@ pub(crate) fn retrieve_ids(
     let query_size = grams.len();
 
     let mut found = Vec::new();
-    let mut slices = Vec::with_capacity(lists.len());
-    let mut merged: Vec<u32> = Vec::new();
-    let mut candidates: Vec<(u32, usize)> = Vec::new();
-    for size in index.sizes().iter() {
+    for size in reachable_sizes(index.sizes(), measure, threshold, query_size) {
         let Some(tau) = min_overlap(measure, threshold, query_size, size as usize) else {
             continue;
         };
@@ -136,7 +253,7 @@ pub(crate) fn retrieve_ids(
         }
         slices.clear();
         // Sizes ascend, so each gram's cursor only moves forward through its runs.
-        for (runs, cursor) in &mut lists {
+        for (runs, cursor) in lists.iter_mut() {
             let slice = runs.next_of_size(cursor, size)?;
             if !slice.is_empty() {
                 slices.push(slice);
@@ -153,18 +270,7 @@ pub(crate) fn retrieve_ids(
         // shortest query_size - tau + 1 lists. The empty ones among them add nothing, and
         // slices.len() >= tau keeps the split above them.
         let split = query_size - tau + 1 - empty;
-        merged.clear();
-        for slice in &slices[..split] {
-            slice.append_to(&mut merged);
-        }
-        merged.sort_unstable();
-        candidates.clear();
-        for &id in &merged {
-            match candidates.last_mut() {
-                Some((last, count)) if *last == id => *count += 1,
-                _ => candidates.push((id, 1)),
-            }
-        }
+        merge_short_lists(&slices[..split], candidates, scratch, postings);
 
         // Check the longer lists, dropping candidates that can no longer reach tau.
         // Candidates are ascending, so each list is searched forward from the last hit.
@@ -196,7 +302,7 @@ impl CandidateRetriever for InvertedIndex {
     /// Returns candidates in term-ID order (lexical order for a ConceptStore). An index built
     /// in memory passes every check, so this never returns an error.
     fn retrieve(&self, query: &str, measure: Measure, threshold: f64) -> Result<Vec<u32>, Damaged> {
-        CpMerge(&self.index).retrieve(query, measure, threshold)
+        retrieve_ids(&self.index, query, measure, threshold)
     }
 }
 
@@ -343,6 +449,33 @@ mod tests {
     }
 
     #[test]
+    fn sparse_sizes_and_inclusive_score_boundaries() {
+        // Reference §2: repeated trigrams have occurrence suffixes, so these terms
+        // contain exactly the requested number of grams and the smaller set is contained.
+        let terms = [1, 14, 57, 100, 199, 311].map(|size| "a".repeat(size + 2));
+        let index = InvertedIndex::from_terms(terms.iter().map(String::as_str));
+        let retriever = CpMerge::new(&index.index);
+        let oracle = OracleIndex::from_terms(terms.iter().map(String::as_str));
+        for query_size in [14usize, 57, 100] {
+            let query = "a".repeat(query_size + 2);
+            for measure in [Jaccard, Dice, Cosine, Overlap] {
+                for size in [14, 57, 100, 199] {
+                    let score =
+                        measure.retrieval_from_counts(query_size.min(size), query_size, size);
+                    let bits = score.to_bits();
+                    for threshold in [f64::from_bits(bits - 1), score, f64::from_bits(bits + 1)] {
+                        assert_eq!(
+                            retriever.retrieve(&query, measure, threshold).unwrap(),
+                            oracle.retrieve(&query, measure, threshold).unwrap(),
+                            "{measure:?}, query size {query_size}, term size {size}, threshold {threshold}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn cpmerge_equals_oracle_on_random_vocabularies() {
         let mut fixed = vec![
             0.0,
@@ -363,6 +496,7 @@ mod tests {
             let mut rng = Rng(seed);
             let terms: Vec<String> = (0..vocab_size).map(|_| random_term(&mut rng)).collect();
             let new = InvertedIndex::from_terms(terms.iter().map(String::as_str));
+            let retriever = CpMerge::new(&new.index);
             let old = OracleIndex::from_terms(terms.iter().map(String::as_str));
             for q in 0..query_count {
                 let query = match q % 4 {
@@ -387,7 +521,7 @@ mod tests {
                     for threshold in thresholds {
                         let expected = old.retrieve(&query, measure, threshold).unwrap();
                         assert_eq!(
-                            new.retrieve(&query, measure, threshold).unwrap(),
+                            retriever.retrieve(&query, measure, threshold).unwrap(),
                             expected,
                             "seed {seed}, query {query:?}, {measure:?}, threshold {threshold}"
                         );
@@ -587,7 +721,7 @@ mod tests {
             println!(
                 "| measure | threshold | memory median µs | memory p99 µs | file median µs | file p99 µs | mean hits |"
             );
-            let (memory, file) = (CpMerge(&memory), CpMerge(&file));
+            let (memory, file) = (CpMerge::new(&memory), CpMerge::new(&file));
             for (measure, threshold) in [
                 (Jaccard, 0.7),
                 (Jaccard, 0.9),
