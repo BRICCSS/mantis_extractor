@@ -4,6 +4,7 @@
 
 mod mem;
 mod parallel;
+mod profile;
 mod synth;
 mod texts;
 
@@ -514,6 +515,8 @@ fn run() -> Result<(), String> {
         "process-worker" => parallel::cmd_process_worker(&args),
         "open-probe" => parallel::cmd_open_probe(&args),
         "large" => parallel::cmd_large(&args),
+        "profile-loop" => profile::cmd_profile_loop(&args),
+        "candidates" => profile::cmd_candidates(&args),
         _ => Err(format!("unknown command {command}")),
     }
 }

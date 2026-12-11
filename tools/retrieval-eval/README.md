@@ -134,3 +134,50 @@ $PY tools/retrieval-eval/quickumls_timing.py smo --smo-index "$SI" --work $W --g
 `--grid m10a` runs Jaccard 0.7, 0.8, 0.9 and 1.0, then Cosine, Dice and Overlap at 0.7. `--budget 600` stops each (option set, length) cell after 600 s and the output lists the cells it stopped; progress goes to stderr. A QuickUMLS document still running at the limit is interrupted and not counted; a Speed Metal Oxide call can't be interrupted, so its cell ends when that document finishes, and that document isn't counted either. Keep the limit: without it, Overlap 0.7 on full UMLS runs for more than a day (QuickUMLS needs about 2 minutes per abstract, Speed Metal Oxide about 30 s). With the limit, the QuickUMLS half takes about 2 hours and the Speed Metal Oxide half about 70 minutes.
 
 The results file joins these outputs with the build JSON files and a speedup table computed from the two timing tables.
+
+## Profiling on real UMLS (M8b)
+
+[results/umls-2026AB-profiling.md](results/umls-2026AB-profiling.md) explains where the matcher's time goes on UMLS 2026AB. It reuses the M10a indexes under `target/m10a` and writes everything else under `target/m8b`, which git ignores. Nothing from UMLS or the texts is printed except aggregate numbers. Windows only: the profiler is [samply](https://github.com/mstange/samply), which needs the Windows Performance Toolkit (`xperf`, from the Windows ADK) and an administrator shell, and the profile is read with Windows' `dbghelp.dll`. For the numbers in the results file, each timed run was pinned to one performance core, as below, so that none ran on an efficiency core.
+
+From the repository root, with this tool built (`cargo build --release` in this folder; the release profile keeps line tables) and the variables from the M10a section:
+
+```console
+SI=target/m10a/smo/umls-2026AB.smo
+SW=target/m10a/stopwords.json                # QuickUMLS's stopwords, saved by quickumls_timing.py
+X=tools/retrieval-eval/target/release/retrieval-eval
+```
+
+**Matching speed, and a loop to profile** (`profile-loop`): matches the first `--docs` abstracts over and over for `--seconds` after one untimed pass, and prints the time per abstract.
+
+```console
+$X profile-loop --index $SI --medmentions $MM --stopwords $SW --docs 50 --threshold 0.7 --seconds 30
+```
+
+**Where the time goes** (step 1). In an administrator PowerShell, record the same loop, then split the profile into stages. Don't rebuild the tool between the two steps: the script reads the executable's PDB, which must match the recording.
+
+```console
+samply record --save-only -o target\m8b\profile-jaccard-0.7.json.gz -- tools\retrieval-eval\target\release\retrieval-eval.exe profile-loop --index target\m10a\smo\umls-2026AB.smo --medmentions tools\medmentions\data\full\data\corpus_pubtator.txt --stopwords target\m10a\stopwords.json --docs 50 --threshold 0.7 --seconds 60
+python tools/retrieval-eval/profile_stages.py target/m8b/profile-jaccard-0.7.json.gz tools/retrieval-eval/target/release/retrieval-eval.exe
+```
+
+**Candidate volume** (step 2, `candidates`): loads MRCONSO and MRSTY into an in-memory index (about 2 minutes and 10 GB), replays every span through the core's public API, counts what each step handles, and checks that the replay finds exactly the matcher's groups. `--dump` writes the normalized queries and CPMerge's time and candidate count per query, for step 3; the dump holds text from the abstracts, so keep it under `target/`.
+
+```console
+$X candidates --conso "$META\MRCONSO.RRF" --sty "$META\MRSTY.RRF" --index $SI --medmentions $MM --stopwords $SW \
+  --docs 50 --thresholds 0.7,0.8,0.9,1.0 --budget 900 --dump target/m8b/dump > target/m8b/candidates.md
+```
+
+**Against QuickUMLS** (step 3), in the `smo-compare` environment: SimString on exactly the same queries, then QuickUMLS's own steps, one threshold per process.
+
+```console
+$PY tools/retrieval-eval/simstring_same_queries.py --dump target/m8b/dump --quickumls-index target/m10a/quickumls-index
+for t in 0.7 0.8 0.9 1.0; do $PY tools/retrieval-eval/quickumls_profile.py --quickumls-index target/m10a/quickumls-index --docs 50 --threshold $t; done
+```
+
+**Group mode** (step 4), in the `smo-compare` environment, one mode per process:
+
+```console
+for mode in ents group; do $PY tools/retrieval-eval/spacy_modes.py --smo-index $SI --stopwords $SW --docs 200 --result-type $mode; done
+```
+
+To pin a run to one core, start it with `cmd /c "start /b /wait /affinity 4 <command>"` (logical CPU 2).
