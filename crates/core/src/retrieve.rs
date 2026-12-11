@@ -148,8 +148,9 @@ fn reachable_sizes(
     sizes.iter().skip(start).take(end.saturating_sub(start))
 }
 
-/// Accumulate hit counts in ID order. The caller supplies nonempty lists in ascending
-/// length order, so the largest list is read only once, in the final merge.
+/// Fill `candidates` with one `(term ID, number of lists containing it)` per ID, in ID order.
+/// The caller supplies at least one list, shortest first. Within each list the IDs are
+/// strictly increasing, so a list contributes at most one hit per ID.
 fn merge_short_lists(
     lists: &[U32s<'_>],
     candidates: &mut Vec<(u32, usize)>,
@@ -157,7 +158,7 @@ fn merge_short_lists(
     postings: &mut Vec<u32>,
 ) {
     candidates.clear();
-    // Repeated pairwise merges would take quadratic time on many equal-length lists.
+    // Optimization: Repeated pairwise merges would take quadratic time on many equal-length lists.
     // Keep the sort path for wide queries, bounding the number of pairwise passes.
     if lists.len() > 8 {
         postings.clear();
@@ -165,6 +166,7 @@ fn merge_short_lists(
             list.append_to(postings);
         }
         postings.sort_unstable();
+        // Equal IDs are now adjacent. Each run's length is the number of lists containing its ID.
         candidates.extend(
             postings
                 .chunk_by(|a, b| a == b)
@@ -172,12 +174,18 @@ fn merge_short_lists(
         );
         return;
     }
+    // Start with one hit per ID. After each pass, candidates holds the counts for all
+    // lists processed so far. Merging shortest first keeps the early passes small.
     candidates.extend(lists[0].iter().map(|id| (id, 1)));
     for list in &lists[1..] {
         scratch.clear();
         scratch.reserve(candidates.len().max(list.len()));
+        // This slice acts as a cursor over the previous counts. Assigning `rest`
+        // advances the cursor without copying or removing entries from the vector.
         let mut previous = candidates.as_slice();
         for id in list.iter() {
+            // The current list contributes one hit. Copy smaller IDs with their counts,
+            // add the old count on equality, and leave any larger ID for a later step.
             let mut hits = 1;
             while let Some((&entry, rest)) = previous.split_first() {
                 if entry.0 > id {
@@ -192,7 +200,10 @@ fn merge_short_lists(
             }
             scratch.push((id, hits));
         }
+        // Any remaining IDs have no hit in the current list, so their previous counts carry over.
         scratch.extend_from_slice(previous);
+        // Swap the vectors so the merged result becomes the input into the next pass and
+        // the old allocation can be cleared and reused as scratch.
         std::mem::swap(candidates, scratch);
     }
 }
