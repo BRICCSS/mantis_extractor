@@ -74,7 +74,7 @@ $R --engine quickumls --index $SRC_Q --label sources --filter st21pv
 The engines:
 
 - `quickumls`: `QuickUMLS._match` over the saved spaCy Docs, as [agreement_umls.py](../compare/agreement_umls.py) runs it.
-- `smo`: Speed Metal Oxide over the same Docs through the spaCy component's token-array path, with QuickUMLS's stopwords. `--compat` sets `stop_at_invalid_middle = false`, QuickUMLS's behavior (D12 item 2), so that deviation can be measured.
+- `smo`: Speed Metal Oxide over the same Docs through the spaCy component's token-array path, with QuickUMLS's stopwords. `--compat` sets `stop_at_invalid_middle = false` and `rank_by_similarity = false`, QuickUMLS's behavior (D12 items 2 and 5), so those deviations can be measured. The M7 runs predate `rank_by_similarity` and used QuickUMLS's entry order throughout.
 - `smo-builtin`: `Matcher.match` with Speed Metal Oxide's own tokenizer and its defaults, as a user gets it out of the box.
 
 Settings for all: window 5, minimum length 3, overlap criteria `score`, best match on, `keep_uppercase` off; both indexes are lowercased. `--filter st21pv` passes the st21pv types and their descendants as `accepted_semtypes`; `--filter none` passes no filter. Add `--count 100` to probe the first 100 documents; probes go to `$W/probe`. The whole list took 3 hours 38 minutes on the maintainer's machine. Speed Metal Oxide's runs took 1 hour 44 minutes of that and QuickUMLS's 1 hour 54 minutes.

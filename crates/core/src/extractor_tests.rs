@@ -12,6 +12,7 @@ use crate::{
 };
 
 /// A copy of `Matcher`'s matching code before M5, kept as a test-only oracle for P1 and P2.
+/// M7a added the `rank_by_similarity` entry order, written here independently of the crate's.
 mod oracle {
     use std::cmp::Ordering;
     use std::collections::BTreeMap;
@@ -29,6 +30,15 @@ mod oracle {
     fn entry_order(a: &MatchEntry, b: &MatchEntry) -> Ordering {
         rank(b)
             .total_cmp(&rank(a))
+            .then_with(|| a.concept_id.cmp(&b.concept_id))
+            .then_with(|| a.term.cmp(&b.term))
+    }
+
+    fn similarity_first(a: &MatchEntry, b: &MatchEntry) -> Ordering {
+        let key = |entry: &MatchEntry| (entry.similarity, entry.preferred);
+        key(b)
+            .partial_cmp(&key(a))
+            .unwrap()
             .then_with(|| a.concept_id.cmp(&b.concept_id))
             .then_with(|| a.term.cmp(&b.term))
     }
@@ -118,7 +128,11 @@ mod oracle {
             }
         }
         let mut entries: Vec<_> = best.into_values().collect();
-        entries.sort_by(entry_order);
+        if options.rank_by_similarity {
+            entries.sort_by(similarity_first);
+        } else {
+            entries.sort_by(entry_order);
+        }
         Ok(entries)
     }
 
@@ -194,6 +208,7 @@ fn random_source_options(rng: &mut Rng, lowercase: bool) -> SourceOptions {
         },
         accepted_categories: random_categories(rng),
         keep_uppercase: !lowercase && rng.chance(30),
+        rank_by_similarity: rng.chance(50),
     }
 }
 
@@ -232,6 +247,7 @@ fn match_options(options: &SourceOptions, call: CallOptions, rules: &SpanRules) 
         overlapping_criteria: options.overlapping_criteria,
         accepted_categories: options.accepted_categories.clone(),
         keep_uppercase: options.keep_uppercase,
+        rank_by_similarity: options.rank_by_similarity,
         best_match: call.best_match,
         ignore_syntax: call.ignore_syntax,
         span_rules: rules.clone(),

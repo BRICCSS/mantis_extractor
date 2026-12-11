@@ -3,7 +3,8 @@
 For each index, filter and threshold with the runs saved:
 
 - D12 item 2 (invalid middle tokens): Speed Metal Oxide over spaCy tokens with its default
-  (stop_at_invalid_middle = true) against the same with QuickUMLS's behavior (--compat).
+  (stop_at_invalid_middle = true) against the same with QuickUMLS's behavior (--compat). Runs
+  made after M7a also differ here in entry order (rank_by_similarity, D12 item 5).
 - QuickUMLS against Speed Metal Oxide with --compat, so only D12 items 1 and 3 remain. Each
   prediction found by one engine only is labeled:
   - tie (D12 item 1): the same span in both, and the other engine's concept is in this engine's

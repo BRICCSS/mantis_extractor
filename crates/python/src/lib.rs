@@ -288,7 +288,8 @@ impl Matcher {
     #[allow(clippy::too_many_arguments)]
     #[pyo3(signature = (text, *, threshold=0.7, similarity_name="jaccard", window=5, min_match_length=3,
         overlapping_criteria="score", accepted_categories=None, accepted_semtypes=None,
-        keep_uppercase=false, best_match=true, ignore_syntax=false, stopwords=None))]
+        keep_uppercase=false, rank_by_similarity=true, best_match=true, ignore_syntax=false,
+        stopwords=None))]
     fn r#match(
         &self,
         py: Python<'_>,
@@ -301,6 +302,7 @@ impl Matcher {
         accepted_categories: Option<&Bound<'_, PyAny>>,
         accepted_semtypes: Option<&Bound<'_, PyAny>>,
         keep_uppercase: bool,
+        rank_by_similarity: bool,
         best_match: bool,
         ignore_syntax: bool,
         stopwords: Option<&Bound<'_, PyAny>>,
@@ -316,6 +318,7 @@ impl Matcher {
                 .map_err(PyValueError::new_err)?,
             accepted_categories,
             keep_uppercase,
+            rank_by_similarity,
             best_match,
             ignore_syntax,
             span_rules: span_rules(stopwords, true)?,
@@ -452,7 +455,7 @@ impl Source {
     #[allow(clippy::too_many_arguments)]
     #[pyo3(signature = (vocabulary, name=None, *, threshold=0.7, similarity_name="jaccard",
         window=5, min_match_length=3, overlapping_criteria="score", accepted_categories=None,
-        accepted_semtypes=None, keep_uppercase=false))]
+        accepted_semtypes=None, keep_uppercase=false, rank_by_similarity=true))]
     fn new(
         vocabulary: Bound<'_, Vocabulary>,
         name: Option<String>,
@@ -464,6 +467,7 @@ impl Source {
         accepted_categories: Option<&Bound<'_, PyAny>>,
         accepted_semtypes: Option<&Bound<'_, PyAny>>,
         keep_uppercase: bool,
+        rank_by_similarity: bool,
     ) -> PyResult<Self> {
         let options = SourceOptions {
             threshold,
@@ -475,6 +479,7 @@ impl Source {
                 .map_err(PyValueError::new_err)?,
             accepted_categories: category_filter(accepted_categories, accepted_semtypes)?,
             keep_uppercase,
+            rank_by_similarity,
         };
         Ok(Self {
             inner: speed_metal_oxide::Source {

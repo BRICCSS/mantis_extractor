@@ -52,6 +52,10 @@ struct Run {
     overlapping_criteria: String,
     accepted_categories: Option<HashSet<String>>,
     keep_uppercase: bool,
+    /// Similarity-first entry order (D12 item 5). Absent means off: this example reproduces
+    /// QuickUMLS, and the saved M3 option files predate the option.
+    #[serde(default)]
+    rank_by_similarity: bool,
     best_match: bool,
     ignore_syntax: bool,
     stop_at_invalid_middle: bool,
@@ -169,6 +173,7 @@ fn main() -> Result<()> {
             overlapping_criteria: run.overlapping_criteria.parse()?,
             accepted_categories: run.accepted_categories,
             keep_uppercase: run.keep_uppercase,
+            rank_by_similarity: run.rank_by_similarity,
             best_match: run.best_match,
             ignore_syntax: run.ignore_syntax,
             span_rules: SpanRules {

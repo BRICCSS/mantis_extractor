@@ -328,17 +328,29 @@ fn punctuation_and_brackets_in_windows() {
 #[test]
 fn synonym_selection_and_group_ranking_have_distinct_priorities() {
     // §6: drovex and each near synonym share dro, rov, ove; Jaccard = 3/5.
-    // Equal-scoring synonyms use preference then lexical order. Across concepts
-    // the preferred near synonym (1.6) ranks above the nonpreferred exact term (1).
+    // Equal-scoring synonyms use preference then lexical order. In QuickUMLS order
+    // (rank_by_similarity off), across concepts the preferred near synonym (1.6)
+    // ranks above the nonpreferred exact term (1).
     let m = matcher(Default::default());
     let options = MatchOptions {
         threshold: 0.6,
+        rank_by_similarity: false,
         ..exact()
     };
     let groups = m.match_text("drovex", &options).unwrap();
     assert_eq!(ids(&groups[0]), ["C9000012", "C9000014", "C9000013"]);
     let terms: Vec<_> = groups[0].iter().map(|e| e.term.as_str()).collect();
     assert_eq!(terms, ["drovec", "drovex", "drovea"]);
+    // D12 item 5, the default order: the exact term (1) comes first, then the
+    // preferred near synonym before the nonpreferred one at the same 3/5.
+    let similarity_first = MatchOptions {
+        rank_by_similarity: true,
+        ..options.clone()
+    };
+    let groups = m.match_text("drovex", &similarity_first).unwrap();
+    assert_eq!(ids(&groups[0]), ["C9000014", "C9000012", "C9000013"]);
+    let terms: Vec<_> = groups[0].iter().map(|e| e.term.as_str()).collect();
+    assert_eq!(terms, ["drovex", "drovec", "drovea"]);
     // The exact nonpreferred synonym still beats a preferred approximate synonym for the same concept.
     let groups = m.match_text("droveb", &options).unwrap();
     assert_eq!(ids(&groups[0]), ["C9000012", "C9000013", "C9000014"]);

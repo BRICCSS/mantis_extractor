@@ -87,7 +87,8 @@ def component_config(kind: str, run: dict[str, Any], index: str, stopwords: list
             "ignore_syntax": run["ignore_syntax"],
             "result_type": "ents",
         }
-    source = shared | {"index": index}
+    # QuickUMLS's entry order (D12 item 5), as M3's saved groups have it.
+    source = shared | {"index": index, "rank_by_similarity": False}
     if run["accepted_categories"] is not None:
         source["accepted_categories"] = run["accepted_categories"]
     return {

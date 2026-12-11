@@ -6,8 +6,9 @@ builds it. Three engines:
 - quickumls: QuickUMLS._match over en_core_web_sm tokens, as tools/compare/agreement_umls.py
   runs it;
 - smo: Speed Metal Oxide over the same tokens, through the spaCy component's token-array path,
-  with QuickUMLS's stopwords. --compat sets stop_at_invalid_middle = false, as QuickUMLS behaves
-  (D12 item 2); without it the default (true) is used;
+  with QuickUMLS's stopwords. --compat sets stop_at_invalid_middle = false and
+  rank_by_similarity = false, as QuickUMLS behaves (D12 items 2 and 5); without it the defaults
+  (both true) are used;
 - smo-builtin: Speed Metal Oxide's own tokenizer and its defaults (Matcher.match), the line a
   user gets out of the box.
 
@@ -91,7 +92,12 @@ def load_run(path: Path) -> dict[str, Any]:
 
 
 def rank(entry: Entry) -> float:
-    """Both engines order a group's entries by similarity plus the preferred flag, descending."""
+    """QuickUMLS's entry order key: similarity plus the preferred flag, descending.
+
+    Speed Metal Oxide uses it with rank_by_similarity off (--compat, and every M7 run). With it
+    on, entries sort by similarity, then the preferred flag; two entries then have the same rank
+    exactly when both keys are equal, so tied() still counts true ties.
+    """
     return float(entry[1]) + int(entry[2])
 
 
@@ -244,6 +250,7 @@ def smo_engine(index: str, threshold: float, semtypes: list[str] | None, compat:
                 "umls",
                 threshold=threshold,
                 accepted_semtypes=semtypes,
+                rank_by_similarity=not compat,
                 **OPTIONS,
             )
         ],
@@ -417,6 +424,7 @@ def one(args: argparse.Namespace) -> None:
         "options": OPTIONS,
         "stopwords": "quickumls" if args.engine != "smo-builtin" else "default",
         "stop_at_invalid_middle": None if args.engine == "quickumls" else not args.compat,
+        "rank_by_similarity": None if args.engine == "quickumls" else not args.compat,
         "count": count,
         "complete": complete,
         "warmup": WARMUP,
@@ -476,7 +484,9 @@ def main() -> None:
     parser.add_argument("command", choices=("parse", "run", "one"))
     parser.add_argument("--work", type=Path, default=ROOT / "target/m7")
     parser.add_argument("--engine", choices=ENGINES)
-    parser.add_argument("--compat", action="store_true", help="smo: stop_at_invalid_middle=false")
+    parser.add_argument(
+        "--compat", action="store_true", help="smo: QuickUMLS's span and entry order rules"
+    )
     parser.add_argument("--index")
     parser.add_argument("--label", default="all", help="names the index in run names")
     parser.add_argument("--filter", choices=("st21pv", "none"), default="st21pv")

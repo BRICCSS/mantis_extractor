@@ -15,8 +15,10 @@ use crate::{
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum OverlappingCriteria {
     /// Higher similarity of the group's first entry, then longer original character interval.
-    /// The first entry is the highest by similarity plus one for a preferred term, so it can
-    /// be a preferred term with a lower similarity than another entry (reference §§6–7).
+    /// Which entry is first depends on `rank_by_similarity`: by default it has the highest
+    /// similarity. With the option off it is the highest by similarity plus one for a preferred
+    /// term, so it can be a preferred term with a lower similarity than another entry
+    /// (reference §§6–7).
     #[default]
     Score,
     /// Longer original character interval, then higher similarity of the group's first entry.
@@ -52,6 +54,9 @@ pub struct MatchOptions {
     pub accepted_categories: Option<HashSet<String>>,
     /// Preserve uppercase queries against a case-sensitive index.
     pub keep_uppercase: bool,
+    /// Order a group's entries by similarity first (default true). See
+    /// [`SourceOptions::rank_by_similarity`](crate::SourceOptions::rank_by_similarity).
+    pub rank_by_similarity: bool,
     /// Greedily keep only nonoverlapping match groups (default true).
     pub best_match: bool,
     /// Enumerate all token windows, bypassing syntax rules (default false).
@@ -70,6 +75,7 @@ impl Default for MatchOptions {
             overlapping_criteria: OverlappingCriteria::Score,
             accepted_categories: None,
             keep_uppercase: false,
+            rank_by_similarity: true,
             best_match: true,
             ignore_syntax: false,
             span_rules: SpanRules::default(),
@@ -104,10 +110,21 @@ impl MatchEntry {
     }
 }
 
-/// Entry order within a group: (similarity + preferred) descending, then concept ID, then term.
+/// QuickUMLS entry order within a group: (similarity + preferred) descending, then concept ID,
+/// then term (reference §6).
 pub(crate) fn entry_order(a: &MatchEntry, b: &MatchEntry) -> Ordering {
     b.rank()
         .total_cmp(&a.rank())
+        .then_with(|| a.concept_id.cmp(&b.concept_id))
+        .then_with(|| a.term.cmp(&b.term))
+}
+
+/// Similarity-first entry order within a group: similarity descending, then preferred before
+/// not preferred, then concept ID, then term.
+pub(crate) fn similarity_order(a: &MatchEntry, b: &MatchEntry) -> Ordering {
+    b.similarity
+        .total_cmp(&a.similarity)
+        .then_with(|| b.preferred.cmp(&a.preferred))
         .then_with(|| a.concept_id.cmp(&b.concept_id))
         .then_with(|| a.term.cmp(&b.term))
 }
@@ -222,9 +239,12 @@ impl Matcher {
 
     /// Match caller-supplied tokens. Within a span each concept keeps its highest
     /// reported score. Equal scores favor a preferred synonym, then the lexical
-    /// first term. Entries sort by (similarity + preferred) descending, concept
-    /// ID ascending, then term ascending. Without best_match, groups follow span
-    /// generation order. With best_match, equal priority keys retain that order.
+    /// first term. By default entries sort by similarity descending, preferred
+    /// first, concept ID ascending, then term ascending. With
+    /// `rank_by_similarity` off they sort by (similarity + preferred) descending,
+    /// concept ID ascending, then term ascending, as QuickUMLS does. Best match
+    /// uses the first entry's similarity under whichever order is in effect.
+    /// Without best_match, groups follow span generation order. With best_match, equal priority keys retain that order.
     pub fn match_tokens(
         &self,
         text: &str,
@@ -243,6 +263,7 @@ impl Matcher {
                 overlapping_criteria: options.overlapping_criteria,
                 accepted_categories: options.accepted_categories.as_ref(),
                 keep_uppercase: options.keep_uppercase,
+                rank_by_similarity: options.rank_by_similarity,
             },
         };
         let call = CallOptions {
@@ -289,11 +310,10 @@ mod tests {
         );
     }
 
-    #[test]
-    fn overlap_key_is_the_first_entry_similarity() {
-        // Reference §6 orders a group's entries by similarity + preferred, and §7 ranks groups
-        // by their first entry. A preferred term with a lower similarity comes first, so its
-        // similarity, not the group's highest, is the group's key.
+    /// Three concepts: a synonym "amber spindle", a preferred "amber spindles" and a synonym
+    /// "spindle". On "amber spindle" the long span finds the synonym at 1.0 and the preferred
+    /// term below 1.0; the short span "spindle" finds its synonym at 1.0.
+    fn preferred_below_synonym() -> Matcher {
         let conso = "C9000001|ENG|S|L1|PF|S1|N|A1||||SRC|SY|1|amber spindle|0|N||\n\
                      C9000002|ENG|P|L2|PF|S2|Y|A2||||SRC|PT|2|amber spindles|0|N||\n\
                      C9000003|ENG|S|L3|PF|S3|N|A3||||SRC|SY|3|spindle|0|N||\n";
@@ -301,7 +321,61 @@ mod tests {
                    C9000002|T902|A2|Test|AT2||\n\
                    C9000003|T903|A3|Test|AT3||\n";
         let store = load_rrf(conso.as_bytes(), sty.as_bytes(), BuildOptions::default()).unwrap();
-        let matcher = Matcher::new(store).unwrap();
+        Matcher::new(store).unwrap()
+    }
+
+    fn concept_ids(group: &MatchGroup) -> Vec<&str> {
+        group.iter().map(|e| e.concept_id.as_str()).collect()
+    }
+
+    #[test]
+    fn rank_by_similarity_is_on_by_default() {
+        // D12 item 5: SMO orders entries by similarity first unless the caller opts out.
+        assert!(MatchOptions::default().rank_by_similarity);
+        assert!(crate::SourceOptions::default().rank_by_similarity);
+    }
+
+    #[test]
+    fn overlap_key_is_the_first_entry_similarity() {
+        // QuickUMLS order (rank_by_similarity off). Reference §6 orders a group's entries by
+        // similarity + preferred, and §7 ranks groups by their first entry. A preferred term
+        // with a lower similarity comes first, so its similarity, not the group's highest, is
+        // the group's key.
+        let matcher = preferred_below_synonym();
+        let quickumls = MatchOptions {
+            rank_by_similarity: false,
+            ..Default::default()
+        };
+        let text = "amber spindle";
+        let all = matcher
+            .match_text(
+                text,
+                &MatchOptions {
+                    best_match: false,
+                    ..quickumls.clone()
+                },
+            )
+            .unwrap();
+        let long = all.iter().find(|g| g[0].end - g[0].start == 13).unwrap();
+        let short = all.iter().find(|g| g[0].span_text == "spindle").unwrap();
+        // The long span's first entry is the preferred, less similar term.
+        assert_eq!(concept_ids(long), ["C9000002", "C9000001"]);
+        assert!(long[0].preferred && long[0].similarity < 1.0);
+        assert_eq!(long[1].similarity, 1.0);
+        assert_eq!(short[0].similarity, 1.0);
+        // Ranked by first entries, "spindle" (1.0) beats "amber spindle" (below 1.0). Ranked by
+        // each group's highest similarity, the two would tie and the longer span would win.
+        let best = matcher.match_text(text, &quickumls).unwrap();
+        assert_eq!(best.len(), 1);
+        assert_eq!(best[0][0].span_text, "spindle");
+    }
+
+    #[test]
+    fn similarity_first_order_changes_the_surviving_span() {
+        // D12 item 5, the default: the more similar synonym comes before the preferred term,
+        // so the long span's key is 1.0. It ties with "spindle" and the longer span wins
+        // (reference §7's tie-break by length), unlike the QuickUMLS order above.
+        let matcher = preferred_below_synonym();
         let text = "amber spindle";
         let all = matcher
             .match_text(
@@ -313,20 +387,39 @@ mod tests {
             )
             .unwrap();
         let long = all.iter().find(|g| g[0].end - g[0].start == 13).unwrap();
-        let short = all.iter().find(|g| g[0].span_text == "spindle").unwrap();
-        // The long span's first entry is the preferred, less similar term.
-        assert_eq!(long[0].concept_id, "C9000002");
-        assert!(long[0].preferred && long[0].similarity < 1.0);
-        assert!(
-            long.iter()
-                .any(|e| e.concept_id == "C9000001" && e.similarity == 1.0)
-        );
-        assert_eq!(short[0].similarity, 1.0);
-        // Ranked by first entries, "spindle" (1.0) beats "amber spindle" (below 1.0). Ranked by
-        // each group's highest similarity, the two would tie and the longer span would win.
+        assert_eq!(concept_ids(long), ["C9000001", "C9000002"]);
+        assert_eq!(long[0].similarity, 1.0);
         let best = matcher.match_text(text, &MatchOptions::default()).unwrap();
         assert_eq!(best.len(), 1);
-        assert_eq!(best[0][0].span_text, "spindle");
+        assert_eq!(best[0][0].span_text, "amber spindle");
+        assert_eq!(best[0][0].concept_id, "C9000001");
+    }
+
+    #[test]
+    fn similarity_first_order_breaks_ties_by_preferred_then_concept_then_term() {
+        // D12 item 5: at equal similarity a preferred term comes first; then concept ID and
+        // term ascending. With all four entries at 1.0, both orders agree (reference §6).
+        let conso = "C9000014|ENG|S|L1|PF|S1|N|A1||||SRC|SY|1|amber spindle|0|N||\n\
+                     C9000013|ENG|S|L2|PF|S2|N|A2||||SRC|SY|2|amber spindle|0|N||\n\
+                     C9000012|ENG|P|L3|PF|S3|Y|A3||||SRC|PT|3|amber spindle|0|N||\n\
+                     C9000011|ENG|S|L4|PF|S4|N|A4||||SRC|SY|4|amber spindle|0|N||\n";
+        let sty = "C9000011|T901|A1|Test|AT1||\n\
+                   C9000012|T902|A2|Test|AT2||\n\
+                   C9000013|T903|A3|Test|AT3||\n\
+                   C9000014|T904|A4|Test|AT4||\n";
+        let store = load_rrf(conso.as_bytes(), sty.as_bytes(), BuildOptions::default()).unwrap();
+        let matcher = Matcher::new(store).unwrap();
+        let expected = ["C9000012", "C9000011", "C9000013", "C9000014"];
+        for rank_by_similarity in [true, false] {
+            let options = MatchOptions {
+                rank_by_similarity,
+                ..Default::default()
+            };
+            let groups = matcher.match_text("amber spindle", &options).unwrap();
+            assert_eq!(groups.len(), 1);
+            assert!(groups[0].iter().all(|e| e.similarity == 1.0));
+            assert_eq!(concept_ids(&groups[0]), expected, "{rank_by_similarity}");
+        }
     }
 
     #[test]

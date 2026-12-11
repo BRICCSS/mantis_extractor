@@ -437,6 +437,8 @@ impl MatchArgs {
                 .take()
                 .map(|items| items.into_iter().collect()),
             keep_uppercase: self.keep_uppercase,
+            // Not a CLI option yet (M7a): the core default.
+            rank_by_similarity: MatchOptions::default().rank_by_similarity,
             best_match: call.best_match,
             ignore_syntax: call.ignore_syntax,
             span_rules: SpanRules {
