@@ -11,14 +11,15 @@ The project is in early development. It is written with help from coding agents,
 
 ## Architecture
 
-A `Vocabulary` is one index, built in memory from RRF files or opened from an index file that any number of processes can share. An `Extractor` matches several vocabularies at once: each source pairs a vocabulary with its own settings, the text is tokenized and windowed once, and every match carries its source. `Matcher` is the one-source case. The Rust CLI and the Python package call the same Rust code. Solid arrows show the implemented paths. Dotted arrows show planned integrations.
+A `Vocabulary` is one index, built in memory from delimited text files or opened from an index file that any number of processes can share. An `Extractor` matches several vocabularies at once: each source pairs a vocabulary with its own settings, the text is tokenized and windowed once, and every match carries its source. `Matcher` is the one-source case. The Rust CLI and the Python package call the same Rust code. Solid arrows show the implemented paths. Dotted arrows show planned integrations.
 
 ```mermaid
 flowchart TD
     subgraph inputs["Vocabulary inputs"]
-        umls["UMLS RRF · MRCONSO and MRSTY"]
-        geonames["GeoNames TSV · M9 target"]
-        skos["SKOS / AGROVOC · later"]
+        umls["UMLS or RxNorm RRF · MRCONSO and MRSTY"]
+        delimited["Other UTF-8 delimited text · CSV, TSV, pipe-separated"]
+        mappingfile["Mapping file · TOML written by the user"]
+        delimited --- mappingfile
     end
 
     subgraph clients["Entry points"]
@@ -26,12 +27,12 @@ flowchart TD
         api["Python API · python/speed_metal_oxide"]
         spacy["spaCy / medspaCy component · M6"]
         ext["PyO3 extension · crates/python"]
-        api -->|"re-exports Matcher, Vocabulary, Source, Extractor, ConceptMatch, build_index"| ext
+        api -->|"re-exports Matcher, Vocabulary, Source, Extractor, ConceptMatch, build_index, build_index_from_mapping"| ext
         spacy -.->|"Doc tokens, offsets and annotations"| ext
     end
 
     subgraph core["Rust library · crates/core"]
-        rrf["RRF loader"]
+        mapping["Mapping reader · csv crate · RRF is a built-in mapping"]
         builder["ConceptStoreBuilder"]
         store["ConceptStore"]
         file["Index file · pointer and memory-mapped data file"]
@@ -39,7 +40,7 @@ flowchart TD
         tokenizer["SimpleTokenizer"]
         extractor["Extractor · spans once, then per source: CPMerge retrieval, rescoring, grouping, overlap resolution"]
         matcher["Matcher · one-source extractor, options per call"]
-        rrf -->|"terms, IDs, preferred flags and categories"| builder
+        mapping -->|"terms, IDs, preferred flags and categories"| builder
         builder --> store
         store -->|"build_index"| file
         store -->|"in memory"| vocab
@@ -50,18 +51,21 @@ flowchart TD
         tokenizer -->|"tokens with UTF-8 byte offsets"| extractor
     end
 
-    umls --> rrf
-    geonames -.->|"planned loader"| builder
-    skos -.->|"planned loader"| builder
-    cli --> rrf
+    umls --> mapping
+    mappingfile --> mapping
+    cli --> mapping
     cli --> file
     cli -->|"match_text"| extractor
-    ext --> rrf
+    ext --> mapping
     ext --> file
     ext -->|"match_text"| extractor
     ext -.->|"match_tokens via planned binding"| extractor
     extractor -->|"match groups tagged with their source"| output["CLI JSONL or Python ConceptMatch groups · character offsets"]
 ```
+
+## Using your own vocabulary
+
+Every vocabulary is read the same way: UTF-8 delimited text files (CSV, TSV, pipe-separated and others) described by a mapping file you write in TOML, which says what each column means. UMLS and RxNorm RRF files use a built-in mapping (`--mrconso` and `--mrsty`). The worked example in [docs/examples/geonames/](docs/examples/geonames/) builds a vocabulary of place names step by step, from the command line, a config file and Python.
 
 ## Index file format
 

@@ -1,10 +1,12 @@
-use std::fs::File;
-use std::io::{self, BufRead, BufReader};
+//! UMLS RRF input: shorthands for the built-in RRF mapping ([`Mapping::rrf`], R9.4).
+
+use std::io::{self, BufRead, Read};
 use std::path::{Path, PathBuf};
 
 use thiserror::Error;
 
-use crate::{BuildOptions, ConceptStore, ConceptStoreBuilder};
+use crate::mapping::{Failure, FailureKind, load};
+use crate::{BuildOptions, ConceptStore, Mapping};
 
 /// A malformed row or read failure. Only the source table and line are reported.
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -27,96 +29,79 @@ pub enum RrfFileError {
     Row(PathBuf, RrfError),
 }
 
-struct TableError {
-    row: RrfError,
-    io: Option<io::ErrorKind>,
-}
+const TABLES: [&str; 2] = ["MRCONSO", "MRSTY"];
 
-fn read_rows(
-    reader: impl BufRead,
-    table: &'static str,
-    width: usize,
-    mut visit: impl FnMut(&[&str]) -> bool,
-) -> Result<(), TableError> {
-    for (index, row) in reader.lines().enumerate() {
-        let error = |io| TableError {
-            row: RrfError {
-                table,
-                line: index + 1,
-            },
-            io,
-        };
-        let row = row.map_err(|e| error(Some(e.kind())))?;
-        let mut fields: Vec<_> = row.split('|').collect();
-        if fields.len() == width + 1 && fields.last() == Some(&"") {
-            fields.pop();
-        }
-        if fields.len() != width || fields[0].is_empty() || !visit(&fields) {
-            return Err(error(None));
-        }
+/// The table and line of a failure, or `None` for an I/O error other than invalid data.
+fn row_error(failure: &Failure) -> Option<RrfError> {
+    let table = TABLES[failure.file.min(1)];
+    match &failure.kind {
+        FailureKind::Row(line) => Some(RrfError { table, line: *line }),
+        FailureKind::Io(io::ErrorKind::InvalidData, line) => Some(RrfError { table, line: *line }),
+        _ => None,
     }
-    Ok(())
 }
 
-/// Load MRCONSO and MRSTY from UTF-8 RRF readers. The first normalized
-/// (concept ID, term) row determines its preferred flag.
+/// Load MRCONSO and MRSTY from UTF-8 RRF readers through [`Mapping::rrf`]. Terms come from rows
+/// whose `LAT` equals `options.language`; the first normalized (concept ID, term) row
+/// determines its preferred flag. Empty terms, and terms that normalize to nothing, are skipped.
 pub fn load_rrf(
     conso: impl BufRead,
     sty: impl BufRead,
     options: BuildOptions,
 ) -> Result<ConceptStore, RrfError> {
-    load_tables(conso, sty, options).map_err(|e| e.row)
+    let mapping = Mapping::rrf(
+        Path::new("MRCONSO.RRF"),
+        Path::new("MRSTY.RRF"),
+        &options.language,
+    );
+    let readers: Vec<Box<dyn Read + '_>> = vec![Box::new(conso), Box::new(sty)];
+    load(
+        &mapping,
+        readers,
+        options.lowercase,
+        options.normalize_unicode,
+    )
+    .map_err(|failure| {
+        let line = match failure.kind {
+            FailureKind::Io(_, line) | FailureKind::Row(line) => line,
+            _ => 0,
+        };
+        row_error(&failure).unwrap_or(RrfError {
+            table: TABLES[failure.file.min(1)],
+            line,
+        })
+    })
 }
 
-/// Load UTF-8 RRF files, identifying failed paths and malformed line numbers.
+/// Load UTF-8 RRF files through [`Mapping::rrf`], identifying failed paths and malformed line
+/// numbers. Both files are opened before either is read.
 pub fn load_rrf_files(
     conso: &Path,
     sty: &Path,
     options: BuildOptions,
 ) -> Result<ConceptStore, RrfFileError> {
     let open = |path: &Path| {
-        File::open(path)
-            .map(BufReader::new)
+        std::fs::File::open(path)
+            .map(|f| Box::new(f) as Box<dyn Read>)
             .map_err(|e| RrfFileError::Io(path.to_owned(), e.kind()))
     };
-    load_tables(open(conso)?, open(sty)?, options).map_err(|error| {
-        let path = if error.row.table == "MRCONSO" {
-            conso
-        } else {
-            sty
-        }
-        .to_owned();
-        match error.io {
-            None | Some(io::ErrorKind::InvalidData) => RrfFileError::Row(path, error.row),
-            Some(kind) => RrfFileError::Io(path, kind),
+    let readers = vec![open(conso)?, open(sty)?];
+    let mapping = Mapping::rrf(conso, sty, &options.language);
+    load(
+        &mapping,
+        readers,
+        options.lowercase,
+        options.normalize_unicode,
+    )
+    .map_err(|failure| {
+        let path = if failure.file == 0 { conso } else { sty }.to_owned();
+        match (row_error(&failure), failure.kind) {
+            (Some(row), _) => RrfFileError::Row(path, row),
+            (None, FailureKind::Io(kind, _)) => RrfFileError::Io(path, kind),
+            // The built-in mapping names only columns every RRF row has, and two readers.
+            (None, _) => RrfFileError::Io(path, io::ErrorKind::InvalidData),
         }
     })
-}
-
-fn load_tables(
-    conso: impl BufRead,
-    sty: impl BufRead,
-    options: BuildOptions,
-) -> Result<ConceptStore, TableError> {
-    let language = options.language.clone();
-    let mut builder = ConceptStoreBuilder::new(options);
-    read_rows(conso, "MRCONSO", 18, |fields| {
-        if fields[1].is_empty() {
-            return false;
-        }
-        if fields[1] == language {
-            builder.add_term(fields[14], fields[0], fields[6] == "Y");
-        }
-        true
-    })?;
-    read_rows(sty, "MRSTY", 6, |fields| {
-        if fields[1].is_empty() {
-            return false;
-        }
-        builder.add_category(fields[0], fields[1]);
-        true
-    })?;
-    Ok(builder.build())
 }
 
 #[cfg(test)]
@@ -158,5 +143,25 @@ mod tests {
             error.to_string(),
             "invalid or unreadable MRCONSO row at line 1"
         );
+    }
+
+    #[test]
+    fn rows_with_and_without_the_trailing_bar_and_empty_required_fields() {
+        // Reference §1 and the pre-M9a loader: a row may end with the RRF trailing `|` or not;
+        // an empty CUI, LAT or TUI is an error, an empty STR is skipped (M9a task, decision 8).
+        let conso = "C9000001|ENG|||||Y||||||||amber|||\nC9000002|ENG|||||Y||||||||cinder||||\nC9000003|ENG|||||Y|||||||||||\n";
+        let sty = "C9000001|T901||||\nC9000002|T902|||||\n";
+        let store = load_rrf(conso.as_bytes(), sty.as_bytes(), BuildOptions::default()).unwrap();
+        assert_eq!(store.terms().collect::<Vec<_>>(), ["amber", "cinder"]);
+        for (conso, sty, table) in [
+            ("|ENG|||||Y||||||||amber||||", "", "MRCONSO"),
+            ("C9000001||||||Y||||||||amber||||", "", "MRCONSO"),
+            ("", "C9000001||||||", "MRSTY"),
+            ("", "|T901|||||", "MRSTY"),
+        ] {
+            let error =
+                load_rrf(conso.as_bytes(), sty.as_bytes(), BuildOptions::default()).unwrap_err();
+            assert_eq!(error, RrfError { table, line: 1 }, "{conso:?} {sty:?}");
+        }
     }
 }

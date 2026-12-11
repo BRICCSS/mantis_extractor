@@ -1,0 +1,8 @@
+# Match text against GeoNames places with `speed-metal-oxide match --config extractor.toml`.
+# The vocabulary is built from the mapping each time the command runs.
+
+[[source]]
+name = "geonames"
+type = "mapping"
+mapping = "geonames.toml"   # relative to this file
+threshold = 0.8

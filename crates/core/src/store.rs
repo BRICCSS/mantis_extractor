@@ -47,6 +47,11 @@ impl ConceptStoreBuilder {
             .or_insert(preferred);
     }
 
+    /// Whether a term has been added for this concept ID.
+    pub fn has_concept(&self, concept_id: &str) -> bool {
+        self.ids.contains_key(concept_id)
+    }
+
     /// Add a category before or after its terms. Concepts without terms are omitted.
     pub fn add_category(&mut self, concept_id: &str, category: &str) {
         self.categories

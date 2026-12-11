@@ -5,7 +5,7 @@
 mod token_array;
 
 use std::collections::HashSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use pyo3::buffer::PyBuffer;
@@ -14,8 +14,9 @@ use pyo3::prelude::*;
 use pyo3::pybacked::PyBackedStr;
 use pyo3::types::{PyDict, PySet, PyTuple};
 use speed_metal_oxide::{
-    BuildOptions, CallOptions, CharOffsets, IndexError, MatchEntry, MatchOptions, RrfFileError,
-    SourceGroup, SourceOptions, SpanRules, collect_stopwords, load_rrf_files,
+    BuildOptions, CallOptions, CharOffsets, ConceptStore, IndexError, LoadError, Mapping,
+    MappingError, MatchEntry, MatchOptions, RrfFileError, SourceGroup, SourceOptions, SpanRules,
+    collect_stopwords, load_mapping, load_rrf_files,
 };
 use token_array::{COLUMNS, Codes};
 
@@ -119,8 +120,8 @@ impl ConceptMatch {
 
 /// A vocabulary matcher that can be shared across threads.
 ///
-/// Built in memory with from_rrf, or opened from an index file with open. An opened matcher
-/// picks up a rebuilt index when reload is called.
+/// Built in memory with from_rrf or from_mapping, or opened from an index file with open. An
+/// opened matcher picks up a rebuilt index when reload is called.
 #[pyclass(frozen, module = "speed_metal_oxide._core")]
 struct Matcher {
     inner: speed_metal_oxide::Matcher,
@@ -141,6 +142,23 @@ fn rrf_error(error: RrfFileError) -> PyErr {
         RrfFileError::Io(..) => PyOSError::new_err(error.to_string()),
         RrfFileError::Row(..) => PyValueError::new_err(error.to_string()),
     }
+}
+
+/// Read a mapping file, then its data files. A file that can't be read raises OSError; a bad
+/// mapping or row raises ValueError, naming the file (and line) but never row text.
+fn load_from_mapping(
+    path: &Path,
+    lowercase: bool,
+    normalize_unicode: bool,
+) -> PyResult<ConceptStore> {
+    let mapping = Mapping::from_file(path).map_err(|error| match error {
+        MappingError::Io(..) => PyOSError::new_err(error.to_string()),
+        _ => PyValueError::new_err(error.to_string()),
+    })?;
+    load_mapping(&mapping, lowercase, normalize_unicode).map_err(|error| match error {
+        LoadError::Io(..) => PyOSError::new_err(error.to_string()),
+        _ => PyValueError::new_err(error.to_string()),
+    })
 }
 
 fn build_options(language: &str, lowercase: bool, normalize_unicode: bool) -> BuildOptions {
@@ -218,6 +236,26 @@ impl Matcher {
         let options = build_options(language, lowercase, normalize_unicode);
         let inner = py.detach(|| {
             let store = load_rrf_files(&mrconso, &mrsty, options).map_err(rrf_error)?;
+            speed_metal_oxide::Matcher::new(store).map_err(index_error)
+        })?;
+        Ok(Self { inner })
+    }
+
+    /// Load the files a mapping file describes and build the index with the GIL released.
+    ///
+    /// mapping is a TOML file that names UTF-8 delimited text files and their columns. Paths in
+    /// it resolve against its folder. A file that can't be read raises OSError; a bad mapping
+    /// or row raises ValueError.
+    #[staticmethod]
+    #[pyo3(signature = (mapping, *, lowercase=false, normalize_unicode=false))]
+    fn from_mapping(
+        py: Python<'_>,
+        mapping: PathBuf,
+        lowercase: bool,
+        normalize_unicode: bool,
+    ) -> PyResult<Self> {
+        let inner = py.detach(|| {
+            let store = load_from_mapping(&mapping, lowercase, normalize_unicode)?;
             speed_metal_oxide::Matcher::new(store).map_err(index_error)
         })?;
         Ok(Self { inner })
@@ -304,8 +342,8 @@ impl Matcher {
 
 /// An immutable, loaded vocabulary that several sources and extractors can share.
 ///
-/// Built in memory with from_rrf, or opened from an index file with open. reload switches every
-/// source that uses the vocabulary to a rebuilt index.
+/// Built in memory with from_rrf or from_mapping, or opened from an index file with open.
+/// reload switches every source that uses the vocabulary to a rebuilt index.
 #[pyclass(frozen, module = "speed_metal_oxide._core")]
 struct Vocabulary {
     inner: Arc<speed_metal_oxide::Vocabulary>,
@@ -327,6 +365,28 @@ impl Vocabulary {
         let options = build_options(language, lowercase, normalize_unicode);
         let inner = py.detach(|| {
             let store = load_rrf_files(&mrconso, &mrsty, options).map_err(rrf_error)?;
+            speed_metal_oxide::Vocabulary::new(store).map_err(index_error)
+        })?;
+        Ok(Self {
+            inner: Arc::new(inner),
+        })
+    }
+
+    /// Load the files a mapping file describes and build the index with the GIL released.
+    ///
+    /// mapping is a TOML file that names UTF-8 delimited text files and their columns. Paths in
+    /// it resolve against its folder. A file that can't be read raises OSError; a bad mapping
+    /// or row raises ValueError.
+    #[staticmethod]
+    #[pyo3(signature = (mapping, *, lowercase=false, normalize_unicode=false))]
+    fn from_mapping(
+        py: Python<'_>,
+        mapping: PathBuf,
+        lowercase: bool,
+        normalize_unicode: bool,
+    ) -> PyResult<Self> {
+        let inner = py.detach(|| {
+            let store = load_from_mapping(&mapping, lowercase, normalize_unicode)?;
             speed_metal_oxide::Vocabulary::new(store).map_err(index_error)
         })?;
         Ok(Self {
@@ -728,6 +788,33 @@ fn build_index(
     Ok(())
 }
 
+/// Build an index file from the files a mapping file describes, with the GIL released.
+///
+/// output is the pointer file; the data file is written beside it, as with build_index.
+/// source_name is checked, and the mapping read and checked, before any data file is read. A
+/// file that can't be read raises OSError; a bad mapping, row or name raises ValueError.
+#[pyfunction]
+#[pyo3(signature = (mapping, output, *, lowercase=false, normalize_unicode=false,
+    source_name=None))]
+fn build_index_from_mapping(
+    py: Python<'_>,
+    mapping: PathBuf,
+    output: PathBuf,
+    lowercase: bool,
+    normalize_unicode: bool,
+    source_name: Option<String>,
+) -> PyResult<()> {
+    // Fail before loading a large vocabulary.
+    if let Some(name) = &source_name {
+        speed_metal_oxide::check_source_name(name).map_err(index_error)?;
+    }
+    py.detach(|| {
+        let store = load_from_mapping(&mapping, lowercase, normalize_unicode)?;
+        speed_metal_oxide::build_index(&store, &output, source_name.as_deref()).map_err(index_error)
+    })?;
+    Ok(())
+}
+
 /// Fully check an index (checksum and structure) with the GIL released, and record the check.
 ///
 /// path may be a pointer file or a data file. With pointer, also write a pointer file there
@@ -748,7 +835,8 @@ mod _core {
 
     #[pymodule_export]
     use super::{
-        ConceptMatch, Extractor, Matcher, Source, Vocabulary, build_index, validate_index,
+        ConceptMatch, Extractor, Matcher, Source, Vocabulary, build_index,
+        build_index_from_mapping, validate_index,
     };
 
     /// Private, for the spaCy component: the number of columns of a token array.

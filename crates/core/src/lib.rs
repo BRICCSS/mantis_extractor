@@ -16,8 +16,8 @@
 #![warn(missing_docs)]
 
 mod extractor;
-mod geonames;
 mod index;
+mod mapping;
 mod matcher;
 mod ngrams;
 mod normalize;
@@ -35,14 +35,11 @@ pub use extractor::{
     CallOptions, CrossSource, Extractor, ExtractorBuilder, ExtractorError, Source, SourceGroup,
     SourceOptions,
 };
-pub use geonames::{
-    GeoNamesError, GeoNamesFileError, GeoNamesOptions, GeoNamesRowError, InvalidFeatureClass,
-    check_feature_class, load_geonames, load_geonames_files,
-};
 pub use index::{
     Damaged, IndexError, IndexInfo, MAX_CATEGORIES, MAX_CONCEPTS, MAX_TERMS, build_index,
     check_source_name, read_index_info, validate_index,
 };
+pub use mapping::{LoadError, Mapping, MappingError, load_mapping, load_mapping_from};
 pub use matcher::{MatchEntry, MatchError, MatchGroup, MatchOptions, Matcher, OverlappingCriteria};
 pub use normalize::{BuildOptions, IncompatibleCaseOptions};
 pub use retrieve::{CandidateRetriever, InvertedIndex, RetrievalAlgorithm};

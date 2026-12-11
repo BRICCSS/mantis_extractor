@@ -12,10 +12,9 @@ use std::process::ExitCode;
 use clap::{Args, Parser, Subcommand};
 use serde::Serialize;
 use speed_metal_oxide::{
-    BuildOptions, CallOptions, CharOffsets, Extractor, GeoNamesOptions, IndexInfo, MatchGroup,
-    MatchOptions, Matcher, Measure, OverlappingCriteria, SpanRules, build_index,
-    check_feature_class, check_source_name, collect_stopwords, load_geonames_files, load_rrf_files,
-    read_index_info, validate_index,
+    BuildOptions, CallOptions, CharOffsets, Extractor, IndexInfo, Mapping, MatchGroup,
+    MatchOptions, Matcher, Measure, OverlappingCriteria, SpanRules, build_index, check_source_name,
+    collect_stopwords, load_mapping, load_rrf_files, read_index_info, validate_index,
 };
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -33,7 +32,7 @@ enum Command {
     /// Match UTF-8 .txt files in a directory and write one JSON line per concept. With
     /// --config, match several sources described in a TOML file.
     Match(MatchArgs),
-    /// Build an index file from RRF tables or a GeoNames file and swap it in at PATH.
+    /// Build an index file from RRF tables or a mapping file and swap it in at PATH.
     Build(BuildArgs),
     /// Fully check an index (checksum and structure) and record the check.
     Validate(ValidateArgs),
@@ -62,61 +61,29 @@ impl BuildSettings {
     }
 }
 
-/// Source name recorded by `build --geonames` when `--source-name` isn't given.
-const GEONAMES_SOURCE: &str = "geonames";
-
 #[derive(Args)]
 struct BuildArgs {
     /// Path to the MRCONSO vocabulary table.
-    #[arg(long, required_unless_present = "geonames", requires = "mrsty")]
+    #[arg(long, required_unless_present = "mapping", requires = "mrsty")]
     mrconso: Option<PathBuf>,
     /// Path to the MRSTY category table.
-    #[arg(long, required_unless_present = "geonames", requires = "mrconso")]
+    #[arg(long, required_unless_present = "mapping", requires = "mrconso")]
     mrsty: Option<PathBuf>,
-    /// GeoNames main table (allCountries.txt, cities500.txt, ...), unzipped, instead of RRF
-    /// tables. Terms are `name` and `asciiname`; categories are the class (P), class and code
-    /// (P.PPLC) and country (FR).
+    /// Mapping file (TOML) that describes delimited text files and their columns, instead of
+    /// RRF tables. Its optional `language` label replaces --language.
     #[arg(
         long,
-        value_name = "PATH",
+        value_name = "FILE",
         conflicts_with_all = ["mrconso", "mrsty", "language"]
     )]
-    geonames: Option<PathBuf>,
-    /// GeoNames only: keep rows whose feature class (P) or class and code (P.PPLC) is listed.
-    #[arg(
-        long,
-        requires = "geonames",
-        conflicts_with_all = ["mrconso", "mrsty"],
-        value_delimiter = ',',
-        value_name = "P,A",
-        value_parser = feature_class
-    )]
-    feature_classes: Option<Vec<String>>,
-    /// GeoNames only: keep rows whose country code is listed, compared exactly.
-    #[arg(
-        long,
-        requires = "geonames",
-        conflicts_with_all = ["mrconso", "mrsty"],
-        value_delimiter = ',',
-        value_name = "FR,US"
-    )]
-    countries: Option<Vec<String>>,
-    /// GeoNames only: drop class P rows whose population is below N or empty.
-    #[arg(
-        long,
-        requires = "geonames",
-        conflicts_with_all = ["mrconso", "mrsty"],
-        value_name = "N"
-    )]
-    min_population: Option<u64>,
+    mapping: Option<PathBuf>,
     /// Index pointer file to create or replace. The data file is written beside it.
     #[arg(long, value_name = "PATH")]
     output: PathBuf,
     #[command(flatten)]
     settings: BuildSettings,
     /// Optional name recorded in the index header, which `match --config` uses when a source
-    /// has no name. Only A-Z, a-z, 0-9, '_', '-' and '.'. Defaults to "geonames" with
-    /// --geonames.
+    /// has no name. Only A-Z, a-z, 0-9, '_', '-' and '.'.
     #[arg(long, value_parser = source_name)]
     source_name: Option<String>,
 }
@@ -140,16 +107,34 @@ struct InfoArgs {
 #[derive(Args)]
 struct MatchArgs {
     /// Path to the MRCONSO vocabulary table.
-    #[arg(long, required_unless_present_any = ["index", "config"], requires = "mrsty")]
+    #[arg(
+        long,
+        required_unless_present_any = ["index", "config", "mapping"],
+        requires = "mrsty"
+    )]
     mrconso: Option<PathBuf>,
     /// Path to the MRSTY category table.
-    #[arg(long, required_unless_present_any = ["index", "config"], requires = "mrconso")]
+    #[arg(
+        long,
+        required_unless_present_any = ["index", "config", "mapping"],
+        requires = "mrconso"
+    )]
     mrsty: Option<PathBuf>,
+    /// Mapping file (TOML) that describes delimited text files and their columns, instead of
+    /// RRF tables. Its optional `language` label replaces --language.
+    #[arg(
+        long,
+        value_name = "FILE",
+        conflicts_with_all = ["mrconso", "mrsty", "language"]
+    )]
+    mapping: Option<PathBuf>,
     /// Index pointer file (or data file) from `build`, instead of RRF tables.
     #[arg(
         long,
         value_name = "PATH",
-        conflicts_with_all = ["mrconso", "mrsty", "language", "lowercase", "normalize_unicode"]
+        conflicts_with_all = [
+            "mrconso", "mrsty", "mapping", "language", "lowercase", "normalize_unicode",
+        ]
     )]
     index: Option<PathBuf>,
     /// TOML file describing several sources, their settings, stopwords and cross_source.
@@ -159,7 +144,7 @@ struct MatchArgs {
         long,
         value_name = "FILE",
         conflicts_with_all = [
-            "mrconso", "mrsty", "index", "language", "lowercase", "normalize_unicode",
+            "mrconso", "mrsty", "index", "mapping", "language", "lowercase", "normalize_unicode",
             "threshold", "similarity", "window", "min_match_length", "overlapping_criteria",
             "accepted_categories", "keep_uppercase", "stopwords",
         ]
@@ -209,13 +194,6 @@ struct MatchArgs {
 /// Checked before any vocabulary is loaded.
 fn source_name(value: &str) -> std::result::Result<String, String> {
     check_source_name(value)
-        .map(|()| value.to_owned())
-        .map_err(|e| e.to_string())
-}
-
-/// Checked before any vocabulary is loaded.
-fn feature_class(value: &str) -> std::result::Result<String, String> {
-    check_feature_class(value)
         .map(|()| value.to_owned())
         .map_err(|e| e.to_string())
 }
@@ -378,31 +356,22 @@ fn print_info(info: &IndexInfo) -> Result<()> {
 
 impl BuildArgs {
     fn run(self) -> Result<()> {
-        let (store, default_name) = match (&self.geonames, &self.mrconso, &self.mrsty) {
-            (Some(path), ..) => {
-                let filter = GeoNamesOptions {
-                    feature_classes: self
-                        .feature_classes
-                        .map(|items| items.into_iter().collect()),
-                    countries: self.countries.map(|items| items.into_iter().collect()),
-                    min_population: self.min_population.unwrap_or(0),
-                };
-                // The main table has no language column; the header records none.
-                let options = BuildOptions {
-                    language: String::new(),
-                    ..self.settings.options()
-                };
-                let store = load_geonames_files(path, options, &filter)?;
-                (store, Some(GEONAMES_SOURCE))
+        let store = match (&self.mapping, &self.mrconso, &self.mrsty) {
+            (Some(mapping), ..) => load_mapping(
+                &Mapping::from_file(mapping)?,
+                self.settings.lowercase,
+                self.settings.normalize_unicode,
+            )?,
+            (None, Some(mrconso), Some(mrsty)) => {
+                load_rrf_files(mrconso, mrsty, self.settings.options())?
             }
-            (None, Some(mrconso), Some(mrsty)) => (
-                load_rrf_files(mrconso, mrsty, self.settings.options())?,
-                None,
-            ),
-            _ => return Err("supply --geonames or both --mrconso and --mrsty".into()),
+            _ => return Err("supply --mapping or both --mrconso and --mrsty".into()),
         };
-        let source_name = self.source_name.as_deref().or(default_name);
-        print_info(&build_index(&store, &self.output, source_name)?)
+        print_info(&build_index(
+            &store,
+            &self.output,
+            self.source_name.as_deref(),
+        )?)
     }
 }
 
@@ -417,18 +386,39 @@ impl MatchArgs {
             let loaded = config::load(config)?;
             return Ok((Engine::Extractor(loaded.extractor, call), loaded.inputs));
         }
-        let (matcher, mut inputs) =
-            match (self.index.take(), self.mrconso.take(), self.mrsty.take()) {
-                (Some(index), ..) => {
-                    let data_file = read_index_info(&index)?.data_file;
-                    (Matcher::open(&index, false)?, vec![index, data_file])
-                }
-                (None, Some(mrconso), Some(mrsty)) => {
-                    let store = load_rrf_files(&mrconso, &mrsty, self.settings.options())?;
-                    (Matcher::new(store)?, vec![mrconso, mrsty])
-                }
-                _ => return Err("supply --config, --index or both --mrconso and --mrsty".into()),
-            };
+        let vocabulary = (
+            self.index.take(),
+            self.mapping.take(),
+            self.mrconso.take(),
+            self.mrsty.take(),
+        );
+        let (matcher, mut inputs) = match vocabulary {
+            (Some(index), ..) => {
+                let data_file = read_index_info(&index)?.data_file;
+                (Matcher::open(&index, false)?, vec![index, data_file])
+            }
+            (None, Some(file), ..) => {
+                let mapping = Mapping::from_file(&file)?;
+                let store = load_mapping(
+                    &mapping,
+                    self.settings.lowercase,
+                    self.settings.normalize_unicode,
+                )?;
+                // The mapping and its data files are inputs, so --output can't replace them.
+                let mut inputs = vec![file];
+                inputs.extend(mapping.paths().map(Path::to_owned));
+                (Matcher::new(store)?, inputs)
+            }
+            (None, None, Some(mrconso), Some(mrsty)) => {
+                let store = load_rrf_files(&mrconso, &mrsty, self.settings.options())?;
+                (Matcher::new(store)?, vec![mrconso, mrsty])
+            }
+            _ => {
+                return Err(
+                    "supply --config, --index, --mapping or both --mrconso and --mrsty".into(),
+                );
+            }
+        };
         let stopwords = self
             .stopwords
             .as_deref()
