@@ -11,57 +11,9 @@ The project is in early development. It is written with help from coding agents,
 
 ## Architecture
 
-A `Vocabulary` is one index, built in memory from delimited text files or opened from an index file that any number of processes can share. An `Extractor` matches several vocabularies at once: each source pairs a vocabulary with its own settings, the text is tokenized and windowed once, and every match carries its source. `Matcher` is the one-source case. The Rust CLI and the Python package call the same Rust code. Solid arrows show the implemented paths. Dotted arrows show planned integrations.
+The Rust CLI and the Python bindings share one Rust matching engine. A `Vocabulary` holds a searchable index. A `Matcher` searches one vocabulary, and an `Extractor` can search several with one pass over the text. The spaCy component supplies the tokens and annotations from the pipeline.
 
-```mermaid
-flowchart TD
-    subgraph inputs["Vocabulary inputs"]
-        umls["UMLS or RxNorm RRF · MRCONSO and MRSTY"]
-        delimited["Other UTF-8 delimited text · CSV, TSV, pipe-separated"]
-        mappingfile["Mapping file · TOML written by the user"]
-        delimited --- mappingfile
-    end
-
-    subgraph clients["Entry points"]
-        cli["Rust CLI · crates/cli · match, match --config, build, validate, info"]
-        api["Python API · python/speed_metal_oxide"]
-        spacy["spaCy / medspaCy component · M6"]
-        ext["PyO3 extension · crates/python"]
-        api -->|"re-exports Matcher, Vocabulary, Source, Extractor, ConceptMatch, build_index, build_index_from_mapping"| ext
-        spacy -.->|"Doc tokens, offsets and annotations"| ext
-    end
-
-    subgraph core["Rust library · crates/core"]
-        mapping["Mapping reader · csv crate · RRF is a built-in mapping"]
-        builder["ConceptStoreBuilder"]
-        store["ConceptStore"]
-        file["Index file · pointer and memory-mapped data file"]
-        vocab["Vocabulary · one index, in memory or opened, reloadable"]
-        tokenizer["SimpleTokenizer"]
-        extractor["Extractor · spans once, then per source: CPMerge retrieval, rescoring, grouping, overlap resolution"]
-        matcher["Matcher · one-source extractor, options per call"]
-        mapping -->|"terms, IDs, preferred flags and categories"| builder
-        builder --> store
-        store -->|"build_index"| file
-        store -->|"in memory"| vocab
-        file -->|"open"| vocab
-        vocab -->|"one per source, shared"| extractor
-        vocab --> matcher
-        matcher -->|"runs as"| extractor
-        tokenizer -->|"tokens with UTF-8 byte offsets"| extractor
-    end
-
-    umls --> mapping
-    mappingfile --> mapping
-    cli --> mapping
-    cli --> file
-    cli -->|"match_text"| extractor
-    ext --> mapping
-    ext --> file
-    ext -->|"match_text"| extractor
-    ext -.->|"match_tokens via planned binding"| extractor
-    extractor -->|"match groups tagged with their source"| output["CLI JSONL or Python ConceptMatch groups · character offsets"]
-```
+Follow vocabulary records into the index, or follow a document from tokens to ranked concepts, in the [Rust architecture diagrams](docs/architecture.md). For a concrete result, [trace a match](docs/guides/match-trace.md). To check implementation claims or operate a shared index, see the [verification table](docs/architecture.md#verification) and [index lifecycle guide](docs/guides/index-lifecycle.md).
 
 ## Using your own vocabulary
 
@@ -96,17 +48,7 @@ Our rows: Jaccard 1.0, every English source in the index.
 
 Indexes are saved as files (milestone M4, `build_index` in Python, `speed-metal-oxide build` in the CLI). They use our own simple layout and are read through memory mapping with the [`memmap2`](https://crates.io/crates/memmap2) crate, so several processes share one index without each loading a private copy. A rebuild writes a new data file and swaps a small pointer file; running processes pick it up with `reload`. The layout is described in [docs/notes/M4-index-format.md](docs/notes/M4-index-format.md).
 
-The full decision is D4 in [docs/decisions.md](docs/decisions.md#d4-index-file-format-and-rust-crates). The measurements are in [docs/notes/M4a-index-format-evidence.md](docs/notes/M4a-index-format-evidence.md).
-
-Why `memmap2`:
-
-- **Adoption in other projects.** Polars, ripgrep and gitoxide all depend on `memmap2`. As of December 2026 it has about 476 million downloads on crates.io and 2,838 crates that depend on it. Its GitHub repository has fewer stars (668) than rkyv's (4,411) or redb's (5,119), but downloads and dependents show better how much software relies on it.
-- **Speed and resources.** We tested every candidate on a synthetic vocabulary of about 8.3 million terms.
-  - A memory-mapped index used about 5 MB of private memory per process.
-  - postcard loads the whole index into each process's memory: about 3.3 GB per process.
-  - redb answered queries about 20 times slower and kept a private cache of 1.3–1.7 GB per process.
-  - Both were eliminated on these results.
-- **Maintenance.** rkyv is still before version 1.0, so its file format can change between releases. fst is mature, but has had no recent release, and it saved almost nothing on our index in testing.
+The widely used `memmap2` crate was selected with a layout controlled by this repo because the combination kept private memory low, matched in-memory query speed in testing, and allows decisions of when a format change requires a rebuild. [Full decision and benchmark evidence](docs/decisions.md#d4-index-file-format-and-rust-crates)
 
 Limits: IDs are stored as 32-bit integers to halve the memory they use.
 
