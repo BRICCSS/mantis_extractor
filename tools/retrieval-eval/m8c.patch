@@ -1,0 +1,230 @@
+--- a/crates/core/src/lib.rs
++++ b/crates/core/src/lib.rs
+@@ -22,6 +22,7 @@
+ mod ngrams;
+ mod normalize;
+ mod retrieve;
++pub mod m8c;
+ mod rrf;
+ mod similarity;
+ mod spans;
+--- a/crates/core/src/extractor.rs
++++ b/crates/core/src/extractor.rs
+@@ -592,7 +592,15 @@
+     settings: &Settings<'_>,
+ ) -> Result<MatchGroup, Damaged> {
+     let mut best = BTreeMap::new();
+-    for term_id in retriever.retrieve(query, settings.measure, settings.threshold)? {
++    let timing = (crate::m8c::MODE == "repeat").then(|| {
++        let kind = crate::m8c::repeated(query);
++        (kind, std::time::Instant::now())
++    });
++    let ids = retriever.retrieve(query, settings.measure, settings.threshold)?;
++    if let Some((kind, start)) = timing {
++        crate::m8c::retrieval(kind, start.elapsed());
++    }
++    for term_id in ids {
+         let term_id = usize::try_from(term_id).map_err(|_| Damaged)?;
+         let term = index.term(term_id)?;
+         let score = settings.measure.reported_similarity(query, term);
+--- a/crates/core/src/retrieve.rs
++++ b/crates/core/src/retrieve.rs
+@@ -285,21 +285,41 @@
+ 
+         // Check the longer lists, dropping candidates that can no longer reach tau.
+         // Candidates are ascending, so each list is searched forward from the last hit.
++        let timing =
++            (crate::m8c::MODE == "probe" && slices.len() > split).then(std::time::Instant::now);
+         for (k, slice) in slices.iter().enumerate().skip(split) {
+             let remaining = slices.len() - k - 1;
+             let mut cursor = 0;
++            let entering = candidates.len();
++            let dense_timing = (crate::m8c::MODE == "dense" && entering * 4 >= slice.len())
++                .then(std::time::Instant::now);
++            let mut advances = [0u64; 32];
+             candidates.retain_mut(|(id, count)| {
++                let previous = cursor;
+                 cursor = slice.seek(cursor, *id);
++                if crate::m8c::MODE == "count" {
++                    let distance = cursor - previous;
++                    advances[distance.checked_ilog2().map_or(0, |n| n as usize + 1)] += 1;
++                }
+                 if slice.has_at(cursor, *id) {
+                     *count += 1;
+                 }
+                 *count + remaining >= tau
+             });
++            if crate::m8c::MODE == "count" {
++                crate::m8c::list(slice.len(), entering, &advances);
++            }
++            if let Some(start) = dense_timing {
++                crate::m8c::probing(start.elapsed());
++            }
+             if candidates.is_empty() {
+                 break;
+             }
+         }
+ 
++        if let Some(start) = timing {
++            crate::m8c::probing(start.elapsed());
++        }
+         found.extend(candidates.drain(..).filter_map(|(id, common)| {
+             let score = measure.retrieval_from_counts(common, query_size, size as usize);
+             (score >= threshold).then_some(id)
+--- /dev/null
++++ b/crates/core/src/m8c.rs
+@@ -0,0 +1,100 @@
++//! Temporary single-thread measurement hooks for the M8c benchmark.
++use std::cell::RefCell;
++use std::collections::{BTreeMap, HashSet};
++use std::io::Write;
++use std::time::Duration;
++
++pub(crate) const MODE: &str = env!("M8C_MODE");
++
++#[derive(Default)]
++struct Stats {
++    seen: HashSet<String>,
++    calls: [u64; 2],
++    retrieval: [Duration; 2],
++    loops: u64,
++    probing: Duration,
++    lists: BTreeMap<(usize, usize), u64>,
++    // For each density range, counts of cursor advances: 0, 1, 2–3, 4–7, ...
++    advances: [[u64; 32]; 4],
++}
++thread_local! { static STATS: RefCell<Stats> = RefCell::default(); }
++
++/// Discard statistics (including warm-up) before a new pass.
++pub fn reset() {
++    STATS.with_borrow_mut(|s| *s = Stats::default());
++}
++
++/// Treat the first retrieval of each normalized query in this document as new.
++pub fn start_document() {
++    if MODE == "repeat" {
++        STATS.with_borrow_mut(|s| s.seen.clear());
++    }
++}
++
++pub(crate) fn repeated(query: &str) -> usize {
++    STATS.with_borrow_mut(|s| {
++        if s.seen.contains(query) {
++            1
++        } else {
++            s.seen.insert(query.to_owned());
++            0
++        }
++    })
++}
++
++pub(crate) fn retrieval(kind: usize, elapsed: Duration) {
++    STATS.with_borrow_mut(|s| {
++        s.calls[kind] += 1;
++        s.retrieval[kind] += elapsed;
++    });
++}
++
++pub(crate) fn probing(elapsed: Duration) {
++    STATS.with_borrow_mut(|s| {
++        s.loops += 1;
++        s.probing += elapsed;
++    });
++}
++
++pub(crate) fn list(length: usize, entering: usize, advances: &[u64; 32]) {
++    STATS.with_borrow_mut(|s| {
++        *s.lists.entry((length, entering)).or_default() += 1;
++        let range = if entering * 4 >= length {
++            0
++        } else if entering * 16 >= length {
++            1
++        } else if entering * 64 >= length {
++            2
++        } else {
++            3
++        };
++        for (total, count) in s.advances[range].iter_mut().zip(advances) {
++            *total += count;
++        }
++    });
++}
++
++/// Write aggregate observations outside the matching interval.
++pub fn report(pass: usize) {
++    STATS.with_borrow(|s| match MODE {
++        "repeat" => println!(
++            "calls {:?} retrieval_ns {:?}",
++            s.calls,
++            s.retrieval.map(|d| d.as_nanos())
++        ),
++        "probe" | "dense" => println!("loops {} probe_ns {}", s.loops, s.probing.as_nanos()),
++        "count" => {
++            for (i, row) in s.advances.iter().enumerate() {
++                println!("density {i} {row:?}");
++            }
++            let file = std::fs::File::create(format!("target/m8c/lists-{pass}.csv")).unwrap();
++            let mut out = std::io::BufWriter::new(file);
++            writeln!(out, "length,entering,lists").unwrap();
++            for ((length, entering), count) in &s.lists {
++                writeln!(out, "{length},{entering},{count}").unwrap();
++            }
++            out.flush().unwrap();
++        }
++        _ => {}
++    });
++}
+--- /dev/null
++++ b/tools/retrieval-eval/src/bin/m8c.rs
+@@ -0,0 +1,51 @@
++#![allow(dead_code)]
++#[path = "../synth.rs"]
++mod synth;
++#[path = "../texts.rs"]
++mod texts;
++
++use speed_metal_oxide::{MatchOptions, Matcher, SpanRules, collect_stopwords, m8c};
++use std::hash::{DefaultHasher, Hash, Hasher};
++use std::time::{Duration, Instant};
++
++fn main() {
++    let docs = texts::medmentions(
++        "tools/medmentions/data/full/data/corpus_pubtator.txt".as_ref(),
++        texts::Counts {
++            title: 0,
++            abstracts: 50,
++            long: 0,
++        },
++    )
++    .unwrap()
++    .abstracts;
++    let matcher = Matcher::open("target/m10a/smo/umls-2026AB.smo", false).unwrap();
++    let words = std::fs::read_to_string("target/m8c/stopwords.txt").unwrap();
++    let opts = MatchOptions {
++        span_rules: SpanRules {
++            stopwords: collect_stopwords(words.lines()),
++            ..Default::default()
++        },
++        ..Default::default()
++    };
++    for pass in 0..3 {
++        let mut digest = DefaultHasher::new();
++        let mut elapsed = Duration::ZERO;
++        m8c::reset();
++        for doc in &docs {
++            let start = Instant::now();
++            m8c::start_document();
++            let groups = matcher.match_text(doc, &opts).unwrap();
++            elapsed += start.elapsed();
++            format!("{groups:?}").hash(&mut digest);
++        }
++        println!(
++            "pass {pass} ms/doc {:.4} digest {:016x}",
++            elapsed.as_secs_f64() * 1000.0 / docs.len() as f64,
++            digest.finish()
++        );
++        if pass > 0 {
++            m8c::report(pass);
++        }
++    }
++}
