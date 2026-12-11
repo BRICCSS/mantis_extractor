@@ -13,6 +13,7 @@
 
 ## Setup
 
+- **UMLS versions:** MedMentions was annotated against UMLS 2017AA. These scores use 2026AB, with the gold CUIs mapped forward (see CUI mapping). The vocabulary changed in between: terms were added and removed, concepts were merged, and preferred names changed. Both engines use the same 2026AB vocabulary and the same mapped gold, so the comparison between them is fair. The absolute scores, though, aren't directly comparable with results others have reported on 2017AA. This benchmark doesn't reproduce or compare with any published MedMentions result.
 - **Machine:** Intel Core i9-12900K, 128 GB, Windows 11 Pro. Timed runs used one process with one thread, pinned to logical CPU 2 (a performance core), one run at a time.
 - **UMLS:** 2026AB, read from `D:\temp_umls\2026AB\META` (see Deviations), English rows only.
 - **Builds reused:** M10a's all-source indexes: `target/m10a/smo/umls-2026AB.smo` and `target/m10a/quickumls-index/`.
@@ -175,6 +176,7 @@ From the task file, checked against `git diff` (the only changes are the new `to
    - **Answer:** add it as an option, on by default, and document the difference from QuickUMLS together with this finding.
 3. **The U+200E offset bug.** Should it get a small core task? The reproduction above uses synthetic data, so it can become a test as is.
 4. **GitHub Actions** (A, B or C in the task file) is still open; see the next steps.
+   - **Answer:** deferred until after the first release. The options and their tradeoffs are to be documented; none is to be built now.
 
 ## Suggested next steps
 
