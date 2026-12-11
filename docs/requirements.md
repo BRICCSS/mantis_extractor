@@ -12,7 +12,7 @@ These are the source of truth for every contributor, human or agent. Agents must
 - **R0.2** Repo: a private repo on the maintainer's own GitHub account for now. *(Agreed)*
 - **R0.3** License: MIT. *(Agreed)*
 - **R0.4** The README openly says the project is written with help from coding agents. *(Agreed)*
-- **R0.5** Maintainer TODOs: register the name on PyPI and crates.io; start a docs site. A migration guide for medspaCy's QuickUMLS component in spaCy pipelines is drafted by an agent in M6.5 and reviewed by the maintainer. *(Agreed)*
+- **R0.5** Maintainer TODOs: register the name on PyPI and crates.io; start a docs site. A migration guide for medspaCy's QuickUMLS component in spaCy pipelines is drafted by an agent in M6.5, then reviewed by the maintainer and revised together until it's ready. *(Agreed)*
 - **R0.6** The first commit is a short README crediting QuickUMLS, SimString, and the maintainer's experience at the University of Utah and the U.S. Department of Veterans Affairs. *(Agreed)*
 
 ## R1. Installation and packaging
@@ -63,7 +63,7 @@ These are the source of truth for every contributor, human or agent. Agents must
 - **R5.3** The first release ships benchmarks against QuickUMLS on MedMentions, covering both speed and accuracy. *(Agreed; see D6)*
 - **R5.4** A GeoNames speed benchmark, even though QuickUMLS can't be compared directly. *(Agreed; see D7)*
 - **R5.5** flashgeotext as a comparison in the GeoNames benchmark. Lower priority than R5.4. *(Agreed, lower priority)*
-- **R5.6** Benchmarks run automatically in GitHub Actions. Within each run, every tool being compared runs on the same runner. *(Agreed)*
+- **R5.6** Benchmarks run automatically in GitHub Actions. Within each run, every tool being compared runs on the same runner. *(Agreed; deferred until after the first release, 2026-12-11. Until then the benchmarks run locally. See D15)*
 
 ## R6. Development workflow and CI/CD
 

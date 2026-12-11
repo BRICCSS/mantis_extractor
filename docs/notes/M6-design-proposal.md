@@ -320,7 +320,7 @@ Options for `nlp.to_disk`:
 Not part of M6. Recorded here so they aren't lost; the maintainer decides when each one gets a milestone.
 
 1. **`CCONJ`** (lower priority): evaluate also treating `CCONJ` as a span edge, using the M6 comparison. It would be a documented deviation (D12).
-2. **Sentence boundaries:** an option to stop spans at sentence boundaries.
+2. **Sentence boundaries (Q7).** Low-priority, unscheduled performance experiment for an opt-in boundary check. On documents with sentence starts already marked, count the retrieval calls that cross a boundary after the current span filters and total their time in milliseconds per document. Compare default settings with `ignore_syntax=True`. If the potential savings warrant a trial, cap windows at sentence boundaries within one document-level call and measure end-to-end latency with the option on and off. Include segmentation time when boundaries must be computed solely for matching.
 3. **Threads inside a batch:** decide from M6's measurements.
 4. **All concepts on one span:** a vocabulary-neutral attribute such as `span._.concepts`, only if users ask for one after `umls_matches` is gone.
 5. **Reload in worker processes:** a way for `reload()` to reach `n_process` workers, if needed.
