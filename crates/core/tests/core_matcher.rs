@@ -109,6 +109,32 @@ fn retrieval_cutoff_and_reported_scores() {
 }
 
 #[test]
+fn candidates_exactly_at_the_threshold_are_kept() {
+    // D12 item 4: "amber (whorl) spindlx" shares 18 of 19 trigrams with "amber (whorl) spindle"
+    // (union 20), Jaccard exactly 0.9. SimString's floating-point overlap bound drops such
+    // candidates in QuickUMLS; Speed Metal Oxide keeps them, as the threshold says.
+    let m = matcher(Default::default());
+    let text = "amber (whorl) spindlx";
+    let found = |threshold: f64| {
+        let options = MatchOptions {
+            threshold,
+            best_match: false,
+            ..accept(&["T918"])
+        };
+        m.match_text(text, &options)
+            .unwrap()
+            .iter()
+            .flat_map(|g| {
+                g.iter()
+                    .map(|e| (e.start, e.end, e.concept_id.clone(), e.similarity))
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(found(0.9), [(0, 21, "C9000018".to_owned(), 0.9)]);
+    assert!(found(0.9 + 1e-9).is_empty());
+}
+
+#[test]
 fn joint_concepts_synonyms_language_and_categories() {
     // §§1,6–7: first preference wins, and one exact term yields both concepts.
     let m = matcher(Default::default());

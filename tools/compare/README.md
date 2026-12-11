@@ -53,6 +53,8 @@ The [report](results/report.md) gives the counts for each configuration. [summar
 
 Run `python -m pytest tools/compare/test_compare.py` in the comparison environment to check the metric calculations independently of either matcher.
 
+`tools/compare/test_simstring_threshold.py`, run the same way, shows QuickUMLS's SimString dropping a synthetic candidate whose Jaccard similarity is exactly the threshold (0.9), because of floating-point rounding in its overlap bound. Speed Metal Oxide keeps it (D12 item 4).
+
 ## The spaCy component (M6)
 
 ### Install the locally built wheel
