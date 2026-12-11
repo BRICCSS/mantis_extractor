@@ -20,6 +20,7 @@ Agents: do not change the status of a decision. If your work turns up evidence f
 | D12 | Intentional deviations from QuickUMLS | Decided 2026-12-07 (from the M3 comparison) |
 | D13 | Candidate retrieval algorithm | Decided 2026-12-09: CPMerge is the only retriever; Faerie was benchmarked and removed |
 | D14 | Source-agnostic index input | Decided 2026-12-10: one delimited-text input path for every source, RRF included as a built-in mapping (R9.4); the `csv` crate (R9.5); user-written TOML mappings using column values as they are (R9.6); GeoNames as the worked example (R9.8). Exact keys and API names left to the design proposal |
+| D15 | Running benchmarks in GitHub Actions (R5.6) | Open, deferred until after the first release (2026-12-11); options A–C and a recommendation below |
 
 ---
 
@@ -313,3 +314,52 @@ Decided:
 - `delimiter`, `header` and `quoting` are required in every mapping, with no defaults.
 
 Nothing in D14 is open. Task file: [tasks/M9a-source-agnostic-input.md](tasks/M9a-source-agnostic-input.md).
+
+---
+
+## D15. Running benchmarks in GitHub Actions (R5.6)
+
+**Status:** Open. **Deferred until after the first release** (maintainer, 2026-12-11). The options are recorded here so the choice can be made later. The MedMentions benchmark (M7) and the UMLS benchmarks (M10a) run locally on the maintainer's machine until then.
+
+R5.6 asks for benchmarks to run automatically in GitHub Actions, with every compared tool on the same runner, and D6 asks for the same for MedMentions. For MedMentions and UMLS, that means the UMLS files and a QuickUMLS install on a runner. Two things stand in the way:
+
+- **Licence (D5).** UMLS can't be in the repository. Caching UMLS files, or indexes built from them, in Actions raises the same question.
+- **Size.**
+  - M10a's QuickUMLS install from every English source peaked at 15.6 GB of private memory and took 17 minutes. The two all-source indexes take 6.6 GB on disk, before the UMLS files themselves.
+  - M7's install limited to st21pv's 18 sources peaked at 10.5 GiB and took 10 minutes.
+  - GitHub's standard Linux runner for public repositories has 16 GB of RAM and about 14 GB of free disk. GitHub-hosted jobs stop after 6 hours.
+  - M7's full run list took 3 hours 38 minutes on one core.
+
+The M7 scripts (`tools/accuracy/`) take every UMLS, index and output path as an argument, with `--meta` defaulting to `SMO_UMLS_DIR`, so any option below can call them unchanged. The MedMentions files come from `tools/medmentions/fetch.py`.
+
+**A. A GitHub-hosted runner downloads UMLS on each run.** The UMLS API key is kept as a repository secret, and each run builds both indexes.
+- For: the most complete and repeatable option. It runs on GitHub's infrastructure, meets R5.6 in full with every tool on the same runner, and needs no machine of the maintainer's.
+- Against:
+  - The all-source QuickUMLS install doesn't fit a standard runner, so it probably needs a larger, paid runner. The 18-source pair might fit.
+  - Each run downloads UMLS and builds indexes (10–20 minutes or more).
+  - Caching to avoid that raises the licence question again, and the UMLS credentials live in GitHub.
+  - Shared runners give noisier timings. The full run list plus setup comes close to the 6-hour job limit, so it would need to be split into several jobs.
+
+**B. A self-hosted runner on the maintainer's machine.** It is started only by hand (`workflow_dispatch`) or on a schedule from `main`, never by pull requests.
+- For:
+  - UMLS never leaves the maintainer's machine, so there is no licence question.
+  - It reuses the indexes already built, costs nothing per run, and gives stable timings. M7's numbers came from this machine, pinned to one performance core.
+- Against:
+  - It runs only when the machine is on and the runner service is up.
+  - A self-hosted runner on a personal machine is a security risk if untrusted code can trigger it, so it must stay limited to `main` and manual or scheduled runs.
+  - Results depend on one machine, which the maintainer has to keep up.
+
+**C. CI benchmarks speed only, on a public vocabulary** (such as RxNorm, which D5 names). MedMentions accuracy stays a local run, as in M7.
+- For:
+  - No UMLS in CI at all. It runs on free standard runners, for every change if wanted.
+  - It's the simplest to set up and maintain, and it catches speed regressions automatically.
+- Against:
+  - It meets R5.6 only for speed. Accuracy against MedMentions and agreement with QuickUMLS on UMLS aren't checked automatically, so a regression there shows up only when someone reruns the local benchmark.
+  - Speed on a smaller public vocabulary isn't speed on full UMLS.
+
+**The options combine.** C fits with either of the others: C on every change, plus A or B on demand for the full MedMentions benchmark.
+
+**Recommendation (agent, M7, 2026-12-11; not a decision): B plus C.**
+- C runs the speed benchmark on a public vocabulary for every change. B runs the full MedMentions and UMLS benchmarks on the maintainer's machine on demand or on a schedule.
+- Together they cover R5.6 without paid runners and without UMLS leaving the maintainer's machine. Both reuse the existing scripts.
+- If the self-hosted runner's security or upkeep is unwelcome, C alone, with the local M7 run repeated before each release, is the fallback. R5.6 would then be met for speed only.

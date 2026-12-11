@@ -176,7 +176,7 @@ From the task file, checked against `git diff` (the only changes are the new `to
    - **Answer:** add it as an option, on by default, and document the difference from QuickUMLS together with this finding.
 3. **The U+200E offset bug.** Should it get a small core task? The reproduction above uses synthetic data, so it can become a test as is.
 4. **GitHub Actions** (A, B or C in the task file) is still open; see the next steps.
-   - **Answer:** deferred until after the first release. The options and their tradeoffs are to be documented; none is to be built now.
+   - **Answer:** deferred until after the first release. The options, their tradeoffs and a recommendation are recorded as open decision D15 in decisions.md; none is to be built now.
 
 ## Suggested next steps
 
