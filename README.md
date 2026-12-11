@@ -67,6 +67,27 @@ flowchart TD
 
 Every vocabulary is read the same way: UTF-8 delimited text files (CSV, TSV, pipe-separated and others) described by a mapping file you write in TOML, which says what each column means. UMLS and RxNorm RRF files use a built-in mapping (`--mrconso` and `--mrsty`). The worked example in [docs/examples/geonames/](docs/examples/geonames/) builds a vocabulary of place names step by step, from the command line, a config file and Python.
 
+## Accuracy on MedMentions
+
+Exact-match F1 (span and concept both correct) on the MedMentions st21pv test split:
+
+| System | Tokens | Additional modeling | Trained on MedMentions | UMLS | F1 | Speed vs QuickUMLS |
+|---|---|---|---|---|---:|---:|
+| QuickUMLS (our benchmark) | spaCy | none | no | 2026AB | 27.8 | 1× |
+| Speed Metal Oxide (our benchmark) | spaCy, same as QuickUMLS | none | no | 2026AB | 27.8 | 5.3× |
+| Speed Metal Oxide (our benchmark) | built-in Rust tokenizer | none | no | 2026AB | 23.0 | 3.3× |
+| QuickUMLS (published) | spaCy (inside QuickUMLS) | none | no | 2017AA | 21.30 | |
+| TaggerOne (MedMentions paper) | not stated | semi-Markov model | yes | 2017AA | 45.3 | |
+| Best published trained model | CoreNLP | BioBERT linker | yes | 2017AA | 57.0 | |
+
+Our rows: Jaccard 1.0, every English source in the index.
+
+- **Same tokens, same accuracy.** Given spaCy's tokens, the two engines are within 0.1 F1 at every threshold, index and annotation set we tried, and Speed Metal Oxide is 3 to 5 times faster. Its built-in tokenizer makes more predictions at similar recall, so its F1 is 2.5 to 4.8 points lower.
+- **Not directly comparable with published rows.** We deliberately use a current UMLS release, with the gold concepts mapped forward from 2017AA, and our own settings.
+
+- Results and how to reproduce them: [medmentions-umls-2026AB.md](tools/accuracy/results/medmentions-umls-2026AB.md)
+- Published results, with their caveats: [medmentions-published.md](tools/accuracy/results/medmentions-published.md)
+
 ## Index file format
 
 Indexes are saved as files (milestone M4, `build_index` in Python, `speed-metal-oxide build` in the CLI). They use our own simple layout and are read through memory mapping with the [`memmap2`](https://crates.io/crates/memmap2) crate, so several processes share one index without each loading a private copy. A rebuild writes a new data file and swaps a small pointer file; running processes pick it up with `reload`. The layout is described in [docs/notes/M4-index-format.md](docs/notes/M4-index-format.md).
