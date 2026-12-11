@@ -74,5 +74,5 @@ Aggregate results, compared with M7, are in [the results file](../../tools/accur
 
 ## Questions
 
-1. Should the CLI and its config file get `rank_by_similarity`, together with `stop_at_invalid_middle`, as the small follow-up task step 3 mentions?
+1. Should the CLI and its config file get both options? Yes. The maintainer approved independent controls in the [M7b follow-up](../tasks/M7b-cli-match-options.md).
 2. ~~Rerun the own-tokenizer runs?~~ Done at the maintainer's request; the numbers are in the results file. The M7 tables above that section still show QuickUMLS's entry order, and the new section says so.
