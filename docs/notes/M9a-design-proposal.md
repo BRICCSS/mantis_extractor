@@ -206,7 +206,7 @@ matcher = Matcher.from_mapping("geonames.toml", lowercase=False)
 `Mapping::rrf(conso, sty, language)` is the TOML in §2 with `language` in the filter and the label. Proof that nothing changes:
 - `GOLDEN_BODY_CRC` in `crates/core/tests/index_file.rs` must not change. It covers the synthetic fixture with default options.
 - A transition test, written while both loaders exist and then deleted with `rrf.rs`'s old body, builds every RRF test vocabulary both ways and compares stores and index bytes. The vocabularies are the fixture with all three build settings, the inline rows in `matcher.rs`, `rrf.rs` and the extractor tests, and the generated vocabularies in `index_file.rs`.
-- **On the maintainer's machine** (M10a's data): build UMLS 2026AB with the commit before and after, then compare the data files' bytes and the build times. Accepted if the bytes are identical and the build is no more than 10% slower.
+- **On the maintainer's machine:** M10a's UMLS 2026AB build is the "before" result. Build with M9a using M10a's settings: every English row, every semantic type, lowercase on, Unicode normalization off. Then compare the data files' bytes and the build times. Accepted if the bytes are identical and the build is no more than 10% slower. Changed 2026-12-10 to reuse M10a's build: the task file has the details.
 
 Behavior that changes for malformed or unusual RRF, all in the deviations list:
 - An empty `STR` was indexed as an empty term. Now it is skipped, as are terms that normalize to nothing. The real UMLS has no empty `STR`, so its bytes don't change.
