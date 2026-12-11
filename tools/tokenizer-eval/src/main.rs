@@ -191,6 +191,10 @@ struct Run {
     best_match: bool,
     ignore_syntax: bool,
     stop_at_invalid_middle: bool,
+    /// Absent in option files written before M7a, which all ran with QuickUMLS's entry order,
+    /// so it defaults to false here (D12 item 5).
+    #[serde(default)]
+    rank_by_similarity: bool,
 }
 
 impl Run {
@@ -203,6 +207,7 @@ impl Run {
             overlapping_criteria: self.overlapping_criteria.parse()?,
             accepted_categories: self.accepted_categories.clone(),
             keep_uppercase: self.keep_uppercase,
+            rank_by_similarity: self.rank_by_similarity,
             best_match: self.best_match,
             ignore_syntax: self.ignore_syntax,
             span_rules: SpanRules {
@@ -354,6 +359,24 @@ mod tests {
 
     fn texts<'a>(tokens: &[Token<'a>]) -> Vec<&'a str> {
         tokens.iter().map(|t| t.text).collect()
+    }
+
+    #[test]
+    fn saved_runs_keep_their_entry_order_unless_overridden() {
+        // Reference §6 and D12 item 5: runs saved before M7a used QuickUMLS's order.
+        let mut saved = serde_json::json!({
+            "threshold": 0.7, "similarity_name": "jaccard", "window": 5,
+            "min_match_length": 3, "overlapping_criteria": "score", "keep_uppercase": false,
+            "best_match": true, "ignore_syntax": false, "stop_at_invalid_middle": true
+        });
+        for flag in [None, Some(true), Some(false)] {
+            if let Some(value) = flag {
+                saved["rank_by_similarity"] = value.into();
+            }
+            let run: Run = serde_json::from_value(saved.clone()).unwrap();
+            let settings = run.settings(&HashSet::new()).unwrap();
+            assert_eq!(settings.rank_by_similarity, flag.unwrap_or(false));
+        }
     }
 
     #[test]
