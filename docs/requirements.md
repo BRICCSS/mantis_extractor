@@ -63,7 +63,7 @@ These are the source of truth for every contributor, human or agent. Agents must
 - **R5.3** The first release ships benchmarks against QuickUMLS on MedMentions, covering both speed and accuracy. *(Agreed; see D6)*
 - **R5.4** A GeoNames speed benchmark, even though QuickUMLS can't be compared directly. *(Agreed; see D7)*
 - **R5.5** flashgeotext as a comparison in the GeoNames benchmark. Lower priority than R5.4. *(Agreed, lower priority)*
-- **R5.6** Benchmarks run automatically in GitHub Actions. Within each run, every tool being compared runs on the same runner. *(Agreed)*
+- **R5.6** Benchmarks run automatically in GitHub Actions. Within each run, every tool being compared runs on the same runner. *(Agreed; deferred until after the first release, 2026-12-11. Until then the benchmarks run locally. See D15)*
 
 ## R6. Development workflow and CI/CD
 
