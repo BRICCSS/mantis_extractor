@@ -66,9 +66,8 @@ Aggregate results, compared with M7, are in [the results file](../../tools/accur
 
 ## Deviations
 
-- **Extra runs.** I also ran the sources index (st21pv), which the task didn't list. It is about 10 minutes and gives the measured value for M7's third estimate. I also ran one `--compat` run to check that the option off reproduces M7.
+- **Extra runs.** I also ran the sources index (st21pv), which the task didn't list. It is about 10 minutes and gives the measured value for M7's third estimate. I also ran one `--compat` run to check that the option off reproduces M7. At the maintainer's request I reran the own-tokenizer (`Matcher.match`) runs on the all index too, about 40 minutes: exact F1 at 0.7 rose from 15.0 to 20.6 (st21pv) and 19.4 to 26.8 (no filter), with match time within 9% of M7's.
 - **Not rerun:**
-  - "SMO, own tokenizer" (`Matcher.match`), which the task didn't ask for. Its M7 numbers are for the old order, and the results section says so.
   - `compare_spacy.py` (medspaCy against the component on the M3 fixtures). The spaCy hand-off test checks the component against the `match_tokens` example with the option off and on, and the example reproduces M3's output byte for byte.
 - **`differences.py` and `run.py`:** I updated their docstrings only, to say that `--compat` now also sets the entry order. `tied()` still counts true ties under the new order, because two entries have the same similarity plus preferred flag exactly when both are equal.
 - **The `match_tokens` example** reads the option from the options file, so a reproduction can opt in. Without it, the M3 option files would have needed a new key.
@@ -76,4 +75,4 @@ Aggregate results, compared with M7, are in [the results file](../../tools/accur
 ## Questions
 
 1. Should the CLI and its config file get `rank_by_similarity`, together with `stop_at_invalid_middle`, as the small follow-up task step 3 mentions?
-2. The M7 "SMO, own tokenizer" numbers predate the new default. Rerun them (about 50 minutes) so the out-of-the-box line in the results file is current?
+2. ~~Rerun the own-tokenizer runs?~~ Done at the maintainer's request; the numbers are in the results file. The M7 tables above that section still show QuickUMLS's entry order, and the new section says so.
