@@ -13,7 +13,7 @@ The files in this folder:
 
 ## 1. Download the data
 
-Download `cities500.zip` from <https://download.geonames.org/export/dump/> and unzip it into this folder. It holds `cities500.txt`: every place with a population of 500 or more, about 200,000 rows. The same mapping reads the larger tables, such as `allCountries.txt`, if you change `path`.
+Download `cities500.zip` from <https://download.geonames.org/export/dump/> and unzip it into this folder. It holds `cities500.txt`: every place with a population of 500 or more, about 240,000 rows. The same mapping reads the larger tables, such as `allCountries.txt`, if you change `path`. Step 5 says what building each one costs.
 
 Speed Metal Oxide never downloads anything itself.
 
@@ -130,14 +130,24 @@ Create a folder named `texts` and put a UTF-8 file named `trip.txt` in it with t
 
 ```
 speed-metal-oxide build --mapping geonames.toml --output geonames.smo --source-name geonames
-speed-metal-oxide match --index geonames.smo --input texts --threshold 0.8
+speed-metal-oxide match --index geonames.smo --input texts --threshold 1.0
 ```
 
 `match` writes one JSON line per match, with the GeoNames ID as `concept_id` and the categories, such as `["FR", "P", "code:PPLC"]`.
 
 `match --mapping geonames.toml` builds the vocabulary in memory instead, for a quick try without an index file.
 
-**Settings for place names:** leave `--lowercase` and `--normalize-unicode` off. Place names are capitalized, and matching case keeps "Reading" the town apart from "reading" the word. The `asciiname` column already covers text written without accents.
+**What building costs:** `build --mapping` with this mapping, on a laptop with an Intel i7-13620H and 32 GB of RAM (release build, GeoNames downloaded on 2026-12-11):
+
+| File | `keep_if` | Places kept | Build | Peak memory | Index file |
+|---|---|---:|---:|---:|---:|
+| `cities500.txt` | this mapping's (P and A) | about 240,000 | 1.4 s | 0.2 GiB | 27 MiB |
+| `allCountries.txt` | this mapping's (P and A) | 5.8 million | 54 s | 3.9 GiB | 495 MiB |
+| `allCountries.txt` | none | 13.5 million | 3.3 minutes | 9.1 GiB | 1.3 GiB |
+
+`cities500.txt` holds only classes P and A, so `keep_if` keeps every row of it. The full results, with matching speed, are in the [M9 notes](../../notes/M9-geonames.md).
+
+**Settings for place names:** leave `--lowercase` and `--normalize-unicode` off. Place names are capitalized, and matching case keeps "Reading" the town apart from "reading" the word. Use threshold 1.0: exact matching suits place names, and the `asciiname` column already covers text written without accents. Threshold 0.8 also finds misspelled names, but it costs more. On `allCountries.txt`, matching at 0.8 is 2.2–2.4 times slower than at 1.0, and it matches ordinary words with place names that look like them: in clinical text, "spinal" matched the place "Espinal". Try 0.8 when your text misspells place names and you can check what it finds.
 
 ## 6. Match with a config file
 
@@ -151,7 +161,7 @@ speed-metal-oxide match --index geonames.smo --input texts --threshold 0.8
 name = "geonames"
 type = "mapping"
 mapping = "geonames.toml"   # relative to this file
-threshold = 0.8
+threshold = 1.0
 ```
 
 ```
@@ -159,6 +169,20 @@ speed-metal-oxide match --config extractor.toml --input texts
 ```
 
 Each JSON line also has `"source": "geonames"` and a `qualified_id` such as `geonames:2988507`. A config can list other sources next to this one, such as a UMLS index, and match them all in one pass.
+
+**Keeping groups small:** a name matches every place that has it, and all of those places go into one group. A common name can put thousands of places in a group: with `allCountries.txt`, "San Jose" matched 3,173 places in one group. `accepted_categories` keeps only places that have at least one of the given categories. On the command line, this keeps only capitals:
+
+```
+speed-metal-oxide match --index geonames.smo --input texts --threshold 1.0 --accepted-categories code:PPLC
+```
+
+In a config file, add the key to the source in `extractor.toml`:
+
+```toml
+accepted_categories = ["code:PPLC"]   # capitals; ["FR"] keeps places in France
+```
+
+To leave places out of the index itself, use a smaller file, such as `cities15000.txt` (places of more than 15,000 people, and capitals), or a `keep_if` in the mapping.
 
 ## 7. Match from Python
 
@@ -179,7 +203,7 @@ here = Path(__file__).resolve().parent
 build_index_from_mapping(here / "geonames.toml", here / "geonames.smo", source_name="geonames")
 
 places = Vocabulary.open(here / "geonames.smo")
-extractor = Extractor([Source(places, threshold=0.8)])
+extractor = Extractor([Source(places, threshold=1.0)])
 sentence = sys.argv[1] if len(sys.argv) > 1 else "The train arrived in Paris."
 for group in extractor.match(sentence):
     for match in group:
@@ -193,6 +217,14 @@ python example.py
 The script matches the same Paris sentence. To try another, pass it as a quoted argument, for example `python example.py "We took the train to Lyon."`.
 
 `Vocabulary.from_mapping("geonames.toml")` and `Matcher.from_mapping("geonames.toml")` build the vocabulary in memory instead.
+
+## What a match means
+
+A match means that the text contains a GeoNames name, and nothing more. Speed Metal Oxide doesn't decide whether the words refer to a place, or which of the places with that name is meant: every place with the name is matched.
+
+Many GeoNames names are also common words, personal names or parts of eponyms. In clinical text, "The", "Most" and "Data" match places. So do "Lund", from the Lund and Browder burn chart, and "Kawasaki", mostly from Kawasaki disease.
+
+Filtering and disambiguation are up to you: `accepted_categories`, a smaller file, a list of names to drop, or a later step in your own pipeline.
 
 ## Your own files
 

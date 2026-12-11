@@ -67,7 +67,8 @@ fn folder() -> (tempfile::TempDir, PathBuf) {
 #[test]
 fn the_readme_commands_agree() {
     // R9.8 and task step 16: `build --mapping` then `match --index` and `match --config
-    // extractor.toml`, as the example's README runs them, give the same matches.
+    // extractor.toml`, as the example's README runs them, give the same matches. M9b step 3:
+    // both use threshold 1.0, and EXPECTED holds only exact names, so it is the same as at 0.8.
     let (dir, texts) = folder();
     let root = dir.path();
     let info: Value = serde_json::from_str(&stdout(
@@ -91,7 +92,7 @@ fn the_readme_commands_agree() {
             .current_dir(root)
             .args(["match", "--index", "geonames.smo", "--input"])
             .arg(&texts)
-            .args(["--threshold", "0.8"])
+            .args(["--threshold", "1.0"])
             .output()
             .unwrap(),
     ));
@@ -138,4 +139,59 @@ fn the_readme_commands_agree() {
         })
         .collect();
     assert_eq!(without_source, from_index);
+}
+
+#[test]
+fn accepted_categories_keeps_only_the_given_places() {
+    // M9b step 4: the README's `--accepted-categories code:PPLC` command, and its
+    // `accepted_categories` config key with the two values it names, keep only
+    // geonames:9000001, the fixture's one PPLC row and the only FR place in SENTENCE.
+    let (dir, texts) = folder();
+    let root = dir.path();
+    stdout(
+        cli()
+            .current_dir(root)
+            .args(["build", "--mapping", "geonames.toml"])
+            .args(["--output", "geonames.smo", "--source-name", "geonames"])
+            .output()
+            .unwrap(),
+    );
+    let from_flag = rows(&stdout(
+        cli()
+            .current_dir(root)
+            .args(["match", "--index", "geonames.smo", "--input"])
+            .arg(&texts)
+            .args(["--threshold", "1.0", "--accepted-categories", "code:PPLC"])
+            .output()
+            .unwrap(),
+    ));
+    assert_eq!(
+        from_flag
+            .iter()
+            .map(|row| row["concept_id"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        ["9000001"]
+    );
+    let extractor = fs::read_to_string(root.join("extractor.toml")).unwrap();
+    for value in [r#"["code:PPLC"]"#, r#"["FR"]"#] {
+        let config = root.join("filtered.toml");
+        fs::write(
+            &config,
+            format!("{extractor}accepted_categories = {value}\n"),
+        )
+        .unwrap();
+        let from_config = rows(&stdout(
+            cli()
+                .current_dir(root)
+                .args(["match", "--config", "filtered.toml", "--input"])
+                .arg(&texts)
+                .output()
+                .unwrap(),
+        ));
+        let found: Vec<&str> = from_config
+            .iter()
+            .map(|row| row["qualified_id"].as_str().unwrap())
+            .collect();
+        assert_eq!(found, ["geonames:9000001"], "{value}");
+    }
 }
