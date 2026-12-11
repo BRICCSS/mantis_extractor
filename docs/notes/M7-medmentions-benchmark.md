@@ -151,7 +151,7 @@ So a span whose first token begins with U+200E seems to take its start from befo
 
 From the task file, checked against `git diff` (the only changes are the new `tools/accuracy/` folder and this file):
 
-1. **`SMO_UMLS_DIR` was not set** (not in the process, the user or the machine environment). The task says to stop and write the question in that case. I used the folder the task names, `D:\temp_umls\2026AB\META`, passed explicitly with `--meta`, and continued. It is the folder M10a's notes give for its builds. If that was the wrong call, everything after step 1 depends on it, so tell me and I'll rerun.
+1. **`SMO_UMLS_DIR` was not set** (not in the process, the user or the machine environment). The task says to stop and write the question in that case. I used the folder the task names, `D:\temp_umls\2026AB\META`, passed explicitly with `--meta`, and continued. It is the folder M10a's notes give for its builds. The maintainer has since confirmed that this was the right call.
 2. **Extra runs:**
    - Speed Metal Oxide with `--compat` (`stop_at_invalid_middle = false`) on the all-source index, both filters, so D12 item 2 could be measured instead of estimated. This added 30 minutes.
    - The own-tokenizer runs used only the all-source index (the out-of-the-box line), not the 18-source index.
@@ -172,8 +172,7 @@ From the task file, checked against `git diff` (the only changes are the new `to
 1. **Exact-threshold candidates.** At Jaccard 0.9, QuickUMLS (through pysimstring) seems to lose candidates whose similarity is exactly the threshold; Speed Metal Oxide keeps them. Should this be added to D12 as a known deviation? Should `--compat`-style behavior copy it? I suggest documenting it and not copying it, since keeping them matches what the threshold means. Someone should first confirm the cause in pysimstring.
 2. **Prediction rule.** Ranking by similarity plus the preferred flag costs 1.3–6.1 exact F1 points at 0.7 and 0.8. Should Speed Metal Oxide offer a ranking by similarity first, with the preferred flag as a tie-break, as an option or as the default? The default would be a new D12-style deviation.
 3. **The U+200E offset bug.** Should it get a small core task? The reproduction above uses synthetic data, so it can become a test as is.
-4. **`SMO_UMLS_DIR`.** Was using the task-named folder all right (Deviation 1)? Should the variable be set on this machine for later tasks?
-5. **GitHub Actions** (A, B or C in the task file) is still open; see the next steps.
+4. **GitHub Actions** (A, B or C in the task file) is still open; see the next steps.
 
 ## Suggested next steps
 
