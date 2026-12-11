@@ -5,4 +5,4 @@
 name = "geonames"
 type = "mapping"
 mapping = "geonames.toml"   # relative to this file
-threshold = 0.8
+threshold = 1.0
