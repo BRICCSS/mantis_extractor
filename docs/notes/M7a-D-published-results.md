@@ -59,9 +59,22 @@
 
   None of their numbers is quoted.
 
-## Draft README paragraph
+## README section
 
-On MedMentions, Speed Metal Oxide matches QuickUMLS's accuracy when both match the same spaCy tokens. With the same vocabulary and settings, their exact-match F1 scores differ by at most 0.1 point across every threshold, index and annotation set we tried (33.1 for both on the st21pv test split at Jaccard 1.0), and Speed Metal Oxide was 3 to 5 times faster. With its own built-in tokenizer instead of spaCy's, Speed Metal Oxide's exact-match F1 is 2.5 to 4.8 points lower, because it makes more predictions at similar recall. For context, trained systems score far higher on the same task: 45.3 for the MedMentions paper's TaggerOne baseline, and up to 57.0 for later models. A published QuickUMLS run scored 21.30. Our benchmark deliberately uses a current UMLS release (2026AB, with the gold concepts mapped forward from 2017AA) and its own settings, so its numbers aren't directly comparable with published ones; [the published-results summary](tools/accuracy/results/medmentions-published.md) lists them with their caveats.
+The README's "Accuracy on MedMentions" section is the version the maintainer chose (2026-12-11). It replaces the draft paragraph below with a table and two short notes.
+
+- **The table:** exact-match F1 on the st21pv test split, with columns for tokens, additional modeling, training on MedMentions, UMLS release, F1 and speed against QuickUMLS.
+  - **Our rows** come from M7's index with every English source, at Jaccard 1.0. This is the only index the built-in-tokenizer run used, so all three rows share one setup: QuickUMLS 27.8, Speed Metal Oxide on spaCy's tokens 27.8 (5.3× faster), and Speed Metal Oxide with its built-in Rust tokenizer 23.0 (3.3×).
+  - **Published rows:** QuickUMLS 21.30, TaggerOne 45.3 and the best published trained model (Mohan et al. 2021) 57.0.
+  - **Tokens for the published rows:** spaCy inside QuickUMLS; not stated for TaggerOne (the MedMentions paper names CoreNLP only for its corpus statistics); CoreNLP for Mohan et al.
+  - **Additional modeling:** "none" for QuickUMLS and Speed Metal Oxide, "semi-Markov model" for TaggerOne, and "BioBERT linker" for Mohan et al.
+- **The two notes:**
+  - Same tokens, same accuracy: within 0.1 F1 everywhere, and 3 to 5 times faster; the built-in tokenizer scores 2.5 to 4.8 points lower.
+  - The published rows aren't directly comparable, because of the deliberate choice of UMLS release and settings.
+
+The first draft, kept for reference, quoted 33.1 from M7's index limited to st21pv's sources:
+
+> On MedMentions, Speed Metal Oxide matches QuickUMLS's accuracy when both match the same spaCy tokens. With the same vocabulary and settings, their exact-match F1 scores differ by at most 0.1 point across every threshold, index and annotation set we tried (33.1 for both on the st21pv test split at Jaccard 1.0), and Speed Metal Oxide was 3 to 5 times faster. With its own built-in tokenizer instead of spaCy's, Speed Metal Oxide's exact-match F1 is 2.5 to 4.8 points lower, because it makes more predictions at similar recall. For context, trained systems score far higher on the same task: 45.3 for the MedMentions paper's TaggerOne baseline, and up to 57.0 for later models. A published QuickUMLS run scored 21.30. Our benchmark deliberately uses a current UMLS release (2026AB, with the gold concepts mapped forward from 2017AA) and its own settings, so its numbers aren't directly comparable with published ones; [the published-results summary](tools/accuracy/results/medmentions-published.md) lists them with their caveats.
 
 ## Deviations
 
@@ -69,7 +82,7 @@ On MedMentions, Speed Metal Oxide matches QuickUMLS's accuracy when both match t
 - **Venues not confirmed** for Bhowmik et al., Zhang et al. (KRISSBERT), Kraljevic et al. (MedCAT) and Garda et al. (BELB): the arXiv metadata gives no venue, so the arXiv version read is cited. Their numbers come from those arXiv versions.
 - **QuickUMLS's defaults** are quoted from its source code, not from a paper, to explain what "default" means in the MedType result. This is a code fact, not a published result.
 - **Two sentences appended** in `medmentions-umls-2026AB.md`'s UMLS-version caveat: the link the task asks for, and, after the maintainer's answer to question 1, that using a current release is deliberate. Nothing else in that file changed.
-- **README and plan edited at the maintainer's request** (2026-12-11), though the task kept the README out of scope. The README has a new "Accuracy on MedMentions" section with links to both results files. At the maintainer's request, the section gives the draft paragraph below as a table (exact-match F1 on st21pv test, with the M7 rows on the every-English-source index at Jaccard 1.0) and two short notes. The M7a row in `docs/plan.md` marks part D done.
+- **README and plan edited at the maintainer's request** (2026-12-11), though the task kept the README out of scope. The README has a new "Accuracy on MedMentions" section with links to both results files. Its final form is described under [README section](#readme-section). The M7a row in `docs/plan.md` marks part D done.
 - No other files changed. Parts A, B and C weren't touched.
 
 ## Questions
