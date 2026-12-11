@@ -115,6 +115,21 @@ def test_reported_score_below_threshold(matcher: Matcher) -> None:
     assert matcher.match("QQQQ", threshold=0) == []
 
 
+def test_candidates_exactly_at_the_threshold_are_kept(matcher: Matcher) -> None:
+    # D12 item 4: Jaccard exactly 0.9 (18 shared trigrams, union 20). QuickUMLS's SimString
+    # drops such candidates through floating-point rounding; this matcher keeps them.
+    text = "amber (whorl) spindlx"
+
+    def found(threshold: float) -> list[tuple[int, int, str, float]]:
+        groups = matcher.match(
+            text, threshold=threshold, best_match=False, accepted_categories=["T918"]
+        )
+        return [(e.start, e.end, e.concept_id, e.similarity) for g in groups for e in g]
+
+    assert found(0.9) == [(0, 21, "C9000018", 0.9)]
+    assert found(0.9 + 1e-9) == []
+
+
 def test_character_offsets_and_window(matcher: Matcher) -> None:
     # §§4-5: window counts tokens, minimum length and reported offsets count characters.
     assert matcher.match("éé", threshold=1) == []
