@@ -278,3 +278,43 @@ def test_shared_matcher_across_threads(matcher: Matcher) -> None:
     expected = [match(text) for text in texts]
     with ThreadPoolExecutor(max_workers=4) as pool:
         assert list(pool.map(match, texts)) == expected
+
+
+INVISIBLE = [
+    "\u200b",
+    "\u200c",
+    "\u200d",
+    "\u200e",
+    "\u200f",
+    "\u2060",
+    "\ufeff",
+    "\u00ad",
+    "\u061c",
+]
+
+
+@pytest.mark.parametrize("mark", INVISIBLE)
+@pytest.mark.parametrize("best_match", [True, False])
+def test_offsets_slice_to_text_after_invisible_characters(
+    matcher: Matcher, mark: str, best_match: bool
+) -> None:
+    # Offsets are Python string indices and must give back each entry's text, also when a
+    # span starts with an invisible format character after a space (found in MedMentions, M7).
+    for text in (
+        f"a {mark}spindle b",
+        f"a  {mark}spindle b",
+        f"{mark}spindle b",
+        f"a,{mark}spindle b",
+        f"a {mark}amber spindle b",
+        f"a spindle{mark} b",
+    ):
+        for group in matcher.match(text, threshold=0.7, best_match=best_match):
+            for entry in group:
+                assert text[entry.start : entry.end] == entry.text, (text, entry.start)
+
+
+def test_span_after_space_and_mark_starts_at_the_mark(matcher: Matcher) -> None:
+    text = "a \u200espindle b"
+    groups = matcher.match(text, threshold=0.7, best_match=False, accepted_categories=["T903"])
+    spans = sorted((g[0].start, g[0].end, g[0].text) for g in groups)
+    assert spans == [(2, 10, "\u200espindle"), (3, 10, "spindle"), (3, 12, "spindle b")]
