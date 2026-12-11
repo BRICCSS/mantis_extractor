@@ -1,5 +1,7 @@
 # Migrating a medspaCy QuickUMLS pipeline to Speed Metal Oxide
 
+Speed Metal Oxide matches vocabulary terms in a spaCy pipeline. The plain-spaCy example below uses place names. If you already use QuickUMLS, the rest of the guide shows how to rebuild your UMLS index, switch components and interpret changes in the matches.
+
 If your next pipeline component reads `doc.ents`, set `result_type="ents"` when you switch. Speed Metal Oxide defaults to `"group"` and writes to `doc.spans["medspacy_spans"]`. A second choice determines which concept appears first: Speed Metal Oxide favors the highest similarity. Set `rank_by_similarity=False` on the vocabulary to retain QuickUMLS's preference-based ordering.
 
 ## Before you start
@@ -10,9 +12,53 @@ Use Python 3.11 or later and spaCy 3.8.13 or later within the 3.x series. Instal
 
 Keep the tokenizer and upstream tagger in their current positions. The new component reads the tokens, offsets, POS tags and lemmas already on each `Doc`. To compare old and new output, run the two pipelines in separate processes. Both components register span extensions named `similarity` and `semtypes`, and the new component installs read-only getters for them.
 
-## Build an index
+## Try it in plain spaCy
 
-Build once from your own `MRCONSO.RRF` and `MRSTY.RRF`. The QuickUMLS index directory uses a different format. Match the original index's language, lowercasing and Unicode normalization choices. The example uses a lowercased English index. To reproduce the sample output at the end, copy the two RRF files from the [synthetic fixture](../../crates/core/tests/fixtures/synthetic) into your working directory.
+With the spaCy extra installed, run this example in an empty directory. It creates a two-place vocabulary and processes one sentence. The CSV gives each place an ID and a name. The mapping tells the index builder which column holds each.
+
+```python
+from pathlib import Path
+
+import spacy
+from speed_metal_oxide import build_index_from_mapping
+
+Path("places.csv").write_text("C9000001,Copperwick\nC9000002,Fernhaven\n", encoding="utf-8")
+Path("places.toml").write_text(
+    """[[file]]
+path = "places.csv"
+delimiter = ","
+header = false
+quoting = true
+columns = 2
+id = 0
+terms = [{ column = 1, preferred = true }]
+""",
+    encoding="utf-8",
+)
+build_index_from_mapping("places.toml", "places.smo", lowercase=True)
+
+nlp = spacy.blank("en")
+nlp.add_pipe(
+    "speed_metal_oxide",
+    config={
+        "sources": {"places": {"index": "places.smo", "threshold": 1.0}},
+        "span_group_name": "places",
+    },
+)
+doc = nlp("The train stops in Copperwick.")
+for span in doc.spans["places"]:
+    print(span.text, span.label_)
+```
+
+```text
+Copperwick C9000001
+```
+
+`span.text` is the mention in the sentence. `span.label_` is its ID from the CSV. To adapt the mapping to your own CSV or TSV, see the [GeoNames walkthrough](../examples/geonames/README.md).
+
+## Rebuild a UMLS index
+
+If your QuickUMLS vocabulary comes from UMLS, rebuild it once from your own `MRCONSO.RRF` and `MRSTY.RRF` files. The first supplies terms and concept IDs (CUIs), and the second assigns semantic types, the UMLS categories used for filtering. The QuickUMLS index directory uses a different format. Match the original index's language, lowercasing and Unicode normalization choices. The example uses a lowercased English index. To reproduce the sample output at the end, copy the two RRF files from the [synthetic fixture](../../crates/core/tests/fixtures/synthetic) into your working directory.
 
 ```python
 from speed_metal_oxide import build_index
