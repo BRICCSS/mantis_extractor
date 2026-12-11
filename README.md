@@ -76,9 +76,9 @@ Exact-match F1 (span and concept both correct) on the MedMentions st21pv test sp
 | QuickUMLS (our benchmark) | spaCy | none | no | 2026AB | 27.8 | 1× |
 | Speed Metal Oxide (our benchmark) | spaCy, same as QuickUMLS | none | no | 2026AB | 27.8 | 5.3× |
 | Speed Metal Oxide (our benchmark) | built-in Rust tokenizer | none | no | 2026AB | 23.0 | 3.3× |
-| QuickUMLS (published) | QuickUMLS's own | none | no | 2017AA | 21.30 | |
-| TaggerOne (MedMentions paper) | | semi-Markov model | yes | 2017AA | 45.3 | |
-| Best published trained model | | BioBERT linker | yes | 2017AA | 57.0 | |
+| QuickUMLS (published) | spaCy (inside QuickUMLS) | none | no | 2017AA | 21.30 | |
+| TaggerOne (MedMentions paper) | not stated | semi-Markov model | yes | 2017AA | 45.3 | |
+| Best published trained model | CoreNLP | BioBERT linker | yes | 2017AA | 57.0 | |
 
 Our rows: Jaccard 1.0, every English source in the index.
 
