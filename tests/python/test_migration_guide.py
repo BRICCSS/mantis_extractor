@@ -1,4 +1,4 @@
-"""Execute the migration guide's examples in reading order on the synthetic RRF fixture."""
+"""Execute the standalone spaCy example and the QuickUMLS migration walkthrough."""
 
 import json
 import re
@@ -15,10 +15,7 @@ FIXTURE = ROOT / "crates/core/tests/fixtures/synthetic"
 FENCE = re.compile(r"^```(\w+)\n(.*?)^```$", re.MULTILINE | re.DOTALL)
 
 
-def test_migration_examples(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    monkeypatch.chdir(tmp_path)
+def prepare_migration_inputs() -> None:
     for name in ("MRCONSO.RRF", "MRSTY.RRF"):
         shutil.copyfile(FIXTURE / name, name)
     # M3 saved the old component's stopwords. Stand in for its exported type filter with
@@ -29,9 +26,24 @@ def test_migration_examples(
         json.dumps({"stopwords": words, "accepted_semtypes": ["T901", "T902"]}), encoding="utf-8"
     )
 
+
+@pytest.mark.parametrize("standalone", [True, False], ids=["plain-spacy", "quickumls"])
+def test_migration_examples(
+    standalone: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(tmp_path)
     guide = GUIDE.read_text(encoding="utf-8")
-    blocks = list(FENCE.finditer(guide))
-    assert {block[1] for block in blocks} == {"python", "ini", "text"}
+    migration_start = guide.index("\n## Rebuild a UMLS index\n")
+    if standalone:
+        blocks = list(FENCE.finditer(guide, 0, migration_start))
+        assert [block[1] for block in blocks] == ["python", "text"]
+    else:
+        prepare_migration_inputs()
+        blocks = list(FENCE.finditer(guide, migration_start))
+        assert {block[1] for block in blocks} == {"python", "ini", "text"}
     namespace: dict[str, object] = {}
     for index, block in enumerate(blocks):
         kind, code = block.groups()
