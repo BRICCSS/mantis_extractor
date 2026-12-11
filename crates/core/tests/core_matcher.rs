@@ -367,3 +367,75 @@ fn touching_intervals_survive_and_ties_keep_generation_order() {
     let spans: Vec<_> = groups.iter().map(|g| (g[0].start, g[0].end)).collect();
     assert_eq!(spans, [(0, 5), (5, 10)]);
 }
+
+/// Invisible format and joiner characters, including the U+200E found in MedMentions (M7).
+const INVISIBLE: [char; 9] = [
+    '\u{200B}', '\u{200C}', '\u{200D}', '\u{200E}', '\u{200F}', '\u{2060}', '\u{FEFF}', '\u{00AD}',
+    '\u{061C}',
+];
+
+#[test]
+fn offsets_cover_the_reported_text_after_invisible_characters() {
+    // Reported offsets must slice to the reported span text. UAX #29 (WB4) attaches format
+    // characters to the preceding whitespace, so the built-in tokenizer can produce a token that
+    // starts with a space; a span starting there once reported its start at the space.
+    let m = matcher(Default::default());
+    for c in INVISIBLE {
+        for text in [
+            format!("a {c}spindle b"),
+            format!("a  {c}spindle b"),
+            format!("{c}spindle b"),
+            format!("a,{c}spindle b"),
+            format!("a ({c}spindle) b"),
+            format!("a {c}amber spindle b"),
+            format!("a amber {c}spindle b"),
+            format!("a spindle{c} b"),
+        ] {
+            for best_match in [true, false] {
+                let options = MatchOptions {
+                    threshold: 0.7,
+                    best_match,
+                    ..Default::default()
+                };
+                for group in m.match_text(&text, &options).unwrap() {
+                    for entry in &group {
+                        assert_eq!(
+                            text.get(entry.start..entry.end),
+                            Some(entry.span_text.as_str()),
+                            "{:?} in {text:?}, best_match {best_match}",
+                            (entry.start, entry.end)
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn span_after_space_and_mark_starts_at_the_mark() {
+    // The M7 case: "a " then U+200E then a word. The span holding the mark starts at the mark
+    // (byte 2), not at the space before it (byte 1).
+    let m = matcher(Default::default());
+    let text = "a \u{200E}spindle b";
+    let options = MatchOptions {
+        threshold: 0.7,
+        best_match: false,
+        ..accept(&["T903"])
+    };
+    let mut spans: Vec<_> = m
+        .match_text(text, &options)
+        .unwrap()
+        .iter()
+        .map(|g| (g[0].start, g[0].end, g[0].span_text.clone()))
+        .collect();
+    spans.sort();
+    assert_eq!(
+        spans,
+        [
+            (2, 12, "\u{200E}spindle".to_owned()),
+            (5, 12, "spindle".to_owned()),
+            (5, 14, "spindle b".to_owned())
+        ]
+    );
+}

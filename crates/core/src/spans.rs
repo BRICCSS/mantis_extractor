@@ -153,7 +153,21 @@ impl SpanRules {
                         continue;
                     }
                 }
-                let raw = &text[first.start..last.end];
+                let mut start = first.start;
+                let mut end = last.end;
+                if !ignore_syntax {
+                    // The span text is trimmed below, so the interval is trimmed with it and the
+                    // reported offsets always slice to the reported text. A token can begin with
+                    // whitespace: UAX #29 (WB4) attaches format characters such as U+200E to the
+                    // space before them, so SimpleTokenizer yields " \u{200E}" as one token.
+                    let raw = &text[start..end];
+                    start += raw.len() - raw.trim_start().len();
+                    end -= raw.len() - raw.trim_end().len();
+                    if start >= end {
+                        continue;
+                    }
+                }
+                let raw = &text[start..end];
                 let char_length = raw.chars().count();
                 if char_length < min_match_length {
                     continue;
@@ -169,11 +183,11 @@ impl SpanRules {
                     }
                     Cow::Owned(joined.trim().to_owned())
                 } else {
-                    Cow::Borrowed(raw.trim())
+                    Cow::Borrowed(raw)
                 };
                 visit(CandidateSpan {
-                    start: first.start,
-                    end: last.end,
+                    start,
+                    end,
                     text: span_text,
                     char_length,
                     token_count: j + 1,
@@ -366,5 +380,25 @@ mod tests {
         tokens[1].start = 1;
         let invalid = SpanRules::default().visit_spans(text, &tokens, 3, 1, true, |_| panic!());
         assert_eq!(invalid, Err(InvalidToken(1)));
+    }
+
+    #[test]
+    fn interval_is_trimmed_with_the_text() {
+        // UAX #29 (WB4) attaches U+200E to the space before it, so the built-in tokenizer
+        // yields " \u{200E}" as one token. Spans starting there report the interval of their
+        // trimmed text, so the offsets slice to it (M7 found the start one byte early).
+        let text = "a \u{200E}spindle b";
+        let tokens = SimpleTokenizer.tokenize(text);
+        let texts: Vec<_> = tokens.iter().map(|t| t.text).collect();
+        assert_eq!(texts, ["a", " \u{200E}", "spindle", "b"]);
+        let found = spans(&SpanRules::default(), text, &tokens, 2, 1, false);
+        for (start, end, span_text, char_length, _) in &found {
+            assert_eq!(&text[*start..*end], span_text);
+            assert_eq!(*char_length, span_text.chars().count());
+        }
+        assert!(found.contains(&(2, 12, "\u{200E}spindle".to_owned(), 8, 2)));
+        // Syntax-blind spans keep the untrimmed interval, whose text is also untrimmed.
+        let blind = spans(&SpanRules::default(), text, &tokens, 2, 1, true);
+        assert!(blind.contains(&(1, 12, " \u{200E}spindle".to_owned(), 9, 2)));
     }
 }
