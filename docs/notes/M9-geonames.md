@@ -9,7 +9,7 @@
 - **Builds:** cities500 in 1.4 s and 0.2 GiB; allCountries in 198 s and 8.7 GiB peak working set (9.1 GiB committed); allCountries P and A in 54 s and 3.8 GiB. Trusted opens take 0.2–0.3 ms.
 - **Matching** (Python, one thread): 170–320 documents/s at threshold 1.0 on every vocabulary and text. At 0.8, allCountries drops to 72–85 documents/s, 2.2–2.4 times slower than at 1.0. No loop came near the 600 s limit.
 - **Agreement with the proposal's first look** (§7, same machine): identical group counts on MedMentions for cities15000, cities500 and allCountries at both thresholds. Matching is 8–33% faster than that first look, which timed the CLI process before the CPMerge tuning.
-- **The output is the problem, not the speed,** as the proposal found. On 1,000 MedMentions abstracts allCountries gives 7.5 groups per abstract at 1.0, almost all of them common words. The exclude list removes 54% of them, but it was chosen from the same counts, and 3.5 groups per abstract remain: places used as institution names, personal names and eponyms, and at 0.8 fuzzy matches such as "spinal" matching the place name "Espinal".
+- **A raw extraction pass, by design** (the maintainer's decision, 2026-12-11). The benchmark measures speed and shows what matching GeoNames produces as it is. No disambiguation is done: nothing decides whether a matched name refers to a place, or to which place. So many matches aren't places, above all in MedMentions, which mentions few places. There, allCountries gives 7.5 groups per abstract at 1.0, nearly all of them common words, personal names or eponyms. For example, "Lund" is always the Lund and Browder burn chart, named after two physicians, and "Kawasaki" is mostly Kawasaki disease. This was intentionally not addressed. The exclude list only shows what a simple word list would remove: 54% of those groups, from a list chosen from the same counts.
 - **Common names have thousands of places.** On GeoVirus with allCountries, one name matches 3,173 places in a single group; the median group has 3 entries.
 
 ## Setup
@@ -90,7 +90,10 @@ Documents/s:
 
 "Largest group" is the largest over the three texts.
 
-- **MedMentions** should contain few places. allCountries finds 7.5 groups per abstract at 1.0 and 9.9 at 0.8. The exclude list removes 54% and 42% of them; with the P and A filter, 59% and 49%. That overstates what the list would do on other clinical text, because it was chosen from these counts. What remains is mainly real places named as institutions or affiliations, personal names and eponyms, and at 0.8 fuzzy matches of ordinary words with place names ("spinal" and "Espinal", "quality" and "Equality", "American" and "Americana").
+- **MedMentions** mentions few places, so in this raw pass most of its matches aren't places. allCountries finds 7.5 groups per abstract at 1.0 and 9.9 at 0.8. The exclude list removes 54% and 42% of them; with the P and A filter, 59% and 49%. That overstates what the list would do on other clinical text, because it was chosen from these counts. Most of what remains:
+  - personal names and eponyms. In these abstracts "Lund" is always the Lund and Browder chart. "Kawasaki" is Kawasaki disease twice and the city once, in a manufacturer's address. Each mention counts many times, once per place with the name.
+  - real places named in affiliations;
+  - at 0.8, fuzzy matches of ordinary words with place names ("spinal" and "Espinal", "quality" and "Equality", "American" and "Americana").
 - **GeoVirus** is place-dense news text. The exclude list removes 23% of allCountries' groups there and 9% of cities500's. Some of those are real place mentions, such as "Central" or "West" on their own; the annotations weren't used, so this isn't scored (out of scope).
 - **Entries per group** grow with the table: on GeoVirus, 1.6 per group with cities15000, 3.5 with cities500 and 19 with allCountries. The largest group is a common name ("San Jose", 3,173 places on GeoVirus); with allCountries at 1.0 the median group has 3 entries, and 158 of the 6,120 groups have more than 100. Every entry becomes a Python object, so part of allCountries' extra time at 1.0 is probably building these. Not measured separately.
 - **Synthetic text:** 26,146 slots hold an exact cities500 name and 11,094 a name with a typo. cities500 finds 30,060 groups at 1.0 and only 1,485 more at 0.8, probably because one changed character changes several of a short name's trigrams, so most typos fall below 0.8. Not checked.
@@ -145,8 +148,7 @@ None added. The tools use the Python standard library; `bench.py` also imports `
 
 ## Questions
 
-1. **Review `exclude.txt`.** The 138 names were chosen by the rules in the README from the MedMentions counts on allCountries. Real places, personal names and eponyms were left off on purpose ("Lund", "Oxford", "Cox", "Kawasaki", "Cochrane"). If you'd rather the list removes as much noise as possible from clinical text, those groups could be added.
-2. **None blocking.** Nothing needed a change outside `tools/geonames/` and this notes file.
+None. The question about `exclude.txt` was settled by the maintainer on 2026-12-11. This is a raw extraction pass, to show speed and output, with no disambiguation of place names. Matches that aren't places are acknowledged and intentionally not addressed. `exclude.txt` and the counts after it stay, as step 5 asks, only to show what a simple word list would remove. It isn't tuned further. Nothing needed a change outside `tools/geonames/` and this notes file.
 
 ## Suggested next steps
 

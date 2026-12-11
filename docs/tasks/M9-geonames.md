@@ -1,6 +1,6 @@
 # M9: GeoNames speed benchmark (smallest version)
 
-**Status:** Ready to assign (revised 2026-12-10 after M9a). The first version of this task also built a GeoNames loader, Python functions, CLI flags and a config type (its steps 1–6). M9a removed all of that: GeoNames is now read through a mapping like every other source. What remains is the benchmark, and it adds no library code.
+**Status:** Done (2026-12-11); notes in [notes/M9-geonames.md](../notes/M9-geonames.md). Revised 2026-12-10 after M9a. The first version of this task also built a GeoNames loader, Python functions, CLI flags and a config type (its steps 1–6). M9a removed all of that: GeoNames is now read through a mapping like every other source. What remains is the benchmark, and it adds no library code.
 **Assigned to:** whichever agent the maintainer chooses (local mode). It needs no UMLS, so it can run on any machine with the Rust toolchain, uv and network access for the fetch step.
 **Runs alongside:** M7, which may run at the same time on the UMLS machine. See [Boundaries with M7](#boundaries-with-m7).
 **Read first:**

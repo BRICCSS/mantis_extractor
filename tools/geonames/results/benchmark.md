@@ -2,6 +2,8 @@
 
 Produced by `tools/geonames/bench.py`. Aggregate numbers only.
 
+A raw extraction pass, to measure speed and show the output. No place names are disambiguated: a match only means that the text contains a GeoNames name or, at 0.8, something like one. Many matches aren't places, above all in MedMentions; this is intentional. See tools/geonames/README.md.
+
 - **Machine:** 13th Gen Intel(R) Core(TM) i7-13620H, 31.7 GiB RAM, Windows-11-10.0.26300-SP0
 - **Commit:** `84c241622694913ca1ffd68a814f81cf0ea173df`; rustc 1.100.1 (20ddd0171 2026-11-25)
 - **CLI:** `cargo build --release -p speed-metal-oxide-cli` (speed-metal-oxide 0.0.1)
