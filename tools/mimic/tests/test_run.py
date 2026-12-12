@@ -1,0 +1,283 @@
+"""Offline tests for tools/mimic on synthetic data only (task X1, "Tests").
+
+The notes are made up and the index is built from the synthetic RRF fixture
+(crates/core/tests/fixtures/synthetic, concepts C9000001-C9000020), so nothing here needs MIMIC
+or UMLS. Pipelines use spacy.blank("en") instead of medspacy.load(), which the uv environment
+doesn't have; everything after the tokenizer is the same code.
+
+    uv run pytest tools/mimic/tests
+"""
+
+from __future__ import annotations
+
+import csv
+import gzip
+import json
+import random
+import statistics
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+import speed_metal_oxide
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import check_results
+import report
+import run
+
+FIXTURES = run.ROOT / "crates/core/tests/fixtures/synthetic"
+HEADER = [
+    "note_id",
+    "subject_id",
+    "hadm_id",
+    "note_type",
+    "note_seq",
+    "charttime",
+    "storetime",
+    "text",
+]
+DISCHARGE_ROWS = 23  # rows in the made-up discharge file
+RADIOLOGY_ROWS = 31
+ALL_ROWS = DISCHARGE_ROWS + RADIOLOGY_ROWS
+PROBE_ROWS = 5
+SHARD_ROWS = 4
+PHRASES = ["amber spindle", "cinder whorl", "amber (whorl) spindle", "nothing to see", "spindle"]
+
+
+def write_csv(path: Path, count: int, seed: int) -> list[str]:
+    chooser = random.Random(seed)
+    texts = []
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(HEADER)
+        for i in range(count):
+            words = [chooser.choice(PHRASES) for _ in range(chooser.randint(0, 6))]
+            text = 'Line one, "quoted".\n' + " and ".join(words) + ".\nEnd"
+            texts.append(text)
+            writer.writerow([f"9-{i}", "9", "9", "DS", i, "", "", text])
+    return texts
+
+
+@pytest.fixture(scope="module")
+def setup(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
+    folder = tmp_path_factory.mktemp("mimic")
+    notes = folder / "note"
+    notes.mkdir()
+    write_csv(notes / "discharge.csv", DISCHARGE_ROWS, 1)
+    write_csv(notes / "radiology.csv", RADIOLOGY_ROWS, 2)
+    index = folder / "synthetic.smo"
+    speed_metal_oxide.build_index(
+        FIXTURES / "MRCONSO.RRF", FIXTURES / "MRSTY.RRF", index, lowercase=True
+    )
+    work = folder / "work"
+    sizes = {
+        "probe": {"discharge": PROBE_ROWS, "radiology": PROBE_ROWS},
+        "scaling": {"discharge": DISCHARGE_ROWS, "radiology": RADIOLOGY_ROWS},
+    }
+    run.prepare(notes, work, sizes)
+    config = {
+        "engine": "smo",
+        "base": "blank",
+        "index": str(index),
+        "threshold": 0.7,
+        "stopwords": [],
+        "affinity": None,
+    }
+    return {"notes": notes, "work": work, "config": config}
+
+
+def full_sources(notes: Path) -> list[run.Source]:
+    return [(f, lambda f=f: run.read_notes(notes / f"{f}.csv")) for f in run.FILES]
+
+
+def test_read_notes_keeps_quoted_newlines(setup: dict[str, Any]) -> None:
+    notes = list(run.read_notes(setup["notes"] / "discharge.csv"))
+    assert len(notes) == DISCHARGE_ROWS
+    assert [row for row, _ in notes] == list(range(DISCHARGE_ROWS))
+    assert all("\n" in text and '"quoted"' in text for _, text in notes)
+
+
+def test_read_notes_rejects_a_short_row_without_its_text(tmp_path: Path) -> None:
+    path = tmp_path / "bad.csv"
+    path.write_text(",".join(HEADER) + "\n1,2,secret words\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="data row 0 has 3 fields") as error:
+        list(run.read_notes(path))
+    assert "secret" not in str(error.value)
+
+
+def test_samples_are_fixed_by_the_seed() -> None:
+    first = run.draw(1000, 10, "probe", "discharge")
+    assert first == run.draw(1000, 10, "probe", "discharge")
+    assert first != run.draw(1000, 10, "probe", "radiology")
+    assert first == sorted(set(first))
+
+
+def test_prepare_counts_and_samples(setup: dict[str, Any]) -> None:
+    inputs = run.read_json(setup["work"] / "inputs.json")
+    assert inputs["discharge"]["rows"] == DISCHARGE_ROWS
+    assert inputs["radiology"]["rows"] == RADIOLOGY_ROWS
+    assert len(run.sample_notes(setup["work"], "probe", "radiology")) == PROBE_ROWS
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_median_from_hist_matches_statistics(seed: int) -> None:
+    chooser = random.Random(seed)
+    values = [chooser.choice([0, 0, 0, 1, 2, 3, 7]) for _ in range(chooser.randint(1, 40))]
+    hist: dict[int, int] = {}
+    for value in values:
+        if value:
+            hist[value] = hist.get(value, 0) + 1
+    assert run.median_from_hist(hist, len(values)) == statistics.median(values)
+
+
+def test_percentile_is_nearest_rank() -> None:
+    values = list(range(1, 101))  # the value at rank k is k
+    for q in (1, 50, 90, 99, 100):
+        assert run.percentile(values, q) == q
+    assert run.percentile([7], 90) == run.percentile([7], 10)
+
+
+def test_note_digest_ignores_order() -> None:
+    assert run.note_digest([(5, 9, "C9000002"), (0, 4, "C9000001")]) == run.note_digest(
+        [(0, 4, "C9000001"), (5, 9, "C9000002")]
+    )
+    assert run.note_digest([]) != run.note_digest([(0, 4, "C9000001")])
+
+
+def job(setup: dict[str, Any], name: str, workers: int, **options: Any) -> dict[str, Any]:
+    folder = setup["work"] / "runs" / name
+    run.run_job(
+        folder,
+        full_sources(setup["notes"]),
+        setup["config"],
+        workers=workers,
+        shard_rows=options.pop("shard_rows", SHARD_ROWS),
+        total_notes=ALL_ROWS,
+        time_limit=600,
+        **options,
+    )
+    return run.summarize_run(folder)
+
+
+def test_digest_and_counts_are_the_same_at_any_worker_count(setup: dict[str, Any]) -> None:
+    one = job(setup, "w1", 1)
+    two = job(setup, "w2", 2, shard_rows=7)
+    assert one["scopes"]["all"]["notes"] == ALL_ROWS
+    assert one["scopes"]["all"]["totals"]["mentions"] > 0
+    for scope in run.SCOPES:
+        a, b = one["scopes"][scope], two["scopes"][scope]
+        assert a["digest"] == b["digest"]
+        assert a["totals"] == b["totals"]
+        assert a["semtypes"] == b["semtypes"]
+        assert a["mentions_per_note"] == b["mentions_per_note"]
+
+
+def test_resume_skips_finished_shards(setup: dict[str, Any]) -> None:
+    whole = job(setup, "whole", 1)
+    folder = setup["work"] / "runs" / "resumed"
+    job(setup, "resumed", 1)
+    shards = sorted((folder / "shards").glob("*.json.gz"))
+    assert len(shards) == -(-DISCHARGE_ROWS // SHARD_ROWS) + -(-RADIOLOGY_ROWS // SHARD_ROWS)
+    for path in shards[2:5]:
+        path.unlink()
+    resumed = job(setup, "resumed", 1, resume=True)
+    assert resumed["scopes"]["all"]["digest"] == whole["scopes"]["all"]["digest"]
+    sessions = resumed["sessions"]
+    assert [s["complete"] for s in sessions] == [True, True]
+    assert sessions[1]["notes_skipped_as_done"] == ALL_ROWS - 3 * SHARD_ROWS
+
+
+def test_aggregates_match_a_direct_count(setup: dict[str, Any]) -> None:
+    summary = job(setup, "direct", 1)
+    nlp = run.build_pipeline(setup["config"])
+    mentions = 0
+    per_note = []
+    for file in run.FILES:
+        for _, text in run.read_notes(setup["notes"] / f"{file}.csv"):
+            found = len(nlp(text).ents)
+            mentions += found
+            per_note.append(found)
+    assert summary["scopes"]["all"]["totals"]["mentions"] == mentions
+    assert summary["scopes"]["all"]["mentions_per_note"]["median"] == statistics.median(per_note)
+    sty = summary["scopes"]["all"]["semtypes"]
+    assert sum(v["mentions"] for v in sty.values()) >= mentions
+
+
+def test_concept_rows_sum_the_files(setup: dict[str, Any]) -> None:
+    job(setup, "rows", 1)
+    records = run.load_shards(setup["work"] / "runs" / "rows")
+    rows, _ = report.concept_rows(records)
+    assert rows == sorted(rows, key=lambda r: (-r["all_mentions"], r["cui"]))
+    for row in rows:
+        assert row["all_mentions"] == row["discharge_mentions"] + row["radiology_mentions"]
+        assert row["cui"].startswith("C9")
+
+
+def write_tables(folder: Path, mentions: int) -> None:
+    folder.mkdir()
+    row = {c: 0 for c in report.CONCEPT_COLUMNS} | {
+        "cui": "C9000001",
+        "preferred_name": "amber spindle",
+        "semantic_types": "T999",
+        "all_mentions": mentions,
+    }
+    report.write_tsv(folder / "concepts.tsv.gz", report.CONCEPT_COLUMNS, [row])
+    sty = {c: 0 for c in report.SEMTYPE_COLUMNS} | {"tui": "T999", "all_mentions": mentions}
+    report.write_tsv(folder / "semtypes.tsv", report.SEMTYPE_COLUMNS, [sty])
+    (folder / "manifest.json").write_text(json.dumps({"notes": 1}), encoding="utf-8")
+
+
+def test_check_results_accepts_clean_results(tmp_path: Path) -> None:
+    write_tables(tmp_path / "ok", run.MIN_COUNT)
+    assert check_results.check(tmp_path / "ok") == []
+
+
+def test_check_results_rejects_small_counts(tmp_path: Path) -> None:
+    write_tables(tmp_path / "low", run.MIN_COUNT - 1)
+    problems = check_results.check(tmp_path / "low")
+    assert any("under 10 mentions" in p for p in problems)
+
+
+def test_check_results_rejects_identifiers_and_paths(tmp_path: Path) -> None:
+    folder = tmp_path / "ids"
+    write_tables(folder, run.MIN_COUNT)
+    (folder / "manifest.json").write_text(
+        json.dumps({"slowest": [{"note_id": "1"}], "where": "D:\\data"}), encoding="utf-8"
+    )
+    problems = check_results.check(folder)
+    assert any("forbidden keys" in p for p in problems)
+    assert any("local path" in p for p in problems)
+
+
+def test_check_results_rejects_extra_columns(tmp_path: Path) -> None:
+    folder = tmp_path / "extra"
+    write_tables(folder, run.MIN_COUNT)
+    with gzip.open(folder / "concepts.tsv.gz", "wt", encoding="utf-8") as handle:
+        handle.write("cui\ttext\nC9000001\tx\n")
+    assert any("unexpected columns" in p for p in check_results.check(folder))
+
+
+def test_check_results_allows_urls(tmp_path: Path) -> None:
+    folder = tmp_path / "url"
+    write_tables(folder, run.MIN_COUNT)
+    (folder / "summary.md").write_text("See https://doi.org/10.13026/1n74-ne17\n", encoding="utf-8")
+    assert check_results.check(folder) == []
+
+
+def test_index_copies_must_cover_every_worker(setup: dict[str, Any], tmp_path: Path) -> None:
+    (tmp_path / "copy-00").mkdir()
+    config = setup["config"] | {"index_copies": str(tmp_path)}
+    with pytest.raises(SystemExit, match="2 workers need 2 index copies; found 1"):
+        run.run_job(
+            tmp_path / "job",
+            full_sources(setup["notes"]),
+            config,
+            workers=2,
+            shard_rows=SHARD_ROWS,
+            total_notes=ALL_ROWS,
+            time_limit=60,
+        )

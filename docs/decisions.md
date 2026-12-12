@@ -10,7 +10,7 @@ Agents: do not change the status of a decision. If your work turns up evidence f
 | D2 | Tokenization without spaCy | Decided 2026-12-08: B, the built-in `unicode-segmentation` tokenizer |
 | D3 | Features and similarity measures | Open (all four QuickUMLS measures are kept, R8.8) |
 | D4 | Index file format and Rust crates | Decided 2026-12-08: own layout, memory-mapped with `memmap2`; `u32` IDs, `u64` offsets; validate once, then trust |
-| D5 | Can UMLS Category 0 content be redistributed? | Open, maintainer to ask NLM |
+| D5 | Can UMLS Category 0 content be redistributed? | Open, maintainer to ask NLM. Decided 2026-12-11: results may name CUIs and semantic types |
 | D6 | Public evaluation corpus | Decided 2026-12-05: MedMentions |
 | D7 | Extra vocabularies and formats | Decided 2026-12-05: GeoNames first; SKOS/AGROVOC later |
 | D8 | Free-threaded Python | Open |
@@ -170,9 +170,15 @@ M4a's other next steps for M4 also apply:
 
 ## D5. Can UMLS Category 0 content be redistributed?
 
-**Status:** Open; the maintainer will ask NLM. Not legal advice.
+**Status:** Open; the maintainer will ask NLM. Not legal advice. Reporting concepts in results decided 2026-12-11 (below).
 
-Category 0 sources have no extra restrictions, but the general UMLS license terms still apply, and they limit redistributing the Metathesaurus or subsets of it. Until NLM answers, nothing from UMLS goes in the repo.
+Category 0 sources have no extra restrictions, but the general UMLS license terms still apply, and they limit redistributing the Metathesaurus or subsets of it. Until NLM answers, no UMLS files, indexes or vocabulary tables go in the repo.
+
+**Decided 2026-12-11 (maintainer): results may name UMLS concepts.** Reporting on CUIs and semantic types is common practice; what the license rules out is redistributing UMLS as a knowledge base. So results, notes and tool output may include:
+- CUIs and semantic-type codes and names, with counts and statistics;
+- a CUI's preferred name next to its CUI in a results table.
+
+Still not allowed: UMLS files, indexes built from them, and anything that would rebuild part of the knowledge base, such as tables of a CUI's terms or sources, or term lists. Tests still use synthetic fixtures. The question about Category 0 redistribution above stays open.
 
 Alternatives with no licensing question:
 - **Synthetic RRF files:** made-up concepts in the MRCONSO/MRSTY layout. Use these for unit tests.
