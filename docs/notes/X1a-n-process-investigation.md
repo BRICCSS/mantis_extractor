@@ -99,15 +99,16 @@ The project's lowest supported version is 3.11 (R1.8), so our Linux users hit th
 
 ## Handing off the issue drafts
 
-The two drafts are meant to be passed to whoever works on each fix: the maintainer, a medspaCy or spaCy developer, or a coding agent working in that project's repository. Each one stands alone. The text below its line has everything needed to reproduce, find the cause, and fix it, with no access to this repository.
+The maintainer is a medspaCy maintainer, not a spaCy one. Two of the drafts are on the release path and one is not.
 
-- **[X1a-medspacy-issue-draft.md](X1a-medspacy-issue-draft.md)** goes to medspaCy. It's planned for the next medspaCy release, the one that replaces the QuickUMLS component.
-- **[X1a-spacy-issue-draft.md](X1a-spacy-issue-draft.md)** goes to spaCy. It doesn't depend on the medspaCy fix, and the medspaCy fix doesn't depend on it.
+- **[X1a-medspacy-issue-draft.md](X1a-medspacy-issue-draft.md)** goes to a coding agent or developer in the medspaCy repository. It's planned for the next medspaCy release, the one that replaces the QuickUMLS component.
+- **[X1a-pyrush-logging-observations.md](X1a-pyrush-logging-observations.md)** goes to the PyRuSH repository. The speed cost isn't measured yet.
+- **[X1a-spacy-issue-draft.md](X1a-spacy-issue-draft.md)** is for spaCy, a different project and community from medspaCy. It is optional and doesn't block any release: not Speed Metal Oxide's, medspaCy's or PyRuSH's. The medspaCy fix removes the only trigger medspaCy and Speed Metal Oxide users hit, and the hang needs no user documentation here, because it happens with any unpicklable extension getter in plain spaCy. Don't give it to the agent working in the medspaCy repository. File it, hand it to someone who works on spaCy, or drop it, as the maintainer decides.
 
 Instructions for whoever receives a draft:
 
 1. **Reproduce first.** Run the draft's "Reproduce" script in a fresh environment with the versions in its "Environment" section, and check that the output matches "Actual". Then check the current default branch: line numbers and code may have changed since 2026-12-11.
-2. **Apply the "Fix" diff** to the current default branch. Adjust it if the code has moved, but keep what the "Notes for whoever implements it" require. For medspaCy: the getters must be module-level functions with fixed names. For spaCy: clean up the queues and the workers that started, then re-raise.
+2. **Apply the "Fix" diff** to the current default branch. Adjust it if the code has moved, but keep what the "Notes for whoever implements it" require. For medspaCy: the getters must be module-level functions with fixed names. For spaCy, if the draft is taken up: clean up the queues and the workers that started, then re-raise.
 3. **Add the draft's tests** in the project's own test layout. Check that they fail before the fix and pass after it, as the draft's "Verified" table records.
 4. **Run the project's own test suite and CI checks.** Fill in the draft's "Not verified" items where you can: Linux with fork, Linux with forkserver (Python 3.14), macOS.
 5. **Don't file, push or open pull requests** unless the person who handed you the draft asks for it. Filing is the maintainer's decision.
