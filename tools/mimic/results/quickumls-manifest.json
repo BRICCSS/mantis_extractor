@@ -1,0 +1,733 @@
+{
+ "agreement_with_smo": {
+  "full": null,
+  "probe_sample": {
+   "discharge": {
+    "distinct_cuis": {
+     "quickumls": 21895,
+     "smo": 21764
+    },
+    "identical": 0,
+    "mentions": {
+     "quickumls": 731750,
+     "smo": 731343
+    },
+    "notes_compared": 1000,
+    "share_identical": 0.0
+   },
+   "radiology": {
+    "distinct_cuis": {
+     "quickumls": 6266,
+     "smo": 6272
+    },
+    "identical": 686,
+    "mentions": {
+     "quickumls": 86088,
+     "smo": 85968
+    },
+    "notes_compared": 1000,
+    "share_identical": 0.686
+   }
+  }
+ },
+ "full_run_projection": {
+  "measured_speedup": 7.834874791009289,
+  "note": "Not run: projected from the probe (one worker) and QuickUMLS's own measured speedup on the probe sample. Over the 8-hour limit, so the maintainer chose the sample comparison instead (2026-12-11).",
+  "one_worker_hours": 111.07476792305216,
+  "projected_hours": 14.176967837509437,
+  "workers": 24
+ },
+ "probe": {
+  "config": {
+   "affinity": 4,
+   "base": "medspacy",
+   "engine": "quickumls",
+   "index": "quickumls-index",
+   "shard_rows": 1000000000,
+   "stopword_count": 180,
+   "threshold": 0.9
+  },
+  "estimate": {
+   "assumed_speedup": {
+    "16": 11.73,
+    "24": 14.96,
+    "8": 7.27
+   },
+   "discharge": {
+    "component_us_per_char": 83.01153439476734,
+    "component_us_per_token": 340.3699603571518,
+    "estimated_tokens": 860811330.51,
+    "one_worker_hours": 82.48593342251048,
+    "seconds_per_note": 0.8949811037,
+    "tokenizer_us_per_token": 3.3351136190624864,
+    "tokens_per_note": 2594.415
+   },
+   "hours_at": {
+    "16": 9.469289678009561,
+    "24": 7.424783952075679,
+    "8": 15.27851003068118
+   },
+   "one_worker_hours": 111.07476792305216,
+   "radiology": {
+    "component_us_per_char": 35.28869960948814,
+    "component_us_per_token": 170.62155145051736,
+    "estimated_tokens": 585092885.04,
+    "one_worker_hours": 28.588834500541665,
+    "seconds_per_note": 0.04433609,
+    "tokenizer_us_per_token": 3.6838391893607563,
+    "tokens_per_note": 252.048
+   }
+  },
+  "scopes": {
+   "all": {
+    "chars": 11856467,
+    "cui_distribution": {
+     "cuis_seen_once": 7243,
+     "share_top_10": 0.07018382613671656,
+     "share_top_100": 0.26372460071554515,
+     "share_top_1000": 0.6842919991489758
+    },
+    "digest": "495054558ff3d016f6d9b673fadaacf3277fa2ce5e956b274b08a8afc029b6d9",
+    "distinct_cuis_per_note": {
+     "max": 981,
+     "mean": 248.983,
+     "median": 200.5,
+     "p10": 30,
+     "p90": 539,
+     "share_zero": 0.0
+    },
+    "errors": {},
+    "latency": {
+     "component_ms": {
+      "max": 4688.6528,
+      "p50": 183.4461,
+      "p90": 1235.9065,
+      "p99": 2661.2311
+     },
+     "pipeline_ms": {
+      "max": 4712.8952,
+      "p50": 186.14,
+      "p90": 1246.7214,
+      "p99": 2676.1825
+     }
+    },
+    "length_buckets": [
+     {
+      "component_ms_p50": 15.2574,
+      "component_ms_per_1k_tokens_mean": 129.5893696323323,
+      "component_ms_per_1k_tokens_p50": 124.57256637168142,
+      "notes": 669,
+      "tokens_below": 250,
+      "tokens_from": 0
+     },
+     {
+      "component_ms_p50": 73.0367,
+      "component_ms_per_1k_tokens_mean": 178.41623160863168,
+      "component_ms_per_1k_tokens_p50": 166.4598698481562,
+      "notes": 340,
+      "tokens_below": 1000,
+      "tokens_from": 250
+     },
+     {
+      "component_ms_p50": 463.5033,
+      "component_ms_per_1k_tokens_mean": 250.16863573237904,
+      "component_ms_per_1k_tokens_p50": 246.0105029585799,
+      "notes": 518,
+      "tokens_below": 2500,
+      "tokens_from": 1000
+     },
+     {
+      "component_ms_p50": 1125.471,
+      "component_ms_per_1k_tokens_mean": 378.9984301891547,
+      "component_ms_per_1k_tokens_p50": 358.75133973710825,
+      "notes": 449,
+      "tokens_below": 5000,
+      "tokens_from": 2500
+     },
+     {
+      "component_ms_p50": 3225.6999,
+      "component_ms_per_1k_tokens_mean": 563.9731907789578,
+      "component_ms_per_1k_tokens_p50": 550.7328267477203,
+      "notes": 24,
+      "tokens_below": null,
+      "tokens_from": 5000
+     }
+    ],
+    "longest_note": {
+     "chars": 30205,
+     "tokens": 8720
+    },
+    "mentions_per_note": {
+     "max": 1935,
+     "mean": 408.919,
+     "median": 299.5,
+     "p10": 34,
+     "p90": 943,
+     "share_zero": 0.0
+    },
+    "notes": 2000,
+    "time_seconds": {
+     "collect": 3.6702691,
+     "component": 926.0657515,
+     "tokenizer": 9.5811731
+    },
+    "tokens": 2846463,
+    "totals": {
+     "distinct_cuis": 23225,
+     "distinct_semtypes": 122,
+     "mentions": 817838
+    }
+   },
+   "discharge": {
+    "chars": 10637810,
+    "cui_distribution": {
+     "cuis_seen_once": 6947,
+     "share_top_10": 0.07638947728049197,
+     "share_top_100": 0.27466484455073453,
+     "share_top_1000": 0.6964960710625213
+    },
+    "digest": "f6b21363a66f1b1ecfc517522f125c8f327c0a3fbe57f77a73752993d6c9d359",
+    "distinct_cuis_per_note": {
+     "max": 981,
+     "mean": 433.839,
+     "median": 423.0,
+     "p10": 272,
+     "p90": 619,
+     "share_zero": 0.0
+    },
+    "errors": {},
+    "latency": {
+     "component_ms": {
+      "max": 4688.6528,
+      "p50": 704.3203,
+      "p90": 1682.4568,
+      "p99": 3392.5396
+     },
+     "pipeline_ms": {
+      "max": 4712.8952,
+      "p50": 712.3235,
+      "p90": 1694.6715,
+      "p99": 3409.1997
+     }
+    },
+    "length_buckets": [
+     {
+      "component_ms_p50": NaN,
+      "component_ms_per_1k_tokens_mean": 0.0,
+      "component_ms_per_1k_tokens_p50": NaN,
+      "notes": 0,
+      "tokens_below": 250,
+      "tokens_from": 0
+     },
+     {
+      "component_ms_p50": 125.5555,
+      "component_ms_per_1k_tokens_mean": 145.7258302583026,
+      "component_ms_per_1k_tokens_p50": 139.2603494623656,
+      "notes": 22,
+      "tokens_below": 1000,
+      "tokens_from": 250
+     },
+     {
+      "component_ms_p50": 469.0183,
+      "component_ms_per_1k_tokens_mean": 250.02987254378502,
+      "component_ms_per_1k_tokens_p50": 245.92512853470436,
+      "notes": 506,
+      "tokens_below": 2500,
+      "tokens_from": 1000
+     },
+     {
+      "component_ms_p50": 1125.471,
+      "component_ms_per_1k_tokens_mean": 378.9713593810206,
+      "component_ms_per_1k_tokens_p50": 358.2857896278934,
+      "notes": 448,
+      "tokens_below": 5000,
+      "tokens_from": 2500
+     },
+     {
+      "component_ms_p50": 3225.6999,
+      "component_ms_per_1k_tokens_mean": 563.9731907789578,
+      "component_ms_per_1k_tokens_p50": 550.7328267477203,
+      "notes": 24,
+      "tokens_below": null,
+      "tokens_from": 5000
+     }
+    ],
+    "longest_note": {
+     "chars": 30205,
+     "tokens": 8720
+    },
+    "mentions_per_note": {
+     "max": 1935,
+     "mean": 731.75,
+     "median": 689.0,
+     "p10": 396,
+     "p90": 1117,
+     "share_zero": 0.0
+    },
+    "notes": 1000,
+    "time_seconds": {
+     "collect": 3.2675042,
+     "component": 883.0609307,
+     "tokenizer": 8.6526688
+    },
+    "tokens": 2594415,
+    "totals": {
+     "distinct_cuis": 21895,
+     "distinct_semtypes": 122,
+     "mentions": 731750
+    }
+   },
+   "radiology": {
+    "chars": 1218657,
+    "cui_distribution": {
+     "cuis_seen_once": 2262,
+     "share_top_10": 0.09821345599851315,
+     "share_top_100": 0.3682510919059567,
+     "share_top_1000": 0.8104149242635443
+    },
+    "digest": "f54aae3dde3f30e832e388eff45af3f6d1ece3c4058d4ae69d8f534e9d21d352",
+    "distinct_cuis_per_note": {
+     "max": 336,
+     "mean": 64.127,
+     "median": 48.0,
+     "p10": 25,
+     "p90": 131,
+     "share_zero": 0.0
+    },
+    "errors": {},
+    "latency": {
+     "component_ms": {
+      "max": 1002.9828,
+      "p50": 22.8609,
+      "p90": 97.6765,
+      "p99": 262.4068
+     },
+     "pipeline_ms": {
+      "max": 1010.8701,
+      "p50": 23.617,
+      "p90": 99.7151,
+      "p99": 265.4216
+     }
+    },
+    "length_buckets": [
+     {
+      "component_ms_p50": 15.2574,
+      "component_ms_per_1k_tokens_mean": 129.5893696323323,
+      "component_ms_per_1k_tokens_p50": 124.57256637168142,
+      "notes": 669,
+      "tokens_below": 250,
+      "tokens_from": 0
+     },
+     {
+      "component_ms_p50": 69.5284,
+      "component_ms_per_1k_tokens_mean": 182.5107910294351,
+      "component_ms_per_1k_tokens_p50": 168.94716981132075,
+      "notes": 318,
+      "tokens_below": 1000,
+      "tokens_from": 250
+     },
+     {
+      "component_ms_p50": 329.4365,
+      "component_ms_per_1k_tokens_mean": 258.6524305106658,
+      "component_ms_per_1k_tokens_p50": 248.9154538021259,
+      "notes": 12,
+      "tokens_below": 2500,
+      "tokens_from": 1000
+     },
+     {
+      "component_ms_p50": 1002.9828,
+      "component_ms_per_1k_tokens_mean": 394.8751181102362,
+      "component_ms_per_1k_tokens_p50": 394.8751181102362,
+      "notes": 1,
+      "tokens_below": 5000,
+      "tokens_from": 2500
+     },
+     {
+      "component_ms_p50": NaN,
+      "component_ms_per_1k_tokens_mean": 0.0,
+      "component_ms_per_1k_tokens_p50": NaN,
+      "notes": 0,
+      "tokens_below": null,
+      "tokens_from": 5000
+     }
+    ],
+    "longest_note": {
+     "chars": 12734,
+     "tokens": 2540
+    },
+    "mentions_per_note": {
+     "max": 822,
+     "mean": 86.088,
+     "median": 57.0,
+     "p10": 28,
+     "p90": 184,
+     "share_zero": 0.0
+    },
+    "notes": 1000,
+    "time_seconds": {
+     "collect": 0.4027649,
+     "component": 43.0048208,
+     "tokenizer": 0.9285043
+    },
+    "tokens": 252048,
+    "totals": {
+     "distinct_cuis": 6266,
+     "distinct_semtypes": 114,
+     "mentions": 86088
+    }
+   }
+  },
+  "throughput": {
+   "core_hours": 0.2629840713888896,
+   "finishing_seconds": 4.964866500005883,
+   "first_result_seconds": 11.21175509999739,
+   "mb_per_second": 0.011943275163124113,
+   "memory_mib": {
+    "main_process": {
+     "peak_private": 840.48828125,
+     "peak_working_set": 121.08984375,
+     "private": 832.984375,
+     "working_set": 110.8828125
+    },
+    "max_total_private_sampled": 3025.1875,
+    "max_total_working_set_sampled": 3093.74609375,
+    "per_worker_peak_private": [
+     3025.8828125
+    ],
+    "per_worker_peak_working_set": [
+     3094.56640625
+    ]
+   },
+   "notes_per_second": 2.1125064823185578,
+   "read_seconds": 0.0839101,
+   "sessions": 1,
+   "tokens_per_second": 3006.585769589964,
+   "wall_seconds": 946.7426570000025,
+   "worker_cpu_seconds": 917.625,
+   "worker_cpu_utilization": 0.9692443804187831,
+   "worker_init_seconds": [
+    2.0950035999994725
+   ],
+   "workers": 1
+  }
+ },
+ "probe_cold_cache": {
+  "digest": "495054558ff3d016f6d9b673fadaacf3277fa2ce5e956b274b08a8afc029b6d9",
+  "note": "The first QuickUMLS probe, with its database not yet in the file cache. The probe above ran right after it, warm.",
+  "wall_seconds": 995.5150417999976
+ },
+ "probe_sample_scaling": {
+  "by_workers": [
+   {
+    "core_hours": 0.2629840713888896,
+    "digest": "495054558ff3d016f6d9b673fadaacf3277fa2ce5e956b274b08a8afc029b6d9",
+    "efficiency": 1.0,
+    "finishing_seconds": 4.964866500005883,
+    "first_result_seconds": 11.21175509999739,
+    "mb_per_second": 0.011943275163124113,
+    "memory_mib": {
+     "main_process": {
+      "peak_private": 840.48828125,
+      "peak_working_set": 121.08984375,
+      "private": 832.984375,
+      "working_set": 110.8828125
+     },
+     "max_total_private_sampled": 3025.1875,
+     "max_total_working_set_sampled": 3093.74609375,
+     "per_worker_peak_private": [
+      3025.8828125
+     ],
+     "per_worker_peak_working_set": [
+      3094.56640625
+     ]
+    },
+    "notes_per_second": 2.1125064823185578,
+    "per_file": {
+     "discharge": {
+      "chars": 10637810,
+      "digest": "f6b21363a66f1b1ecfc517522f125c8f327c0a3fbe57f77a73752993d6c9d359",
+      "notes": 1000,
+      "tokens": 2594415
+     },
+     "radiology": {
+      "chars": 1218657,
+      "digest": "f54aae3dde3f30e832e388eff45af3f6d1ece3c4058d4ae69d8f534e9d21d352",
+      "notes": 1000,
+      "tokens": 252048
+     }
+    },
+    "quickumls_over_smo": 13.132394815418877,
+    "read_seconds": 0.0839101,
+    "sessions": 1,
+    "smo_wall_seconds": 72.09215609999956,
+    "speedup": 1.0,
+    "tokens_per_second": 3006.585769589964,
+    "wall_seconds": 946.7426570000025,
+    "worker_cpu_seconds": 917.625,
+    "worker_cpu_utilization": 0.9692443804187831,
+    "worker_init_seconds": [
+     2.0950035999994725
+    ],
+    "workers": 1
+   },
+   {
+    "core_hours": 0.3233801197777858,
+    "digest": "495054558ff3d016f6d9b673fadaacf3277fa2ce5e956b274b08a8afc029b6d9",
+    "efficiency": 0.8132351227082295,
+    "finishing_seconds": 2.315229100000579,
+    "first_result_seconds": 14.013198500004364,
+    "mb_per_second": 0.038850763371285554,
+    "memory_mib": {
+     "main_process": {
+      "peak_private": 841.20703125,
+      "peak_working_set": 121.21484375,
+      "private": 832.5859375,
+      "working_set": 112.49609375
+     },
+     "max_total_private_sampled": 9871.140625,
+     "max_total_working_set_sampled": 9540.73828125,
+     "per_worker_peak_private": [
+      2452.109375,
+      2465.109375,
+      2472.84765625,
+      2481.07421875
+     ],
+     "per_worker_peak_working_set": [
+      2340.53515625,
+      2381.15625,
+      2409.00390625,
+      2410.23828125
+     ]
+    },
+    "notes_per_second": 6.87185787348105,
+    "per_file": {
+     "discharge": {
+      "chars": 10637810,
+      "digest": "f6b21363a66f1b1ecfc517522f125c8f327c0a3fbe57f77a73752993d6c9d359",
+      "notes": 1000,
+      "tokens": 2594415
+     },
+     "radiology": {
+      "chars": 1218657,
+      "digest": "f54aae3dde3f30e832e388eff45af3f6d1ece3c4058d4ae69d8f534e9d21d352",
+      "notes": 1000,
+      "tokens": 252048
+     }
+    },
+    "quickumls_over_smo": 13.067901842049778,
+    "read_seconds": 0.0972745,
+    "sessions": 1,
+    "smo_wall_seconds": 22.271525400006794,
+    "speedup": 3.252940490832918,
+    "tokens_per_second": 9780.244589061245,
+    "wall_seconds": 291.0421078000072,
+    "worker_cpu_seconds": 1137.03125,
+    "worker_cpu_utilization": 0.9766896434633124,
+    "worker_init_seconds": [
+     2.860860800006776,
+     2.8673083999892697,
+     2.8723865000065416,
+     2.881971800001338
+    ],
+    "workers": 4
+   },
+   {
+    "core_hours": 0.44858459911111925,
+    "digest": "495054558ff3d016f6d9b673fadaacf3277fa2ce5e956b274b08a8afc029b6d9",
+    "efficiency": 0.5862530098224473,
+    "finishing_seconds": 2.4290500000061,
+    "first_result_seconds": 18.078603200003272,
+    "mb_per_second": 0.05601424809215354,
+    "memory_mib": {
+     "main_process": {
+      "peak_private": 841.96875,
+      "peak_working_set": 122.66015625,
+      "private": 832.4296875,
+      "working_set": 112.98828125
+     },
+     "max_total_private_sampled": 18043.3203125,
+     "max_total_working_set_sampled": 16865.375,
+     "per_worker_peak_private": [
+      2233.72265625,
+      2237.78125,
+      2243.88671875,
+      2249.578125,
+      2250.5078125,
+      2261.80078125,
+      2278.75390625,
+      2287.2890625
+     ],
+     "per_worker_peak_working_set": [
+      2064.01171875,
+      2078.1015625,
+      2097.5390625,
+      2107.9453125,
+      2108.7890625,
+      2111.3828125,
+      2114.4609375,
+      2183.42578125
+     ]
+    },
+    "notes_per_second": 9.90770626822948,
+    "per_file": {
+     "discharge": {
+      "chars": 10637810,
+      "digest": "f6b21363a66f1b1ecfc517522f125c8f327c0a3fbe57f77a73752993d6c9d359",
+      "notes": 1000,
+      "tokens": 2594415
+     },
+     "radiology": {
+      "chars": 1218657,
+      "digest": "f54aae3dde3f30e832e388eff45af3f6d1ece3c4058d4ae69d8f534e9d21d352",
+      "notes": 1000,
+      "tokens": 252048
+     }
+    },
+    "quickumls_over_smo": 13.4316364056897,
+    "read_seconds": 0.1068825,
+    "sessions": 1,
+    "smo_wall_seconds": 15.028925999999046,
+    "speedup": 4.690024078579579,
+    "tokens_per_second": 14100.959653691645,
+    "wall_seconds": 201.86306960000366,
+    "worker_cpu_seconds": 1295.640625,
+    "worker_cpu_utilization": 0.8023016713553288,
+    "worker_init_seconds": [
+     4.472255199987558,
+     7.877577699997346,
+     7.940643800000544,
+     8.446927999990294,
+     8.60388179999427,
+     8.775563999995939,
+     8.926148500002455,
+     8.964993500005221
+    ],
+    "workers": 8
+   },
+   {
+    "core_hours": 0.8055799080000725,
+    "digest": "495054558ff3d016f6d9b673fadaacf3277fa2ce5e956b274b08a8afc029b6d9",
+    "efficiency": 0.3264531162920537,
+    "finishing_seconds": 2.22307420001016,
+    "first_result_seconds": 27.285191900009522,
+    "mb_per_second": 0.09357406549764848,
+    "memory_mib": {
+     "main_process": {
+      "peak_private": 852.15234375,
+      "peak_working_set": 132.9375,
+      "private": 838.4296875,
+      "working_set": 118.95703125
+     },
+     "max_total_private_sampled": 47981.671875,
+     "max_total_working_set_sampled": 42138.22265625,
+     "per_worker_peak_private": [
+      1949.3203125,
+      1958.9921875,
+      1963.55859375,
+      1967.8046875,
+      1972.05859375,
+      1981.30859375,
+      1988.7109375,
+      1996.58984375,
+      1997.34375,
+      2001.79296875,
+      2001.92578125,
+      2003.8828125,
+      2006.4140625,
+      2007.41015625,
+      2008.39453125,
+      2008.76171875,
+      2009.46875,
+      2012.921875,
+      2014.23046875,
+      2014.7890625,
+      2022.6796875,
+      2023.58203125,
+      2029.1796875,
+      2040.55078125
+     ],
+     "per_worker_peak_working_set": [
+      1681.671875,
+      1692.265625,
+      1696.53125,
+      1712.29296875,
+      1717.94921875,
+      1720.23046875,
+      1726.8359375,
+      1728.1015625,
+      1738.77734375,
+      1739.40625,
+      1750.7265625,
+      1752.09375,
+      1756.68359375,
+      1764.44140625,
+      1766.11328125,
+      1766.609375,
+      1776.23046875,
+      1780.671875,
+      1786.44140625,
+      1788.1171875,
+      1809.9453125,
+      1811.39453125,
+      1819.515625,
+      1856.5
+     ]
+    },
+    "notes_per_second": 16.551223784161376,
+    "per_file": {
+     "discharge": {
+      "chars": 10637810,
+      "digest": "f6b21363a66f1b1ecfc517522f125c8f327c0a3fbe57f77a73752993d6c9d359",
+      "notes": 1000,
+      "tokens": 2594415
+     },
+     "radiology": {
+      "chars": 1218657,
+      "digest": "f54aae3dde3f30e832e388eff45af3f6d1ece3c4058d4ae69d8f534e9d21d352",
+      "notes": 1000,
+      "tokens": 252048
+     }
+    },
+    "quickumls_over_smo": 10.803572896117432,
+    "read_seconds": 0.1303662,
+    "sessions": 1,
+    "smo_wall_seconds": 11.184909599993262,
+    "speedup": 7.834874791009289,
+    "tokens_per_second": 23556.223053167672,
+    "wall_seconds": 120.83698620001087,
+    "worker_cpu_seconds": 2412.96875,
+    "worker_cpu_utilization": 0.8320330367799614,
+    "worker_init_seconds": [
+     6.028125900003943,
+     6.038159599993378,
+     6.075770700001158,
+     6.1288732000102755,
+     6.134226900001522,
+     6.623394399997778,
+     6.702955000000657,
+     7.644541700006812,
+     7.793425500000012,
+     8.742131000006339,
+     8.886795900005382,
+     8.953591600002255,
+     9.058991199999582,
+     9.078388200010522,
+     9.09594030000153,
+     9.142875500008813,
+     9.151177499996265,
+     9.21180479999748,
+     9.259946199992555,
+     9.306316800008062,
+     11.258965900007752,
+     12.283613500010688,
+     12.47628899999836,
+     12.605967099996633
+    ],
+    "workers": 24
+   }
+  ],
+  "digests_identical": true,
+  "note": "The probe sample (2,000 notes) at several worker counts, for both engines; the 1-worker row is the probe, pinned to a P-core."
+ },
+ "runs_set_aside": "QuickUMLS runs with 4, 8 and 24 workers sharing one install found 10-35% of the mentions of a single worker, with no errors: pysimstring returns no candidates when another process has the same database files open. They were set aside and rerun with one copy of the install per worker (--index-copies); those reruns match the 1-worker digest exactly."
+}

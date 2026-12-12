@@ -1,0 +1,1673 @@
+{
+ "concept_tables": {
+  "concepts_tsv_sha256": "40562cbf73cc2dfd7dd3f01ee3a597719141f6585c7951bc6184000701471e58",
+  "cuis_kept": 66050,
+  "cuis_left_out": 62107,
+  "cuis_total": 128157,
+  "cuis_without_preferred_name": 0,
+  "mentions_left_out": 187038,
+  "minimum_mentions": 10,
+  "semtypes_left_out": 1,
+  "semtypes_total": 125
+ },
+ "environment": {
+  "commit": "74a21f0d00b3ee3df7f506bcf75b53853458cd83",
+  "library_code_changed_since_commit": false,
+  "machine": {
+   "cpu": "12th Gen Intel(R) Core(TM) i9-12900K",
+   "logical_cpus": 24,
+   "os": "Windows-11-10.0.26300-SP0",
+   "ram_gib": 127.8
+  },
+  "mimic_iv_note_version": "2.2",
+  "quickumls_index_bytes": 4864918674,
+  "smo_index": {
+   "umls-2026AB.smo": {
+    "bytes": 108,
+    "sha256": "1167b87e4fafc0817a800f3bf02013932fc89261623af3f6a5c0e32d9ce0b1fa"
+   },
+   "umls-2026AB.smo.18efc3bb09c57818.smod": {
+    "bytes": 2085026844,
+    "sha256": "3e81b04fb03e908037aace77a3e3d01b715be28eddd49e6aa35c4d5d2f1817ca"
+   }
+  },
+  "umls_release": "2026AB",
+  "versions": {
+   "medspacy": "1.3.1",
+   "medspacy_quickumls": "3.2",
+   "pysimstring": "1.3.0",
+   "python": "3.12.16",
+   "spacy": "3.8.18",
+   "speed-metal-oxide": "0.0.1",
+   "speed_metal_oxide.version()": "0.0.1"
+  }
+ },
+ "inputs": {
+  "discharge": {
+   "bytes": 3528798079,
+   "notes": 331794,
+   "sha256": "680931c98008df884311d75310cdb86e2e51ec5226ceadf34405ff08131dba22"
+  },
+  "radiology": {
+   "bytes": 2871206405,
+   "notes": 2321355,
+   "sha256": "59567dd6db62ced04d9d7aa565accd21e0aa4a7c53d01064b6939d60d086fa55"
+  }
+ },
+ "pipeline": {
+  "batch_limits": {
+   "chars": 100000,
+   "notes": 64
+  },
+  "medspacy_load_disable": [
+   "medspacy_pyrush",
+   "medspacy_target_matcher",
+   "medspacy_context"
+  ],
+  "result_type": "ents",
+  "settings": {
+   "keep_uppercase": false,
+   "min_match_length": 3,
+   "overlapping_criteria": "score",
+   "similarity_name": "jaccard",
+   "threshold": 0.9,
+   "window": 5
+  },
+  "stopwords": "QuickUMLS's (nltk English plus QuickUMLS's domain stopwords), 180 words"
+ },
+ "samples": {
+  "seed": 20261211,
+  "sizes": {
+   "probe": {
+    "discharge": 1000,
+    "radiology": 1000
+   },
+   "scaling": {
+    "discharge": 10000,
+    "radiology": 20000
+   },
+   "smoke": {
+    "discharge": 200,
+    "radiology": 200
+   }
+  }
+ },
+ "smo": {
+  "full": {
+   "complete": true,
+   "config": {
+    "affinity": null,
+    "base": "medspacy",
+    "engine": "smo",
+    "index": "umls-2026AB.smo",
+    "shard_rows": 25000,
+    "stopword_count": 180,
+    "threshold": 0.9
+   },
+   "scopes": {
+    "all": {
+     "chars": 6190907898,
+     "cui_distribution": {
+      "cuis_seen_once": 23298,
+      "share_top_10": 0.06464229055629568,
+      "share_top_100": 0.2664348257967738,
+      "share_top_1000": 0.6890726901379723
+     },
+     "digest": "e18175f06f7875049c1d73064625f5d715c886c301008a8d4a6d910c1889dacc",
+     "distinct_cuis_per_note": {
+      "max": 1554,
+      "mean": 107.67164527887428,
+      "median": 52,
+      "p10": 26,
+      "p90": 315,
+      "share_zero": 5.276748497728548e-06
+     },
+     "errors": {},
+     "latency": {
+      "component_ms": {
+       "max": 798.9499,
+       "p50": 10.2135,
+       "p90": 57.7687,
+       "p99": 143.2469
+      },
+      "pipeline_ms": {
+       "max": 1288.3038,
+       "p50": 11.0796,
+       "p90": 68.2445,
+       "p99": 170.0829
+      }
+     },
+     "length_buckets": [
+      {
+       "component_ms_p50": 6.4061,
+       "component_ms_per_1k_tokens_mean": 53.165626380940644,
+       "component_ms_per_1k_tokens_p50": 50.24551724137931,
+       "notes": 1602304,
+       "tokens_below": 250,
+       "tokens_from": 0
+      },
+      {
+       "component_ms_p50": 23.5108,
+       "component_ms_per_1k_tokens_mean": 57.324735044161876,
+       "component_ms_per_1k_tokens_p50": 55.63997093023256,
+       "notes": 708358,
+       "tokens_below": 1000,
+       "tokens_from": 250
+      },
+      {
+       "component_ms_p50": 58.9634,
+       "component_ms_per_1k_tokens_mean": 33.851717393346505,
+       "component_ms_per_1k_tokens_p50": 31.705339321357283,
+       "notes": 187171,
+       "tokens_below": 2500,
+       "tokens_from": 1000
+      },
+      {
+       "component_ms_p50": 99.6949,
+       "component_ms_per_1k_tokens_mean": 32.21139851711445,
+       "component_ms_per_1k_tokens_p50": 31.023703703703706,
+       "notes": 145842,
+       "tokens_below": 5000,
+       "tokens_from": 2500
+      },
+      {
+       "component_ms_p50": 190.4153,
+       "component_ms_per_1k_tokens_mean": 33.96485711014007,
+       "component_ms_per_1k_tokens_p50": 33.14157541504769,
+       "notes": 9474,
+       "tokens_below": null,
+       "tokens_from": 5000
+      }
+     ],
+     "longest_note": {
+      "chars": 60381,
+      "tokens": 33353
+     },
+     "mentions_per_note": {
+      "max": 8093,
+      "mean": 162.73555122610904,
+      "median": 65,
+      "p10": 28,
+      "p90": 487,
+      "share_zero": 5.276748497728548e-06
+     },
+     "notes": 2653149,
+     "time_seconds": {
+      "collect": 5634.8237435,
+      "component": 58836.5628382,
+      "tokenizer": 8321.0328572
+     },
+     "tokens": 1412606890,
+     "totals": {
+      "distinct_cuis": 128157,
+      "distinct_semtypes": 125,
+      "mentions": 431761665
+     }
+    },
+    "discharge": {
+     "chars": 3500748463,
+     "cui_distribution": {
+      "cuis_seen_once": 22481,
+      "share_top_10": 0.07687644712511033,
+      "share_top_100": 0.2754178359413855,
+      "share_top_1000": 0.6968582580625075
+     },
+     "digest": "efee7720bdd924b580cacf44be4b10e2956d785b3d24dadde54087ea6c889f1a",
+     "distinct_cuis_per_note": {
+      "max": 1554,
+      "mean": 429.021787615207,
+      "median": 413.0,
+      "p10": 269,
+      "p90": 609,
+      "share_zero": 0.0
+     },
+     "errors": {},
+     "latency": {
+      "component_ms": {
+       "max": 798.9499,
+       "p50": 74.8141,
+       "p90": 134.6209,
+       "p99": 222.6269
+      },
+      "pipeline_ms": {
+       "max": 874.2908,
+       "p50": 91.1617,
+       "p90": 160.7708,
+       "p99": 260.6253
+      }
+     },
+     "length_buckets": [
+      {
+       "component_ms_p50": 5.6949,
+       "component_ms_per_1k_tokens_mean": 26.709254719293945,
+       "component_ms_per_1k_tokens_p50": 25.734239130434784,
+       "notes": 40,
+       "tokens_below": 250,
+       "tokens_from": 0
+      },
+      {
+       "component_ms_p50": 25.4099,
+       "component_ms_per_1k_tokens_mean": 32.27148904040025,
+       "component_ms_per_1k_tokens_p50": 30.526015367727773,
+       "notes": 8700,
+       "tokens_below": 1000,
+       "tokens_from": 250
+      },
+      {
+       "component_ms_p50": 58.0474,
+       "component_ms_per_1k_tokens_mean": 32.170367200108615,
+       "component_ms_per_1k_tokens_p50": 30.994929245283018,
+       "notes": 167778,
+       "tokens_below": 2500,
+       "tokens_from": 1000
+      },
+      {
+       "component_ms_p50": 99.6918,
+       "component_ms_per_1k_tokens_mean": 32.20740830145285,
+       "component_ms_per_1k_tokens_p50": 31.02264797507788,
+       "notes": 145803,
+       "tokens_below": 5000,
+       "tokens_from": 2500
+      },
+      {
+       "component_ms_p50": 190.4153,
+       "component_ms_per_1k_tokens_mean": 33.975011619543075,
+       "component_ms_per_1k_tokens_p50": 33.14239893717973,
+       "notes": 9473,
+       "tokens_below": null,
+       "tokens_from": 5000
+      }
+     ],
+     "longest_note": {
+      "chars": 60381,
+      "tokens": 14536
+     },
+     "mentions_per_note": {
+      "max": 4216,
+      "mean": 726.9004352097988,
+      "median": 681.0,
+      "p10": 394,
+      "p90": 1109,
+      "share_zero": 0.0
+     },
+     "notes": 331794,
+     "time_seconds": {
+      "collect": 3196.2107533,
+      "component": 27627.8183494,
+      "tokenizer": 5766.509961
+     },
+     "tokens": 855051063,
+     "totals": {
+      "distinct_cuis": 118259,
+      "distinct_semtypes": 125,
+      "mentions": 241181203
+     }
+    },
+    "radiology": {
+     "chars": 2690159435,
+     "cui_distribution": {
+      "cuis_seen_once": 14305,
+      "share_top_10": 0.09833910466645841,
+      "share_top_100": 0.3692560783067049,
+      "share_top_1000": 0.804744858893248
+     },
+     "digest": "026fa40d74c46d7e961c2dab35c68f9ab3bdd1541f8ef93d288975c08a096bdc",
+     "distinct_cuis_per_note": {
+      "max": 475,
+      "mean": 61.740691535762515,
+      "median": 46,
+      "p10": 25,
+      "p90": 126,
+      "share_zero": 6.0309603658208245e-06
+     },
+     "errors": {},
+     "latency": {
+      "component_ms": {
+       "max": 558.6231,
+       "p50": 8.7162,
+       "p90": 30.691,
+       "p99": 58.9613
+      },
+      "pipeline_ms": {
+       "max": 1288.3038,
+       "p50": 9.4918,
+       "p90": 32.9948,
+       "p99": 63.3309
+      }
+     },
+     "length_buckets": [
+      {
+       "component_ms_p50": 6.4061,
+       "component_ms_per_1k_tokens_mean": 53.166634877888,
+       "component_ms_per_1k_tokens_p50": 50.24583333333334,
+       "notes": 1602264,
+       "tokens_below": 250,
+       "tokens_from": 0
+      },
+      {
+       "component_ms_p50": 23.4677,
+       "component_ms_per_1k_tokens_mean": 57.8830368885117,
+       "component_ms_per_1k_tokens_p50": 55.77534883720931,
+       "notes": 699658,
+       "tokens_below": 1000,
+       "tokens_from": 250
+      },
+      {
+       "component_ms_p50": 65.0947,
+       "component_ms_per_1k_tokens_mean": 55.686950459402155,
+       "component_ms_per_1k_tokens_p50": 55.814581535806724,
+       "notes": 19393,
+       "tokens_below": 2500,
+       "tokens_from": 1000
+      },
+      {
+       "component_ms_p50": 156.95,
+       "component_ms_per_1k_tokens_mean": 49.512983929216325,
+       "component_ms_per_1k_tokens_p50": 54.36727564102564,
+       "notes": 39,
+       "tokens_below": 5000,
+       "tokens_from": 2500
+      },
+      {
+       "component_ms_p50": 558.6231,
+       "component_ms_per_1k_tokens_mean": 16.748811201391177,
+       "component_ms_per_1k_tokens_p50": 16.748811201391177,
+       "notes": 1,
+       "tokens_below": null,
+       "tokens_from": 5000
+      }
+     ],
+     "longest_note": {
+      "chars": 35849,
+      "tokens": 33353
+     },
+     "mentions_per_note": {
+      "max": 8093,
+      "mean": 82.09880091584441,
+      "median": 57,
+      "p10": 27,
+      "p90": 179,
+      "share_zero": 6.0309603658208245e-06
+     },
+     "notes": 2321355,
+     "time_seconds": {
+      "collect": 2438.6129902,
+      "component": 31208.7444888,
+      "tokenizer": 2554.5228962
+     },
+     "tokens": 557555827,
+     "totals": {
+      "distinct_cuis": 68583,
+      "distinct_semtypes": 123,
+      "mentions": 190580462
+     }
+    }
+   },
+   "throughput": {
+    "core_hours": 20.44508855133332,
+    "finishing_seconds": 1.882378800000879,
+    "first_result_seconds": 5.092698000000382,
+    "mb_per_second": 1.925192560790407,
+    "memory_mib": {
+     "main_process": {
+      "peak_private": 902.1875,
+      "peak_working_set": 179.390625,
+      "private": 857.390625,
+      "working_set": 139.25
+     },
+     "max_total_private_sampled": 21770.5078125,
+     "max_total_working_set_sampled": 27302.6875,
+     "per_worker_peak_private": [
+      914.1015625,
+      914.15625,
+      914.16796875,
+      915.0390625,
+      915.171875,
+      915.17578125,
+      915.3203125,
+      915.37109375,
+      915.4921875,
+      915.53125,
+      915.54296875,
+      915.69921875,
+      915.703125,
+      915.8125,
+      915.875,
+      915.921875,
+      915.96875,
+      916.1015625,
+      916.234375,
+      916.6328125,
+      916.69140625,
+      917.62109375,
+      917.81640625,
+      943.37890625
+     ],
+     "per_worker_peak_working_set": [
+      1134.80078125,
+      1135.48828125,
+      1137.83984375,
+      1137.93359375,
+      1138.26953125,
+      1138.44921875,
+      1139.65234375,
+      1139.8671875,
+      1140.79296875,
+      1141.21484375,
+      1141.88671875,
+      1142.078125,
+      1142.1171875,
+      1142.22265625,
+      1142.48828125,
+      1142.75390625,
+      1142.88671875,
+      1142.91796875,
+      1143.02734375,
+      1143.3984375,
+      1144.1328125,
+      1144.15625,
+      1146.4921875,
+      1169.1015625
+     ]
+    },
+    "notes_per_second": 865.1300264897363,
+    "read_seconds": 362.4432497,
+    "sessions": 1,
+    "tokens_per_second": 460618.1696411638,
+    "wall_seconds": 3066.763282699998,
+    "worker_cpu_seconds": 68502.296875,
+    "worker_cpu_utilization": 0.930708407099082,
+    "worker_init_seconds": [
+     3.806151199998567,
+     3.819675200000347,
+     3.820187299999816,
+     3.827808999994886,
+     3.828868500000681,
+     3.83049540000502,
+     3.8331588999935775,
+     3.8356496000051266,
+     3.837164099997608,
+     3.839902899999288,
+     3.8440112000025692,
+     3.8511971999978414,
+     3.8514145000008284,
+     3.854942199999641,
+     3.8568622000020696,
+     3.85852220000379,
+     3.8607800000027055,
+     3.863651799998479,
+     3.8637167000051704,
+     3.8719395000007353,
+     3.875902699997823,
+     3.894128499996441,
+     3.8983969999972032,
+     3.9058313999994425
+    ],
+    "workers": 24
+   }
+  },
+  "pipe_check": {
+   "batch_size": 64,
+   "digest": "801fbe4a9f049d11aec04d40e95937ebe1d6124a7b07add8b8837244c0e6d154",
+   "digest_matches_worker_pool": true,
+   "medspacy_load_pipeline": "nlp.pipe(n_process>1) fails on Windows with a medspacy.load() pipeline: spaCy passes the registered extensions to each spawned child, and medspaCy registers some with lambdas, which don't pickle (PicklingError; at n_process=24 the parent hung). So the check ran on a blank pipeline, against the worker pool on the same pipeline.",
+   "n_process": 24,
+   "notes": 30000,
+   "pipeline": "spacy.blank(\"en\") plus the component",
+   "wall_seconds": 176.336123400004,
+   "worker_pool_wall_seconds": 62.089373399998294,
+   "worker_pool_workers": 24
+  },
+  "probe": {
+   "config": {
+    "affinity": 4,
+    "base": "medspacy",
+    "engine": "smo",
+    "index": "umls-2026AB.smo",
+    "shard_rows": 1000000000,
+    "stopword_count": 180,
+    "threshold": 0.9
+   },
+   "estimate": {
+    "assumed_speedup": {
+     "16": 11.73,
+     "24": 14.96,
+     "8": 7.27
+    },
+    "discharge": {
+     "component_us_per_char": 4.44835499976029,
+     "component_us_per_token": 18.239470285208807,
+     "estimated_tokens": 860811330.51,
+     "one_worker_hours": 5.5380666669180005,
+     "seconds_per_note": 0.06008860920000001,
+     "tokenizer_us_per_token": 3.5073751115376686,
+     "tokens_per_note": 2594.415
+    },
+    "hours_at": {
+     "16": 1.004203922927792,
+     "24": 0.7873871668411097,
+     "8": 1.6202630008174692
+    },
+    "one_worker_hours": 11.779312015943,
+    "radiology": {
+     "component_us_per_char": 6.78931553341096,
+     "component_us_per_token": 32.826473132101825,
+     "estimated_tokens": 585092885.04,
+     "one_worker_hours": 6.241245349025001,
+     "seconds_per_note": 0.009679038000000001,
+     "tokenizer_us_per_token": 3.669591109629912,
+     "tokens_per_note": 252.048
+    }
+   },
+   "scopes": {
+    "all": {
+     "chars": 11856467,
+     "cui_distribution": {
+      "cuis_seen_once": 7169,
+      "share_top_10": 0.07026456269400509,
+      "share_top_100": 0.2632792168464636,
+      "share_top_1000": 0.6846671585234996
+     },
+     "digest": "ad5134208629cd04c776ec5240819639cc249dc7c8600fdf1bc5285a877b3849",
+     "distinct_cuis_per_note": {
+      "max": 982,
+      "mean": 248.6385,
+      "median": 200.5,
+      "p10": 30,
+      "p90": 539,
+      "share_zero": 0.0
+     },
+     "errors": {},
+     "latency": {
+      "component_ms": {
+       "max": 173.1744,
+       "p50": 21.2405,
+       "p90": 61.4236,
+       "p99": 103.9506
+      },
+      "pipeline_ms": {
+       "max": 192.4259,
+       "p50": 25.2322,
+       "p90": 73.2011,
+       "p99": 122.0545
+      }
+     },
+     "length_buckets": [
+      {
+       "component_ms_p50": 3.5244,
+       "component_ms_per_1k_tokens_mean": 31.42836037047432,
+       "component_ms_per_1k_tokens_p50": 28.791489361702126,
+       "notes": 669,
+       "tokens_below": 250,
+       "tokens_from": 0
+      },
+      {
+       "component_ms_p50": 13.6589,
+       "component_ms_per_1k_tokens_mean": 32.05329450711133,
+       "component_ms_per_1k_tokens_p50": 30.961509433962263,
+       "notes": 340,
+       "tokens_below": 1000,
+       "tokens_from": 250
+      },
+      {
+       "component_ms_p50": 33.6708,
+       "component_ms_per_1k_tokens_mean": 18.76719900965895,
+       "component_ms_per_1k_tokens_p50": 17.82164948453608,
+       "notes": 518,
+       "tokens_below": 2500,
+       "tokens_from": 1000
+      },
+      {
+       "component_ms_p50": 56.7521,
+       "component_ms_per_1k_tokens_mean": 18.108977307605187,
+       "component_ms_per_1k_tokens_p50": 17.552952308856927,
+       "notes": 449,
+       "tokens_below": 5000,
+       "tokens_from": 2500
+      },
+      {
+       "component_ms_p50": 99.8365,
+       "component_ms_per_1k_tokens_mean": 17.78438390224843,
+       "component_ms_per_1k_tokens_p50": 17.079718404290983,
+       "notes": 24,
+       "tokens_below": null,
+       "tokens_from": 5000
+      }
+     ],
+     "longest_note": {
+      "chars": 30205,
+      "tokens": 8720
+     },
+     "mentions_per_note": {
+      "max": 1942,
+      "mean": 408.6555,
+      "median": 299.5,
+      "p10": 34,
+      "p90": 943,
+      "share_zero": 0.0
+     },
+     "notes": 2000,
+     "time_seconds": {
+      "collect": 4.1485453,
+      "component": 55.5946022,
+      "tokenizer": 10.0244997
+     },
+     "tokens": 2846463,
+     "totals": {
+      "distinct_cuis": 23088,
+      "distinct_semtypes": 122,
+      "mentions": 817311
+     }
+    },
+    "discharge": {
+     "chars": 10637810,
+     "cui_distribution": {
+      "cuis_seen_once": 6877,
+      "share_top_10": 0.07649215210920184,
+      "share_top_100": 0.2744239023276356,
+      "share_top_1000": 0.6969657192316054
+     },
+     "digest": "733f0e5f9aa80c61f19e99192b83b602761975f1763a491f3c419e7ab269a2d6",
+     "distinct_cuis_per_note": {
+      "max": 982,
+      "mean": 433.231,
+      "median": 422.5,
+      "p10": 272,
+      "p90": 617,
+      "share_zero": 0.0
+     },
+     "errors": {},
+     "latency": {
+      "component_ms": {
+       "max": 173.1744,
+       "p50": 43.8052,
+       "p90": 74.7592,
+       "p99": 118.0423
+      },
+      "pipeline_ms": {
+       "max": 192.4259,
+       "p50": 52.352,
+       "p90": 87.6028,
+       "p99": 135.6206
+      }
+     },
+     "length_buckets": [
+      {
+       "component_ms_p50": NaN,
+       "component_ms_per_1k_tokens_mean": 0.0,
+       "component_ms_per_1k_tokens_p50": NaN,
+       "notes": 0,
+       "tokens_below": 250,
+       "tokens_from": 0
+      },
+      {
+       "component_ms_p50": 14.5368,
+       "component_ms_per_1k_tokens_mean": 18.381522277909347,
+       "component_ms_per_1k_tokens_p50": 17.836626916524704,
+       "notes": 22,
+       "tokens_below": 1000,
+       "tokens_from": 250
+      },
+      {
+       "component_ms_p50": 33.4661,
+       "component_ms_per_1k_tokens_mean": 18.55377975608338,
+       "component_ms_per_1k_tokens_p50": 17.69067431850789,
+       "notes": 506,
+       "tokens_below": 2500,
+       "tokens_from": 1000
+      },
+      {
+       "component_ms_p50": 56.6925,
+       "component_ms_per_1k_tokens_mean": 18.081182644840023,
+       "component_ms_per_1k_tokens_p50": 17.5197242206235,
+       "notes": 448,
+       "tokens_below": 5000,
+       "tokens_from": 2500
+      },
+      {
+       "component_ms_p50": 99.8365,
+       "component_ms_per_1k_tokens_mean": 17.78438390224843,
+       "component_ms_per_1k_tokens_p50": 17.079718404290983,
+       "notes": 24,
+       "tokens_below": null,
+       "tokens_from": 5000
+      }
+     ],
+     "longest_note": {
+      "chars": 30205,
+      "tokens": 8720
+     },
+     "mentions_per_note": {
+      "max": 1942,
+      "mean": 731.343,
+      "median": 689.5,
+      "p10": 395,
+      "p90": 1116,
+      "share_zero": 0.0
+     },
+     "notes": 1000,
+     "time_seconds": {
+      "collect": 3.6682673,
+      "component": 47.3207553,
+      "tokenizer": 9.0995866
+     },
+     "tokens": 2594415,
+     "totals": {
+      "distinct_cuis": 21764,
+      "distinct_semtypes": 122,
+      "mentions": 731343
+     }
+    },
+    "radiology": {
+     "chars": 1218657,
+     "cui_distribution": {
+      "cuis_seen_once": 2261,
+      "share_top_10": 0.09833891680625349,
+      "share_top_100": 0.3686139028475712,
+      "share_top_1000": 0.809359296482412
+     },
+     "digest": "89644c79d9b82e3713c116851ea31e44b9735753cb29fa661e6a416efb020764",
+     "distinct_cuis_per_note": {
+      "max": 336,
+      "mean": 64.046,
+      "median": 48.0,
+      "p10": 25,
+      "p90": 131,
+      "share_zero": 0.0
+     },
+     "errors": {},
+     "latency": {
+      "component_ms": {
+       "max": 112.6127,
+       "p50": 5.2369,
+       "p90": 18.3187,
+       "p99": 41.8067
+      },
+      "pipeline_ms": {
+       "max": 114.6649,
+       "p50": 5.8756,
+       "p90": 20.0487,
+       "p99": 46.2552
+      }
+     },
+     "length_buckets": [
+      {
+       "component_ms_p50": 3.5244,
+       "component_ms_per_1k_tokens_mean": 31.42836037047432,
+       "component_ms_per_1k_tokens_p50": 28.791489361702126,
+       "notes": 669,
+       "tokens_below": 250,
+       "tokens_from": 0
+      },
+      {
+       "component_ms_p50": 13.487,
+       "component_ms_per_1k_tokens_mean": 33.765720218262594,
+       "component_ms_per_1k_tokens_p50": 31.413272727272727,
+       "notes": 318,
+       "tokens_below": 1000,
+       "tokens_from": 250
+      },
+      {
+       "component_ms_p50": 40.4536,
+       "component_ms_per_1k_tokens_mean": 31.815365223012282,
+       "component_ms_per_1k_tokens_p50": 31.986763580719206,
+       "notes": 12,
+       "tokens_below": 2500,
+       "tokens_from": 1000
+      },
+      {
+       "component_ms_p50": 87.4019,
+       "component_ms_per_1k_tokens_mean": 34.4101968503937,
+       "component_ms_per_1k_tokens_p50": 34.4101968503937,
+       "notes": 1,
+       "tokens_below": 5000,
+       "tokens_from": 2500
+      },
+      {
+       "component_ms_p50": NaN,
+       "component_ms_per_1k_tokens_mean": 0.0,
+       "component_ms_per_1k_tokens_p50": NaN,
+       "notes": 0,
+       "tokens_below": null,
+       "tokens_from": 5000
+      }
+     ],
+     "longest_note": {
+      "chars": 12734,
+      "tokens": 2540
+     },
+     "mentions_per_note": {
+      "max": 822,
+      "mean": 85.968,
+      "median": 57.0,
+      "p10": 28,
+      "p90": 184,
+      "share_zero": 0.0
+     },
+     "notes": 1000,
+     "time_seconds": {
+      "collect": 0.480278,
+      "component": 8.2738469,
+      "tokenizer": 0.9249131
+     },
+     "tokens": 252048,
+     "totals": {
+      "distinct_cuis": 6272,
+      "distinct_semtypes": 114,
+      "mentions": 85968
+     }
+    }
+   },
+   "throughput": {
+    "core_hours": 0.020025598916666543,
+    "finishing_seconds": 0.36434909999661613,
+    "first_result_seconds": 2.465380699999514,
+    "mb_per_second": 0.15684380483133215,
+    "memory_mib": {
+     "main_process": {
+      "peak_private": 840.0859375,
+      "peak_working_set": 120.8984375,
+      "private": 830.41796875,
+      "working_set": 110.9375
+     },
+     "max_total_private_sampled": 856.98828125,
+     "max_total_working_set_sampled": 877.3203125,
+     "per_worker_peak_private": [
+      856.9921875
+     ],
+     "per_worker_peak_working_set": [
+      877.3828125
+     ]
+    },
+    "notes_per_second": 27.742269175938993,
+    "read_seconds": 0.0780749,
+    "sessions": 1,
+    "tokens_per_second": 39483.67137267542,
+    "wall_seconds": 72.09215609999956,
+    "worker_cpu_seconds": 63.671875,
+    "worker_cpu_utilization": 0.8832011475933703,
+    "worker_init_seconds": [
+     1.5835223000030965
+    ],
+    "workers": 1
+   }
+  },
+  "probe_sample_scaling": {
+   "by_workers": [
+    {
+     "core_hours": 0.020025598916666543,
+     "digest": "ad5134208629cd04c776ec5240819639cc249dc7c8600fdf1bc5285a877b3849",
+     "efficiency": 1.0,
+     "finishing_seconds": 0.36434909999661613,
+     "first_result_seconds": 2.465380699999514,
+     "mb_per_second": 0.15684380483133215,
+     "memory_mib": {
+      "main_process": {
+       "peak_private": 840.0859375,
+       "peak_working_set": 120.8984375,
+       "private": 830.41796875,
+       "working_set": 110.9375
+      },
+      "max_total_private_sampled": 856.98828125,
+      "max_total_working_set_sampled": 877.3203125,
+      "per_worker_peak_private": [
+       856.9921875
+      ],
+      "per_worker_peak_working_set": [
+       877.3828125
+      ]
+     },
+     "notes_per_second": 27.742269175938993,
+     "per_file": {
+      "discharge": {
+       "chars": 10637810,
+       "digest": "733f0e5f9aa80c61f19e99192b83b602761975f1763a491f3c419e7ab269a2d6",
+       "notes": 1000,
+       "tokens": 2594415
+      },
+      "radiology": {
+       "chars": 1218657,
+       "digest": "89644c79d9b82e3713c116851ea31e44b9735753cb29fa661e6a416efb020764",
+       "notes": 1000,
+       "tokens": 252048
+      }
+     },
+     "read_seconds": 0.0780749,
+     "sessions": 1,
+     "speedup": 1.0,
+     "tokens_per_second": 39483.67137267542,
+     "wall_seconds": 72.09215609999956,
+     "worker_cpu_seconds": 63.671875,
+     "worker_cpu_utilization": 0.8832011475933703,
+     "worker_init_seconds": [
+      1.5835223000030965
+     ],
+     "workers": 1
+    },
+    {
+     "core_hours": 0.024746139333340883,
+     "digest": "ad5134208629cd04c776ec5240819639cc249dc7c8600fdf1bc5285a877b3849",
+     "efficiency": 0.8092413384937878,
+     "finishing_seconds": 0.48149950000515673,
+     "first_result_seconds": 2.7711224000086077,
+     "mb_per_second": 0.5076979622246626,
+     "memory_mib": {
+      "main_process": {
+       "peak_private": 840.6171875,
+       "peak_working_set": 121.25,
+       "private": 832.48046875,
+       "working_set": 111.48828125
+      },
+      "max_total_private_sampled": 3389.02734375,
+      "max_total_working_set_sampled": 2943.17578125,
+      "per_worker_peak_private": [
+       848.4296875,
+       848.6875,
+       848.74609375,
+       849.38671875
+      ],
+      "per_worker_peak_working_set": [
+       732.6953125,
+       734.1015625,
+       737.97265625,
+       747.6875
+      ]
+     },
+     "notes_per_second": 89.80076416316729,
+     "per_file": {
+      "discharge": {
+       "chars": 10637810,
+       "digest": "733f0e5f9aa80c61f19e99192b83b602761975f1763a491f3c419e7ab269a2d6",
+       "notes": 1000,
+       "tokens": 2594415
+      },
+      "radiology": {
+       "chars": 1218657,
+       "digest": "89644c79d9b82e3713c116851ea31e44b9735753cb29fa661e6a416efb020764",
+       "notes": 1000,
+       "tokens": 252048
+      }
+     },
+     "read_seconds": 0.076585,
+     "sessions": 1,
+     "speedup": 3.236965353975151,
+     "tokens_per_second": 127807.27628109082,
+     "wall_seconds": 22.271525400006794,
+     "worker_cpu_seconds": 83.53125,
+     "worker_cpu_utilization": 0.9376462601880708,
+     "worker_init_seconds": [
+      1.8498671999986982,
+      1.8631069000111893,
+      1.8718952999915928,
+      1.8809372999967309
+     ],
+     "workers": 4
+    },
+    {
+     "core_hours": 0.033397613333331216,
+     "digest": "ad5134208629cd04c776ec5240819639cc249dc7c8600fdf1bc5285a877b3849",
+     "efficiency": 0.5996116763433739,
+     "finishing_seconds": 0.5883034999860683,
+     "first_result_seconds": 3.375043000007281,
+     "mb_per_second": 0.7523630139119042,
+     "memory_mib": {
+      "main_process": {
+       "peak_private": 852.04296875,
+       "peak_working_set": 130.63671875,
+       "private": 832.0234375,
+       "working_set": 112.1015625
+      },
+      "max_total_private_sampled": 6747.04296875,
+      "max_total_working_set_sampled": 5290.12109375,
+      "per_worker_peak_private": [
+       843.96484375,
+       843.97265625,
+       844.12109375,
+       844.42578125,
+       844.60546875,
+       845.30859375,
+       845.52734375,
+       845.6171875
+      ],
+      "per_worker_peak_working_set": [
+       653.453125,
+       659.125,
+       661.7890625,
+       662.64453125,
+       662.73828125,
+       662.7578125,
+       667.640625,
+       670.8046875
+      ]
+     },
+     "notes_per_second": 133.0767082092311,
+     "per_file": {
+      "discharge": {
+       "chars": 10637810,
+       "digest": "733f0e5f9aa80c61f19e99192b83b602761975f1763a491f3c419e7ab269a2d6",
+       "notes": 1000,
+       "tokens": 2594415
+      },
+      "radiology": {
+       "chars": 1218657,
+       "digest": "89644c79d9b82e3713c116851ea31e44b9735753cb29fa661e6a416efb020764",
+       "notes": 1000,
+       "tokens": 252048
+      }
+     },
+     "read_seconds": 0.1019917,
+     "sessions": 1,
+     "speedup": 4.796893410746991,
+     "tokens_per_second": 189398.96303968632,
+     "wall_seconds": 15.028925999999046,
+     "worker_cpu_seconds": 109.203125,
+     "worker_cpu_utilization": 0.9082745250725744,
+     "worker_init_seconds": [
+      2.355135200006771,
+      2.3594496000005165,
+      2.37047110000276,
+      2.3909270000003744,
+      2.3942244999925606,
+      2.401958000002196,
+      2.4072891999967396,
+      2.4424761999980547
+     ],
+     "workers": 8
+    },
+    {
+     "core_hours": 0.07456606399995508,
+     "digest": "ad5134208629cd04c776ec5240819639cc249dc7c8600fdf1bc5285a877b3849",
+     "efficiency": 0.26856183419683527,
+     "finishing_seconds": 1.188475599992671,
+     "first_result_seconds": 5.089595699988422,
+     "mb_per_second": 1.0109342377899124,
+     "memory_mib": {
+      "main_process": {
+       "peak_private": 852.45703125,
+       "peak_working_set": 130.9375,
+       "private": 837.10546875,
+       "working_set": 116.53125
+      },
+      "max_total_private_sampled": 20138.59765625,
+      "max_total_working_set_sampled": 12856.0546875,
+      "per_worker_peak_private": [
+       838.95703125,
+       839.03125,
+       839.40234375,
+       839.484375,
+       839.5625,
+       839.57421875,
+       839.6015625,
+       839.9296875,
+       839.9296875,
+       840.00390625,
+       840.04296875,
+       840.06640625,
+       840.07421875,
+       840.375,
+       840.59375,
+       840.76171875,
+       840.83203125,
+       841.09765625,
+       841.6484375,
+       841.69140625,
+       841.875,
+       842.1484375,
+       842.26953125,
+       842.28125
+      ],
+      "per_worker_peak_working_set": [
+       503.9453125,
+       504.375,
+       506.50390625,
+       514.08984375,
+       531.8984375,
+       534.2734375,
+       534.7734375,
+       536.5625,
+       537.13671875,
+       538.015625,
+       538.7421875,
+       540.21875,
+       540.39453125,
+       541.1328125,
+       541.15234375,
+       543.45703125,
+       543.92578125,
+       545.453125,
+       545.87109375,
+       546.7265625,
+       548.32421875,
+       550.76953125,
+       551.8359375,
+       554.72265625
+      ]
+     },
+     "notes_per_second": 178.81235267214007,
+     "per_file": {
+      "discharge": {
+       "chars": 10637810,
+       "digest": "733f0e5f9aa80c61f19e99192b83b602761975f1763a491f3c419e7ab269a2d6",
+       "notes": 1000,
+       "tokens": 2594415
+      },
+      "radiology": {
+       "chars": 1218657,
+       "digest": "89644c79d9b82e3713c116851ea31e44b9735753cb29fa661e6a416efb020764",
+       "notes": 1000,
+       "tokens": 252048
+      }
+     },
+     "read_seconds": 0.1550244,
+     "sessions": 1,
+     "speedup": 6.445484020724047,
+     "tokens_per_second": 254491.3729120989,
+     "wall_seconds": 11.184909599993262,
+     "worker_cpu_seconds": 185.109375,
+     "worker_cpu_utilization": 0.6895800592795713,
+     "worker_init_seconds": [
+      3.700578099989798,
+      3.7077732000034302,
+      3.721583400008967,
+      3.733092900001793,
+      3.7356875000114087,
+      3.7457508000079542,
+      3.7457737999939127,
+      3.748364200000651,
+      3.7532994999928633,
+      3.757227200010675,
+      3.7664199999999255,
+      3.77259170000616,
+      3.7780663000012282,
+      3.782871499992325,
+      3.7880741999979364,
+      3.790438500000164,
+      3.7935842000006232,
+      3.7939091000007465,
+      3.7944360000110464,
+      3.80343709999579,
+      3.821668699994916,
+      3.834487200001604,
+      3.8400926000031177,
+      3.843031600001268
+     ],
+     "workers": 24
+    }
+   ],
+   "digests_identical": true,
+   "note": "The probe sample (2,000 notes) at several worker counts, for both engines; the 1-worker row is the probe, pinned to a P-core."
+  },
+  "scaling": [
+   {
+    "core_hours": 0.19754673930555428,
+    "digest": "bb3d2bedaa17ea4091ee7a0d34b9134ebac0bb30c024b733d2b7e3d66aa16954",
+    "efficiency": 1.0,
+    "finishing_seconds": 0.8687793999997666,
+    "first_result_seconds": 2.696950799996557,
+    "mb_per_second": 0.17219042689098163,
+    "memory_mib": {
+     "main_process": {
+      "peak_private": 1028.74609375,
+      "peak_working_set": 307.85546875,
+      "private": 848.4375,
+      "working_set": 127.83203125
+     },
+     "max_total_private_sampled": 892.28515625,
+     "max_total_working_set_sampled": 1089.7578125,
+     "per_worker_peak_private": [
+      894.015625
+     ],
+     "per_worker_peak_working_set": [
+      1089.7578125
+     ]
+    },
+    "notes_per_second": 42.18410975867234,
+    "per_file": {
+     "discharge": {
+      "chars": 105287207,
+      "digest": "58a77dd6d312587bd21c3021d9b8b3967cf959fa1810aa6e2fe1ad0105b9015a",
+      "notes": 10000,
+      "tokens": 25722558
+     },
+     "radiology": {
+      "chars": 23117600,
+      "digest": "087029faf93f4f33eb7dee5ebb7535dd1f934c28e57429fd1f5374294bd14a8d",
+      "notes": 20000,
+      "tokens": 4794090
+     }
+    },
+    "read_seconds": 0.8137446,
+    "sessions": 1,
+    "speedup": 1.0,
+    "tokens_per_second": 42910.58762329229,
+    "wall_seconds": 711.1682614999954,
+    "worker_cpu_seconds": 686.328125,
+    "worker_cpu_utilization": 0.9650713651821263,
+    "worker_init_seconds": [
+     1.7051928000000771
+    ],
+    "workers": 1
+   },
+   {
+    "core_hours": 0.19072790399999778,
+    "digest": "bb3d2bedaa17ea4091ee7a0d34b9134ebac0bb30c024b733d2b7e3d66aa16954",
+    "efficiency": 1.0357516397053081,
+    "finishing_seconds": 0.9300034999978379,
+    "first_result_seconds": 2.3219382999959635,
+    "mb_per_second": 0.35669303398778235,
+    "memory_mib": {
+     "main_process": {
+      "peak_private": 1066.56640625,
+      "peak_working_set": 335.796875,
+      "private": 853.9921875,
+      "working_set": 133.46875
+     },
+     "max_total_private_sampled": 1753.9375,
+     "max_total_working_set_sampled": 2056.46484375,
+     "per_worker_peak_private": [
+      878.3359375,
+      879.60546875
+     ],
+     "per_worker_peak_working_set": [
+      1027.90234375,
+      1028.5625
+     ]
+    },
+    "notes_per_second": 87.38452170410713,
+    "per_file": {
+     "discharge": {
+      "chars": 105287207,
+      "digest": "58a77dd6d312587bd21c3021d9b8b3967cf959fa1810aa6e2fe1ad0105b9015a",
+      "notes": 10000,
+      "tokens": 25722558
+     },
+     "radiology": {
+      "chars": 23117600,
+      "digest": "087029faf93f4f33eb7dee5ebb7535dd1f934c28e57429fd1f5374294bd14a8d",
+      "notes": 20000,
+      "tokens": 4794090
+     }
+    },
+    "read_seconds": 0.7503996,
+    "sessions": 1,
+    "speedup": 2.0715032794106163,
+    "tokens_per_second": 88889.42298308658,
+    "wall_seconds": 343.310227199996,
+    "worker_cpu_seconds": 674.96875,
+    "worker_cpu_utilization": 0.9830303563994843,
+    "worker_init_seconds": [
+     1.605235499999253,
+     1.6056783999956679
+    ],
+    "workers": 2
+   },
+   {
+    "core_hours": 0.20116582533333308,
+    "digest": "bb3d2bedaa17ea4091ee7a0d34b9134ebac0bb30c024b733d2b7e3d66aa16954",
+    "efficiency": 0.9820094391192841,
+    "finishing_seconds": 1.0011775999955717,
+    "first_result_seconds": 2.3598912000015844,
+    "mb_per_second": 0.6763704981316918,
+    "memory_mib": {
+     "main_process": {
+      "peak_private": 1072.328125,
+      "peak_working_set": 336.09765625,
+      "private": 855.87109375,
+      "working_set": 134.34375
+     },
+     "max_total_private_sampled": 3460.5078125,
+     "max_total_working_set_sampled": 3849.85546875,
+     "per_worker_peak_private": [
+      866.6796875,
+      867.0,
+      867.08203125,
+      868.875
+     ],
+     "per_worker_peak_working_set": [
+      956.51953125,
+      963.32421875,
+      964.53515625,
+      965.79296875
+     ]
+    },
+    "notes_per_second": 165.70077585544058,
+    "per_file": {
+     "discharge": {
+      "chars": 105287207,
+      "digest": "58a77dd6d312587bd21c3021d9b8b3967cf959fa1810aa6e2fe1ad0105b9015a",
+      "notes": 10000,
+      "tokens": 25722558
+     },
+     "radiology": {
+      "chars": 23117600,
+      "digest": "087029faf93f4f33eb7dee5ebb7535dd1f934c28e57429fd1f5374294bd14a8d",
+      "notes": 20000,
+      "tokens": 4794090
+     }
+    },
+    "read_seconds": 0.7479565,
+    "sessions": 1,
+    "speedup": 3.9280377564771363,
+    "tokens_per_second": 168554.40833691263,
+    "wall_seconds": 181.04924279999977,
+    "worker_cpu_seconds": 711.21875,
+    "worker_cpu_utilization": 0.9820791556494719,
+    "worker_init_seconds": [
+     1.5589066999964416,
+     1.5631347999951686,
+     1.5645332999993116,
+     1.5656380000000354
+    ],
+    "workers": 4
+   },
+   {
+    "core_hours": 0.22926943200000097,
+    "digest": "bb3d2bedaa17ea4091ee7a0d34b9134ebac0bb30c024b733d2b7e3d66aa16954",
+    "efficiency": 0.8616357513615398,
+    "finishing_seconds": 1.1770747999980813,
+    "first_result_seconds": 2.755891699998756,
+    "mb_per_second": 1.186923422811802,
+    "memory_mib": {
+     "main_process": {
+      "peak_private": 1072.328125,
+      "peak_working_set": 336.453125,
+      "private": 853.640625,
+      "working_set": 134.328125
+     },
+     "max_total_private_sampled": 6879.5390625,
+     "max_total_working_set_sampled": 7221.859375,
+     "per_worker_peak_private": [
+      860.74609375,
+      860.9140625,
+      861.14453125,
+      861.33984375,
+      861.71484375,
+      862.00390625,
+      862.59765625,
+      863.4765625
+     ],
+     "per_worker_peak_working_set": [
+      896.0703125,
+      900.33984375,
+      901.50390625,
+      901.6640625,
+      903.21875,
+      903.5234375,
+      905.578125,
+      910.27734375
+     ]
+    },
+    "notes_per_second": 290.77869685945046,
+    "per_file": {
+     "discharge": {
+      "chars": 105287207,
+      "digest": "58a77dd6d312587bd21c3021d9b8b3967cf959fa1810aa6e2fe1ad0105b9015a",
+      "notes": 10000,
+      "tokens": 25722558
+     },
+     "radiology": {
+      "chars": 23117600,
+      "digest": "087029faf93f4f33eb7dee5ebb7535dd1f934c28e57429fd1f5374294bd14a8d",
+      "notes": 20000,
+      "tokens": 4794090
+     }
+    },
+    "read_seconds": 0.9025641,
+    "sessions": 1,
+    "speedup": 6.893086010892318,
+    "tokens_per_second": 295786.3712652852,
+    "wall_seconds": 103.17124440000043,
+    "worker_cpu_seconds": 803.453125,
+    "worker_cpu_utilization": 0.9734460528131381,
+    "worker_init_seconds": [
+     1.897169700001541,
+     1.9179944000061369,
+     1.9191854000018793,
+     1.9229105999984313,
+     1.9313113000025623,
+     1.9327368000012939,
+     1.9349922999972478,
+     1.949703900005261
+    ],
+    "workers": 8
+   },
+   {
+    "core_hours": 0.3397515933333327,
+    "digest": "bb3d2bedaa17ea4091ee7a0d34b9134ebac0bb30c024b733d2b7e3d66aa16954",
+    "efficiency": 0.5814446294935836,
+    "finishing_seconds": 1.3951376999975764,
+    "first_result_seconds": 4.338885099998151,
+    "mb_per_second": 1.6019071834555005,
+    "memory_mib": {
+     "main_process": {
+      "peak_private": 1073.44140625,
+      "peak_working_set": 337.3828125,
+      "private": 863.64453125,
+      "working_set": 139.83984375
+     },
+     "max_total_private_sampled": 13656.8671875,
+     "max_total_working_set_sampled": 13360.5,
+     "per_worker_peak_private": [
+      854.359375,
+      854.45703125,
+      854.6484375,
+      854.9296875,
+      854.984375,
+      855.1953125,
+      855.3359375,
+      855.35546875,
+      855.3984375,
+      855.74609375,
+      855.859375,
+      856.1328125,
+      856.16015625,
+      856.62890625,
+      857.83203125,
+      857.99609375
+     ],
+     "per_worker_peak_working_set": [
+      830.38671875,
+      830.57421875,
+      831.51171875,
+      831.96875,
+      833.0625,
+      833.1640625,
+      833.6640625,
+      833.7578125,
+      833.8984375,
+      833.93359375,
+      837.625,
+      837.90625,
+      838.2109375,
+      839.48828125,
+      840.45703125,
+      841.109375
+     ]
+    },
+    "notes_per_second": 392.4435851063664,
+    "per_file": {
+     "discharge": {
+      "chars": 105287207,
+      "digest": "58a77dd6d312587bd21c3021d9b8b3967cf959fa1810aa6e2fe1ad0105b9015a",
+      "notes": 10000,
+      "tokens": 25722558
+     },
+     "radiology": {
+      "chars": 23117600,
+      "digest": "087029faf93f4f33eb7dee5ebb7535dd1f934c28e57429fd1f5374294bd14a8d",
+      "notes": 20000,
+      "tokens": 4794090
+     }
+    },
+    "read_seconds": 1.225878,
+    "sessions": 1,
+    "speedup": 9.303114071897337,
+    "tokens_per_second": 399202.0915516342,
+    "wall_seconds": 76.44410849999986,
+    "worker_cpu_seconds": 1168.75,
+    "worker_cpu_utilization": 0.9555592501938869,
+    "worker_init_seconds": [
+     3.117660399999295,
+     3.1185198000021046,
+     3.1236965999996755,
+     3.1243362999957753,
+     3.1421874999941792,
+     3.142296500001976,
+     3.145785699998669,
+     3.149663900003361,
+     3.152120400001877,
+     3.1555541999987327,
+     3.1568879000042216,
+     3.1696852999957628,
+     3.1714795000007143,
+     3.1753214999989723,
+     3.180800200003432,
+     3.213133999997808
+    ],
+    "workers": 16
+   },
+   {
+    "core_hours": 0.44719443533331893,
+    "digest": "bb3d2bedaa17ea4091ee7a0d34b9134ebac0bb30c024b733d2b7e3d66aa16954",
+    "efficiency": 0.44174686377372224,
+    "finishing_seconds": 1.7198799999969197,
+    "first_result_seconds": 5.603619399997115,
+    "mb_per_second": 1.825549945222789,
+    "memory_mib": {
+     "main_process": {
+      "peak_private": 1079.29296875,
+      "peak_working_set": 343.02734375,
+      "private": 862.42578125,
+      "working_set": 142.7109375
+     },
+     "max_total_private_sampled": 20384.875,
+     "max_total_working_set_sampled": 19048.18359375,
+     "per_worker_peak_private": [
+      849.7578125,
+      850.15234375,
+      850.171875,
+      850.2109375,
+      850.3828125,
+      850.40234375,
+      850.7890625,
+      850.87890625,
+      850.92578125,
+      850.9296875,
+      851.0,
+      851.046875,
+      851.23046875,
+      851.3046875,
+      851.3359375,
+      851.4609375,
+      851.4765625,
+      851.51953125,
+      851.58984375,
+      851.9921875,
+      852.21875,
+      852.515625,
+      852.96875,
+      854.375
+     ],
+     "per_worker_peak_working_set": [
+      784.99609375,
+      787.9453125,
+      788.5859375,
+      789.71875,
+      790.81640625,
+      790.859375,
+      790.96875,
+      791.28125,
+      791.34375,
+      791.57421875,
+      792.08203125,
+      792.64453125,
+      793.9375,
+      794.609375,
+      794.953125,
+      796.15234375,
+      796.859375,
+      797.26953125,
+      797.47265625,
+      798.265625,
+      798.5625,
+      799.61328125,
+      799.88671875,
+      800.2890625
+     ]
+    },
+    "notes_per_second": 447.23275648751945,
+    "per_file": {
+     "discharge": {
+      "chars": 105287207,
+      "digest": "58a77dd6d312587bd21c3021d9b8b3967cf959fa1810aa6e2fe1ad0105b9015a",
+      "notes": 10000,
+      "tokens": 25722558
+     },
+     "radiology": {
+      "chars": 23117600,
+      "digest": "087029faf93f4f33eb7dee5ebb7535dd1f934c28e57429fd1f5374294bd14a8d",
+      "notes": 20000,
+      "tokens": 4794090
+     }
+    },
+    "read_seconds": 1.4521135,
+    "sessions": 1,
+    "speedup": 10.601924730569333,
+    "tokens_per_second": 454934.8201266449,
+    "wall_seconds": 67.07916529999784,
+    "worker_cpu_seconds": 1418.9375,
+    "worker_cpu_utilization": 0.8813824019562634,
+    "worker_init_seconds": [
+     4.214144699995813,
+     4.217029999999795,
+     4.237034700003278,
+     4.237822999995842,
+     4.240960900002392,
+     4.249590999999782,
+     4.254719500000647,
+     4.254898999999568,
+     4.266315999993822,
+     4.2795065000027535,
+     4.2826073999967775,
+     4.284183100004157,
+     4.29423880000104,
+     4.299953499998082,
+     4.300219600001583,
+     4.3068549999952666,
+     4.3294198000003234,
+     4.34767439999996,
+     4.349925500006066,
+     4.362882000001264,
+     4.36940709999908,
+     4.373106699997152,
+     4.376477000005252,
+     4.410407799994573
+    ],
+    "workers": 24
+   }
+  ],
+  "scaling_digests_identical": true,
+  "smoke": {
+   "default_pipes": [
+    "medspacy_pyrush",
+    "medspacy_target_matcher",
+    "medspacy_context",
+    "speed_metal_oxide"
+   ],
+   "discharge": {
+    "identical": 200,
+    "mentions_reduced": 145665,
+    "notes": 200
+   },
+   "radiology": {
+    "identical": 200,
+    "mentions_reduced": 15961,
+    "notes": 200
+   },
+   "reduced_pipes": [
+    "speed_metal_oxide"
+   ]
+  }
+ },
+ "task": "X1: throughput on MIMIC-IV-Note in a medspaCy pipeline"
+}
