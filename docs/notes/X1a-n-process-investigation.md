@@ -104,7 +104,7 @@ The project's lowest supported version is 3.11 (R1.8), so our Linux users hit th
 
 ## Suggested follow-ups
 
-1. **medspaCy:** a PR replacing the 11 lambdas, with the pickling test. Reopen #36 or file a new issue that cites this note.
+1. **medspaCy:** a PR replacing the 11 lambdas, with the pickling test. The issue is drafted in [X1a-medspacy-issue-draft.md](X1a-medspacy-issue-draft.md), with a diff and two tests. On a patched copy of 1.3.1, both tests failed before the fix and passed after it.
 2. **spaCy:** one issue for the clearer error and the hang on a failed start. The `hang` case in the script reproduces it with no medspaCy.
 3. **Linux check:** run `n_process_repro.py --all` on Linux with Python 3.13 (fork: expect every case to pass, `lambda` and `hang` included, since fork pickles nothing) and 3.14 (forkserver: expect the same results as Windows). Also run it on macOS.
 4. **Check PR #326's `tests/scaling`** on `master`, to see whether medspaCy's own multiprocessing tests run on Windows CI and how they avoid this.
