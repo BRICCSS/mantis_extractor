@@ -46,6 +46,22 @@ Our rows: Jaccard 1.0, every English source in the index.
 - Results and how to reproduce them: [medmentions-umls-2026AB.md](tools/accuracy/results/medmentions-umls-2026AB.md)
 - Published results, with their caveats: [medmentions-published.md](tools/accuracy/results/medmentions-published.md)
 
+## Speed on MIMIC-IV clinical notes
+
+In a `medspacy.load()` pipeline matching every English UMLS 2026AB concept at Jaccard 0.9, Speed Metal Oxide processed **all 2,653,149 notes of MIMIC-IV-Note 2.2** (discharge summaries and radiology reports) **in 51.1 minutes** on one 16-core desktop. That is 865 notes per second, with no errors and the same output at every worker count.
+
+| System | Notes | Worker processes | Wall time | Speed vs QuickUMLS |
+|---|---:|---:|---:|---:|
+| QuickUMLS (our benchmark) | 2,000 (sample) | 24 | 121 s | 1× |
+| Speed Metal Oxide (our benchmark) | 2,000 (sample) | 24 | 11.2 s | 10.8× |
+| Speed Metal Oxide (our benchmark) | 2,653,149 (all) | 24 | 51.1 min | |
+| QuickUMLS (projected from the sample) | 2,653,149 (all) | 24 | about 14 hours, not run | |
+
+Both engines ran in the same pipeline with the same settings and found nearly the same mentions (totals within 0.15%). The sample is 1,000 notes of each type. On one core, QuickUMLS was 13.1× slower on it.
+
+- Results and how to reproduce them: [tools/mimic/results/summary.md](tools/mimic/results/summary.md)
+- MIMIC-IV-Note: Johnson, A., Pollard, T., Horng, S., Celi, L. A., & Mark, R. (2023). PhysioNet. https://doi.org/10.13026/1n74-ne17
+
 ## Index file format
 
 Indexes are saved as files (milestone M4, `build_index` in Python, `speed-metal-oxide build` in the CLI). They use our own simple layout and are read through memory mapping with the [`memmap2`](https://crates.io/crates/memmap2) crate, so several processes share one index without each loading a private copy. A rebuild writes a new data file and swaps a small pointer file; running processes pick it up with `reload`. The layout is described in [docs/notes/M4-index-format.md](docs/notes/M4-index-format.md).
