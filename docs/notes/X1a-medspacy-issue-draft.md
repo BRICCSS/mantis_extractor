@@ -1,6 +1,6 @@
 # Draft medspaCy issue: lambda extension getters break `nlp.pipe(n_process > 1)` under spawn
 
-Draft for the maintainer to file on https://github.com/medspacy/medspacy/issues. Not filed. The background is in [X1a-n-process-investigation.md](X1a-n-process-investigation.md). Everything below the line is the issue text.
+Draft for the maintainer to file on https://github.com/medspacy/medspacy/issues. Not filed. The background is in [X1a-n-process-investigation.md](X1a-n-process-investigation.md). Everything below the line is the issue text. Instructions for whoever receives this draft are in [Handing off the issue drafts](X1a-n-process-investigation.md#handing-off-the-issue-drafts).
 
 ---
 

@@ -93,9 +93,25 @@ The project's lowest supported version is 3.11 (R1.8), so our Linux users hit th
 
 ### 7. Fixes
 
-- **medspaCy (the actual fix, small):** replace the 11 lambdas with module-level functions. The seven `Span` getters can share one helper through `functools.partial(_first_token_attr, name=…)`, and the four `Doc` getters through `functools.partial(get_data, dtype="ents")` and so on (`get_data(doc, dtype=None, …)` takes the document first, so a partial with a `dtype` keyword works). A test could assert `pickle.dumps(Underscore.get_state())` after `import medspacy`, which fails today on every OS, so it would catch a regression even in Linux-only CI. A test that runs `nlp.pipe(n_process=2)` with `multiprocessing.get_context("spawn")` forced, or on the `windows-latest` CI runner from PR #326, would cover the whole path.
+- **medspaCy (the actual fix, small):** replace the 11 lambdas with module-level functions. The issue draft uses 11 small private functions. `functools.partial` around a module-level function also works, for example `functools.partial(get_data, dtype="ents")`, which I checked pickles. A test could assert `pickle.dumps(Underscore.get_state())` after `import medspacy`, which fails today on every OS, so it would catch a regression even in Linux-only CI. A test that runs `nlp.pipe(n_process=2)` with `multiprocessing.get_context("spawn")` forced, or on the `windows-latest` CI runner from PR #326, would cover the whole path.
 - **spaCy (suggestions to file):** (a) pickle `Underscore.get_state()` once before starting children, and raise an error that names the extension that can't be pickled. Today's message names only `<lambda>` and a module. (b) On failure, terminate the started children and call `cancel_join_thread()` on the queues, so the error doesn't turn into a hang at exit.
 - **Users today:** re-register the 11 getters with module-level functions after `import medspacy` (as `patch_medspacy()` in the script does), or use their own process pool with one pipeline per worker, as X1 did. That approach also avoids sending every Doc back to the parent, which made `nlp.pipe` slower in X1 (176 s against 62 s).
+
+## Handing off the issue drafts
+
+The two drafts are meant to be passed to whoever works on each fix: the maintainer, a medspaCy or spaCy developer, or a coding agent working in that project's repository. Each one stands alone. The text below its line has everything needed to reproduce, find the cause, and fix it, with no access to this repository.
+
+- **[X1a-medspacy-issue-draft.md](X1a-medspacy-issue-draft.md)** goes to medspaCy. It's planned for the next medspaCy release, the one that replaces the QuickUMLS component.
+- **[X1a-spacy-issue-draft.md](X1a-spacy-issue-draft.md)** goes to spaCy. It doesn't depend on the medspaCy fix, and the medspaCy fix doesn't depend on it.
+
+Instructions for whoever receives a draft:
+
+1. **Reproduce first.** Run the draft's "Reproduce" script in a fresh environment with the versions in its "Environment" section, and check that the output matches "Actual". Then check the current default branch: line numbers and code may have changed since 2026-12-11.
+2. **Apply the "Fix" diff** to the current default branch. Adjust it if the code has moved, but keep what the "Notes for whoever implements it" require. For medspaCy: the getters must be module-level functions with fixed names. For spaCy: clean up the queues and the workers that started, then re-raise.
+3. **Add the draft's tests** in the project's own test layout. Check that they fail before the fix and pass after it, as the draft's "Verified" table records.
+4. **Run the project's own test suite and CI checks.** Fill in the draft's "Not verified" items where you can: Linux with fork, Linux with forkserver (Python 3.14), macOS.
+5. **Don't file, push or open pull requests** unless the person who handed you the draft asks for it. Filing is the maintainer's decision.
+6. **Report back** with what matched the draft, what had changed upstream, and any results for the "Not verified" items, so this note can be updated.
 
 ## Deviations
 
@@ -105,7 +121,7 @@ The project's lowest supported version is 3.11 (R1.8), so our Linux users hit th
 ## Suggested follow-ups
 
 1. **medspaCy:** a PR replacing the 11 lambdas, with the pickling test. The issue is drafted in [X1a-medspacy-issue-draft.md](X1a-medspacy-issue-draft.md), with a diff and two tests. On a patched copy of 1.3.1, both tests failed before the fix and passed after it.
-2. **spaCy:** one issue for the clearer error and the hang on a failed start. The `hang` case in the script reproduces it with no medspaCy.
+2. **spaCy:** one issue for the hang on a failed start, with the clearer error as an option. Drafted in [X1a-spacy-issue-draft.md](X1a-spacy-issue-draft.md), with a diff and a test. With the fix applied to the installed spaCy at run time, the test went from a 60 s timeout to passing in 2 s.
 3. **Linux check:** run `n_process_repro.py --all` on Linux with Python 3.13 (fork: expect every case to pass, `lambda` and `hang` included, since fork pickles nothing) and 3.14 (forkserver: expect the same results as Windows). Also run it on macOS.
 4. **Check PR #326's `tests/scaling`** on `master`, to see whether medspaCy's own multiprocessing tests run on Windows CI and how they avoid this.
 5. **Speed Metal Oxide's M6.5 migration guide** (X1 question 1): point to this note, and recommend a worker pool for Windows and macOS users until a medspaCy release fixes it.
