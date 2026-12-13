@@ -150,7 +150,7 @@ From `git diff` against the task file (which this work didn't change):
 9. **Manifest:** the QuickUMLS index has thousands of files, so the manifest gives each index's file count, total bytes, SHA-256 over all file hashes, and its three largest files. `target/x2/setup.json` keeps each file's size and SHA-256.
 10. **Fixed during the work:** `measure.py` first recorded `ools/mimic/run.py` as an uncommitted change outside `tools/` (it trimmed the first status column of `git status --porcelain`). Fixed, and the field in `setup.json` corrected; it is empty.
 
-Results check: `collect.py` runs `tools/mimic/check_results.py`'s checks plus CSV columns and the 10-document bucket minimum on `results/x2`; it passes, and `check_results.py tools/threshold-speed/results/x2` passes too. The nine AGENTS.md commands pass, as do `uv run pytest tools/mimic/tests` and `uv run pytest tools/threshold-speed/tests` (57 tests).
+Results check: `collect.py` runs `tools/mimic/check_results.py`'s checks plus CSV columns and the 10-document bucket minimum on `results/x2`; it passes, and `check_results.py tools/threshold-speed/results/x2` passes too. The nine AGENTS.md commands pass, as do `uv run pytest tools/mimic/tests` and `uv run pytest tools/threshold-speed/tests` (62 tests).
 
 ## Questions
 
