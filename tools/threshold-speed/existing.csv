@@ -1,0 +1,10 @@
+series,threshold,statistic,quickumls_ms,smo_ms,documents,source
+MedMentions abstracts (M7),0.7,mean,310.04,95.97,4392,tools/accuracy/results/medmentions-umls-2026AB.md (Speed; all index; no filter; SMO same tokens)
+MedMentions abstracts (M7),0.8,mean,121.58,34.45,4392,tools/accuracy/results/medmentions-umls-2026AB.md (Speed; all index; no filter; SMO same tokens)
+MedMentions abstracts (M7),0.9,mean,41.73,10.00,4392,tools/accuracy/results/medmentions-umls-2026AB.md (Speed; all index; no filter; SMO same tokens)
+MedMentions abstracts (M7),1.0,mean,22.52,4.42,4392,tools/accuracy/results/medmentions-umls-2026AB.md (Speed; all index; no filter; SMO same tokens)
+MedMentions long docs (M10a),0.7,median,4797.0,2155.7,20,tools/retrieval-eval/results/umls-2026AB.md (Jaccard; long)
+MedMentions long docs (M10a),0.8,median,2073.6,821.0,20,tools/retrieval-eval/results/umls-2026AB.md (Jaccard; long)
+MedMentions long docs (M10a),0.9,median,770.7,235.1,20,tools/retrieval-eval/results/umls-2026AB.md (Jaccard; long)
+MedMentions long docs (M10a),1.0,median,622.9,90.5,20,tools/retrieval-eval/results/umls-2026AB.md (Jaccard; long)
+MIMIC-IV in medspaCy (X1),0.9,mean,473.5,36.0,2000,docs/notes/X1-mimic-iv-throughput.md (QuickUMLS comparison; probe sample; 1 pinned worker; wall)

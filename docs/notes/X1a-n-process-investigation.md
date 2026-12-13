@@ -102,7 +102,7 @@ The project's lowest supported version is 3.11 (R1.8), so our Linux users hit th
 The maintainer is a medspaCy maintainer, not a spaCy one. Two of the drafts are on the release path and one is not.
 
 - **[X1a-medspacy-issue-draft.md](X1a-medspacy-issue-draft.md)** goes to a coding agent or developer in the medspaCy repository. It's planned for the next medspaCy release, the one that replaces the QuickUMLS component.
-- **[X1a-pyrush-logging-observations.md](X1a-pyrush-logging-observations.md)** goes to the PyRuSH repository. The speed cost isn't measured yet.
+- **[X1a-pyrush-logging-observations.md](X1a-pyrush-logging-observations.md)** goes to the PyRuSH repository. Fixed on PyRuSH's main branch (commit 5e12ff1; checked 2026-12-12), waiting for the 1.0.14 release. The speed cost isn't measured yet.
 - **[X1a-spacy-issue-draft.md](X1a-spacy-issue-draft.md)** is for spaCy, a different project and community from medspaCy. It is optional and doesn't block any release: not Speed Metal Oxide's, medspaCy's or PyRuSH's. The medspaCy fix removes the only trigger medspaCy and Speed Metal Oxide users hit, and the hang needs no user documentation here, because it happens with any unpicklable extension getter in plain spaCy. Don't give it to the agent working in the medspaCy repository. File it, hand it to someone who works on spaCy, or drop it, as the maintainer decides.
 
 Instructions for whoever receives a draft:
@@ -123,7 +123,7 @@ Instructions for whoever receives a draft:
 
 1. **medspaCy:** a PR replacing the 11 lambdas, with the pickling test. The issue is drafted in [X1a-medspacy-issue-draft.md](X1a-medspacy-issue-draft.md), with a diff and two tests. On a patched copy of 1.3.1, both tests failed before the fix and passed after it.
 2. **spaCy:** one issue for the hang on a failed start, with the clearer error as an option. Drafted in [X1a-spacy-issue-draft.md](X1a-spacy-issue-draft.md), with a diff and a test. With the fix applied to the installed spaCy at run time, the test went from a 60 s timeout to passing in 2 s.
-3. **PyRuSH logging** (seen during X1 and X1a, not measured): it logs input text at DEBUG by default, in every worker process too, and formats every token even when nothing prints. Observations for a PR are in [X1a-pyrush-logging-observations.md](X1a-pyrush-logging-observations.md). The plan's U1 makes the PyRuSH fix and the medspaCy lambda fix part of the next medspaCy release, before Speed Metal Oxide's release.
+3. **PyRuSH logging** (seen during X1 and X1a, not measured): it logs input text at DEBUG by default, in every worker process too, and formats every token even when nothing prints. Observations for a PR are in [X1a-pyrush-logging-observations.md](X1a-pyrush-logging-observations.md). Fixed on PyRuSH's main branch (commit 5e12ff1; not yet released as of 2026-12-12). The plan's U1 makes the PyRuSH fix and the medspaCy lambda fix part of the next medspaCy release, before Speed Metal Oxide's release.
 4. **Linux check:** run `n_process_repro.py --all` on Linux with Python 3.13 (fork: expect every case to pass, `lambda` and `hang` included, since fork pickles nothing) and 3.14 (forkserver: expect the same results as Windows). Also run it on macOS.
 5. **Check PR #326's `tests/scaling`** on `master`, to see whether medspaCy's own multiprocessing tests run on Windows CI and how they avoid this.
 6. **Speed Metal Oxide's M6.5 migration guide** (X1 question 1): point to this note, and recommend a worker pool for Windows and macOS users until a medspaCy release fixes it.

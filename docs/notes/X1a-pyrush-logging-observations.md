@@ -1,6 +1,15 @@
 # PyRuSH logging: observations for an upstream PR
 
-Draft for the maintainer, to set up a PR or issue on https://github.com/jianlins/PyRuSH. Not filed. Gathered from what X1 and X1a already found. **No new measurements were taken:** the speed cost has not been measured, and the work still to do is listed at the end. Everything below the line can be passed to whoever does the PyRuSH work.
+Draft for the maintainer, to set up a PR or issue on PyRuSH. Gathered from what X1 and X1a already found. **No new measurements were taken:** the speed cost has not been measured, and the work still to do is listed at the end. Everything below the line can be passed to whoever does the PyRuSH work.
+
+**Status (2026-12-12): fixed on PyRuSH's main branch, not yet released.** Commit [5e12ff1](https://github.com/medspacy/PyRuSH/commit/5e12ff1c2490436715c08e6170ee7ed848d29946) in https://github.com/medspacy/PyRuSH, "Disable PyRuSH logging by default and stop logging token text", is merged. It covers suggested fixes 1–3 below:
+
+- `PyRuSH/__init__.py` calls `logger.disable("PyRuSH")` at import, so nothing prints unless the application calls `logger.enable("PyRuSH")`. Worker processes import PyRuSH again, so this holds with `n_process > 1` too.
+- `PyRuSH/StaticSentencizerFun.pyx` no longer has per-token or per-gap debug calls, including the `Token/tag mapping` dump. Per-document messages use `logger.opt(lazy=True)` and give only offsets, counts and sentence-start indices, never token text. One eager message per call is left (number of documents and `max_sentence_length`).
+- New `tests/test_logging.py`: nothing printed by default, in the main process or with `n_process=2`, and no token text in PyRuSH's messages when logging is enabled. The commit says sentence boundaries are unchanged from 1.0.13.
+- `__version__` goes from 1.0.13 to 1.0.14, and the README has a new "Logging" section and a "1.0.14 (unreleased)" entry.
+
+What remains: the PyRuSH 1.0.14 release with wheels for every platform (fix 4), then the medspaCy release that requires it (see "Release order"). The medspacy/PyRuSH releases page had no releases on 2026-12-12. The speed measurement below is still not done.
 
 ---
 
@@ -16,7 +25,7 @@ PyRuSH 1.0.13's Cython sentencizer (`PyRuSH/StaticSentencizerFun.pyx`) logs ever
 ## Environment where it was seen
 
 - Windows 11, Python 3.12.16, spaCy 3.8.18, medspaCy 1.3.1, **PyRuSH 1.0.13** (`pyrush-1.0.13`, which requires `loguru`), from the `medspacy_pyrush` component in the default `medspacy.load()` pipeline.
-- Not checked: whether PyRuSH's default branch, or a release after 1.0.13, has changed this.
+- PyRuSH's main branch has since changed this (see the status at the top). No release after 1.0.13 yet.
 
 ## What was seen
 
@@ -57,13 +66,13 @@ Line 188 alone builds a list of every token and turns it into one string, for ev
 
 - **Speed:** time `medspacy_pyrush` per document with and without the change, on short and long documents. Compare three settings: the default handler, `logger.remove()`, and the fixed build. The only PyRuSH timing on hand is from Speed Metal Oxide's M10a benchmark: about **43 ms per document** for PyRuSH in a `spacy.blank("en")` + PyRuSH + context pipeline, Python 3.12, spaCy 3.8.18 (`docs/notes/M10a-umls-benchmarks.md`, P6). That run didn't remove loguru's handler (`tools/compare/time_spacy.py` doesn't), so it includes the logging cost. How much of the 43 ms is logging is unknown.
 - **Output:** check that sentence boundaries are identical before and after the change, on the same documents.
-- **Upstream state:** check PyRuSH's default branch and releases after 1.0.13.
+- **Upstream state:** fixed on main in commit 5e12ff1 (checked 2026-12-12). Check for the 1.0.14 release.
 - **Other loguru users** in the medspaCy stack. Only PyRuSH was seen logging.
 
 ## Release order
 
 The maintainer plans a medspaCy release that replaces the QuickUMLS component with Speed Metal Oxide, and Speed Metal Oxide's release waits for it. So the order is:
 
-1. A PyRuSH release with this fix.
+1. A PyRuSH release with this fix (merged on main; 1.0.14 not yet released).
 2. A medspaCy release that requires it (`pyrush>=` the fixed version) and includes the lambda fix in [X1a-medspacy-issue-draft.md](X1a-medspacy-issue-draft.md).
 3. Then Speed Metal Oxide's release.
