@@ -1,6 +1,6 @@
 # X2 proposal: how the speed gap with QuickUMLS depends on the threshold
 
-Status: proposal, 2026-12-12. Nothing run yet. No library code changed.
+Status: proposal, 2026-12-12. Nothing run yet. No library code changed. The maintainer kept thresholds 0.70–1.00 and dropped the mechanism part; the runs are now task [X2](../tasks/X2-threshold-speed.md).
 
 Question from the maintainer: Speed Metal Oxide's lead over QuickUMLS looked like 3–5× at Jaccard 0.7 and about 10× at 0.9. Is there a trend with the threshold? If so, measure speed at five or more thresholds, with the smallest set of documents that still gives a strong analysis, and draw the relationship.
 
