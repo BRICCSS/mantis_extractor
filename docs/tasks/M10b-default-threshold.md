@@ -22,7 +22,7 @@ Speed Metal Oxide's default Jaccard threshold is 0.7, copied from QuickUMLS. The
 
 - **Accuracy (M7, MedMentions, full gold, test documents):** QuickUMLS's exact F1 rises from 22.0 at 0.7 to 26.7 at 0.8, 30.7 at 0.9 and 31.0 at 1.0. Precision and recall both rise. Speed Metal Oxide is within 0.1 F1 at every threshold.
 - **Speed (X2):** from 0.7 to 0.9, mean time per document falls 6.6–9.6× for Speed Metal Oxide and 2.1–7.2× for QuickUMLS, and the speedup over QuickUMLS rises: at 0.7 it is 3.2–6.8× and at 0.9 it is 4.3–21× across the three cells.
-- **Literature:** 0.7 is QuickUMLS's default and the most common value in practice, mostly because users leave it unchanged. Studies that tuned the threshold used 0.8, 0.9 or 0.99. Nobody has published a broad sweep that settles the question.
+- **Literature:** 0.70 is QuickUMLS's default and a recurring setting in published studies. 0.90 had the clearest support as a deliberately chosen stricter setting. The studies cover different tasks and do not establish how often each threshold is used in production. [Literature review](../notes/M10b-default-threshold.md#literature-review)
 
 ## Constraints
 
