@@ -32,8 +32,11 @@ A=<smo-compare python>; M=<smo-compare-p6 python>
 uv run python tools/threshold-speed/pilot.py
 uv run python tools/threshold-speed/measure.py prepare --python-a $A --python-mimic $M
 uv run python tools/threshold-speed/measure.py run --python-a $A --python-mimic $M
+uv run python tools/threshold-speed/measure.py run --series compat --python-a $A --python-mimic $M
 uv run python tools/threshold-speed/collect.py
 ```
+
+`--series compat` runs Speed Metal Oxide again with `--compat` in every cell at every threshold (21 runs); `collect.py` then adds a compat section, `speedup-compat.csv`, `speedup-compat.svg` and `times-compat.svg`. `plot.py --suffix=-compat` names the charts.
 
 Everything per document stays under `target/x2/` (git-ignored); `results/x2` holds aggregates only.
 

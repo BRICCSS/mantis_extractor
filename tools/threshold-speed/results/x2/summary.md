@@ -113,6 +113,56 @@ Largest mention-count gap between the engines in any cell and threshold: 3.12% (
 - repeat of cell A, quickumls at 1: total time differs by +3.06%
 - repeat of cell B, quickumls at 1: total time differs by +3.59%
 
+## Compat series
+
+Speed Metal Oxide again with `--compat` (`stop_at_invalid_middle` and `rank_by_similarity` off, QuickUMLS's span and entry-order rules), on the same documents, paired with the same QuickUMLS runs. One run per cell and threshold, no repeats.
+
+![Speedup with --compat](speedup-compat.svg)
+
+![Time per document with --compat](times-compat.svg)
+
+### A: MedMentions abstracts
+
+| Threshold | Speedup, defaults | Speedup, compat | 95% interval | SMO time, compat / defaults | Mentions (QuickUMLS, compat) | Gap |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.70 | 3.22× | 2.88× | 2.86–2.89× | 1.119 | 45,211, 45,215 | 0.01% |
+| 0.75 | 3.40× | 3.08× | 3.06–3.10× | 1.104 | 44,348, 44,352 | 0.01% |
+| 0.80 | 3.59× | 3.27× | 3.23–3.30× | 1.098 | 43,060, 43,064 | 0.01% |
+| 0.85 | 3.84× | 3.51× | 3.46–3.56× | 1.094 | 41,495, 41,495 | 0.00% |
+| 0.90 | 4.26× | 3.84× | 3.77–3.90× | 1.111 | 40,517, 40,600 | 0.20% |
+| 0.95 | 4.61× | 4.41× | 4.25–4.54× | 1.047 | 40,385, 40,385 | 0.00% |
+| 1.00 | 5.22× | 4.50× | 4.28–4.68× | 1.160 | 40,379, 40,379 | 0.00% |
+
+Slope of log(speedup): 1.58 (95% 1.43 to 1.70), a factor of 1.082 per 0.05.
+
+### B: MIMIC-IV radiology reports
+
+| Threshold | Speedup, defaults | Speedup, compat | 95% interval | SMO time, compat / defaults | Mentions (QuickUMLS, compat) | Gap |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.70 | 3.68× | 3.17× | 3.14–3.21× | 1.160 | 71,930, 71,934 | 0.01% |
+| 0.75 | 3.92× | 3.45× | 3.40–3.50× | 1.137 | 70,790, 70,793 | 0.00% |
+| 0.80 | 4.27× | 3.77× | 3.70–3.86× | 1.133 | 67,208, 67,208 | 0.00% |
+| 0.85 | 4.96× | 4.43× | 4.31–4.59× | 1.119 | 65,728, 65,728 | 0.00% |
+| 0.90 | 6.16× | 5.32× | 5.10–5.57× | 1.159 | 65,151, 65,256 | 0.16% |
+| 0.95 | 8.29× | 6.91× | 6.56–7.31× | 1.201 | 64,941, 64,941 | 0.00% |
+| 1.00 | 9.30× | 7.73× | 7.28–8.26× | 1.203 | 64,927, 64,927 | 0.00% |
+
+Slope of log(speedup): 3.15 (95% 2.98 to 3.35), a factor of 1.171 per 0.05.
+
+### C: MIMIC-IV discharge summaries
+
+| Threshold | Speedup, defaults | Speedup, compat | 95% interval | SMO time, compat / defaults | Mentions (QuickUMLS, compat) | Gap |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.70 | 6.77× | 5.43× | 5.31–5.54× | 1.247 | 194,317, 194,325 | 0.00% |
+| 0.75 | 8.29× | 6.70× | 6.53–6.87× | 1.238 | 191,404, 191,405 | 0.00% |
+| 0.80 | 10.52× | 8.63× | 8.35–8.90× | 1.220 | 185,264, 185,261 | 0.00% |
+| 0.85 | 14.82× | 12.14× | 11.69–12.55× | 1.221 | 180,374, 180,367 | 0.00% |
+| 0.90 | 20.95× | 16.96× | 16.28–17.66× | 1.235 | 178,824, 179,202 | 0.21% |
+| 0.95 | 29.92× | 23.48× | 22.42–24.48× | 1.274 | 178,328, 178,328 | 0.00% |
+| 1.00 | 34.17× | 25.92× | 24.76–27.15× | 1.318 | 178,302, 178,302 | 0.00% |
+
+Slope of log(speedup): 5.62 (95% 5.53 to 5.72), a factor of 1.325 per 0.05.
+
 ## Setup
 
 - **machine:** `{"cores": 16, "cpu": "12th Gen Intel(R) Core(TM) i9-12900K", "logical_cpus": 24, "os": "Microsoft Windows 11 Pro (build 26300)", "processor": "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel", "ram_gib": 127.8}`

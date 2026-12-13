@@ -49,6 +49,7 @@ DRAWS = 2_000
 REPEAT_LIMIT = 0.02
 MENTION_LIMIT = 0.01
 LENGTH_THRESHOLDS = (0.70, 0.85, 1.00)
+COMPAT = "smo-compat"  # run names of Speed Metal Oxide with --compat
 X = "\u00d7"  # the multiplication sign
 DASH = "\u2013"
 SERIES = {cell: f"{cell}: {name}" for cell, name in common.CELL_NAMES.items()}
@@ -98,21 +99,66 @@ def mimic_path(work: Path, cell: str, engine: str, threshold: float, repeat: int
     return work / "mimic/runs" / (name + (f"-r{repeat}" if repeat > 1 else ""))
 
 
-def load_cell(work: Path, cell: str, threshold: float, repeat: int = 1) -> Pairs:
-    """Both engines' measurements of each document in one cell at one threshold, paired."""
+def load_cell(work: Path, cell: str, threshold: float, repeat: int = 1, smo: str = "smo") -> Pairs:
+    """Both engines' measurements of each document in one cell at one threshold, paired.
+
+    smo names Speed Metal Oxide's runs: "smo" (its defaults) or COMPAT (--compat).
+    """
+    engines = ("quickumls", smo)
     if cell == "A":
         tokens = common.read_json(work / "medmentions-tokens.json")["tokens"]
-        paths = [accuracy_path(work, e, threshold, repeat) for e in common.ENGINES]
+        paths = [accuracy_path(work, e, threshold, repeat) for e in engines]
         if len({common.accuracy_pmid_digest(p) for p in paths}) != 1:
             raise SystemExit(f"cell A at {threshold}: the engines' runs hold different documents")
         quickumls, smo = (common.accuracy_run(p, tokens) for p in paths)
     else:
         file = common.MIMIC_FILE[cell]
         quickumls, smo = (
-            common.mimic_run(mimic_path(work, cell, e, threshold, repeat), file)
-            for e in common.ENGINES
+            common.mimic_run(mimic_path(work, cell, e, threshold, repeat), file) for e in engines
         )
     return common.pair(quickumls, smo)
+
+
+def compat_runs(work: Path) -> bool:
+    """Whether the compat series was run: all of it, or none (a partial series is an error)."""
+    paths = [
+        accuracy_path(work, COMPAT, t) if cell == "A" else mimic_path(work, cell, COMPAT, t)
+        for cell in common.CELLS
+        for t in common.THRESHOLDS
+    ]
+    found = sum(p.exists() for p in paths)
+    if found not in (0, len(paths)):
+        raise SystemExit(f"the compat series is partial: {found} of {len(paths)} runs")
+    return found == len(paths)
+
+
+def compat_series(
+    work: Path, loaded: dict[str, dict[float, Pairs]], draws: int
+) -> tuple[dict[str, Any], list[str]]:
+    """Speed Metal Oxide with --compat against the same QuickUMLS runs, per cell and threshold.
+
+    Also each threshold's ratio of Speed Metal Oxide's total time with --compat to its total
+    time with the defaults, over the same documents.
+    """
+    out: dict[str, Any] = {}
+    problems = []
+    for cell in common.CELLS:
+        by_t = {t: load_cell(work, cell, t, smo=COMPAT) for t in common.THRESHOLDS}
+        rows = {}
+        for t, pairs in by_t.items():
+            row = point(pairs, f"compat-{cell}-{t:g}", draws)
+            default = math.fsum(s.seconds for _, s in loaded[cell][t])
+            row["compat_over_default_time"] = row["smo_seconds"] / default
+            row["default_speedup"] = common.ratio(loaded[cell][t])
+            rows[common.threshold_name(t)] = row
+            if mention_gap(row) > MENTION_LIMIT:
+                problems.append(
+                    f"compat, cell {cell} at {t:g}: mentions {row['quickumls_mentions']} "
+                    f"(QuickUMLS) and {row['smo_mentions']} (SMO) differ by "
+                    f"{100 * mention_gap(row):.2f}%"
+                )
+        out[cell] = {"thresholds": rows, "trend": trend(by_t, f"compat-{cell}", draws)}
+    return out, problems
 
 
 # ---------------------------------------------------------------- statistics
@@ -447,6 +493,7 @@ def summary_md(manifest: dict[str, Any]) -> str:
             *(f"- {problem}" for problem in manifest["problems"]),
             "",
         ]
+    lines += compat_md(manifest.get("compat"))
     lines += ["## Setup", ""]
     setup = manifest.get("setup", {})
     for key in ("machine", "os", "commit", "environments"):
@@ -494,9 +541,74 @@ def summarize_indexes(indexes: dict[str, list[dict[str, Any]]]) -> dict[str, Any
     return out
 
 
+def compat_md(compat: dict[str, Any] | None) -> list[str]:
+    """The compat series: Speed Metal Oxide with --compat against the same QuickUMLS runs."""
+    if not compat:
+        return []
+    lines = [
+        "## Compat series",
+        "",
+        "Speed Metal Oxide again with `--compat` (`stop_at_invalid_middle` and "
+        "`rank_by_similarity` off, QuickUMLS's span and entry-order rules), on the same "
+        "documents, paired with the same QuickUMLS runs. One run per cell and threshold, no "
+        "repeats.",
+        "",
+        "![Speedup with --compat](speedup-compat.svg)",
+        "",
+        "![Time per document with --compat](times-compat.svg)",
+        "",
+    ]
+    for cell, info in compat.items():
+        lines += [
+            f"### {SERIES[cell]}",
+            "",
+            "| Threshold | Speedup, defaults | Speedup, compat | 95% interval "
+            "| SMO time, compat / defaults | Mentions (QuickUMLS, compat) | Gap |",
+            "|---:|---:|---:|---:|---:|---:|---:|",
+        ]
+        for t, row in info["thresholds"].items():
+            lines.append(
+                f"| {float(t):.2f} | {fmt(row['default_speedup'])}{X} | "
+                f"{fmt(row['speedup'])}{X} | {fmt(row['ci_low'])}{DASH}{fmt(row['ci_high'])}{X} "
+                f"| {fmt(row['compat_over_default_time'], 3)} | "
+                f"{row['quickumls_mentions']:,}, {row['smo_mentions']:,} | "
+                f"{100 * mention_gap(row):.2f}% |"
+            )
+        tr = info["trend"]
+        lines += [
+            "",
+            f"Slope of log(speedup): {fmt(tr['slope_log_speedup_per_unit_threshold'])} "
+            f"(95% {fmt(tr['ci_low'])} to {fmt(tr['ci_high'])}), a factor of "
+            f"{fmt(tr['speedup_factor_per_0.05'], 3)} per 0.05.",
+            "",
+        ]
+    return lines
+
+
 def _steps(manifest: dict[str, Any]) -> list[tuple[str, str]]:
     first = next(iter(manifest["cells"].values()))["trend"]["step_ratios"]
     return [tuple(k.split("-")) for k in first]  # type: ignore[misc]
+
+
+def csv_row(cell: str, threshold: str, row: dict[str, Any]) -> dict[str, Any]:
+    """One row of speedup.csv, in plot.py's format plus the interval, median and mentions."""
+    return {
+        "series": SERIES[cell],
+        "threshold": float(threshold),
+        "statistic": "mean",
+        "quickumls_ms": row["quickumls_mean_ms"],
+        "smo_ms": row["smo_mean_ms"],
+        "documents": row["documents"],
+        "source": SOURCES[cell],
+        "ci_low": row["ci_low"],
+        "ci_high": row["ci_high"],
+        "speedup": row["speedup"],
+        "median_speedup": row["median_speedup"],
+        "quickumls_median_ms": row["quickumls_median_ms"],
+        "smo_median_ms": row["smo_median_ms"],
+        "quickumls_mentions": row["quickumls_mentions"],
+        "smo_mentions": row["smo_mentions"],
+    }
 
 
 def collect(  # noqa: PLR0912 - one collection, end to end
@@ -539,6 +651,10 @@ def collect(  # noqa: PLR0912 - one collection, end to end
                     )
             if not row["same_mentions"]:
                 problems.append(f"repeat of cell {cell} at {t:g}: mention counts changed")
+    compat: dict[str, Any] | None = None
+    if compat_runs(work):
+        compat, found = compat_series(work, loaded, draws)
+        problems += found
     pooled, by_cell, omitted = [], {}, []
     for t in LENGTH_THRESHOLDS:
         rows, left = length_rows([loaded[c][t] for c in common.CELLS], t)
@@ -568,6 +684,7 @@ def collect(  # noqa: PLR0912 - one collection, end to end
         "cells": cells,
         "length": {"pooled": pooled, "by_cell": by_cell, "omitted": omitted},
         "repeats": repeats,
+        "compat": compat,
         "problems": problems,
         "accepted": accepted,
         "setup": setup | {"indexes": summarize_indexes(setup.get("indexes", {}))},
@@ -597,29 +714,30 @@ def collect(  # noqa: PLR0912 - one collection, end to end
     }
     out.mkdir(parents=True, exist_ok=True)
     common.write_json(out / "manifest.json", manifest)
-    csv_rows = []
-    for cell, info in cells.items():
-        for t, row in info["thresholds"].items():
-            csv_rows.append(
-                {
-                    "series": SERIES[cell],
-                    "threshold": float(t),
-                    "statistic": "mean",
-                    "quickumls_ms": row["quickumls_mean_ms"],
-                    "smo_ms": row["smo_mean_ms"],
-                    "documents": row["documents"],
-                    "source": SOURCES[cell],
-                    "ci_low": row["ci_low"],
-                    "ci_high": row["ci_high"],
-                    "speedup": row["speedup"],
-                    "median_speedup": row["median_speedup"],
-                    "quickumls_median_ms": row["quickumls_median_ms"],
-                    "smo_median_ms": row["smo_median_ms"],
-                    "quickumls_mentions": row["quickumls_mentions"],
-                    "smo_mentions": row["smo_mentions"],
-                }
-            )
+    csv_rows = [
+        csv_row(cell, t, row)
+        for cell, info in cells.items()
+        for t, row in info["thresholds"].items()
+    ]
     write_csv(out / "speedup.csv", CSV_COLUMNS, csv_rows)
+    if compat:
+        write_csv(
+            out / "speedup-compat.csv",
+            CSV_COLUMNS,
+            [
+                csv_row(cell, t, row)
+                for cell, info in compat.items()
+                for t, row in info["thresholds"].items()
+            ],
+        )
+        subprocess.run(
+            [
+                sys.executable, str(HERE / "plot.py"), str(out / "speedup-compat.csv"),
+                "--out", str(out), "--title", "X2, Speed Metal Oxide with --compat",
+                "--suffix=-compat",
+            ],
+            check=True,
+        )  # fmt: skip
     write_csv(out / "length.csv", LENGTH_COLUMNS, pooled)
     (out / "summary.md").write_text(summary_md(manifest), encoding="utf-8")
     subprocess.run(

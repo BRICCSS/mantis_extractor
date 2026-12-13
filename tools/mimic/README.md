@@ -98,7 +98,7 @@ python tools/mimic/run.py threshold $I --work target/x2/mimic --threshold 0.85 -
 ```
 
 - `threshold-sample` draws a subset of the probe sample (seed 20261212) from the saved probe files, without reading the CSV files again.
-- `threshold` runs one worker pinned to logical CPU 2 over that sample at any `--threshold`; `--file` limits it to one file, `--repeat 2` names a repeat run.
+- `threshold` runs one worker pinned to logical CPU 2 over that sample at any `--threshold`; `--file` limits it to one file, `--repeat 2` names a repeat run, and `--compat` turns off `stop_at_invalid_middle` and `rank_by_similarity` (Speed Metal Oxide only; run names `...-smo-compat-...`).
 - Run names carry the threshold when it isn't X1's 0.9 (`probe-smo-j0.7`), and always on the threshold sample (`threshold-discharge-smo-j0.85`, `...-r2`), so runs at different thresholds don't overwrite each other. X1's runs keep their names, and `report` still finds them.
 
 ## Tests

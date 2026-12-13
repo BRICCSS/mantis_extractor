@@ -2,7 +2,7 @@
 
 Task: [docs/tasks/X2-threshold-speed.md](../tasks/X2-threshold-speed.md). Proposal: [X2-threshold-speed-proposal.md](X2-threshold-speed-proposal.md). Results: [tools/threshold-speed/results/x2/summary.md](../../tools/threshold-speed/results/x2/summary.md), with every number in `manifest.json` beside it.
 
-Steps 1–4 are done. Step 3 hit two of the task's stop rules: a mention-count gap over 1% at 0.70–0.80, and two short repeats over 2%. The maintainer accepted both on 2026-12-13 (see **Repeats and same work**), and the results were then written with `collect.py --force`, which lists both in `summary.md`.
+Steps 1–4 are done. Step 3 hit two of the task's stop rules: a mention-count gap over 1% at 0.70–0.80, and two short repeats over 2%. The maintainer accepted both on 2026-12-13 (see **Repeats and same work**), and the results were then written with `collect.py --force`, which lists both in `summary.md`. At the maintainer's request, a second Speed Metal Oxide series with `--compat` was then run (see **Compat series**); it agrees with QuickUMLS's mention counts within 0.21% everywhere.
 
 ## Summary
 
@@ -30,6 +30,8 @@ The rise is steady on abstracts (5–13% per step) and steepest on discharge sum
 So length accounts for roughly 70–80% of it, and the rest grows with the threshold. Within cells the same direction holds: in C, notes of 2.5k–5k tokens give 38.8× at 1.00 against 24.7× for 1k–2.5k; in B, 250–1k tokens give 9.5× against 6.7× under 250. At 0.70, radiology reports (3.68×) track abstracts (3.22×), as hypothesis H2 expected. At high thresholds they don't (9.30× against 5.22× at 1.00), so the corpus and harness matter there too. Possible reasons, not measured: radiology reports have a long tail of length (mean QuickUMLS time 1.6× its median), and cell B times the whole medspaCy component while cell A times the matcher alone.
 
 These speedups are larger than X1's at 0.9 (B 6.16× against 4.6×, C 20.95× against 14.9×) because X2 times the component only (`comp_ns`), as the task says, while X1's figures were wall time, including the tokenizer, which both engines share.
+
+**With `--compat` the shape is the same, and the speedups are 4–24% lower.** Speed Metal Oxide with QuickUMLS's span and entry-order rules does the same work as QuickUMLS (mentions within 0.21%) and is 5–32% slower than with its defaults, most on discharge summaries. The speedup still rises with the threshold in every cell: 2.88× → 4.50× on abstracts, 3.17× → 7.73× on radiology reports, 5.43× → 25.92× on discharge summaries. When quoting a like-for-like figure, use these; the default-options numbers are what users get.
 
 ## Setup
 
@@ -110,8 +112,28 @@ Left out for having fewer than 10 documents: the pooled 5k-and-over bucket (4 di
 **Same work.** At 0.85 and above, the engines' mention counts agree within 0.5% in every cell (cell C at 0.85: 0.50%). At 0.70–0.80 Speed Metal Oxide finds fewer mentions than QuickUMLS, by more than the task's 1%: 1.07–2.19% in A, 1.07–2.28% in B, and 1.32–3.12% in C (largest at 0.70).
 
 - **Cause, checked with an untimed diagnostic:** today's wheel with `--compat` (QuickUMLS's span and entry-order rules) on the same 400 abstracts finds 45,215 mentions at 0.70 against QuickUMLS's 45,211 (+0.01%), and exactly 40,379 at 1.00. So the gap comes from the default options of decision 3, not lost matches. M7's saved default-options runs, made before `rank_by_similarity` became the default (commit `bbda69c`), were within 0.04% at 0.7 on the same documents. With similarity-first ranking, the `score` overlap criterion prefers different spans among overlapping candidates; at low thresholds there are more such candidates.
-- **It changes the speed too:** with `--compat`, Speed Metal Oxide took 42.2 s instead of 36.9 s on cell A at 0.70, which gives 2.81× instead of 3.22×; at 1.00, 4.49× instead of 5.22×. These diagnostic times come from one pinned run at each threshold, made after the timed session, and aren't part of the results.
-- The maintainer accepted the default-options runs as the results on 2026-12-13, with the gap recorded.
+- **It changes the speed too:** the diagnostic gave 2.81× instead of 3.22× on cell A at 0.70. The compat series below measures this in every cell.
+- The maintainer accepted the default-options runs as the results on 2026-12-13, with the gap recorded, and asked for the compat series as a like-for-like comparison.
+
+## Compat series
+
+![Speedup with --compat](../../tools/threshold-speed/results/x2/speedup-compat.svg)
+
+Speed Metal Oxide again with `--compat` (`stop_at_invalid_middle` and `rank_by_similarity` off) in every cell at every threshold: 21 runs, shuffled with seed `20261212-compat`, on the same documents with the same pinned setup and build, paired with the same QuickUMLS runs. 2026-12-13 16:13–16:24 UTC, 10.8 minutes of runs (estimated 19), no alerts. One run per point, no repeats. Mention counts agree with QuickUMLS within 0.21% at every point (largest at 0.90 in each cell), so the 1% rule passes.
+
+| Threshold | A: defaults | A: compat (95%) | B: defaults | B: compat (95%) | C: defaults | C: compat (95%) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.70 | 3.22× | 2.88× (2.86–2.89) | 3.68× | 3.17× (3.14–3.21) | 6.77× | 5.43× (5.31–5.54) |
+| 0.75 | 3.40× | 3.08× (3.06–3.10) | 3.92× | 3.45× (3.40–3.50) | 8.29× | 6.70× (6.53–6.87) |
+| 0.80 | 3.59× | 3.27× (3.23–3.30) | 4.27× | 3.77× (3.70–3.86) | 10.52× | 8.63× (8.35–8.90) |
+| 0.85 | 3.84× | 3.51× (3.46–3.56) | 4.96× | 4.43× (4.31–4.59) | 14.82× | 12.14× (11.69–12.55) |
+| 0.90 | 4.26× | 3.84× (3.77–3.90) | 6.16× | 5.32× (5.10–5.57) | 20.95× | 16.96× (16.28–17.66) |
+| 0.95 | 4.61× | 4.41× (4.25–4.54) | 8.29× | 6.91× (6.56–7.31) | 29.92× | 23.48× (22.42–24.48) |
+| 1.00 | 5.22× | 4.50× (4.28–4.68) | 9.30× | 7.73× (7.28–8.26) | 34.17× | 25.92× (24.76–27.15) |
+
+- **Cost of the compat rules:** Speed Metal Oxide's total time with `--compat` over its time with the defaults is 1.05–1.16 in A, 1.12–1.20 in B and 1.22–1.32 in C, so the defaults save more on long notes. Most of this is likely `stop_at_invalid_middle`, which stops extending a window at a token that can't be inside a match; it wasn't measured apart from `rank_by_similarity`.
+- **Trend:** slopes of log(speedup) are 1.58 (95% 1.43–1.70) in A, 3.15 (2.98–3.35) in B and 5.62 (5.53–5.72) in C, a factor of 1.08, 1.17 and 1.33 per 0.05. These are close to the default-options slopes, so H1 and the ordering by length hold either way.
+- **The compat series and the diagnostic:** cell A at 0.70 gave 2.88× in the series against 2.81× in the earlier diagnostic run. Both are single runs; the 2.5% difference is larger than the main repeats showed at 0.70 (under 0.4%), and wasn't explained. The series is the one to use.
 
 ## Deviations
 
@@ -123,15 +145,16 @@ From `git diff` against the task file (which this work didn't change):
 4. **Tools the task didn't name:** `tools/threshold-speed/measure.py` (step 3's runner: work folders, setup record, shuffled runs, time limits, overrun alerts, resume) and `common.py` (code shared by the three scripts). `collect.py tokens` counts cell A's spaCy tokens from the saved parse, because accuracy runs don't record them.
 5. **`threshold --file`:** `tools/mimic/run.py threshold` takes `--file`, so that cells B and C each run in their own process, as the task's one process per (cell, engine, threshold) requires. Run names then include the file: `threshold-discharge-smo-j0.85`.
 6. **Work folders:** the probe samples were copied to `target/x2/mimic/samples`, so the threshold sample and its runs live under `target/x2` rather than `target/mimic`.
-7. **One diagnostic run beyond the plan:** Speed Metal Oxide with `--compat` on cell A at 0.70 and 1.00, in `target/x2/diagnose`, to find the mention gap's cause. It was run after the timed session and is not part of the results.
-8. **Manifest:** the QuickUMLS index has thousands of files, so the manifest gives each index's file count, total bytes, SHA-256 over all file hashes, and its three largest files. `target/x2/setup.json` keeps each file's size and SHA-256.
-9. **Fixed during the work:** `measure.py` first recorded `ools/mimic/run.py` as an uncommitted change outside `tools/` (it trimmed the first status column of `git status --porcelain`). Fixed, and the field in `setup.json` corrected; it is empty.
+7. **A compat series beyond the task**, at the maintainer's request after the first results: 21 Speed Metal Oxide runs with `--compat`. This added `--compat` to `tools/mimic/run.py` (run names `...-smo-compat-...`), `--series compat` to `measure.py`, a compat section, `speedup-compat.csv` and two charts to `collect.py`, and `--suffix` to `plot.py`. No repeats for this series.
+8. **One diagnostic run beyond the plan:** Speed Metal Oxide with `--compat` on cell A at 0.70 and 1.00, in `target/x2/diagnose`, to find the mention gap's cause. It was run after the timed session and is not part of the results.
+9. **Manifest:** the QuickUMLS index has thousands of files, so the manifest gives each index's file count, total bytes, SHA-256 over all file hashes, and its three largest files. `target/x2/setup.json` keeps each file's size and SHA-256.
+10. **Fixed during the work:** `measure.py` first recorded `ools/mimic/run.py` as an uncommitted change outside `tools/` (it trimmed the first status column of `git status --porcelain`). Fixed, and the field in `setup.json` corrected; it is empty.
 
 Results check: `collect.py` runs `tools/mimic/check_results.py`'s checks plus CSV columns and the 10-document bucket minimum on `results/x2`; it passes, and `check_results.py tools/threshold-speed/results/x2` passes too. The nine AGENTS.md commands pass, as do `uv run pytest tools/mimic/tests` and `uv run pytest tools/threshold-speed/tests` (57 tests).
 
 ## Questions
 
-1. **Report a `--compat` series too?** In cell A the default options make the speedup 15–16% larger than with `--compat` (3.22× against 2.81× at 0.70, 5.22× against 4.49× at 1.00), and they cause the mention gap. A second Speed Metal Oxide series with `--compat` (21 runs, about 25 minutes) would show both speedups like for like. Declined for now; worth deciding before these numbers are quoted.
+1. **Which series to quote?** The default-options series is what users get; the compat series does the same work as QuickUMLS. The compat speedup is 4–24% lower (largest on discharge summaries at 1.00: 34.2× against 25.9×). Quoting both, or the compat one for like-for-like claims, avoids overstating.
 2. **The 1% mention rule and decision 3.** With similarity-first ranking as the default, the rule can't be met below about 0.85 on these corpora. Should the rule compare against `--compat` instead, or allow a wider gap at low thresholds?
 3. **Precision at high thresholds:** B at 0.95 and 1.00 and A at 1.00 are wider than ±5%. If those points matter, the sample should be sized at 1.00 rather than 0.9.
 

@@ -173,7 +173,10 @@ def write_mimic(folder: Path, file: str, ns: list[int], tokens: list[int]) -> No
         json.dump(shard, handle)
 
 
-def made_up_work(tmp_path: Path, repeat_drift: float = 1.0) -> Path:
+COMPAT_SLOWER = 1.25  # the made-up compat runs take this much longer than the defaults
+
+
+def made_up_work(tmp_path: Path, repeat_drift: float = 1.0, compat: bool = False) -> Path:
     work = tmp_path / "work"
     chooser = random.Random(5)
     n = {"A": 30, "B": 25, "C": 20}
@@ -189,7 +192,10 @@ def made_up_work(tmp_path: Path, repeat_drift: float = 1.0) -> Path:
             if repeat == REPEAT and t not in common.REPEATED:
                 continue
             drift = repeat_drift if repeat == REPEAT else 1.0
-            for engine, factor in (("quickumls", 2 + 4 * t), ("smo", 1.0)):
+            engines = [("quickumls", 2 + 4 * t), ("smo", 1.0)]
+            if compat and repeat == 1:
+                engines.append((collect.COMPAT, COMPAT_SLOWER))
+            for engine, factor in engines:
                 write_accuracy(
                     collect.accuracy_path(work, engine, t, repeat),
                     [b * factor * drift / 1000 for b in base["A"]],
@@ -314,3 +320,40 @@ def test_plot_draws_existing_csv_as_before(tmp_path: Path) -> None:
     assert plot.times_chart(series, "Existing measurements") == (committed / "times.svg").read_text(
         encoding="utf-8"
     )
+
+
+def test_collect_adds_the_compat_series(tmp_path: Path) -> None:
+    work = made_up_work(tmp_path, compat=True)
+    out = tmp_path / "results"
+    manifest = collect.collect(work, out, draws=50)
+    for name in ("speedup-compat.csv", "speedup-compat.svg", "times-compat.svg"):
+        assert (out / name).exists()
+    assert collect.check(out) == []
+    row = manifest["compat"]["A"]["thresholds"]["0.7"]
+    assert row["compat_over_default_time"] == pytest.approx(COMPAT_SLOWER)
+    assert row["speedup"] == pytest.approx(row["default_speedup"] / COMPAT_SLOWER)
+    assert "## Compat series" in (out / "summary.md").read_text(encoding="utf-8")
+    with (out / "speedup-compat.csv").open(encoding="utf-8") as handle:
+        assert len(list(csv.DictReader(handle))) == len(common.CELLS) * len(common.THRESHOLDS)
+
+
+def test_collect_without_compat_writes_no_compat_files(tmp_path: Path) -> None:
+    out = tmp_path / "results"
+    manifest = collect.collect(made_up_work(tmp_path), out, draws=20)
+    assert manifest["compat"] is None
+    assert not list(out.glob("*compat*"))
+
+
+def test_a_partial_compat_series_stops_collect(tmp_path: Path) -> None:
+    work = made_up_work(tmp_path, compat=True)
+    collect.accuracy_path(work, collect.COMPAT, 0.85).unlink()
+    with pytest.raises(SystemExit, match="partial: 20 of 21"):
+        collect.collect(work, tmp_path / "results", draws=20)
+
+
+def test_compat_plan_covers_every_cell_and_threshold_once() -> None:
+    names = [measure.run_name(i) for i in measure.plan("compat")]
+    assert len(names) == len(set(names)) == len(common.CELLS) * len(common.THRESHOLDS)
+    assert all("-smo-compat-" in n for n in names)
+    assert names == [measure.run_name(i) for i in measure.plan("compat")]
+    assert names != sorted(names)

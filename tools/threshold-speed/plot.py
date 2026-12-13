@@ -400,11 +400,13 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True, help="folder for the SVG files")
     parser.add_argument("--title", default="Speed against threshold")
     parser.add_argument("--length", type=Path, help="CSV of speedup by length bucket")
+    parser.add_argument("--suffix", default="", help="added to the chart file names (-compat)")
     args = parser.parse_args()
     series = read(args.csv)
     args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / "speedup.svg").write_text(speedup_chart(series, args.title), encoding="utf-8")
-    (args.out / "times.svg").write_text(times_chart(series, args.title), encoding="utf-8")
+    speedup, times = f"speedup{args.suffix}.svg", f"times{args.suffix}.svg"
+    (args.out / speedup).write_text(speedup_chart(series, args.title), encoding="utf-8")
+    (args.out / times).write_text(times_chart(series, args.title), encoding="utf-8")
     for name, points in series.items():
         cells = ", ".join(f"{p.threshold:g}: {p.speedup:.2f}{TIMES}" for p in points)
         print(f"{name}: {cells}")

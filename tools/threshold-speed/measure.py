@@ -219,8 +219,21 @@ def prepare(args: argparse.Namespace) -> None:
     print(json.dumps(setup["environments"], indent=1), file=sys.stderr)
 
 
-def plan() -> list[dict[str, Any]]:
-    """The 42 runs in shuffled order, then the 18 repeats in shuffled order."""
+COMPAT = "smo-compat"  # Speed Metal Oxide with QuickUMLS's span and entry-order rules
+COMPAT_FACTOR = 1.2  # estimate: compat runs take about this much longer than the defaults
+
+
+def plan(series: str = "main") -> list[dict[str, Any]]:
+    """main: the 42 runs in shuffled order, then the 18 repeats in shuffled order.
+    compat: Speed Metal Oxide with --compat in every cell at every threshold (21), shuffled."""
+    if series == "compat":
+        runs = [
+            {"cell": c, "engine": COMPAT, "threshold": t, "repeat": 1}
+            for c in common.CELLS
+            for t in common.THRESHOLDS
+        ]
+        random.Random(f"{common.SEED}-compat").shuffle(runs)
+        return runs
     main = [
         {"cell": c, "engine": e, "threshold": t, "repeat": 1}
         for c in common.CELLS
@@ -236,6 +249,13 @@ def plan() -> list[dict[str, Any]]:
     ]
     random.Random(f"{common.SEED}-repeats").shuffle(again)
     return main + again
+
+
+def estimate_of(estimates: dict[str, float], item: dict[str, Any]) -> float:
+    """The pilot's estimate for a run; compat runs scale Speed Metal Oxide's."""
+    if item["engine"] == COMPAT:
+        return COMPAT_FACTOR * estimates[run_name(item | {"engine": "smo", "repeat": 1})]
+    return estimates[run_name(item | {"repeat": 1})]
 
 
 def run_name(item: dict[str, Any]) -> str:
@@ -256,6 +276,8 @@ def is_complete(work: Path, item: dict[str, Any]) -> bool:
 
 def command(args: argparse.Namespace, item: dict[str, Any], estimate: float) -> list[str]:
     engine, threshold = item["engine"], str(item["threshold"])
+    compat = ["--compat"] if engine == COMPAT else []
+    engine = "smo" if engine == COMPAT else engine
     if item["cell"] == "A":
         work = args.work / (
             "medmentions" if item["repeat"] == 1 else f"medmentions-r{item['repeat']}"
@@ -267,6 +289,7 @@ def command(args: argparse.Namespace, item: dict[str, Any], estimate: float) -> 
             "--label", "all", "--filter", "none", "--work", str(work),
             "--thresholds", threshold, "--count", str(args.sizes["A"]),
             "--budget", str(int(args.time_limit)), "--step-limit", "0", "--affinity", AFFINITY,
+            *compat,
         ]  # fmt: skip
     index = (
         ["--quickumls-index", QUICKUMLS_INDEX]
@@ -279,6 +302,7 @@ def command(args: argparse.Namespace, item: dict[str, Any], estimate: float) -> 
         "--threshold", threshold, "--file", common.MIMIC_FILE[item["cell"]],
         "--repeat", str(item["repeat"]),
         "--time-limit", str(int(args.time_limit)), "--estimate", str(int(estimate)),
+        *compat,
     ]  # fmt: skip
 
 
@@ -294,18 +318,18 @@ def run_all(args: argparse.Namespace) -> None:
     pilot = common.read_json(work / "pilot.json")
     args.sizes = common.read_json(work / "setup.json")["sizes"]
     estimates = pilot["estimate"]["per_run_seconds"]
-    log_path = work / "measure.json"
+    log_path = work / ("measure.json" if args.series == "main" else f"measure-{args.series}.json")
     record = common.read_json(log_path) if log_path.exists() else {"runs": []}
     record.setdefault("started_utc", now_utc())
-    record["order"] = [run_name(i) for i in plan()]
-    items = plan()
-    total_estimate = sum(estimates[run_name(i | {"repeat": 1})] for i in items)
+    items = plan(args.series)
+    record["order"] = [run_name(i) for i in items]
+    total_estimate = sum(estimate_of(estimates, i) for i in items)
     step_started = time.perf_counter()
     step_alerted = False
     (work / "logs").mkdir(parents=True, exist_ok=True)
     for position, item in enumerate(items, start=1):
         name = run_name(item)
-        estimate = estimates[run_name(item | {"repeat": 1})]
+        estimate = estimate_of(estimates, item)
         if is_complete(work, item):
             print(f"[{position}/{len(items)}] {name}: already complete", file=sys.stderr)
             continue
@@ -374,9 +398,12 @@ def main() -> None:
     parser.add_argument("--python-a", type=Path, help="smo-compare's python (cell A)")
     parser.add_argument("--python-mimic", type=Path, help="smo-compare-p6's python (cells B, C)")
     parser.add_argument("--time-limit", type=float, default=TIME_LIMIT, help="seconds per run")
+    parser.add_argument(
+        "--series", choices=("main", "compat"), default="main", help="for run and plan"
+    )
     args = parser.parse_args()
     if args.command == "plan":
-        for position, item in enumerate(plan(), start=1):
+        for position, item in enumerate(plan(args.series), start=1):
             print(position, run_name(item))
         return
     if not args.python_a or not args.python_mimic:

@@ -232,13 +232,21 @@ def build_pipeline(config: dict[str, Any], *, full_medspacy: bool = False) -> An
             | {"quickumls_fp": config["index"], "accepted_semtypes": None, "result_type": "ents"},
         )
     else:
+        # compat: QuickUMLS's span and entry-order rules (D12 items 2 and 5), as
+        # tools/accuracy/run.py --compat; without it, the defaults (both on).
+        compat = bool(config.get("compat"))
         nlp.add_pipe(
             "speed_metal_oxide",
             config={
-                "sources": {"umls": settings | {"index": config["index"]}},
+                "sources": {
+                    "umls": settings
+                    | {"index": config["index"]}
+                    | ({"rank_by_similarity": False} if compat else {})
+                },
                 "result_type": "ents",
                 "use_spacy_stopwords": False,
                 "stopwords": config["stopwords"],
+                **({"stop_at_invalid_middle": False} if compat else {}),
             },
         )
     return nlp
@@ -850,6 +858,8 @@ def summarize_run(run: Path) -> dict[str, Any]:
 def engine_config(args: argparse.Namespace) -> dict[str, Any]:
     engine = args.engine
     index = args.quickumls_index if engine == "quickumls" else args.smo_index
+    if args.compat and engine != "smo":
+        raise SystemExit("--compat applies to --engine smo only")
     if not index:
         raise SystemExit(f"give the {engine} index (--smo-index or --quickumls-index)")
     stopwords: list[str] = []
@@ -863,6 +873,7 @@ def engine_config(args: argparse.Namespace) -> dict[str, Any]:
         "stopwords": stopwords,
         "affinity": None,
         "index_copies": str(args.index_copies) if args.index_copies else None,
+        "compat": bool(args.compat),
     }
 
 
@@ -872,7 +883,8 @@ def tag(config: dict[str, Any], *, always_threshold: bool = False) -> str:
 
     X1's runs, all at 0.9, keep their names (probe-smo, scaling-smo-w08), so report finds them.
     """
-    name = config["engine"] + ("" if config["base"] == "medspacy" else f"-{config['base']}")
+    name = config["engine"] + ("-compat" if config.get("compat") else "")
+    name += "" if config["base"] == "medspacy" else f"-{config['base']}"
     if always_threshold or config["threshold"] != SETTINGS["threshold"]:
         name += f"-j{config['threshold']:g}"
     return name
@@ -1135,6 +1147,11 @@ def main(argv: list[str] | None = None) -> None:
         "--repeat", type=int, default=1, help="for threshold: 2 or more names a repeat run"
     )
     parser.add_argument("--file", choices=FILES, help="for threshold: this file's notes only")
+    parser.add_argument(
+        "--compat",
+        action="store_true",
+        help="smo: stop_at_invalid_middle and rank_by_similarity off, as QuickUMLS (task X2)",
+    )
     args = parser.parse_args(argv)
     if args.command == "prepare":
         prepare(mimic_dir(args.mimic_dir), args.work, SAMPLES)

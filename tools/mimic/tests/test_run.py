@@ -294,6 +294,7 @@ def test_run_names_carry_the_threshold_except_x1s_default() -> None:
     assert run.tag(config) == "smo"  # X1's names (probe-smo, scaling-smo-w08) are kept
     assert run.tag(config | {"base": "blank"}) == "smo-blank"
     assert run.tag(config | {"threshold": 0.7}) == "smo-j0.7"
+    assert run.tag(config | {"compat": True}, always_threshold=True) == "smo-compat-j0.9"
     assert run.tag(config, always_threshold=True) == "smo-j0.9"
     names = {
         run.threshold_run_name(config | {"engine": e, "threshold": t})
@@ -367,3 +368,22 @@ def test_threshold_runs_pinned_at_any_threshold_without_overwriting(
     assert high["config"]["threshold"] == 1.0
     assert low["scopes"]["all"]["digest"] == again["scopes"]["all"]["digest"]
     assert low["scopes"]["all"]["totals"]["mentions"] >= high["scopes"]["all"]["totals"]["mentions"]
+
+
+def test_compat_turns_off_both_options_and_names_the_run(
+    setup: dict[str, Any], tmp_path: Path
+) -> None:
+    work = copy_work_without_csv(setup, tmp_path)
+    common = ["--work", str(work), "--base", "blank", "--stopwords", "none"]
+    run.main(["threshold-sample", *common, "--sizes", *map(str, X2_SIZES)])
+    index = ["--smo-index", setup["config"]["index"], "--threshold", "0.7"]
+    run.main(["threshold", *common, *index, "--compat"])
+    folder = work / "runs" / "threshold-smo-compat-blank-j0.7"
+    assert run.read_json(folder / "config.json")["compat"] is True
+    nlp = run.build_pipeline(setup["config"] | {"compat": True})
+    component = nlp.get_pipe("speed_metal_oxide")
+    settings = component._settings  # what the factory received, after validation
+    assert settings.stop_at_invalid_middle is False
+    assert settings.sources["umls"]["rank_by_similarity"] is False
+    with pytest.raises(SystemExit, match="--compat applies to --engine smo only"):
+        run.main(["threshold", *common, "--engine", "quickumls", "--compat"])
