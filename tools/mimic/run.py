@@ -14,6 +14,14 @@ Subcommands, in the order the task runs them (see README.md):
     full        step 4: every note, in shards, resumable
     report      step 5: results/manifest.json, summary.md, semtypes.tsv, concepts.tsv.gz
 
+Task X2 adds two more:
+
+    threshold-sample  draw the `threshold` sample, a seeded subset of the probe sample
+    threshold         one worker pinned to a P-core over that sample, at any --threshold
+
+Runs at a threshold other than X1's 0.9 carry it in their names (probe-smo-j0.7); runs on the
+threshold sample always do (threshold-smo-j0.85, threshold-smo-j0.85-r2 for a repeat).
+
 Nothing here prints or writes note text, matched strings or MIMIC identifiers outside the work
 folder (default target/mimic, git-ignored). Errors on a note are counted by exception type only.
 """
@@ -55,6 +63,7 @@ SETTINGS: dict[str, Any] = {
     "keep_uppercase": False,
 }
 SEED = 20261211
+THRESHOLD_SEED = 20261212  # task X2: the threshold sample, a subset of the probe sample
 SAMPLES = {
     "smoke": {"discharge": 200, "radiology": 200},
     "probe": {"discharge": 1_000, "radiology": 1_000},
@@ -165,6 +174,29 @@ def sample_notes(work: Path, name: str, file: str) -> list[tuple[int, str]]:
     return [(row, text) for row, text in read_json(work / "samples" / f"{name}-{file}.json.gz")]
 
 
+def draw_threshold_sample(work: Path, sizes: dict[str, int]) -> dict[str, Any]:
+    """Task X2: a seeded subset of the probe sample, from the saved probe files only.
+
+    The full CSV files aren't read again. The subset keeps the probe's order (by row position).
+    Writes samples/threshold-<file>.json.gz and samples/threshold.json (seed and sizes).
+    """
+    drawn: dict[str, Any] = {"seed": THRESHOLD_SEED, "from": "probe", "sizes": {}}
+    for file in FILES:
+        notes = sample_notes(work, "probe", file)
+        if sizes[file] > len(notes):
+            raise SystemExit(f"{file}: {sizes[file]} notes asked for, the probe has {len(notes)}")
+        chooser = random.Random(f"{THRESHOLD_SEED}-threshold-{file}")
+        chosen = sorted(chooser.sample(range(len(notes)), sizes[file]))
+        write_json(
+            work / "samples" / f"threshold-{file}.json.gz",
+            [notes[i] for i in chosen],
+            compress=True,
+        )
+        drawn["sizes"][file] = sizes[file]
+    write_json(work / "samples" / "threshold.json", drawn)
+    return drawn
+
+
 # ---------------------------------------------------------------- the pipeline
 
 
@@ -200,13 +232,21 @@ def build_pipeline(config: dict[str, Any], *, full_medspacy: bool = False) -> An
             | {"quickumls_fp": config["index"], "accepted_semtypes": None, "result_type": "ents"},
         )
     else:
+        # compat: QuickUMLS's span and entry-order rules (D12 items 2 and 5), as
+        # tools/accuracy/run.py --compat; without it, the defaults (both on).
+        compat = bool(config.get("compat"))
         nlp.add_pipe(
             "speed_metal_oxide",
             config={
-                "sources": {"umls": settings | {"index": config["index"]}},
+                "sources": {
+                    "umls": settings
+                    | {"index": config["index"]}
+                    | ({"rank_by_similarity": False} if compat else {})
+                },
                 "result_type": "ents",
                 "use_spacy_stopwords": False,
                 "stopwords": config["stopwords"],
+                **({"stop_at_invalid_middle": False} if compat else {}),
             },
         )
     return nlp
@@ -818,6 +858,8 @@ def summarize_run(run: Path) -> dict[str, Any]:
 def engine_config(args: argparse.Namespace) -> dict[str, Any]:
     engine = args.engine
     index = args.quickumls_index if engine == "quickumls" else args.smo_index
+    if args.compat and engine != "smo":
+        raise SystemExit("--compat applies to --engine smo only")
     if not index:
         raise SystemExit(f"give the {engine} index (--smo-index or --quickumls-index)")
     stopwords: list[str] = []
@@ -831,12 +873,28 @@ def engine_config(args: argparse.Namespace) -> dict[str, Any]:
         "stopwords": stopwords,
         "affinity": None,
         "index_copies": str(args.index_copies) if args.index_copies else None,
+        "compat": bool(args.compat),
     }
 
 
-def tag(config: dict[str, Any]) -> str:
-    """Run name part: the engine, plus the base pipeline when it isn't medspacy.load()."""
-    return config["engine"] + ("" if config["base"] == "medspacy" else f"-{config['base']}")
+def tag(config: dict[str, Any], *, always_threshold: bool = False) -> str:
+    """Run name part: the engine, plus the base pipeline when it isn't medspacy.load(), plus
+    the threshold (as -j0.85) when it isn't X1's 0.9 or always_threshold is set.
+
+    X1's runs, all at 0.9, keep their names (probe-smo, scaling-smo-w08), so report finds them.
+    """
+    name = config["engine"] + ("-compat" if config.get("compat") else "")
+    name += "" if config["base"] == "medspacy" else f"-{config['base']}"
+    if always_threshold or config["threshold"] != SETTINGS["threshold"]:
+        name += f"-j{config['threshold']:g}"
+    return name
+
+
+def threshold_run_name(config: dict[str, Any], repeat: int = 1, file: str | None = None) -> str:
+    """Task X2: threshold[-<file>]-<engine>-j<threshold>, -r<repeat> from the second run on."""
+    part = f"-{file}" if file else ""
+    name = f"threshold{part}-{tag(config, always_threshold=True)}"
+    return name + (f"-r{repeat}" if repeat > 1 else "")
 
 
 def sample_sources(work: Path, name: str) -> list[Source]:
@@ -878,7 +936,7 @@ def smoke(args: argparse.Namespace) -> dict[str, Any]:
 def probe(args: argparse.Namespace) -> dict[str, Any]:
     """Step 2: one pinned worker over the probe sample; estimate the full run."""
     config = engine_config(args) | {"affinity": P_CORE_MASK}
-    run = args.work / "runs" / f"probe-{config['engine']}"
+    run = args.work / "runs" / f"probe-{tag(config)}"
     total = sum(SAMPLES["probe"].values())
     run_job(
         run,
@@ -917,9 +975,31 @@ def probe(args: argparse.Namespace) -> dict[str, Any]:
     estimate["hours_at"] = {
         n: one_worker / 3600 / s for n, s in estimate["assumed_speedup"].items()
     }
-    write_json(args.work / f"probe-{config['engine']}-estimate.json", estimate)
+    write_json(args.work / f"probe-{tag(config)}-estimate.json", estimate)
     print(json.dumps(estimate, indent=1), file=sys.stderr)
     return estimate
+
+
+def threshold(args: argparse.Namespace) -> dict[str, Any]:
+    """Task X2: one worker pinned to logical CPU 2 over the threshold sample, at --threshold.
+
+    With --file, only that file's notes (one process per file, as the task's cells B and C).
+    """
+    drawn = read_json(args.work / "samples" / "threshold.json")
+    config = engine_config(args) | {"affinity": P_CORE_MASK}
+    run = args.work / "runs" / threshold_run_name(config, args.repeat, args.file)
+    files = [args.file] if args.file else list(FILES)
+    sources = [s for s in sample_sources(args.work, "threshold") if s[0] in files]
+    return run_job(
+        run,
+        sources,
+        config,
+        workers=1,
+        shard_rows=10**9,
+        total_notes=sum(drawn["sizes"][file] for file in files),
+        time_limit=args.time_limit,
+        estimate=args.estimate,
+    )
 
 
 def scale(args: argparse.Namespace) -> list[dict[str, Any]]:
@@ -994,7 +1074,7 @@ def full(args: argparse.Namespace) -> dict[str, Any]:
     sources: list[Source] = [
         (file, lambda file=file: read_notes(folder / f"{file}.csv")) for file in FILES
     ]
-    run = args.work / "runs" / f"full-{config['engine']}"
+    run = args.work / "runs" / f"full-{tag(config)}"
     total = sum(inputs[file]["rows"] for file in FILES)
     return run_job(
         run,
@@ -1017,7 +1097,18 @@ def main(argv: list[str] | None = None) -> None:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument(
-        "command", choices=["prepare", "smoke", "probe", "scale", "pipe-check", "full", "report"]
+        "command",
+        choices=[
+            "prepare",
+            "smoke",
+            "probe",
+            "scale",
+            "pipe-check",
+            "full",
+            "report",
+            "threshold-sample",
+            "threshold",
+        ],
     )
     parser.add_argument("--mimic-dir", help="MIMIC-IV-Note note/ folder (default: SMO_MIMIC_DIR)")
     parser.add_argument("--work", type=Path, default=WORK)
@@ -1045,6 +1136,22 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--time-limit", type=float, default=4 * 3600, help="seconds, per job")
     parser.add_argument("--estimate", type=float, help="seconds; warn on stderr past 1.5x")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument(
+        "--sizes",
+        type=int,
+        nargs=2,
+        metavar=("DISCHARGE", "RADIOLOGY"),
+        help="for threshold-sample: notes of each file, drawn from the probe sample",
+    )
+    parser.add_argument(
+        "--repeat", type=int, default=1, help="for threshold: 2 or more names a repeat run"
+    )
+    parser.add_argument("--file", choices=FILES, help="for threshold: this file's notes only")
+    parser.add_argument(
+        "--compat",
+        action="store_true",
+        help="smo: stop_at_invalid_middle and rank_by_similarity off, as QuickUMLS (task X2)",
+    )
     args = parser.parse_args(argv)
     if args.command == "prepare":
         prepare(mimic_dir(args.mimic_dir), args.work, SAMPLES)
@@ -1058,6 +1165,13 @@ def main(argv: list[str] | None = None) -> None:
         pipe_check(args)
     elif args.command == "full":
         full(args)
+    elif args.command == "threshold-sample":
+        if not args.sizes:
+            parser.error("threshold-sample needs --sizes DISCHARGE RADIOLOGY")
+        drawn = draw_threshold_sample(args.work, dict(zip(FILES, args.sizes, strict=True)))
+        print(json.dumps(drawn), file=sys.stderr)
+    elif args.command == "threshold":
+        threshold(args)
     else:
         import report  # noqa: PLC0415
 

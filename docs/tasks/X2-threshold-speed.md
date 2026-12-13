@@ -1,6 +1,6 @@
 # X2: Speed against the Jaccard threshold, Speed Metal Oxide and QuickUMLS
 
-**Status:** Ready to assign. Not part of the release plan; nothing waits on it. Decisions at the end.
+**Status:** Done (2026-12-13); notes in [notes/X2-threshold-speed.md](../notes/X2-threshold-speed.md). Not part of the release plan; nothing waits on it. Decisions at the end.
 **Assigned to:** whichever agent the maintainer chooses (local mode, on the maintainer's machine, which holds MIMIC-IV-Note, MedMentions, the UMLS indexes and the saved M7 and X1 runs).
 **Read first:**
 - [AGENTS.md](../../AGENTS.md)

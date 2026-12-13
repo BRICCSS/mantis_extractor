@@ -45,6 +45,9 @@ RADIOLOGY_ROWS = 31
 ALL_ROWS = DISCHARGE_ROWS + RADIOLOGY_ROWS
 PROBE_ROWS = 5
 SHARD_ROWS = 4
+X2_THRESHOLDS = (0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0)
+X2_LOW = 0.7
+X2_SIZES = (4, 3)  # discharge, radiology notes in the threshold sample
 PHRASES = ["amber spindle", "cinder whorl", "amber (whorl) spindle", "nothing to see", "spindle"]
 
 
@@ -281,3 +284,106 @@ def test_index_copies_must_cover_every_worker(setup: dict[str, Any], tmp_path: P
             total_notes=ALL_ROWS,
             time_limit=60,
         )
+
+
+# ---- task X2: threshold in run names, the threshold sample, pinned runs at any threshold
+
+
+def test_run_names_carry_the_threshold_except_x1s_default() -> None:
+    config = {"engine": "smo", "base": "medspacy", "threshold": 0.9}
+    assert run.tag(config) == "smo"  # X1's names (probe-smo, scaling-smo-w08) are kept
+    assert run.tag(config | {"base": "blank"}) == "smo-blank"
+    assert run.tag(config | {"threshold": 0.7}) == "smo-j0.7"
+    assert run.tag(config | {"compat": True}, always_threshold=True) == "smo-compat-j0.9"
+    assert run.tag(config, always_threshold=True) == "smo-j0.9"
+    names = {
+        run.threshold_run_name(config | {"engine": e, "threshold": t})
+        for e in ("smo", "quickumls")
+        for t in X2_THRESHOLDS
+    }
+    assert len(names) == 2 * len(X2_THRESHOLDS)
+    assert run.threshold_run_name(config | {"threshold": 0.85}) == "threshold-smo-j0.85"
+    assert run.threshold_run_name(config | {"threshold": 1.0}, 2) == "threshold-smo-j1-r2"
+    assert (
+        run.threshold_run_name(config | {"threshold": 0.7}, 1, "discharge")
+        == "threshold-discharge-smo-j0.7"
+    )
+
+
+def copy_work_without_csv(setup: dict[str, Any], tmp_path: Path) -> Path:
+    """A work folder with the probe samples only: no CSV files anywhere near it."""
+    work = tmp_path / "work"
+    (work / "samples").mkdir(parents=True)
+    for file in run.FILES:
+        name = f"probe-{file}.json.gz"
+        (work / "samples" / name).write_bytes((setup["work"] / "samples" / name).read_bytes())
+    return work
+
+
+def test_threshold_sample_is_a_seeded_subset_of_the_probe(
+    setup: dict[str, Any], tmp_path: Path
+) -> None:
+    work = copy_work_without_csv(setup, tmp_path)
+    sizes = {"discharge": 3, "radiology": 2}
+    drawn = run.draw_threshold_sample(work, sizes)
+    assert drawn == {"seed": run.THRESHOLD_SEED, "from": "probe", "sizes": sizes}
+    first = {f: run.sample_notes(work, "threshold", f) for f in run.FILES}
+    for file in run.FILES:
+        probe = run.sample_notes(work, "probe", file)
+        assert len(first[file]) == sizes[file]
+        assert all(note in probe for note in first[file])
+        assert [r for r, _ in first[file]] == sorted(r for r, _ in first[file])
+    run.draw_threshold_sample(work, sizes)
+    assert {f: run.sample_notes(work, "threshold", f) for f in run.FILES} == first
+    with pytest.raises(SystemExit, match="the probe has 5"):
+        run.draw_threshold_sample(work, {"discharge": 6, "radiology": 1})
+
+
+def test_threshold_runs_pinned_at_any_threshold_without_overwriting(
+    setup: dict[str, Any], tmp_path: Path
+) -> None:
+    work = copy_work_without_csv(setup, tmp_path)
+    common = ["--work", str(work), "--base", "blank", "--stopwords", "none"]
+    run.main(["threshold-sample", *common, "--sizes", *map(str, X2_SIZES)])
+    index = ["--smo-index", setup["config"]["index"]]
+    for value in ("0.7", "1.0"):
+        run.main(["threshold", *common, *index, "--threshold", value])
+    run.main(["threshold", *common, *index, "--threshold", "0.7", "--repeat", "2"])
+    run.main(["threshold", *common, *index, "--threshold", "0.7", "--file", "radiology"])
+    one_file = run.summarize_run(work / "runs" / "threshold-radiology-smo-blank-j0.7")
+    assert sorted(one_file["scopes"]) == ["all", "radiology"]
+    assert one_file["scopes"]["all"]["notes"] == X2_SIZES[1]
+    (work / "runs" / "threshold-radiology-smo-blank-j0.7").rename(tmp_path / "moved")
+    names = sorted(p.name for p in (work / "runs").iterdir())
+    assert names == [
+        "threshold-smo-blank-j0.7",
+        "threshold-smo-blank-j0.7-r2",
+        "threshold-smo-blank-j1",
+    ]
+    low, again, high = (run.summarize_run(work / "runs" / n) for n in names)
+    for summary in (low, again, high):
+        assert summary["config"]["affinity"] == run.P_CORE_MASK
+        assert summary["scopes"]["all"]["notes"] == sum(X2_SIZES)
+    assert low["config"]["threshold"] == X2_LOW
+    assert high["config"]["threshold"] == 1.0
+    assert low["scopes"]["all"]["digest"] == again["scopes"]["all"]["digest"]
+    assert low["scopes"]["all"]["totals"]["mentions"] >= high["scopes"]["all"]["totals"]["mentions"]
+
+
+def test_compat_turns_off_both_options_and_names_the_run(
+    setup: dict[str, Any], tmp_path: Path
+) -> None:
+    work = copy_work_without_csv(setup, tmp_path)
+    common = ["--work", str(work), "--base", "blank", "--stopwords", "none"]
+    run.main(["threshold-sample", *common, "--sizes", *map(str, X2_SIZES)])
+    index = ["--smo-index", setup["config"]["index"], "--threshold", "0.7"]
+    run.main(["threshold", *common, *index, "--compat"])
+    folder = work / "runs" / "threshold-smo-compat-blank-j0.7"
+    assert run.read_json(folder / "config.json")["compat"] is True
+    nlp = run.build_pipeline(setup["config"] | {"compat": True})
+    component = nlp.get_pipe("speed_metal_oxide")
+    settings = component._settings  # what the factory received, after validation
+    assert settings.stop_at_invalid_middle is False
+    assert settings.sources["umls"]["rank_by_similarity"] is False
+    with pytest.raises(SystemExit, match="--compat applies to --engine smo only"):
+        run.main(["threshold", *common, "--engine", "quickumls", "--compat"])
