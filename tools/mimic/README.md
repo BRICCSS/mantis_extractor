@@ -88,6 +88,19 @@ python tools/mimic/check_results.py
 - **The full run** writes one file per shard of 25,000 rows. After an interruption, `--resume` skips the finished shards. Progress goes to stderr every 30 seconds; `--estimate <seconds>` adds a warning past 1.5× the estimate, and `--time-limit` stops the job.
 - **Memory** is read from Windows: each worker's peak working set and peak private bytes, and the largest total over all workers, sampled once a second. Working sets include the pages of the memory-mapped index, which the workers share, so totals of working sets overcount. Private bytes don't.
 
+## Threshold runs (X2)
+
+[Task X2](../../docs/tasks/X2-threshold-speed.md) adds two commands, driven by [tools/threshold-speed/measure.py](../threshold-speed/measure.py):
+
+```console
+python tools/mimic/run.py threshold-sample --work target/x2/mimic --sizes 250 750   # discharge, radiology
+python tools/mimic/run.py threshold $I --work target/x2/mimic --threshold 0.85 --file discharge
+```
+
+- `threshold-sample` draws a subset of the probe sample (seed 20261212) from the saved probe files, without reading the CSV files again.
+- `threshold` runs one worker pinned to logical CPU 2 over that sample at any `--threshold`; `--file` limits it to one file, `--repeat 2` names a repeat run.
+- Run names carry the threshold when it isn't X1's 0.9 (`probe-smo-j0.7`), and always on the threshold sample (`threshold-discharge-smo-j0.85`, `...-r2`), so runs at different thresholds don't overwrite each other. X1's runs keep their names, and `report` still finds them.
+
 ## Tests
 
 ```console

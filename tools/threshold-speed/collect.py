@@ -1,0 +1,684 @@
+"""Task X2 step 4: pair the new runs, compute the aggregates, write results/x2, draw the charts.
+
+Reads, all under target/x2 (git-ignored):
+
+- cell A: medmentions/probe/<engine>-all-none-j<t>.json.gz (tools/accuracy/run.py), repeats in
+  medmentions-r2/probe, and medmentions-tokens.json (spaCy token counts, from `tokens`);
+- cells B and C: mimic/runs/threshold-<file>-<engine>-j<t>[-r2] (tools/mimic/run.py);
+- setup.json and measure.json (from measure.py): machine, versions, run order and times.
+
+Writes, in tools/threshold-speed/results/x2: speedup.csv, length.csv, manifest.json,
+summary.md and the three charts. Aggregates only: no per-document rows, no text, no
+identifiers, no length bucket under 10 documents. It checks the folder before finishing.
+
+It stops before writing if a repeat's total differs from the first run by more than 2%, or the
+two engines' mention counts in a cell differ by more than 1% (--force writes anyway, for a
+report on what went wrong).
+
+    uv run python tools/threshold-speed/collect.py
+    python tools/threshold-speed/collect.py tokens   # in smo-compare, once, before collecting
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import itertools
+import json
+import math
+import random
+import re
+import statistics
+import subprocess
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "mimic"))
+
+import common  # noqa: E402
+
+Pairs = list[tuple[common.Doc, common.Doc]]
+
+WORK = common.ROOT / "target/x2"
+RESULTS = HERE / "results/x2"
+DRAWS = 2_000
+REPEAT_LIMIT = 0.02
+MENTION_LIMIT = 0.01
+LENGTH_THRESHOLDS = (0.70, 0.85, 1.00)
+X = "\u00d7"  # the multiplication sign
+DASH = "\u2013"
+SERIES = {cell: f"{cell}: {name}" for cell, name in common.CELL_NAMES.items()}
+SOURCES = {
+    "A": "X2; tools/accuracy/run.py, matcher only, en_core_web_sm tokens; match time",
+    "B": "X2; tools/mimic/run.py, medspaCy pipeline; component time",
+    "C": "X2; tools/mimic/run.py, medspaCy pipeline; component time",
+}
+CSV_COLUMNS = (
+    "series",
+    "threshold",
+    "statistic",
+    "quickumls_ms",
+    "smo_ms",
+    "documents",
+    "source",
+    "ci_low",
+    "ci_high",
+    "speedup",
+    "median_speedup",
+    "quickumls_median_ms",
+    "smo_median_ms",
+    "quickumls_mentions",
+    "smo_mentions",
+)
+LENGTH_COLUMNS = (
+    "threshold",
+    "bucket_index",
+    "bucket",
+    "documents",
+    "speedup",
+    "quickumls_ms",
+    "smo_ms",
+)
+
+
+# ---------------------------------------------------------------- locating and loading runs
+
+
+def accuracy_path(work: Path, engine: str, threshold: float, repeat: int = 1) -> Path:
+    folder = work / ("medmentions" if repeat == 1 else f"medmentions-r{repeat}") / "probe"
+    return folder / f"{engine}-all-none-j{common.threshold_name(threshold)}.json.gz"
+
+
+def mimic_path(work: Path, cell: str, engine: str, threshold: float, repeat: int = 1) -> Path:
+    name = f"threshold-{common.MIMIC_FILE[cell]}-{engine}-j{common.threshold_name(threshold)}"
+    return work / "mimic/runs" / (name + (f"-r{repeat}" if repeat > 1 else ""))
+
+
+def load_cell(work: Path, cell: str, threshold: float, repeat: int = 1) -> Pairs:
+    """Both engines' measurements of each document in one cell at one threshold, paired."""
+    if cell == "A":
+        tokens = common.read_json(work / "medmentions-tokens.json")["tokens"]
+        paths = [accuracy_path(work, e, threshold, repeat) for e in common.ENGINES]
+        if len({common.accuracy_pmid_digest(p) for p in paths}) != 1:
+            raise SystemExit(f"cell A at {threshold}: the engines' runs hold different documents")
+        quickumls, smo = (common.accuracy_run(p, tokens) for p in paths)
+    else:
+        file = common.MIMIC_FILE[cell]
+        quickumls, smo = (
+            common.mimic_run(mimic_path(work, cell, e, threshold, repeat), file)
+            for e in common.ENGINES
+        )
+    return common.pair(quickumls, smo)
+
+
+# ---------------------------------------------------------------- statistics
+
+
+def ratio_of(pairs: Pairs, indices: Sequence[int]) -> float:
+    q = math.fsum(pairs[i][0].seconds for i in indices)
+    s = math.fsum(pairs[i][1].seconds for i in indices)
+    return q / s
+
+
+def bootstrap(pairs: Pairs, label: str, draws: int = DRAWS) -> tuple[float, float]:
+    """95% percentile interval of the speedup: documents resampled, pairs kept together."""
+    chooser = random.Random(f"{common.SEED}-bootstrap-{label}")
+    ratios = sorted(
+        ratio_of(pairs, indices) for indices in common.bootstrap_indices(len(pairs), draws, chooser)
+    )
+    return common.quantile(ratios, 0.025), common.quantile(ratios, 0.975)
+
+
+def point(pairs: Pairs, label: str, draws: int = DRAWS) -> dict[str, Any]:
+    """Everything reported for one cell at one threshold."""
+    n = len(pairs)
+    q = [p[0].seconds for p in pairs]
+    s = [p[1].seconds for p in pairs]
+    low, high = bootstrap(pairs, label, draws)
+    return {
+        "documents": n,
+        "quickumls_seconds": math.fsum(q),
+        "smo_seconds": math.fsum(s),
+        "quickumls_mean_ms": math.fsum(q) / n * 1000,
+        "smo_mean_ms": math.fsum(s) / n * 1000,
+        "quickumls_median_ms": common.median(q) * 1000,
+        "smo_median_ms": common.median(s) * 1000,
+        "speedup": common.ratio(pairs),
+        "ci_low": low,
+        "ci_high": high,
+        "median_speedup": common.median([a / b for a, b in zip(q, s, strict=True)]),
+        "quickumls_mentions": sum(p[0].mentions for p in pairs),
+        "smo_mentions": sum(p[1].mentions for p in pairs),
+    }
+
+
+def aligned(by_threshold: dict[float, Pairs]) -> dict[float, Pairs]:
+    """The same documents in the same order at every threshold, so a resample applies to all."""
+    keys = [p[0].key for p in next(iter(by_threshold.values()))]
+    out = {}
+    for t, pairs in by_threshold.items():
+        index = {p[0].key: p for p in pairs}
+        if sorted(index) != sorted(keys):
+            raise SystemExit(f"threshold {t} holds different documents from the others")
+        out[t] = [index[k] for k in keys]
+    return out
+
+
+def trend(by_threshold: dict[float, Pairs], label: str, draws: int = DRAWS) -> dict[str, Any]:
+    """Slope of log(speedup) on the threshold, its bootstrap interval, and each step's ratio."""
+    data = aligned(by_threshold)
+    thresholds = sorted(data)
+    n = len(data[thresholds[0]])
+    fitted = common.slope(thresholds, [math.log(common.ratio(data[t])) for t in thresholds])
+    chooser = random.Random(f"{common.SEED}-trend-{label}")
+    slopes = sorted(
+        common.slope(thresholds, [math.log(ratio_of(data[t], indices)) for t in thresholds])
+        for indices in common.bootstrap_indices(n, draws, chooser)
+    )
+    speedups = {t: common.ratio(data[t]) for t in thresholds}
+    steps = {f"{a:g}-{b:g}": speedups[b] / speedups[a] for a, b in itertools.pairwise(thresholds)}
+    return {
+        "slope_log_speedup_per_unit_threshold": fitted,
+        "ci_low": common.quantile(slopes, 0.025),
+        "ci_high": common.quantile(slopes, 0.975),
+        "speedup_factor_per_0.05": math.exp(fitted * 0.05),
+        "step_ratios": steps,
+    }
+
+
+def length_rows(
+    groups: Sequence[Pairs], threshold: float
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Speedup per length bucket over the given documents; buckets under MIN_BUCKET left out."""
+    buckets: dict[int, Pairs] = {}
+    for pairs in groups:
+        for q, s in pairs:
+            if q.tokens is None:
+                raise SystemExit("a document has no token count")
+            buckets.setdefault(common.bucket_of(q.tokens), []).append((q, s))
+    rows, omitted = [], []
+    for index in range(len(common.BUCKETS) + 1):
+        chosen = buckets.get(index, [])
+        if not chosen:
+            continue
+        if len(chosen) < common.MIN_BUCKET:
+            omitted.append(
+                f"{common.bucket_label(index)} at {threshold:.2f} ({len(chosen)} documents)"
+            )
+            continue
+        rows.append(
+            {
+                "threshold": threshold,
+                "bucket_index": index,
+                "bucket": common.bucket_label(index),
+                "documents": len(chosen),
+                "speedup": common.ratio(chosen),
+                "quickumls_ms": math.fsum(q.seconds for q, _ in chosen) / len(chosen) * 1000,
+                "smo_ms": math.fsum(s.seconds for _, s in chosen) / len(chosen) * 1000,
+            }
+        )
+    return rows, omitted
+
+
+def repeat_row(first: Pairs, again: Pairs) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for side, engine in enumerate(common.ENGINES):
+        a = math.fsum(p[side].seconds for p in first)
+        b = math.fsum(p[side].seconds for p in again)
+        out[engine] = {"first_seconds": a, "repeat_seconds": b, "difference": b / a - 1}
+    out["speedup_first"] = common.ratio(first)
+    out["speedup_repeat"] = common.ratio(again)
+    out["same_mentions"] = all(
+        sum(p[side].mentions for p in first) == sum(p[side].mentions for p in again)
+        for side in (0, 1)
+    )
+    return out
+
+
+def mention_gap(row: dict[str, Any]) -> float:
+    q, s = row["quickumls_mentions"], row["smo_mentions"]
+    return abs(q - s) / max(q, s, 1)
+
+
+# ---------------------------------------------------------------- checking the results folder
+
+FORBIDDEN_COLUMN = re.compile(
+    r"^(note_?id|subject_?id|hadm_?id|stay_?id|patient_?id|pmid|row_?ids?|rows?|keys?|text|texts|"
+    r"note_text|matched|strings?)$",
+    re.IGNORECASE,
+)
+
+
+def small_buckets(value: Any) -> list[int]:
+    """Document counts under MIN_BUCKET in any {"bucket": ..., "documents": n} object."""
+    found = []
+    if isinstance(value, dict):
+        count = value.get("documents")
+        if "bucket" in value and isinstance(count, int) and count < common.MIN_BUCKET:
+            found.append(count)
+        for item in value.values():
+            found.extend(small_buckets(item))
+    elif isinstance(value, list):
+        for item in value:
+            found.extend(small_buckets(item))
+    return found
+
+
+def check(folder: Path) -> list[str]:
+    """tools/mimic/check_results.py's checks, plus CSV columns and the bucket minimum."""
+    import check_results  # noqa: PLC0415
+
+    problems = check_results.check(folder)
+    for path in sorted(folder.glob("*.csv")):
+        with path.open(newline="", encoding="utf-8") as handle:
+            reader = csv.DictReader(handle)
+            header = reader.fieldnames or []
+            bad = sorted(h for h in header if FORBIDDEN_COLUMN.match(h))
+            if bad:
+                problems.append(f"{path.name}: forbidden columns {bad}")
+            rows = list(reader)
+        if "bucket" in header:
+            low = [r for r in rows if int(r["documents"]) < common.MIN_BUCKET]
+            if low:
+                problems.append(
+                    f"{path.name}: {len(low)} buckets under {common.MIN_BUCKET} documents"
+                )
+    for path in sorted(folder.glob("*.json")):
+        if small_buckets(json.loads(path.read_text(encoding="utf-8"))):
+            problems.append(f"{path.name}: buckets under {common.MIN_BUCKET} documents")
+    return problems
+
+
+# ---------------------------------------------------------------- writing
+
+
+def write_csv(path: Path, columns: Sequence[str], rows: list[dict[str, Any]]) -> None:
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(columns), lineterminator="\n")
+        writer.writeheader()
+        for row in rows:
+            writer.writerow(
+                {k: (f"{v:.6g}" if isinstance(v, float) else v) for k, v in row.items()}
+            )
+
+
+def fmt(value: float, digits: int = 2) -> str:
+    return f"{value:.{digits}f}"
+
+
+def summary_md(manifest: dict[str, Any]) -> str:
+    lines = [
+        "# X2: speed against the Jaccard threshold",
+        "",
+        "Task: [docs/tasks/X2-threshold-speed.md](../../../../docs/tasks/X2-threshold-speed.md). "
+        "Notes: [docs/notes/X2-threshold-speed.md](../../../../docs/notes/X2-threshold-speed.md). "
+        "Every number here is an aggregate over the documents of a cell; `manifest.json` holds "
+        "them all, with the setup.",
+        "",
+        "Speedup = total QuickUMLS time / total Speed Metal Oxide time over the same documents, "
+        "one pinned core. Interval: 95% bootstrap over documents (2,000 resamples, pairs kept "
+        "together, seed 20261212).",
+        "",
+        "![Speedup against threshold](speedup.svg)",
+        "",
+        "![Time per document against threshold](times.svg)",
+        "",
+        "![Speedup by document length](length.svg)",
+        "",
+        "## Speedup per threshold",
+        "",
+    ]
+    for cell, info in manifest["cells"].items():
+        lines += [
+            f"### {SERIES[cell]} ({info['documents']} documents)",
+            "",
+            "| Threshold | QuickUMLS ms/doc (mean, median) "
+            "| Speed Metal Oxide ms/doc (mean, median) | Speedup | 95% interval "
+            "| Median per-document speedup | Mentions (QuickUMLS, SMO) |",
+            "|---:|---:|---:|---:|---:|---:|---:|",
+        ]
+        for t, row in info["thresholds"].items():
+            lines.append(
+                f"| {float(t):.2f} | {fmt(row['quickumls_mean_ms'], 1)}, "
+                f"{fmt(row['quickumls_median_ms'], 1)} | {fmt(row['smo_mean_ms'], 2)}, "
+                f"{fmt(row['smo_median_ms'], 2)} | {fmt(row['speedup'])}{X} | "
+                f"{fmt(row['ci_low'])}{DASH}{fmt(row['ci_high'])}{X} | "
+                f"{fmt(row['median_speedup'])}{X} | "
+                f"{row['quickumls_mentions']:,}, {row['smo_mentions']:,} |"
+            )
+        lines.append("")
+    lines += [
+        "## Trend",
+        "",
+        "Least-squares slope of log(speedup) on the threshold over the 7 thresholds, with a 95% "
+        "bootstrap interval (documents resampled, the slope refitted). The factor per 0.05 is "
+        "exp(0.05 * slope).",
+        "",
+        "| Cell | Slope | 95% interval | Factor per 0.05 | "
+        + " | ".join(f"S({b})/S({a})" for a, b in _steps(manifest))
+        + " |",
+        "|---|---:|---:|---:|" + "---:|" * len(_steps(manifest)),
+    ]
+    for cell, info in manifest["cells"].items():
+        tr = info["trend"]
+        lines.append(
+            f"| {SERIES[cell]} | {fmt(tr['slope_log_speedup_per_unit_threshold'])} | "
+            f"{fmt(tr['ci_low'])} to {fmt(tr['ci_high'])} | "
+            f"{fmt(tr['speedup_factor_per_0.05'], 3)} | "
+            + " | ".join(fmt(v, 3) for v in tr["step_ratios"].values())
+            + " |"
+        )
+    lines += [
+        "",
+        "## Length",
+        "",
+        "Speedup by length bucket in spaCy tokens (en_core_web_sm tokens in cell A, medspaCy's "
+        "tokenizer in B and C), all three cells pooled. Buckets under 10 documents are left out.",
+        "",
+        "| Bucket | Documents | " + " | ".join(f"{t:.2f}" for t in LENGTH_THRESHOLDS) + " |",
+        "|---|---:|" + "---:|" * len(LENGTH_THRESHOLDS),
+    ]
+    pooled = manifest["length"]["pooled"]
+    for label in common.BUCKET_LABELS:
+        found = {r["threshold"]: r for r in pooled if r["bucket"] == label}
+        if found:
+            count = next(iter(found.values()))["documents"]
+            lines.append(
+                f"| {label} | {count} | "
+                + " | ".join(
+                    f"{fmt(found[t]['speedup'])}{X}" if t in found else ""
+                    for t in LENGTH_THRESHOLDS
+                )
+                + " |"
+            )
+    lines += ["", "By cell:", "", "| Cell | Bucket | Documents | "
+              + " | ".join(f"{t:.2f}" for t in LENGTH_THRESHOLDS) + " |",
+              "|---|---|---:|" + "---:|" * len(LENGTH_THRESHOLDS)]  # fmt: skip
+    for cell, rows in manifest["length"]["by_cell"].items():
+        for label in common.BUCKET_LABELS:
+            found = {r["threshold"]: r for r in rows if r["bucket"] == label}
+            if found:
+                count = next(iter(found.values()))["documents"]
+                lines.append(
+                    f"| {cell} | {label} | {count} | "
+                    + " | ".join(
+                        f"{fmt(found[t]['speedup'])}{X}" if t in found else ""
+                        for t in LENGTH_THRESHOLDS
+                    )
+                    + " |"
+                )
+    omitted = manifest["length"]["omitted"]
+    lines += ["", "Left out (under 10 documents): " + ("; ".join(omitted) if omitted else "none.")]
+    lines += [
+        "",
+        "## Repeats and same work",
+        "",
+        "| Cell | Threshold | QuickUMLS change | Speed Metal Oxide change "
+        "| Speedup, first → repeat |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for key, row in manifest["repeats"].items():
+        cell, t = key.split("@")
+        lines.append(
+            f"| {cell} | {float(t):.2f} | {100 * row['quickumls']['difference']:+.2f}% | "
+            f"{100 * row['smo']['difference']:+.2f}% | {fmt(row['speedup_first'])}{X} → "
+            f"{fmt(row['speedup_repeat'])}{X} |"
+        )
+    worst = max(
+        mention_gap(row)
+        for info in manifest["cells"].values()
+        for row in info["thresholds"].values()
+    )
+    lines += [
+        "",
+        f"Largest mention-count gap between the engines in any cell and threshold: "
+        f"{100 * worst:.2f}% (limit 1%).",
+        "",
+    ]
+    if manifest["problems"]:
+        lines += [
+            "**Over their limits** (written with `--force`; "
+            f"{manifest.get('accepted') or 'not yet accepted'}):",
+            "",
+            *(f"- {problem}" for problem in manifest["problems"]),
+            "",
+        ]
+    lines += ["## Setup", ""]
+    setup = manifest.get("setup", {})
+    for key in ("machine", "os", "commit", "environments"):
+        if key in setup:
+            lines.append(f"- **{key}:** `{json.dumps(setup[key], sort_keys=True)}`")
+    lines += [
+        "",
+        "## Citations",
+        "",
+        "Cells B and C use MIMIC-IV-Note, under the PhysioNet data use agreement:",
+        "",
+        "- Johnson, A., Pollard, T., Horng, S., Celi, L. A., & Mark, R. (2023). MIMIC-IV-Note: "
+        "Deidentified free-text clinical notes (version 2.2). PhysioNet. RRID:SCR_007345. "
+        "https://doi.org/10.13026/1n74-ne17",
+        "- Pollard, T., Moody, B. E., Lehman, L., Gow, B., Fernandes, C., Xie, C., Johnson, A., "
+        "Mark, R. G., & Heldt, T. (2026). PhysioNet as a global platform for biomedical research. "
+        "Nature Health. https://doi.org/10.1038/s44360-026-00096-z",
+        "",
+        "Cell A uses MedMentions (Mohan and Li, 2019, CC0). The vocabulary is the UMLS "
+        "Metathesaurus, release 2026AB, used under the UMLS license from the U.S. National "
+        "Library of Medicine.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def summarize_indexes(indexes: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
+    """Per index: file count, total bytes, a SHA-256 over every file's hash, the largest files.
+
+    setup.json keeps every file; QuickUMLS's index has thousands, too many for the manifest.
+    """
+    import hashlib  # noqa: PLC0415
+
+    out = {}
+    for name, files in indexes.items():
+        lines = "".join(
+            f"{f['file']}\t{f['sha256']}\n" for f in sorted(files, key=lambda f: f["file"])
+        )
+        out[name] = {
+            "files": len(files),
+            "bytes": sum(f["bytes"] for f in files),
+            "sha256_of_file_hashes": hashlib.sha256(lines.encode()).hexdigest(),
+            "largest": sorted(files, key=lambda f: -f["bytes"])[:3],
+        }
+    return out
+
+
+def _steps(manifest: dict[str, Any]) -> list[tuple[str, str]]:
+    first = next(iter(manifest["cells"].values()))["trend"]["step_ratios"]
+    return [tuple(k.split("-")) for k in first]  # type: ignore[misc]
+
+
+def collect(  # noqa: PLR0912 - one collection, end to end
+    work: Path,
+    out: Path,
+    *,
+    force: bool = False,
+    draws: int = DRAWS,
+    accepted: str | None = None,
+) -> dict[str, Any]:
+    cells: dict[str, Any] = {}
+    problems: list[str] = []
+    loaded: dict[str, dict[float, Pairs]] = {}
+    for cell in common.CELLS:
+        by_t = {t: load_cell(work, cell, t) for t in common.THRESHOLDS}
+        loaded[cell] = by_t
+        rows = {common.threshold_name(t): point(p, f"{cell}-{t:g}", draws) for t, p in by_t.items()}
+        for t, row in rows.items():
+            if mention_gap(row) > MENTION_LIMIT:
+                problems.append(
+                    f"cell {cell} at {t}: mentions {row['quickumls_mentions']} (QuickUMLS) and "
+                    f"{row['smo_mentions']} (SMO) differ by {100 * mention_gap(row):.2f}%"
+                )
+        cells[cell] = {
+            "name": common.CELL_NAMES[cell],
+            "documents": len(by_t[common.THRESHOLDS[0]]),
+            "thresholds": rows,
+            "trend": trend(by_t, cell, draws),
+        }
+    repeats = {}
+    for cell in common.CELLS:
+        for t in common.REPEATED:
+            row = repeat_row(loaded[cell][t], load_cell(work, cell, t, 2))
+            repeats[f"{cell}@{common.threshold_name(t)}"] = row
+            for engine in common.ENGINES:
+                if abs(row[engine]["difference"]) > REPEAT_LIMIT:
+                    problems.append(
+                        f"repeat of cell {cell}, {engine} at {t:g}: total time differs by "
+                        f"{100 * row[engine]['difference']:+.2f}%"
+                    )
+            if not row["same_mentions"]:
+                problems.append(f"repeat of cell {cell} at {t:g}: mention counts changed")
+    pooled, by_cell, omitted = [], {}, []
+    for t in LENGTH_THRESHOLDS:
+        rows, left = length_rows([loaded[c][t] for c in common.CELLS], t)
+        pooled += rows
+        omitted += [f"pooled, {x}" for x in left]
+        for cell in common.CELLS:
+            rows, left = length_rows([loaded[cell][t]], t)
+            by_cell.setdefault(cell, []).extend(rows)
+            omitted += [f"cell {cell}, {x}" for x in left]
+    for problem in problems:
+        print(f"STOP: {problem}", file=sys.stderr)
+    if problems and not force:
+        raise SystemExit("not writing results; see above (or pass --force)")
+    setup = common.read_json(work / "setup.json") if (work / "setup.json").exists() else {}
+    measured = common.read_json(work / "measure.json") if (work / "measure.json").exists() else {}
+    pilot = common.read_json(work / "pilot.json") if (work / "pilot.json").exists() else {}
+    manifest = {
+        "task": "X2",
+        "speedup": "total QuickUMLS time / total Speed Metal Oxide time, same documents",
+        "timed_quantity": {
+            "A": "match time per document recorded by tools/accuracy/run.py",
+            "B": "component time per note (comp_ns), tools/mimic/run.py",
+            "C": "component time per note (comp_ns), tools/mimic/run.py",
+        },
+        "seeds": {"sample_and_bootstrap": common.SEED, "draws": draws},
+        "thresholds": list(common.THRESHOLDS),
+        "cells": cells,
+        "length": {"pooled": pooled, "by_cell": by_cell, "omitted": omitted},
+        "repeats": repeats,
+        "problems": problems,
+        "accepted": accepted,
+        "setup": setup | {"indexes": summarize_indexes(setup.get("indexes", {}))},
+        "pilot": {
+            cell: {
+                "n": info["n"],
+                "source": info["source"],
+                "half_widths": {
+                    t: {str(r["n"]): round(r["half_width"], 4) for r in v["table"]}
+                    for t, v in info["thresholds"].items()
+                },
+                "half_widths_corrected": {
+                    t: {
+                        str(r["n"]): round(r["half_width_corrected"], 4)
+                        for r in v["table"]
+                        if math.isfinite(r["half_width_corrected"])
+                    }
+                    for t, v in info["thresholds"].items()
+                },
+            }
+            for cell, info in pilot.get("cells", {}).items()
+        },
+        "estimate_hours": pilot.get("estimate", {}).get("total_hours"),
+        "runs": measured.get("runs", []),
+        "started_utc": measured.get("started_utc"),
+        "ended_utc": measured.get("ended_utc"),
+    }
+    out.mkdir(parents=True, exist_ok=True)
+    common.write_json(out / "manifest.json", manifest)
+    csv_rows = []
+    for cell, info in cells.items():
+        for t, row in info["thresholds"].items():
+            csv_rows.append(
+                {
+                    "series": SERIES[cell],
+                    "threshold": float(t),
+                    "statistic": "mean",
+                    "quickumls_ms": row["quickumls_mean_ms"],
+                    "smo_ms": row["smo_mean_ms"],
+                    "documents": row["documents"],
+                    "source": SOURCES[cell],
+                    "ci_low": row["ci_low"],
+                    "ci_high": row["ci_high"],
+                    "speedup": row["speedup"],
+                    "median_speedup": row["median_speedup"],
+                    "quickumls_median_ms": row["quickumls_median_ms"],
+                    "smo_median_ms": row["smo_median_ms"],
+                    "quickumls_mentions": row["quickumls_mentions"],
+                    "smo_mentions": row["smo_mentions"],
+                }
+            )
+    write_csv(out / "speedup.csv", CSV_COLUMNS, csv_rows)
+    write_csv(out / "length.csv", LENGTH_COLUMNS, pooled)
+    (out / "summary.md").write_text(summary_md(manifest), encoding="utf-8")
+    subprocess.run(
+        [
+            sys.executable,
+            str(HERE / "plot.py"),
+            str(out / "speedup.csv"),
+            "--length",
+            str(out / "length.csv"),
+            "--out",
+            str(out),
+            "--title",
+            "X2",
+        ],
+        check=True,
+    )
+    found = check(out)
+    for problem in found:
+        print(f"CHECK: {problem}", file=sys.stderr)
+    if found:
+        raise SystemExit("the results check failed")
+    print(f"{out.name}: written and checked", file=sys.stderr)
+    return manifest
+
+
+def tokens(work: Path) -> None:
+    """spaCy token counts of the saved MedMentions Docs, in saved order (smo-compare only)."""
+    import spacy  # noqa: PLC0415
+    from spacy.tokens import DocBin  # noqa: PLC0415
+
+    folder = work / "medmentions"
+    docs = DocBin().from_disk(folder / "docs.spacy").get_docs(spacy.blank("en").vocab)
+    counts = [len(doc) for doc in docs]
+    common.write_json(work / "medmentions-tokens.json", {"tokens": counts})
+    print(f"{len(counts)} documents, median {statistics.median(counts)} tokens", file=sys.stderr)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser.add_argument(
+        "command", nargs="?", choices=("collect", "tokens", "check"), default="collect"
+    )
+    parser.add_argument("--work", type=Path, default=WORK)
+    parser.add_argument("--out", type=Path, default=RESULTS)
+    parser.add_argument("--force", action="store_true")
+    parser.add_argument("--accepted", help="with --force: who accepted the problems, and when")
+    args = parser.parse_args()
+    if args.command == "tokens":
+        tokens(args.work)
+    elif args.command == "check":
+        problems = check(args.out)
+        for problem in problems:
+            print(problem, file=sys.stderr)
+        if problems:
+            raise SystemExit(1)
+        print(f"{args.out.name}: ok", file=sys.stderr)
+    else:
+        collect(args.work, args.out, force=args.force, accepted=args.accepted)
+
+
+if __name__ == "__main__":
+    main()

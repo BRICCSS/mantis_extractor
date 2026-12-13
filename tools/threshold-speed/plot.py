@@ -6,11 +6,17 @@ which statistic it is (mean or median). Writes two SVG files, using only the sta
 - speedup.svg: QuickUMLS time divided by Speed Metal Oxide time, against the threshold;
 - times.svg: each engine's time per document (log scale), against the threshold.
 
+Optional columns ci_low and ci_high (the speedup's interval) are drawn as whiskers on
+speedup.svg. With --length, a second CSV (columns threshold, bucket, bucket_index, speedup,
+documents) gives length.svg: the speedup against document length bucket, one line per threshold.
+
 Color identifies the series (the corpus and harness) in both charts; in times.svg a solid line
 is Speed Metal Oxide and a dashed line is QuickUMLS. Only aggregate numbers are read or drawn.
 
     python tools/threshold-speed/plot.py tools/threshold-speed/existing.csv \
         --out tools/threshold-speed/results --title "Existing measurements"
+    python tools/threshold-speed/plot.py results/x2/speedup.csv --length results/x2/length.csv \
+        --out results/x2 --title "X2"
 """
 
 from __future__ import annotations
@@ -39,10 +45,17 @@ class Point:
     quickumls_ms: float
     smo_ms: float
     statistic: str
+    ci_low: float | None = None
+    ci_high: float | None = None
 
     @property
     def speedup(self) -> float:
         return self.quickumls_ms / self.smo_ms
+
+
+def optional(row: dict[str, str], name: str) -> float | None:
+    value = row.get(name)
+    return float(value) if value else None
 
 
 def read(path: Path) -> dict[str, list[Point]]:
@@ -55,6 +68,8 @@ def read(path: Path) -> dict[str, list[Point]]:
                 float(row["quickumls_ms"]),
                 float(row["smo_ms"]),
                 row["statistic"],
+                optional(row, "ci_low"),
+                optional(row, "ci_high"),
             )
             series.setdefault(row["series"], []).append(point)
     if len(series) > len(COLORS):
@@ -120,8 +135,16 @@ class Chart:
             f'text-anchor="{anchor}">{escape(s)}</text>'
         )
 
-    def frame(
-        self, title: str, subtitle: str, y_label: str, y_ticks: list[float], tick_format: str
+    def frame(  # noqa: PLR0913 - one chart frame, every part named
+        self,
+        title: str,
+        subtitle: str,
+        y_label: str,
+        y_ticks: list[float],
+        tick_format: str,
+        *,
+        x_ticks: list[tuple[float, str]] | None = None,
+        x_label: str = "Jaccard threshold",
     ) -> None:
         self.text((LEFT, 26), title, cls="t1 title", size=16)
         self.text((LEFT, 46), subtitle, cls="t2", size=12)
@@ -138,17 +161,21 @@ class Chart:
             f'<line x1="{LEFT}" x2="{right}" y1="{base}" y2="{base}" '
             'class="axis" stroke-width="1"/>'
         )
-        step = 0.05
-        tick = math.ceil(self.x0 / step - 1e-9) * step
-        while tick <= self.x1 + 1e-9:
+        if x_ticks is None:
+            x_ticks = []
+            step = 0.05
+            tick = math.ceil(self.x0 / step - 1e-9) * step
+            while tick <= self.x1 + 1e-9:
+                x_ticks.append((tick, f"{tick:.2f}"))
+                tick += step
+        for tick, name in x_ticks:
             x = self.x(tick)
             self.parts.append(
                 f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{base}" y2="{base + 4}" '
                 'class="axis" stroke-width="1"/>'
             )
-            self.text((x, base + 18), f"{tick:.2f}", anchor="middle", size=11)
-            tick += step
-        self.text(((LEFT + right) / 2, HEIGHT - 12), "Jaccard threshold", anchor="middle")
+            self.text((x, base + 18), name, anchor="middle", size=11)
+        self.text(((LEFT + right) / 2, HEIGHT - 12), x_label, anchor="middle")
         self.parts.append(
             f'<text transform="translate(18 {(TOP + base) / 2:.0f}) rotate(-90)" class="t2" '
             f'font-size="12" text-anchor="middle">{escape(y_label)}</text>'
@@ -164,6 +191,15 @@ class Chart:
         dash = ' stroke-dasharray="6 4"' if dashed else ""
         self.parts.append(
             f'<path d="{d}" class="{cls}" stroke-width="2" stroke-linejoin="round"{dash}/>'
+        )
+
+    def whisker(self, cls: str, t: float, low: float, high: float) -> None:
+        """A vertical interval from low to high at t, with short caps."""
+        x, y0, y1 = self.x(t), self.y(low), self.y(high)
+        self.parts.append(
+            f'<path d="M{x:.1f},{y0:.1f} L{x:.1f},{y1:.1f} M{x - 4:.1f},{y0:.1f} '
+            f'L{x + 4:.1f},{y0:.1f} M{x - 4:.1f},{y1:.1f} L{x + 4:.1f},{y1:.1f}" '
+            f'class="{cls}" stroke-width="1.5"/>'
         )
 
     def marker(self, cls: str, t: float, v: float, tooltip: str, hollow: bool = False) -> None:
@@ -201,13 +237,19 @@ def x_range(series: dict[str, list[Point]]) -> tuple[float, float]:
 
 
 def speedup_chart(series: dict[str, list[Point]], title: str) -> str:
-    top = max(p.speedup for points in series.values() for p in points)
+    top = max(
+        p.ci_high if p.ci_high is not None else p.speedup
+        for points in series.values()
+        for p in points
+    )
     step = 2 if top <= SMALL_SPEEDUP else 5
     y_top = step * math.ceil(top * 1.1 / step)
     chart = Chart(x_range(series), (0, y_top), log=False)
+    intervals = any(p.ci_low is not None for points in series.values() for p in points)
     chart.frame(
         f"{title}: QuickUMLS time ÷ Speed Metal Oxide time",
-        "Higher is a larger Speed Metal Oxide advantage. One core.",
+        "Higher is a larger Speed Metal Oxide advantage. One core."
+        + (" Whiskers: 95% bootstrap interval." if intervals else ""),
         f"Speedup ({TIMES})",
         [float(v) for v in range(0, int(y_top) + 1, step)],
         "{:g}" + TIMES,
@@ -217,11 +259,19 @@ def speedup_chart(series: dict[str, list[Point]], title: str) -> str:
         cls = f"s{i}"
         chart.line(cls, [(p.threshold, p.speedup) for p in points])
         for p in points:
+            if p.ci_low is not None and p.ci_high is not None:
+                chart.whisker(cls, p.threshold, p.ci_low, p.ci_high)
+        for p in points:
+            interval = (
+                f", 95% {p.ci_low:.2f}-{p.ci_high:.2f}{TIMES}"
+                if p.ci_low is not None and p.ci_high is not None
+                else ""
+            )
             chart.marker(
                 cls,
                 p.threshold,
                 p.speedup,
-                f"{name}, {p.threshold:g}: {p.speedup:.2f}{TIMES} ({p.statistic})",
+                f"{name}, {p.threshold:g}: {p.speedup:.2f}{TIMES} ({p.statistic}){interval}",
             )
         last = points[-1]
         ends.append((i, f"{name} {last.speedup:.1f}{TIMES}", chart.y(last.speedup)))
@@ -277,11 +327,79 @@ def times_chart(series: dict[str, list[Point]], title: str) -> str:
     return chart.svg(f"{title}: time per document against Jaccard threshold")
 
 
+@dataclass
+class LengthPoint:
+    bucket_index: int
+    bucket: str
+    speedup: float
+    documents: int
+
+
+def read_length(path: Path) -> dict[str, list[LengthPoint]]:
+    """Threshold label ("Jaccard 0.70") to its points, sorted by length bucket."""
+    series: dict[str, list[LengthPoint]] = {}
+    with path.open(newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            name = f"Jaccard {float(row['threshold']):.2f}"
+            series.setdefault(name, []).append(
+                LengthPoint(
+                    int(row["bucket_index"]),
+                    row["bucket"],
+                    float(row["speedup"]),
+                    int(row["documents"]),
+                )
+            )
+    if len(series) > len(COLORS):
+        raise SystemExit(f"at most {len(COLORS)} thresholds on the length chart")
+    for points in series.values():
+        points.sort(key=lambda p: p.bucket_index)
+    return series
+
+
+def length_chart(series: dict[str, list[LengthPoint]], title: str) -> str:
+    buckets = {p.bucket_index: p.bucket for points in series.values() for p in points}
+    first, last = min(buckets), max(buckets)
+    top = max(p.speedup for points in series.values() for p in points)
+    step = 2 if top <= SMALL_SPEEDUP else 5
+    y_top = step * math.ceil(top * 1.1 / step)
+    chart = Chart((first - 0.5, last + 0.5), (0, y_top), log=False)
+    chart.frame(
+        f"{title}: speedup by document length",
+        "QuickUMLS time ÷ Speed Metal Oxide time, all three cells pooled. One core.",
+        f"Speedup ({TIMES})",
+        [float(v) for v in range(0, int(y_top) + 1, step)],
+        "{:g}" + TIMES,
+        x_ticks=[(float(i), buckets[i]) for i in sorted(buckets)],
+        x_label="Document length, spaCy tokens",
+    )
+    ends: list[tuple[int, str, float]] = []
+    for i, (name, points) in enumerate(series.items()):
+        cls = f"s{i}"
+        chart.line(cls, [(p.bucket_index, p.speedup) for p in points])
+        for p in points:
+            chart.marker(
+                cls,
+                p.bucket_index,
+                p.speedup,
+                f"{name}, {p.bucket} tokens: {p.speedup:.2f}{TIMES} ({p.documents} documents)",
+            )
+        end = points[-1]
+        ends.append((i, f"{name} {end.speedup:.1f}{TIMES}", chart.y(end.speedup)))
+    for (i, label, _), y in zip(ends, spread([e[2] for e in ends]), strict=True):
+        x = WIDTH - RIGHT + 16
+        chart.parts.append(
+            f'<rect x="{x:.1f}" y="{y - 5:.1f}" width="10" height="10" rx="2" class="s{i}"/>'
+        )
+        chart.text((x + 14, y + 4), label, cls="t1", size=11)
+    return chart.svg(f"{title}: speedup against document length")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("csv", type=Path)
     parser.add_argument("--out", type=Path, required=True, help="folder for the SVG files")
     parser.add_argument("--title", default="Speed against threshold")
+    parser.add_argument("--length", type=Path, help="CSV of speedup by length bucket")
     args = parser.parse_args()
     series = read(args.csv)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -290,6 +408,9 @@ def main() -> None:
     for name, points in series.items():
         cells = ", ".join(f"{p.threshold:g}: {p.speedup:.2f}{TIMES}" for p in points)
         print(f"{name}: {cells}")
+    if args.length:
+        chart = length_chart(read_length(args.length), args.title)
+        (args.out / "length.svg").write_text(chart, encoding="utf-8")
 
 
 if __name__ == "__main__":
