@@ -88,6 +88,12 @@ $PY tools/accuracy/differences.py --runs $W/runs --out $W/out
 
 `score.py` writes `scores.md` and `scores.json`: exact, overlapping-span and per-document precision, recall and F1 for the test split and all documents, the predictions dropped at set-aside gold spans, tied groups, and the speed of each run (match time, wall time, documents per second from match time, median and p99 per document). A prediction is each match group's top entry. `differences.py` writes `differences.md` and `differences.json`: which predictions differ between the engines and why.
 
+**Precision by similarity band ([task M10b](../../docs/tasks/M10b-default-threshold.md), Part A):** `bands.py` reads saved runs (no new runs). It splits each run's predictions by the similarity of the group's top entry ([0.7, 0.8), [0.8, 0.9), [0.9, 1.0), 1.0) and prints exact precision per band as a Markdown table:
+
+```console
+$PY tools/accuracy/bands.py --runs $W/runs --names smo-all-none-j0.7 smo-all-st21pv-j0.7
+```
+
 **6. Check committed results for UMLS content:**
 
 ```console

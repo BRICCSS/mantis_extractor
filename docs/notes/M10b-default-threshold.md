@@ -2,6 +2,107 @@
 
 ## Part A
 
+### Summary
+
+The hypothesis holds: at 0.7, the most frequent approximate matches in MIMIC-IV notes are mostly false positives, and a higher threshold removes them.
+
+- **MIMIC-IV, the 30 most frequent approximate matches at 0.7** (similarity below 1.0, 22,773 mentions over 1,000 discharge summaries and 1,000 radiology reports):
+  - 16 of the 30 are clear false positives on the matched strings alone (16,162 mentions). 0.8 removes 71% of those mentions, 0.85 and 0.9 remove 97%, and 1.0 removes all.
+  - 8 are inflections of the right word (3,466 mentions; for example a past tense matched to the verb's concept). 0.9 drops 96% of them.
+  - 6 are unclear without context.
+- **MedMentions, from M7's saved runs (public text, no new runs):** exact precision of predictions at 0.7 is 2.4% for similarity [0.7, 0.8), 6.2% for [0.8, 0.9), 20.2% for [0.9, 1.0) and 22.2% for exact matches. Everything below 0.9 is mostly wrong.
+- **Approximate matches are a small share:** at 0.7, 5.2% of matches in discharge summaries and 7.5% in radiology reports have similarity below 1.0. Raising the threshold changes few mentions, but most of the ones it removes are wrong.
+- **Recommendation: T = 0.9.** See [Recommendation](#recommendation).
+
+### Setup
+
+- **Matches (A1):** [tools/mimic/matches.py](../../tools/mimic/matches.py) `collect`, in the `smo-compare-p6` environment, over the X1 probe sample (1,000 discharge summaries and 1,000 radiology reports, as copied to `target/x2/mimic/samples`). The pipeline and settings are X2's: `medspacy.load()` without PyRuSH, the target matcher or context; UMLS 2026AB (`target/m10a/smo/umls-2026AB.smo`); every semantic type; Jaccard; window 5; minimum length 3; score overlap criterion; QuickUMLS's stopwords; Speed Metal Oxide's default options. Thresholds 0.7, 0.8, 0.85, 0.9 and 1.0, one process each, one note at a time, no errors.
+- **Wheel:** the X2 release wheel (`speed_metal_oxide-0.0.1-cp311-abi3-win_amd64.whl`, built from `45b2751`). No library code changed between that commit and this branch's base (`ada2c70`).
+- **Time:** 6.1 min at 0.7, 2.7 at 0.8, 1.7 at 0.85, 1.2 at 0.9, 0.9 at 1.0. 13 minutes in all, within the 15–20 minute estimate.
+- **Ranking (A2):** `matches.py rank` counts the 0.7 matches below similarity 1.0 by (CUI, retrieved term) and keeps the top 30. For each, it counts how many of the same spans (same note, offsets and CUI) the higher thresholds still return. Preferred names come from `MRCONSO.RRF` in the 2026AB folder named in M10a's decision 1, passed as `--umls-dir` because `SMO_UMLS_DIR` wasn't set.
+- **Local files**, under `target/m10b/`, never committed: every match at each threshold (`matches-j*.json.gz`), the ranked candidates with their matched strings (`candidates.md`, `candidates.json`), the review sheet with contexts (`review.md`), and the aggregate shares (`shares.json`).
+- **Who read what (decision 1, as answered on 2026-12-13):** the agent read the matched strings in `candidates.md`, never any context, and never opened `review.md`.
+- **MedMentions bands:** [tools/accuracy/bands.py](../../tools/accuracy/bands.py) reads M7's saved runs `smo-all-none-j0.7` and `smo-all-st21pv-j0.7` (Speed Metal Oxide, same tokens, all index, default options). It splits each run's predictions by the top entry's similarity and scores exact matches as `score.py` does.
+
+### Candidates
+
+Matches per threshold over the sample, and the share at 0.7 below each similarity:
+
+| Note type | 0.7 | 0.8 | 0.85 | 0.9 | 1.0 | Below 1.0 | Below 0.9 | Below 0.8 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Discharge summaries | 769,978 | 747,835 | 734,297 | 731,343 | 729,908 | 5.2% | 5.0% | 2.9% |
+| Radiology reports | 92,752 | 87,803 | 86,485 | 85,968 | 85,805 | 7.5% | 7.3% | 5.3% |
+
+The agent's first pass over the top 30 used only the matched strings and the concept:
+
+| Verdict | Candidates | Mentions at 0.7 | Kept at 0.8 | 0.85 | 0.9 | 1.0 |
+|---|---:|---:|---:|---:|---:|---:|
+| False positive | 16 | 16,162 | 4,655 | 529 | 515 | 0 |
+| Correct (an inflection of the same word) | 8 | 3,466 | 1,342 | 387 | 146 | 0 |
+| Unclear without context | 6 | 3,145 | 2,431 | 3 | 0 | 0 |
+
+The false positives fall into a few kinds:
+- A common English word matched to an unrelated concept: an organism, a gene, a cancer consortium, a mutation type, an HL7 code.
+- A clinical abbreviation matched to an unrelated term: a lab abbreviation matched to an allele and to a noun.
+- A negated finding matched to its opposite.
+- A dose matched to a different dose.
+
+Most of them are at similarity 0.70–0.75, and 0.8 removes them. A second group at exactly 0.80 (a common word matched to a near-homograph concept) survives 0.8 and goes at 0.85. The [maintainer's review](#examples) of `review.md` is still to confirm these verdicts.
+
+The 8 correct candidates are mostly verb or plural forms matched to the base word's concept (similarity 0.71–0.90). A higher threshold loses those mentions; recall at 0.9 depends on whether the base form also appears in the vocabulary.
+
+### Examples
+
+Three examples, chosen by the agent from `candidates.md`. They are for the maintainer to confirm against `review.md`. The matched MIMIC strings are left out until the maintainer approves each one.
+
+| | 1 | 2 | 3 |
+|---|---|---|---|
+| CUI | C1012307 | C0700124 | C4489276 |
+| Preferred name | Therea | Dilated | Readmission |
+| Retrieved term | therea | distended | readmission |
+| Semantic type | T204 Eukaryote | T033 Finding | T058 Health Care Activity |
+| Similarity | 0.75 | 0.70 | 0.90 |
+| Mentions at 0.7 / 0.8 / 0.85 / 0.9 / 1.0 | 4,277 / 0 / 0 / 0 / 0 | 208 / 0 / 0 / 0 / 0 | 517 / 517 / 515 / 515 / 0 |
+| What the text said | A common English word, mostly at the start of a sentence, in both note types (1,979 discharge, 2,298 radiology). It is the single most frequent approximate match, and it names a genus of insects | The negated form of the term, so the concept is the opposite of what the note says | A different hospital event whose name contains the term (an admission before, not a readmission). It survives 0.9, so 0.9 doesn't remove every false positive |
+
+Example 3 is also the reason 1.0 isn't the only safe choice to consider. But 1.0 also drops every correct inflection, and M7's F1 at 0.9 (30.7) is within 0.3 points of 1.0 (31.0).
+
+### MedMentions by similarity band
+
+Exact precision of each run's predictions by the similarity of the group's top entry, over all 4,392 documents. These are M7's saved runs at 0.7 with Speed Metal Oxide's default options:
+
+| Run | Similarity | Predictions | Share | Exact | Precision |
+|---|---|---:|---:|---:|---:|
+| all index, no filter | [0.7, 0.8) | 50,827 | 10.2% | 1,202 | 2.4% |
+| | [0.8, 0.9) | 46,588 | 9.4% | 2,875 | 6.2% |
+| | [0.9, 1.0) | 3,052 | 0.6% | 617 | 20.2% |
+| | 1.0 | 396,503 | 79.8% | 88,168 | 22.2% |
+| all index, st21pv | [0.7, 0.8) | 62,417 | 15.6% | 574 | 0.9% |
+| | [0.8, 0.9) | 47,154 | 11.8% | 1,061 | 2.3% |
+| | [0.9, 1.0) | 2,596 | 0.6% | 254 | 9.8% |
+| | 1.0 | 288,107 | 72.0% | 51,514 | 17.9% |
+
+The [0.9, 1.0) band is close to exact matches in precision without st21pv, and about half of it with st21pv, but it is under 1% of predictions either way.
+
+### Recommendation
+
+**T = 0.9.**
+- **Accuracy:** on MIMIC, 0.85 and 0.9 remove the same 97% of the false-positive mentions among the top 30, against 71% at 0.8. On MedMentions, predictions below 0.9 have 1–6% exact precision, against 18–22% for exact matches, and M7's exact F1 is 30.7 at 0.9 against 26.7 at 0.8.
+- **Speed:** X2 measured 0.9 as 2.1–7.2× faster than 0.7 for QuickUMLS and 6.6–9.6× for Speed Metal Oxide. Here, 0.9 took a fifth of 0.7's time (1.2 against 6.1 minutes).
+- **Literature:** 0.9 is the value with the clearest support as a deliberately chosen stricter setting ([Literature review](#literature-review)).
+- **Against 0.9:** D12 item 4. At 0.9, QuickUMLS drops many candidates exactly at the threshold, so comparisons with QuickUMLS at 0.9 show more expected differences than at 0.8 or 0.85. That affects comparisons, not users, and comparisons set the threshold explicitly anyway.
+- **0.85 instead:** it removes the same false positives here and keeps a few more inflections (387 against 146 mentions). The data here don't separate 0.85 from 0.9 on accuracy; 0.9 is faster and better supported.
+
+### Deviations
+
+- **Decision 1 was answered the other way:** the agent read the matched strings (no context), as the maintainer chose. It made the first-pass verdicts and chose the three examples itself, for the maintainer to confirm.
+- **UMLS folder:** `SMO_UMLS_DIR` wasn't set, so the 2026AB folder from M10a's decision 1 was passed as `--umls-dir`, only for preferred names.
+
+### Questions
+
+1. **Do you confirm the three examples,** and may the notes show their matched strings? Each is one or two common words, with no identifiers.
+2. **New default T:** 0.9 recommended, 0.85 the alternative. Part B waits for your choice.
+
 ### Literature review
 
 0.90 had the clearest support as a deliberately chosen stricter setting.

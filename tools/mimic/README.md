@@ -101,6 +101,24 @@ python tools/mimic/run.py threshold $I --work target/x2/mimic --threshold 0.85 -
 - `threshold` runs one worker pinned to logical CPU 2 over that sample at any `--threshold`; `--file` limits it to one file, `--repeat 2` names a repeat run, and `--compat` turns off `stop_at_invalid_middle` and `rank_by_similarity` (Speed Metal Oxide only; run names `...-smo-compat-...`).
 - Run names carry the threshold when it isn't X1's 0.9 (`probe-smo-j0.7`), and always on the threshold sample (`threshold-discharge-smo-j0.85`, `...-r2`), so runs at different thresholds don't overwrite each other. X1's runs keep their names, and `report` still finds them.
 
+## Matches at several thresholds (M10b)
+
+[Task M10b](../../docs/tasks/M10b-default-threshold.md), Part A: every match on the probe sample, and the most frequent approximate matches as candidates for false positives. [matches.py](matches.py), in the same environment as `run.py`:
+
+```console
+for t in 0.7 0.8 0.85 0.9 1.0; do
+  python tools/mimic/matches.py collect --threshold $t $I --work target/x2/mimic --out target/m10b
+done
+python tools/mimic/matches.py rank --work target/x2/mimic --out target/m10b --umls-dir "$SMO_UMLS_DIR"
+```
+
+- `collect` runs Speed Metal Oxide with X2's settings over the probe sample at one threshold and saves every match: position in the sample, offsets, CUI, similarity, retrieved term, semantic types and the matched string. That's about 6 minutes at 0.7 and 1 minute at 1.0.
+- `rank` takes the 30 most frequent (CUI, term) pairs below similarity 1.0 at the lowest threshold. It counts how many of the same spans each higher threshold keeps, and writes the following:
+  - `candidates.md` and `candidates.json`: matched strings, no context;
+  - `review.md`: up to three short contexts per candidate, for the maintainer only;
+  - `shares.json`: aggregate counts and the share of matches below similarity 1.0, 0.9 and 0.8.
+- Everything stays in `target/m10b/`. Both commands print counts and times only.
+
 ## Tests
 
 ```console
