@@ -1,6 +1,6 @@
 # M10: First release on PyPI
 
-**Status:** Proposed (2026-12-14). The maintainer settles the questions under [Decisions to settle before starting](#decisions-to-settle-before-starting) first. Parts 1–4 can then start. Part 5 runs on the maintainer's side.
+**Status:** Proposed (2026-12-14); on hold (2026-12-14) until the maintainer is ready to release publicly. The maintainer settles the questions under [Decisions to settle before starting](#decisions-to-settle-before-starting) first. Parts 1–4 can then start. Part 5 runs on the maintainer's side.
 **Assigned to:** whichever agent the maintainer chooses (local mode, on the maintainer's machine).
 **Read first:**
 - [AGENTS.md](../../AGENTS.md)
