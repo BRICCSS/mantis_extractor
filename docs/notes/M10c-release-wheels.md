@@ -136,6 +136,15 @@ Two Rust tests had the same flaw. CI hadn't caught them, because it runs `cargo 
 
 With the maintainer's approval (2026-12-13), all three now check for the whole planted text instead: `"private vocabulary text"`, `"private vocabulary term"`, and the cells `"privateplace"` and `"secrettown"`. That's what the other privacy tests already do. The planted text still can't appear, and a path can no longer match by accident. No library code changed. The nine checks pass.
 
+## First release: v0.0.2
+
+- **The `v0.0.1` tag was never released.** The maintainer created it on `c8aaf91`, which didn't have the macOS test fix above.
+- **Rejected by the tag check:** a `v0.0.2` tag on `f8b6b76`, where the version was still 0.0.1. The `version` job is meant to stop exactly this.
+- **The version moved to 0.0.2** with the maintainer's approval (2026-12-13), in both entries in `Cargo.toml` and in `Cargo.lock`. `uv.lock` doesn't record the version, because it's dynamic. `tools/index-eval/Cargo.lock` was left as it was: it's out of date with the core crate beyond the version number.
+- **Side effect:** indexes built with 0.0.1 no longer open (R2.10) and must be rebuilt. No index files are committed.
+- **The tag run on `731507a` passed:** all jobs green, and a draft prerelease with the 4 wheels, the sdist and `SHA256SUMS`.
+- **Still to do:** the clean-Windows install test (step 5 of the checklist), after the draft is published.
+
 ## Questions
 
 All three have defaults in place, so nothing is blocked. Answer in the task's "Decisions" section to change any of them.
