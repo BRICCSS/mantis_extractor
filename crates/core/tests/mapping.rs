@@ -102,7 +102,8 @@ fn file_errors_name_the_file_and_line_only() {
         message.contains("cities500.txt") && message.ends_with("at line 3"),
         "{message}"
     );
-    for word in ["private", "secret", "9000099", "Zélbrook"] {
+    // The planted cells, not single words: macOS temp paths start with /private.
+    for word in ["privateplace", "secrettown", "9000099", "Zélbrook"] {
         assert!(!message.contains(word), "{message}");
     }
 }

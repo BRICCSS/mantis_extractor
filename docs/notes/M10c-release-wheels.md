@@ -124,6 +124,18 @@ On the maintainer's Windows machine:
 
    Also on one Linux cluster node: `ldd --version` should show glibc 2.28 or later before installing.
 
+## First run: macOS test fix
+
+The first manual run failed only on macOS: `test_file_errors_raise_oserror_and_bad_indexes_valueerror` (133 passed). The failure was in the test, not the wheel.
+
+The test plants `"private vocabulary text"` in a file and asserts that the word `private` isn't in the error (R12.2). The error correctly names the file's path, and macOS temp paths start with `/private/var/`, so the word appeared through the path.
+
+Two Rust tests had the same flaw. CI hadn't caught them, because it runs `cargo test` only on Linux:
+- `crates/core/tests/index_file.rs`: the word `private`;
+- `crates/core/tests/mapping.rs`: the words `private` and `secret`.
+
+With the maintainer's approval (2026-12-13), all three now check for the whole planted text instead: `"private vocabulary text"`, `"private vocabulary term"`, and the cells `"privateplace"` and `"secrettown"`. That's what the other privacy tests already do. The planted text still can't appear, and a path can no longer match by accident. No library code changed. The nine checks pass.
+
 ## Questions
 
 All three have defaults in place, so nothing is blocked. Answer in the task's "Decisions" section to change any of them.
