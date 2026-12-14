@@ -119,7 +119,7 @@ The matcher-only comparison at the default, repeated because M10a's Jaccard 0.9 
 
 QuickUMLS's times equal M10a's (40.9 ms per abstract then), so here the change is Speed Metal Oxide's alone: 25% less time per abstract and 24% less per long document than at `ac615f9`. Groups per document: 7.7, 104.1 and 1,595.5 for Speed Metal Oxide against 7.5, 100.7 and 1,538.5 for QuickUMLS, the extra candidates of D12 item 4 ([agreement at 0.9](../../compare/results/umls-2026AB-agreement-j0.9.md)). QuickUMLS's spaCy parse (21.8 ms per abstract) is not counted.
 
-The spaCy component comparison at 0.9 ([umls-2026AB-spacy-j0.9.md](../../compare/results/umls-2026AB-spacy-j0.9.md)) gives about 5× on similar documents. The gap between the two ratios lies in medspaCy's component itself, which spends time around `_match`. This wasn't profiled.
+The spaCy component comparison at 0.9 ([umls-2026AB-spacy-j0.9.md](../../compare/results/umls-2026AB-spacy-j0.9.md)) gives about 5× on similar documents. The gap between the two ratios lies in medspaCy's component itself: about 30% of its time goes to rewriting `doc.ents` once for every entity it adds, outside `_match` ([profile](../../compare/results/umls-2026AB-spacy-j0.9.md#where-medspacys-component-spends-its-time)).
 
 QuickUMLS load: 0.60 s, resident +711 MiB, private +713 MiB
 

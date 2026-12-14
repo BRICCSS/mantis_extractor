@@ -39,6 +39,30 @@ At 0.9 the matcher stops dominating either pipeline: this component is about a q
 | **0.9** | ents | 274 | 104 | 0.14 | 11.8 (6.9–17.3) | 0.39 (0.20–0.57) | 0.53 |
 | **0.9** | group | 274 | 228 | 0.14 | 11.9 (6.8–17.2) | 0.50 (0.27–0.73) | 0.64 |
 
+## Where medspaCy's component spends its time
+
+The component speedup (about 5×) is higher than the matcher-only speedup at Jaccard 0.9 (2.9–4.3×, [umls-2026AB-j0.9.md](../../retrieval-eval/results/umls-2026AB-j0.9.md#jaccard-09-on-the-current-code)). Profiled on 2026-12-13 to find where the difference goes. Same pipelines, index, settings and 500 documents (after 20 warm-up documents) as above. Each document went through the pipeline up to medspaCy's component, untimed; then the component was timed in two passes:
+1. The component itself.
+2. A copy of its `__call__` (ents mode) with a timer around each part.
+
+The two passes gave the same entities in every document. A third pass ran cProfile on 100 documents. The profiling script was a local scratch file, not committed. Medians aren't available; these are means per document, in ms.
+
+| Part | P7 (`en_core_web_sm`) | P6 (PyRuSH) |
+|---|---:|---:|
+| Component, uninstrumented | 53.4 | 61.6 |
+| Component, instrumented | 56.2 | 63.2 |
+| `quickumls._match` | 39.2 (70%) | 49.5 (78%) |
+| `doc.ents = list(doc.ents) + [span]`, once per entity added | 15.6 (28%) | 12.4 (20%) |
+| `char_span`, adding the CUI to the vocabulary, overlap check, span extensions and `UmlsMatch` | 1.3 | 1.1 |
+| Match groups from `_match` | 100.7 | 102.3 |
+| Candidates handed to the loop | 224.0 | 226.9 |
+| Entities added | 91.4 | 102.3 |
+
+- **About 30% of medspaCy's component is spent outside `_match`, almost all of it in rewriting `doc.ents`.** It reassigns `doc.ents` once for every entity it adds. Each time, spaCy reads every entity back from the tokens and writes them all again. In P7, cProfile counts about 250 `Doc.__getitem__` calls for each read or write of `doc.ents` (the median document has 274 tokens). This suggests the cost grows with tokens × entities, and so faster than the document on longer texts. That wasn't measured.
+- **This component writes all its entities in one assignment** (P9: 0.39 ms in ents mode). That accounts for most of the gap. The matcher-only speedup on abstracts (3.4×) times the ratio of medspaCy's whole component to its `_match` (1.36 uninstrumented, 1.43 instrumented) gives 4.6–4.9×, against the measured 5.06×. The two runs used different documents (abstracts there, whole MedMentions documents here), so this is approximate.
+- **Only the first candidate of each group becomes an entity.** With best match on, medspaCy loops over every candidate concept in a group, about 2.2 per group. Every candidate after the first has the same span, so the overlap check skips it.
+- **In P7, medspaCy's component also avoids `en_core_web_sm`'s own entities.** The pipeline's NER runs first. The component keeps those entities and skips QuickUMLS spans that overlap them: about 9 groups per document here. So the `doc.ents` it rewrites is longer in P7 (69 entities on average at each assignment) than in P6 (56), where it starts empty.
+
 ## The 32-note cap: `nlp.pipe` batch sizes
 
 `spacy.blank("en")` with only this component; 2,000 documents, one process per row, at 0.9. Columns as in M10a.
