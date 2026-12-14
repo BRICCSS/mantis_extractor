@@ -115,6 +115,39 @@ uv run pytest
 
 Run `uv sync` again after changing Rust code that the Python package uses. The full list of checks that must pass is in [AGENTS.md](AGENTS.md#commands).
 
+## Quick example
+
+Build a two-term vocabulary in memory and match it against a sentence:
+
+```python
+from pathlib import Path
+
+from speed_metal_oxide import Matcher
+
+# A tiny vocabulary: one CSV of terms, and a mapping file that says what its columns mean.
+Path("terms.csv").write_text("id,term\nC9000001,heart attack\nC9000002,high blood pressure\n")
+Path("terms.toml").write_text("""
+[[file]]
+path = "terms.csv"
+delimiter = ","
+header = true
+quoting = false
+id = "id"
+terms = [{ column = "term" }]
+""")
+
+matcher = Matcher.from_mapping("terms.toml", lowercase=True)
+for group in matcher.match("Patient had a Heart Attack and high blood pressure."):
+    print(group[0].text, group[0].concept_id, group[0].similarity)
+```
+
+```
+high blood pressure C9000002 1.0
+Heart Attack C9000001 1.0
+```
+
+Each group is one span of text, with its best concept first; groups come ranked by similarity, not by position. For a UMLS vocabulary, use `Matcher.from_rrf(mrconso, mrsty)` instead.
+
 ## Migrating from QuickUMLS
 
 The [spaCy migration guide](docs/guides/migrating-from-medspacy-quickumls.md) includes a standalone place-name example and shows how to switch from medspaCy's QuickUMLS component, carry over settings, and interpret changes in matches.
