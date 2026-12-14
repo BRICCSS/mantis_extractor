@@ -30,3 +30,16 @@ When it's time:
 - `cargo publish -p speed-metal-oxide` publishes only `crates/core`. The CLI and Python crates have `publish = false`.
 - `crates/core/Cargo.toml` still needs `repository` (or `homepage`/`documentation`) and `readme` metadata; `cargo package` warns about this.
 - The first publish is manual with an API token. Trusted publishing on crates.io can only be set up after the crate exists.
+
+## GitHub Releases
+
+Added in M10c ([task](../tasks/M10c-release-wheels.md), [notes](M10c-release-wheels.md)). `.github/workflows/release.yml` builds abi3 wheels for Linux x86_64 and aarch64 (manylinux 2_28), macOS arm64 and Windows x64, plus an sdist. It tests each wheel on its own platform: the Python tests on 3.11, and the smoke test on the newest stable Python. It checks what each file contains. It runs on `v*` tags, by hand (`workflow_dispatch`), and on pull requests that touch packaging files. Only a tag creates a release, and the release is always a **draft**. Versions below 1.0 are marked as prereleases.
+
+To cut a release:
+
+1. Set the new version in the root `Cargo.toml`, in both `[workspace.package] version` and the `speed-metal-oxide` entry under `[workspace.dependencies]`. Run `cargo check` so `Cargo.lock` follows, then `uv sync` so `uv.lock` does.
+2. Commit and push to `main`.
+3. Tag that commit `vX.Y.Z` (the same version) and push the tag. The workflow fails before building if the tag and the version disagree.
+4. When the workflow finishes, open the draft release on GitHub. Check that it has the four wheels, the `.tar.gz` and `SHA256SUMS`, edit the notes, and publish.
+
+What M10 still adds to `release.yml`: the PyPI publish job with `id-token: write`, ideally behind a `pypi` environment (and the matching change to the pending publisher above); build attestations (`actions/attest-build-provenance`, which needs a public repository or GitHub Enterprise Cloud); and dependency auditing (D11).

@@ -2,12 +2,37 @@
 
 [![CI](https://github.com/burgersmoke/speed_metal_oxide/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/burgersmoke/speed_metal_oxide/actions/workflows/ci.yml)
 [![Wheel smoke test](https://github.com/burgersmoke/speed_metal_oxide/actions/workflows/wheel.yml/badge.svg?branch=main)](https://github.com/burgersmoke/speed_metal_oxide/actions/workflows/wheel.yml)
+[![Release wheels](https://github.com/burgersmoke/speed_metal_oxide/actions/workflows/release.yml/badge.svg?event=push)](https://github.com/burgersmoke/speed_metal_oxide/actions/workflows/release.yml)
 
 Fast concept extraction from text: finding mentions of terms from a vocabulary, such as the UMLS, in unstructured text, including approximate matches where the wording differs from the vocabulary.
 
 Speed Metal Oxide is a new implementation written from scratch. It is largely inspired by QuickUMLS and SimString, and by years of experience using libraries like these for research and operations at the University of Utah and the U.S. Department of Veterans Affairs.
 
 The project is in early development. It is written with help from coding agents, working from the requirements and plans in [docs/](docs/). The maintainer reviews and commits every change.
+
+## Installing before the PyPI release
+
+Speed Metal Oxide isn't on PyPI yet. Each [GitHub release](https://github.com/burgersmoke/speed_metal_oxide/releases) has prebuilt wheels for Python 3.11 and later, so installing needs no compiler, no Rust and no admin rights. Python itself can be a per-user install: the python.org installer with "Install for me only", or `uv python install 3.12`.
+
+Pick the wheel for your platform from the release's files:
+
+| Platform | Wheel name ends with |
+|---|---|
+| Windows x64 | `win_amd64.whl` |
+| macOS, Apple silicon | `macosx_11_0_arm64.whl` |
+| Linux x86_64 (glibc 2.28 or later: RHEL 8, Ubuntu 20.04, Debian 11 and newer) | `manylinux_2_28_x86_64.whl` |
+| Linux aarch64 (same glibc) | `manylinux_2_28_aarch64.whl` |
+
+Download it from the release page while signed in to GitHub (or with `gh release download <tag> -R burgersmoke/speed_metal_oxide -p "*win_amd64.whl"`), then install it into a virtual environment:
+
+```
+python -m venv .venv
+.venv\Scripts\activate          # macOS and Linux: source .venv/bin/activate
+pip install speed_metal_oxide-<version>-cp311-abi3-win_amd64.whl
+pip install "speed_metal_oxide-<version>-cp311-abi3-win_amd64.whl[spacy]"   # with the spaCy component
+```
+
+If the repository is public, `pip install <URL of the wheel>` works too; the release notes list each URL. While it is private, pip can't sign in to GitHub, so download the file first. The release's `.tar.gz` is the source distribution: building it needs a Rust toolchain (and the MSVC Build Tools on Windows), so use a wheel.
 
 ## Architecture
 
