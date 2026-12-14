@@ -40,7 +40,10 @@ pub use index::{
     check_source_name, read_index_info, validate_index,
 };
 pub use mapping::{LoadError, Mapping, MappingError, load_mapping, load_mapping_from};
-pub use matcher::{MatchEntry, MatchError, MatchGroup, MatchOptions, Matcher, OverlappingCriteria};
+pub use matcher::{
+    DEFAULT_THRESHOLD, MatchEntry, MatchError, MatchGroup, MatchOptions, Matcher,
+    OverlappingCriteria,
+};
 pub use normalize::{BuildOptions, IncompatibleCaseOptions};
 pub use retrieve::{CandidateRetriever, InvertedIndex, RetrievalAlgorithm};
 pub use rrf::{RrfError, RrfFileError, load_rrf, load_rrf_files};

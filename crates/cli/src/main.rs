@@ -159,7 +159,7 @@ struct MatchArgs {
     output: Option<PathBuf>,
     #[command(flatten)]
     settings: BuildSettings,
-    #[arg(long, default_value = "0.7", value_parser = threshold)]
+    #[arg(long, default_value_t = speed_metal_oxide::DEFAULT_THRESHOLD, value_parser = threshold)]
     threshold: f64,
     #[arg(
         long,

@@ -315,3 +315,20 @@ fn output_cannot_overwrite_vocabulary_or_stopwords() {
         assert_eq!(fs::read(root.join(name)).unwrap(), before);
     }
 }
+
+#[test]
+fn threshold_default_is_the_cores() {
+    // D12 item 6: the CLI flag takes its default from the core, not a literal.
+    let output = Command::new(env!("CARGO_BIN_EXE_speed-metal-oxide"))
+        .args(["match", "--help"])
+        .output()
+        .expect("the CLI binary should run");
+    let help = stdout(output);
+    let expected = format!("[default: {}]", speed_metal_oxide::DEFAULT_THRESHOLD);
+    let line = help
+        .lines()
+        .skip_while(|line| !line.contains("--threshold"))
+        .take(2)
+        .collect::<String>();
+    assert!(line.contains(&expected), "{line}");
+}

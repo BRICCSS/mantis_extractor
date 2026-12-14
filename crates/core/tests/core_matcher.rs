@@ -1,6 +1,7 @@
 use speed_metal_oxide::{
-    BuildOptions, CandidateRetriever, InvertedIndex, MatchGroup, MatchOptions, Matcher, Measure,
-    OverlappingCriteria, SimpleTokenizer, Token, Tokenizer, byte_to_char_offset, load_rrf,
+    BuildOptions, CandidateRetriever, DEFAULT_THRESHOLD, InvertedIndex, MatchGroup, MatchOptions,
+    Matcher, Measure, OverlappingCriteria, SimpleTokenizer, SourceOptions, Token, Tokenizer,
+    byte_to_char_offset, load_rrf,
 };
 
 const CONSO: &[u8] = include_bytes!("fixtures/synthetic/MRCONSO.RRF");
@@ -476,4 +477,12 @@ fn span_after_space_and_mark_starts_at_the_mark() {
             (5, 14, "spindle b".to_owned())
         ]
     );
+}
+
+#[test]
+fn default_threshold_is_0_9_in_both_option_sets() {
+    // D12 item 6: QuickUMLS's default is 0.7; ours is 0.9.
+    assert_eq!(DEFAULT_THRESHOLD, 0.9);
+    assert_eq!(MatchOptions::default().threshold, DEFAULT_THRESHOLD);
+    assert_eq!(SourceOptions::default().threshold, DEFAULT_THRESHOLD);
 }

@@ -135,6 +135,16 @@ $PY tools/retrieval-eval/quickumls_timing.py smo --smo-index "$SI" --work $W --g
 
 The results file joins these outputs with the build JSON files and a speedup table computed from the two timing tables.
 
+## At the new default threshold (M10b)
+
+M10b raised the default Jaccard threshold to 0.9 and repeated the runs above that had used 0.7 only because it was the default. The commands are the same, plus:
+
+- `threads`, `processes` and `large` take `--threshold` (0.7 if omitted, the value of the committed M8 and M10a results). It's passed on to the child processes, and the table headers show it.
+- `python_threads.py` takes the threshold as a second argument: `python_threads.py <index> 0.9`.
+- `quickumls_timing.py` has two more grids: `m8-0.9` (M8's option set at 0.9) and `m10b` (Cosine, Dice and Overlap at 0.9). When it builds its indexes from `--rrf`, the grid must hold one option set (`m8` or `m8-0.9`), and the output states the options.
+
+Results: [synthetic-j0.9.md](results/synthetic-j0.9.md) (M8: threads, processes, Python threads, the 10M-term index, the QuickUMLS comparison) and [umls-2026AB-j0.9.md](results/umls-2026AB-j0.9.md) (M10a: open and memory, the other measures against QuickUMLS, threads). With the `m10b` grid and `--budget 600`, the QuickUMLS half took 61 minutes and the Speed Metal Oxide half 44 minutes.
+
 ## Profiling on real UMLS (M8b)
 
 [results/umls-2026AB-profiling.md](results/umls-2026AB-profiling.md) explains where the matcher's time goes on UMLS 2026AB. It reuses the M10a indexes under `target/m10a` and writes everything else under `target/m8b`, which git ignores. Nothing from UMLS or the texts is printed except aggregate numbers. Windows only: the profiler is [samply](https://github.com/mstange/samply), which needs the Windows Performance Toolkit (`xperf`, from the Windows ADK) and an administrator shell, and the profile is read with Windows' `dbghelp.dll`. For the numbers in the results file, each timed run was pinned to one performance core, as below, so that none ran on an efficiency core.
