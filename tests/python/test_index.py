@@ -160,7 +160,8 @@ def test_file_errors_raise_oserror_and_bad_indexes_valueerror(tmp_path: Path) ->
     notes.write_text("private vocabulary text", encoding="utf-8")
     with pytest.raises(ValueError, match="not an index") as exc:
         Matcher.open(notes)
-    assert "private" not in str(exc.value)
+    # The whole planted text, not one word: macOS temp paths start with /private.
+    assert "private vocabulary text" not in str(exc.value)
     with pytest.raises(OSError, match="not an index pointer file"):
         build_index(CONSO, STY, notes)
     assert notes.read_text(encoding="utf-8") == "private vocabulary text"

@@ -515,7 +515,8 @@ fn errors_name_files_and_never_vocabulary() {
     fs::write(&text, "private vocabulary term").unwrap();
     let error = Matcher::open(&text, false).err().unwrap();
     assert!(matches!(error, IndexError::NotIndex { .. }), "{error}");
-    assert!(!error.to_string().contains("private"));
+    // The whole planted text, not one word: macOS temp paths start with /private.
+    assert!(!error.to_string().contains("private vocabulary term"));
     let empty = dir.path().join("empty.smod");
     fs::write(&empty, "").unwrap();
     assert!(Matcher::open(&empty, false).is_err());
