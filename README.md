@@ -48,14 +48,6 @@ Every vocabulary is read the same way: UTF-8 delimited text files (CSV, TSV, pip
 
 With the GeoNames `cities500` index already open and warmed up, Speed Metal Oxide processed **240–289 documents per second** across three corpora at Jaccard 1.0 on one Python thread. [Benchmark results](tools/geonames/results/benchmark.md#matching-r54-r73)
 
-## Migrating from QuickUMLS
-
-The [spaCy migration guide](docs/guides/migrating-from-medspacy-quickumls.md) includes a standalone place-name example and shows how to switch from medspaCy's QuickUMLS component, carry over settings, and interpret changes in matches.
-
-## Default threshold
-
-The default Jaccard threshold is **0.9**, not QuickUMLS's 0.7. Lower thresholds let in many false positives: at 0.7, MIMIC-IV notes had "There" matched to *Therea*, a genus of insects, 4,277 times in 2,000 notes, and "nondistended" matched to the opposite finding *Dilated*. Even 0.9 lets "Preadmission" through as *Readmission*. You can set any threshold per source, including 0.7 to match QuickUMLS. We chose to start at a higher value like 0.9 and let users lower it. [Choosing a threshold](docs/guides/choosing-a-threshold.md) has the evidence and the [studies that chose 0.9 on purpose](docs/guides/choosing-a-threshold.md#studies-that-chose-09-on-purpose).
-
 ## Accuracy on MedMentions
 
 Exact-match F1 (span and concept both correct) on the MedMentions st21pv test split:
@@ -122,6 +114,14 @@ uv run pytest
 ```
 
 Run `uv sync` again after changing Rust code that the Python package uses. The full list of checks that must pass is in [AGENTS.md](AGENTS.md#commands).
+
+## Migrating from QuickUMLS
+
+The [spaCy migration guide](docs/guides/migrating-from-medspacy-quickumls.md) includes a standalone place-name example and shows how to switch from medspaCy's QuickUMLS component, carry over settings, and interpret changes in matches.
+
+## Default threshold
+
+The default Jaccard threshold is **0.9**, not QuickUMLS's 0.7. Lower thresholds let in many false positives: at 0.7, MIMIC-IV notes had "There" matched to *Therea*, a genus of insects, 4,277 times in 2,000 notes, and "nondistended" matched to the opposite finding *Dilated*. Even 0.9 lets "Preadmission" through as *Readmission*. You can set any threshold per source, including 0.7 to match QuickUMLS. We chose to start at a higher value like 0.9 and let users lower it. [Choosing a threshold](docs/guides/choosing-a-threshold.md) has the evidence and the [studies that chose 0.9 on purpose](docs/guides/choosing-a-threshold.md#studies-that-chose-09-on-purpose).
 
 ## Inspiration and credits
 
