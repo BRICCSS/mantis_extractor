@@ -1,0 +1,147 @@
+"""release.py (task M10c): contents checks, version checks and release notes, on made-up files."""
+
+import io
+import sys
+import tarfile
+import zipfile
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from release import (
+    check,
+    newest_python,
+    release_notes,
+    sdist_problems,
+    tag_problem,
+    version_problem,
+    wheel_problems,
+    workspace_version,
+)
+
+GOOD_WHEEL = [
+    "speed_metal_oxide/__init__.py",
+    "speed_metal_oxide/_core.pyd",
+    "speed_metal_oxide/_core.pyi",
+    "speed_metal_oxide/py.typed",
+    "speed_metal_oxide/spacy_component.py",
+    "speed_metal_oxide-0.0.1.dist-info/METADATA",
+    "speed_metal_oxide-0.0.1.dist-info/licenses/LICENSE",
+    "speed_metal_oxide-0.0.1.dist-info/sboms/speed-metal-oxide-python.cyclonedx.json",
+    "speed_metal_oxide-0.0.1.dist-info/RECORD",
+]
+
+
+def test_a_complete_wheel_passes() -> None:
+    assert wheel_problems("w", GOOD_WHEEL) == []
+
+
+def test_the_linux_and_macos_extension_name_passes() -> None:
+    files = [f.replace("_core.pyd", "_core.abi3.so") for f in GOOD_WHEEL]
+    assert wheel_problems("w", files) == []
+
+
+def test_unexpected_wheel_files_fail() -> None:
+    for extra in ("speed_metal_oxide/index.smo", "MRCONSO.RRF", "speed_metal_oxide/data/x.txt"):
+        assert wheel_problems("w", [*GOOD_WHEEL, extra]) == [f"w: unexpected file {extra}"]
+
+
+def test_missing_wheel_files_fail() -> None:
+    for required in ("speed_metal_oxide/_core.pyi", "speed_metal_oxide/py.typed"):
+        files = [f for f in GOOD_WHEEL if f != required]
+        assert wheel_problems("w", files) == [f"w: missing {required}"]
+    no_core = [f for f in GOOD_WHEEL if not f.endswith(".pyd")]
+    assert wheel_problems("w", no_core) == ["w: expected exactly one compiled _core module"]
+    no_license = [f for f in GOOD_WHEEL if not f.endswith("LICENSE")]
+    assert wheel_problems("w", no_license) == ["w: missing the license"]
+
+
+def test_sdist_forbidden_paths_and_large_files_fail() -> None:
+    top = "speed_metal_oxide-0.0.1"
+    good = [(f"{top}/crates/core/src/lib.rs", 100), (f"{top}/crates/core/tests/fixtures/x", 10)]
+    assert sdist_problems("s", good) == []
+    for bad in ("target/release/x", ".venv/x", "docs/plan.md", "data/x", "tools/m/results/r"):
+        assert sdist_problems("s", [(f"{top}/{bad}", 1)]) == [f"s: forbidden path {bad}"]
+    big = [(f"{top}/crates/big.bin", 6 * 1024 * 1024)]
+    assert len(sdist_problems("s", big)) == 1
+
+
+def test_tag_must_name_the_workspace_version() -> None:
+    assert tag_problem("v0.0.1", "0.0.1") is None
+    assert tag_problem("0.0.1", "0.0.1") is not None
+    assert tag_problem("v0.0.2", "0.0.1") is not None
+
+
+def test_workspace_version_reads_cargo_toml(tmp_path: Path) -> None:
+    cargo = tmp_path / "Cargo.toml"
+    cargo.write_text('[workspace.package]\nversion = "1.2.3"\n', encoding="utf-8")
+    assert workspace_version(cargo) == "1.2.3"
+
+
+def test_file_names_must_carry_the_version() -> None:
+    assert version_problem("speed_metal_oxide-0.0.1-cp311-abi3-win_amd64.whl", "0.0.1") is None
+    assert version_problem("speed_metal_oxide-0.0.1.tar.gz", "0.0.1") is None
+    assert version_problem("speed_metal_oxide-0.0.10-cp311-abi3-win_amd64.whl", "0.0.1")
+
+
+def write_wheel(path: Path, files: list[str]) -> None:
+    with zipfile.ZipFile(path, "w") as wheel:
+        for name in files:
+            wheel.writestr(name, "x")
+
+
+def write_sdist(path: Path, files: list[str]) -> None:
+    with tarfile.open(path, "w:gz") as sdist:
+        for name in files:
+            info = tarfile.TarInfo(name)
+            info.size = 1
+            sdist.addfile(info, io.BytesIO(b"x"))
+
+
+def test_check_counts_wheels_and_sdists(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    write_wheel(tmp_path / "speed_metal_oxide-0.0.1-cp311-abi3-win_amd64.whl", GOOD_WHEEL)
+    write_sdist(tmp_path / "speed_metal_oxide-0.0.1.tar.gz", ["speed_metal_oxide-0.0.1/README.md"])
+    assert check(tmp_path, "0.0.1", 1) == []
+    assert check(tmp_path, "0.0.1", 4) == ["expected 4 wheels, found 1"]
+    assert check(tmp_path, "0.0.2", None) != []
+    assert "speed_metal_oxide/_core.pyd" in capsys.readouterr().out
+
+
+def test_check_fails_on_an_empty_folder(tmp_path: Path) -> None:
+    assert check(tmp_path, None, None) != []
+
+
+def test_newest_python_skips_prereleases_and_free_threaded_builds() -> None:
+    downloads: list[dict[str, object]] = [
+        {"implementation": "cpython", "variant": "default", "version": "3.11.15"},
+        {"implementation": "cpython", "variant": "default", "version": "3.14.5"},
+        {"implementation": "cpython", "variant": "default", "version": "3.9.25"},
+        {"implementation": "cpython", "variant": "default", "version": "3.15.0b2"},
+        {"implementation": "cpython", "variant": "freethreaded", "version": "3.14.6"},
+        {"implementation": "pypy", "variant": "default", "version": "3.16.0"},
+    ]
+    assert newest_python(downloads) == "3.14.5"
+    with pytest.raises(ValueError, match="no stable CPython"):
+        newest_python([])
+
+
+def test_release_notes_give_one_install_command_per_platform() -> None:
+    names = [
+        "SHA256SUMS",
+        "speed_metal_oxide-0.0.1-cp311-abi3-macosx_11_0_arm64.whl",
+        "speed_metal_oxide-0.0.1-cp311-abi3-manylinux_2_28_aarch64.whl",
+        "speed_metal_oxide-0.0.1-cp311-abi3-manylinux_2_28_x86_64.whl",
+        "speed_metal_oxide-0.0.1-cp311-abi3-win_amd64.whl",
+        "speed_metal_oxide-0.0.1.tar.gz",
+    ]
+    notes = release_notes(names, "v0.0.1", "owner/repo")
+    base = "pip install https://github.com/owner/repo/releases/download/v0.0.1/"
+    commands = [line for line in notes.splitlines() if line.startswith("pip install ")]
+    assert commands == [base + name for name in sorted(names[1:5], key=_platform_order)]
+
+
+def _platform_order(name: str) -> int:
+    order = ("win_amd64", "macosx", "manylinux_2_28_x86_64", "manylinux_2_28_aarch64")
+    return next(i for i, platform in enumerate(order) if platform in name)
