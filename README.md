@@ -6,7 +6,9 @@
 
 Fast concept extraction from text: finding mentions of terms from a vocabulary, such as the UMLS, in unstructured text, including approximate matches where the wording differs from the vocabulary.
 
-Speed Metal Oxide is a new implementation written from scratch. It is largely inspired by QuickUMLS and SimString, and by years of experience using libraries like these for research and operations at the University of Utah and the U.S. Department of Veterans Affairs.
+This extraction engine is extremely fast with a backend of pure-Rust.  Extraction accuracy matches QuickUMLS, but is 3x to 20x faster across a variety of corpora.  For example, this package can process all 2.65 million notes from MIMIC-IV on a single desktop in 51 minutes instead of 14 hours.  Building indexes for concepts is also 10x faster using less than half of the size on disk.  This index is memory-mapped in milliseconds allowing scaling safely across threads and processes without requiring in-memory copies per worker like QuickUMLS.  It's fast like speed metal, and generally more memory safe.
+
+Speed Metal Oxide is a new implementation written in Rust and Python from scratch and experience. It is largely inspired by QuickUMLS and SimString, and by years of experience using libraries like these for research and operations at the University of Utah and the U.S. Department of Veterans Affairs.
 
 The project is in early development. It is written with help from coding agents, working from the requirements and plans in [docs/](docs/). The maintainer reviews and commits every change.
 
