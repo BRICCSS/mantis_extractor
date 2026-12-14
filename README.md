@@ -36,6 +36,80 @@ pip install "speed_metal_oxide-<version>-cp311-abi3-win_amd64.whl[spacy]"   # wi
 
 If the repository is public, `pip install <URL of the wheel>` works too; the release notes list each URL. While it is private, pip can't sign in to GitHub, so download the file first. The release's `.tar.gz` is the source distribution: building it needs a Rust toolchain (and the MSVC Build Tools on Windows), so use a wheel.
 
+## Quick example
+
+Build a two-term vocabulary in memory and match it against a sentence:
+
+```python
+from pathlib import Path
+
+from speed_metal_oxide import Matcher
+
+# A tiny vocabulary: one CSV of terms, and a mapping file that says what its columns mean.
+Path("terms.csv").write_text("id,term\nC9000001,heart attack\nC9000002,high blood pressure\n")
+Path("terms.toml").write_text("""
+[[file]]
+path = "terms.csv"
+delimiter = ","
+header = true
+quoting = false
+id = "id"
+terms = [{ column = "term" }]
+""")
+
+matcher = Matcher.from_mapping("terms.toml", lowercase=True)
+for group in matcher.match("Patient had a Heart Attack and high blood pressure."):
+    print(group[0].text, group[0].concept_id, group[0].similarity)
+```
+
+```
+high blood pressure C9000002 1.0
+Heart Attack C9000001 1.0
+```
+
+Each group is one span of text, with its best concept first; groups come ranked by similarity, not by position. For a UMLS vocabulary, use `Matcher.from_rrf(mrconso, mrsty)` instead.
+
+### In a spaCy pipeline
+
+Install the wheel with the `[spacy]` extra. The spaCy component opens an index file, so save the same vocabulary as one first:
+
+```python
+from pathlib import Path
+
+import spacy
+
+from speed_metal_oxide import build_index_from_mapping
+
+# The same tiny vocabulary, saved as an index file that the spaCy component opens.
+Path("terms.csv").write_text("id,term\nC9000001,heart attack\nC9000002,high blood pressure\n")
+Path("terms.toml").write_text("""
+[[file]]
+path = "terms.csv"
+delimiter = ","
+header = true
+quoting = false
+id = "id"
+terms = [{ column = "term" }]
+""")
+build_index_from_mapping("terms.toml", "terms.smo", lowercase=True)
+
+nlp = spacy.blank("en")
+nlp.add_pipe(
+    "speed_metal_oxide",
+    config={"sources": {"terms": {"index": "terms.smo"}}, "result_type": "ents"},
+)
+doc = nlp("Patient had a Heart Attack and high blood pressure.")
+for ent in doc.ents:
+    print(ent.text, ent.label_, ent._.similarity)
+```
+
+```
+Heart Attack C9000001 1.0
+high blood pressure C9000002 1.0
+```
+
+Each entity's label is its concept ID. `result_type` can also put the matches in a span group instead of `doc.ents`; the [spaCy migration guide](docs/guides/migrating-from-medspacy-quickumls.md) covers the other settings.
+
 ## Architecture
 
 The Rust CLI and the Python bindings share one Rust matching engine. A `Vocabulary` holds a searchable index. A `Matcher` searches one vocabulary, and an `Extractor` can search several with one pass over the text. The spaCy component supplies the tokens and annotations from the pipeline.
@@ -114,39 +188,6 @@ uv run pytest
 ```
 
 Run `uv sync` again after changing Rust code that the Python package uses. The full list of checks that must pass is in [AGENTS.md](AGENTS.md#commands).
-
-## Quick example
-
-Build a two-term vocabulary in memory and match it against a sentence:
-
-```python
-from pathlib import Path
-
-from speed_metal_oxide import Matcher
-
-# A tiny vocabulary: one CSV of terms, and a mapping file that says what its columns mean.
-Path("terms.csv").write_text("id,term\nC9000001,heart attack\nC9000002,high blood pressure\n")
-Path("terms.toml").write_text("""
-[[file]]
-path = "terms.csv"
-delimiter = ","
-header = true
-quoting = false
-id = "id"
-terms = [{ column = "term" }]
-""")
-
-matcher = Matcher.from_mapping("terms.toml", lowercase=True)
-for group in matcher.match("Patient had a Heart Attack and high blood pressure."):
-    print(group[0].text, group[0].concept_id, group[0].similarity)
-```
-
-```
-high blood pressure C9000002 1.0
-Heart Attack C9000001 1.0
-```
-
-Each group is one span of text, with its best concept first; groups come ranked by similarity, not by position. For a UMLS vocabulary, use `Matcher.from_rrf(mrconso, mrsty)` instead.
 
 ## Migrating from QuickUMLS
 
