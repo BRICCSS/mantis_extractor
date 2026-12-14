@@ -359,8 +359,15 @@ def main() -> None:
     parser.add_argument("--text", choices=("synthetic", "medmentions"), default="synthetic")
     parser.add_argument("--batch-sizes", default="1,32,128,1000", help="for batches")
     parser.add_argument("--batch-size", type=int, default=1000, help=argparse.SUPPRESS)
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=0.7,
+        help="Jaccard threshold for both engines (default 0.7, the committed runs; M10b: 0.9)",
+    )
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    OPTIONS["threshold"] = args.threshold
     args.work.mkdir(parents=True, exist_ok=True)
     TEXT_SOURCE[0] = args.text
     if args.quickumls_index:
@@ -368,7 +375,7 @@ def main() -> None:
     if args.smo_index:
         PREBUILT["smo"] = args.smo_index
     common = ["--size", str(args.size), "--work", str(args.work), "--count", str(args.count)]
-    common += ["--text", args.text]
+    common += ["--text", args.text, "--threshold", str(args.threshold)]
     common += ["--quickumls-index", args.quickumls_index] if args.quickumls_index else []
     common += ["--smo-index", args.smo_index] if args.smo_index else []
     if args.worker:

@@ -27,8 +27,8 @@ fn abstracts(args: &Args) -> Result<Vec<String>, String> {
 }
 
 /// A digest of every result, to compare threads and processes with one thread.
-fn digest(matcher: &Matcher, docs: &[String]) -> Result<u64, String> {
-    let options = options(Measure::Jaccard, 0.7);
+fn digest(matcher: &Matcher, docs: &[String], threshold: f64) -> Result<u64, String> {
+    let options = options(Measure::Jaccard, threshold);
     let mut hasher = DefaultHasher::new();
     for doc in docs {
         let groups = matcher.match_text(doc, &options).map_err(|e| e.to_string())?;
@@ -50,9 +50,10 @@ fn thread_counts(args: &Args) -> Vec<usize> {
 pub fn cmd_threads(args: &Args) -> Result<(), String> {
     let pointer = args.path("--index")?;
     let label = args.req("--label")?;
+    let threshold = args.threshold()?;
     let docs = Arc::new(abstracts(args)?);
     let mut out = format!(
-        "### Threads, {label}\n\nOne Matcher shared by every thread; each thread matches all {} abstracts once (Jaccard 0.7). Every thread's results equal the single-thread results.\n\n| Retriever | Threads | Documents/s | Speed-up | Efficiency |\n|---|---:|---:|---:|---:|\n",
+        "### Threads, {label}\n\nOne Matcher shared by every thread; each thread matches all {} abstracts once (Jaccard {threshold}). Every thread's results equal the single-thread results.\n\n| Retriever | Threads | Documents/s | Speed-up | Efficiency |\n|---|---:|---:|---:|---:|\n",
         docs.len()
     );
     for (algorithm, name) in RETRIEVERS {
@@ -61,7 +62,7 @@ pub fn cmd_threads(args: &Args) -> Result<(), String> {
                 .map_err(|e| e.to_string())?
                 .with_retrieval(algorithm),
         );
-        let expected = digest(&matcher, &docs)?;
+        let expected = digest(&matcher, &docs, threshold)?;
         let mut base = 0.0;
         for threads in thread_counts(args) {
             let start = Arc::new(Barrier::new(threads + 1));
@@ -71,7 +72,7 @@ pub fn cmd_threads(args: &Args) -> Result<(), String> {
                         (Arc::clone(&matcher), Arc::clone(&docs), Arc::clone(&start));
                     std::thread::spawn(move || {
                         start.wait();
-                        digest(&matcher, &docs)
+                        digest(&matcher, &docs, threshold)
                     })
                 })
                 .collect();
@@ -111,12 +112,13 @@ pub fn cmd_process_worker(args: &Args) -> Result<(), String> {
         .parse()
         .map_err(|_| "bad --start-at")?;
     let docs = abstracts(args)?;
+    let threshold = args.threshold()?;
     let matcher = Matcher::open(&pointer, false).map_err(|e| e.to_string())?;
-    digest(&matcher, &docs[..docs.len().min(5)])?;
+    digest(&matcher, &docs[..docs.len().min(5)], threshold)?;
     while now_ms() < start_at {
         std::thread::yield_now();
     }
-    let result = digest(&matcher, &docs)?;
+    let result = digest(&matcher, &docs, threshold)?;
     let m = memory();
     println!(
         "end={:.1} digest={result} resident={:.1} private={:.1}",
@@ -132,12 +134,15 @@ pub fn cmd_processes(args: &Args) -> Result<(), String> {
     let pointer = args.path("--index")?;
     let label = args.req("--label")?;
     let docs = abstracts(args)?;
+    let threshold = args.threshold()?;
+    let threshold_arg = threshold.to_string();
     let expected = digest(
         &Matcher::open(&pointer, false).map_err(|e| e.to_string())?,
         &docs,
+        threshold,
     )?;
     let mut out = format!(
-        "### Processes, {label}\n\nEach process opens the same index file (trusted), warms up, then all start together and match all {} abstracts once (Jaccard 0.7, default retriever). Every process's results equal the single-process results. Memory is per process, in MiB.\n\n| Processes | Documents/s | Speed-up | Efficiency | Resident per process | Private per process |\n|---:|---:|---:|---:|---:|---:|\n",
+        "### Processes, {label}\n\nEach process opens the same index file (trusted), warms up, then all start together and match all {} abstracts once (Jaccard {threshold}, default retriever). Every process's results equal the single-process results. Memory is per process, in MiB.\n\n| Processes | Documents/s | Speed-up | Efficiency | Resident per process | Private per process |\n|---:|---:|---:|---:|---:|---:|\n",
         docs.len()
     );
     let mut base = 0.0;
@@ -162,6 +167,8 @@ pub fn cmd_processes(args: &Args) -> Result<(), String> {
                         &count,
                         "--start-at",
                         &start_arg,
+                        "--threshold",
+                        &threshold_arg,
                     ])
                     .stdout(std::process::Stdio::piped())
                     .spawn()
@@ -207,6 +214,7 @@ pub fn cmd_open_probe(args: &Args) -> Result<(), String> {
     let pointer = args.path("--index")?;
     let validate = args.req("--validate")? == "1";
     let algorithm = retrieval(args.get("--retrieval").unwrap_or("cpmerge"))?;
+    let threshold = args.threshold()?;
     let docs = abstracts(args)?;
     let before = memory();
     let started = Instant::now();
@@ -216,7 +224,7 @@ pub fn cmd_open_probe(args: &Args) -> Result<(), String> {
     let open_ms = started.elapsed().as_secs_f64() * 1e3;
     let opened = memory();
     let started = Instant::now();
-    digest(&matcher, &docs)?;
+    digest(&matcher, &docs, threshold)?;
     let rate = docs.len() as f64 / started.elapsed().as_secs_f64();
     let after = memory();
     println!(
@@ -236,8 +244,10 @@ pub fn cmd_large(args: &Args) -> Result<(), String> {
     let medmentions = args.req("--medmentions")?;
     let count = args.usize("--abstracts", 50)?.to_string();
     let reps = args.usize("--reps", 3)?;
+    let threshold = args.threshold()?;
+    let threshold_arg = threshold.to_string();
     let mut out = format!(
-        "### Open and memory, {label}\n\nMedian of {reps} new processes each. The page cache holds the file (warm). Matching: {count} MedMentions abstracts, Jaccard 0.7. Memory in MiB: private is heap, resident includes mapped index pages.\n\n| Retriever | Open | Open ms | Private added by open | Resident added by open | Documents/s | Private after matching | Resident after matching |\n|---|---|---:|---:|---:|---:|---:|---:|\n"
+        "### Open and memory, {label}\n\nMedian of {reps} new processes each. The page cache holds the file (warm). Matching: {count} MedMentions abstracts, Jaccard {threshold}. Memory in MiB: private is heap, resident includes mapped index pages.\n\n| Retriever | Open | Open ms | Private added by open | Resident added by open | Documents/s | Private after matching | Resident after matching |\n|---|---|---:|---:|---:|---:|---:|---:|\n"
     );
     for (_, name) in RETRIEVERS {
         let retriever = name.to_lowercase();
@@ -256,6 +266,8 @@ pub fn cmd_large(args: &Args) -> Result<(), String> {
                     medmentions,
                     "--abstracts",
                     &count,
+                    "--threshold",
+                    &threshold_arg,
                 ])?));
             }
             let median = |key: &str| {

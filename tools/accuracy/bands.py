@@ -1,11 +1,12 @@
 """Exact precision by similarity band from saved runs (task M10b, Part A, optional step).
 
-Reads M7's saved runs (no new runs) and splits each run's predictions by the similarity of the
-group's top entry: [0.7, 0.8), [0.8, 0.9), [0.9, 1.0) and exactly 1.0. A prediction is exact
+Reads saved runs (no new runs; by default M7a Part B's, which have the default entry order) and
+splits each run's predictions by the similarity of the group's top entry: [0.7, 0.8),
+[0.8, 0.9), [0.9, 1.0) and exactly 1.0. A prediction is exact
 when its start, end and concept ID match a kept gold mention not already matched (score.py's
 rule, one prediction per gold mention). Set-aside gold spans are removed as score.py does.
 
-    python tools/accuracy/bands.py [--runs target/m7/runs] [--names smo-all-none-j0.7 ...]
+    python tools/accuracy/bands.py [--runs target/m7a-b/runs] [--names smo-all-none-j0.7 ...]
 
 Prints a Markdown table of aggregate counts; MedMentions is public, nothing here is private.
 """
@@ -87,7 +88,7 @@ def table(rows: list[tuple[str, dict[str, Counter[str]]]]) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runs", type=Path, default=ROOT / "target/m7/runs")
+    parser.add_argument("--runs", type=Path, default=ROOT / "target/m7a-b/runs")
     parser.add_argument("--gold", type=Path, default=HERE / "data")
     parser.add_argument("--splits", type=Path, default=SPLITS)
     parser.add_argument("--split", default="all")

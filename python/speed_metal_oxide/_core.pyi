@@ -5,6 +5,7 @@ from os import PathLike
 from typing import Final, Literal, final
 
 __all__ = [
+    "_DEFAULT_THRESHOLD",
     "_TOKEN_COLUMNS",
     "ConceptMatch",
     "Extractor",
@@ -126,7 +127,7 @@ class Matcher:
         self,
         text: str,
         *,
-        threshold: float = 0.7,
+        threshold: float = 0.9,
         similarity_name: Literal["jaccard", "dice", "cosine", "overlap"] = "jaccard",
         window: int = 5,
         min_match_length: int = 3,
@@ -224,7 +225,7 @@ class Source:
         vocabulary: Vocabulary,
         name: str | None = None,
         *,
-        threshold: float = 0.7,
+        threshold: float = 0.9,
         similarity_name: Literal["jaccard", "dice", "cosine", "overlap"] = "jaccard",
         window: int = 5,
         min_match_length: int = 3,
@@ -359,6 +360,9 @@ def validate_index(
     fast.
     """
     ...
+
+_DEFAULT_THRESHOLD: Final[float]
+"""Private, for tests: the core's default threshold."""
 
 _TOKEN_COLUMNS: Final[int]
 """Private, for the spaCy component: the number of columns of a token array."""

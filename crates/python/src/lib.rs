@@ -286,7 +286,7 @@ impl Matcher {
     /// Match plain text with the GIL released. Each group contains concepts for one span.
     /// Offsets are Python string indices. Supply at most one of the two category filters.
     #[allow(clippy::too_many_arguments)]
-    #[pyo3(signature = (text, *, threshold=0.7, similarity_name="jaccard", window=5, min_match_length=3,
+    #[pyo3(signature = (text, *, threshold=0.9, similarity_name="jaccard", window=5, min_match_length=3,
         overlapping_criteria="score", accepted_categories=None, accepted_semtypes=None,
         keep_uppercase=false, rank_by_similarity=true, best_match=true, ignore_syntax=false,
         stopwords=None))]
@@ -453,7 +453,7 @@ struct Source {
 impl Source {
     #[new]
     #[allow(clippy::too_many_arguments)]
-    #[pyo3(signature = (vocabulary, name=None, *, threshold=0.7, similarity_name="jaccard",
+    #[pyo3(signature = (vocabulary, name=None, *, threshold=0.9, similarity_name="jaccard",
         window=5, min_match_length=3, overlapping_criteria="score", accepted_categories=None,
         accepted_semtypes=None, keep_uppercase=false, rank_by_similarity=true))]
     fn new(
@@ -843,6 +843,10 @@ mod _core {
         ConceptMatch, Extractor, Matcher, Source, Vocabulary, build_index,
         build_index_from_mapping, validate_index,
     };
+
+    /// Private, for tests: the core's default threshold, which the signatures above repeat.
+    #[pymodule_export]
+    const _DEFAULT_THRESHOLD: f64 = speed_metal_oxide::DEFAULT_THRESHOLD;
 
     /// Private, for the spaCy component: the number of columns of a token array.
     #[pymodule_export]

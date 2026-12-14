@@ -165,11 +165,9 @@ Add Questions as needed. Then stop.
 
 ## Decisions
 
-Proposed when the task was written, for the maintainer to confirm before Part A:
+Answered by the maintainer on 2026-12-13:
 
-1. **Only the maintainer reads MIMIC text** (Constraints, A3). The alternative is that the agent may read matched strings but no context. It is faster, but it sends MIMIC data to the model service.
-2. **Class 4 isn't re-run** unless the maintainer asks in C2.
-
-To be filled in after Part A:
-
-3. **New default T:** _not yet chosen_.
+1. **The agent may read matched strings, but no context** (the alternative to the proposal that only the maintainer reads MIMIC text). The review sheet with contexts stays the maintainer's.
+2. **Class 4 isn't re-run.**
+3. **New default T = 0.9**, after Part A.
+4. **Part C runs without stopping at C2** ("proceed to the next step without stopping"). The plan and estimates are still written to the notes before the runs, and the long-run limits still apply.
