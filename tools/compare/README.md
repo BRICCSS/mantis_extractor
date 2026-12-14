@@ -148,6 +148,13 @@ These take about 6, 8, 3 and 47 minutes. `batches` runs `nlp.pipe` at batch size
 
 **At the new default threshold (M10b).** `agreement_umls.py` and `time_spacy.py` take `--threshold` for both engines (0.7 if omitted, the value of the committed M6 and M10a results). M10b repeated the agreement, the timings above and the M6 timings with `--threshold 0.9`; on UMLS each took a fifth of its time at 0.7 or less. Results: [umls-2026AB-agreement-j0.9.md](results/umls-2026AB-agreement-j0.9.md), [umls-2026AB-spacy-j0.9.md](results/umls-2026AB-spacy-j0.9.md) and [spacy-timing-j0.9.md](results/spacy-timing-j0.9.md). Each agreement run saves its threshold, and `compare` refuses two runs with different thresholds (runs saved before M10b count as 0.7). At 0.9 most differences get the label *threshold* (D12 item 4): QuickUMLS's SimString drops a candidate whose retrieval Jaccard is exactly the threshold.
 
+**Profiling medspaCy's component (M10b).** `profile_medspacy.py` splits the time of medspaCy's component into `_match` and the work around it, in the P7 or P6 pipeline on MedMentions at Jaccard 0.9 (`--threshold`). It times the component as is, then a copy of its code with a timer around each part, checks that both give the same entities, and runs cProfile on the first 100 documents. That copy comes from medspacy_quickumls 3.2 and keeps its MIT notice. Each run takes about 2 minutes. Result: [umls-2026AB-spacy-j0.9.md](results/umls-2026AB-spacy-j0.9.md#where-medspacys-component-spends-its-time).
+
+```console
+$PY tools/compare/profile_medspacy.py --quickumls-index $QI --base sm > $W/out/profile-p7.txt
+$PY6 tools/compare/profile_medspacy.py --quickumls-index $QI --base rush-context > $W/out/profile-p6.txt
+```
+
 **Before committing results**, check them for UMLS strings:
 
 ```console

@@ -45,7 +45,7 @@ The component speedup (about 5×) is higher than the matcher-only speedup at Jac
 1. The component itself.
 2. A copy of its `__call__` (ents mode) with a timer around each part.
 
-The two passes gave the same entities in every document. A third pass ran cProfile on 100 documents. The profiling script was a local scratch file, not committed. Medians aren't available; these are means per document, in ms.
+The two passes gave the same entities in every document. A third pass ran cProfile on 100 documents. Produced by [profile_medspacy.py](../profile_medspacy.py) (`--base sm` and `--base rush-context`). Medians aren't available; these are means per document, in ms.
 
 | Part | P7 (`en_core_web_sm`) | P6 (PyRuSH) |
 |---|---:|---:|
