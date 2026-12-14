@@ -10,7 +10,7 @@
 //! mrconso = "MRCONSO.RRF"
 //! mrsty = "MRSTY.RRF"
 //! lowercase = true                 # also language, normalize_unicode
-//! threshold = 0.7                  # also similarity, window, min_match_length,
+//! threshold = 0.9                  # also similarity, window, min_match_length,
 //! accepted_categories = ["T047"]   # overlapping_criteria, keep_uppercase
 //!
 //! [[source]]

@@ -37,10 +37,18 @@ impl std::str::FromStr for OverlappingCriteria {
     }
 }
 
+/// The default retrieval threshold of [`MatchOptions`] and
+/// [`SourceOptions`](crate::SourceOptions), and of every interface built on them.
+///
+/// QuickUMLS's default is 0.7. Speed Metal Oxide starts higher, because at 0.7 the most
+/// frequent approximate matches in clinical notes are mostly false positives (D12 item 6).
+/// Pass 0.7 explicitly to reproduce QuickUMLS.
+pub const DEFAULT_THRESHOLD: f64 = 0.9;
+
 /// Options for a single match call.
 #[derive(Clone, Debug)]
 pub struct MatchOptions {
-    /// Inclusive retrieval threshold in [0, 1]. Defaults to 0.7.
+    /// Inclusive retrieval threshold in [0, 1]. Defaults to [`DEFAULT_THRESHOLD`] (0.9).
     pub threshold: f64,
     /// Retrieval and reporting measure (default Jaccard).
     pub measure: Measure,
@@ -68,7 +76,7 @@ pub struct MatchOptions {
 impl Default for MatchOptions {
     fn default() -> Self {
         Self {
-            threshold: 0.7,
+            threshold: DEFAULT_THRESHOLD,
             measure: Measure::Jaccard,
             window: 5,
             min_match_length: 3,

@@ -1,11 +1,12 @@
 """Agreement between QuickUMLS and Speed Metal Oxide on a full vocabulary (M10a step 4, R8.9).
 
 Both engines match the same MedMentions documents over the same en_core_web_sm tokens, with
-Jaccard 0.7, window 5, minimum length 3, score overlap criteria, syntax rules, every category,
-QuickUMLS's stopwords, and invalid middle tokens allowed (stop_at_invalid_middle = false, so
-QuickUMLS's §8 item 4 bug isn't a difference). Each engine runs in its own process and saves its
-match groups, with best match on and off, under --work; those files hold vocabulary strings and
-stay there (git-ignored). The compare step writes aggregate counts only.
+Jaccard 0.7 (--threshold), window 5, minimum length 3, score overlap criteria, syntax rules,
+every category, QuickUMLS's stopwords, and invalid middle tokens allowed
+(stop_at_invalid_middle = false, so QuickUMLS's §8 item 4 bug isn't a difference). Each engine
+runs in its own process and saves its match groups, with best match on and off, under --work;
+those files hold vocabulary strings and stay there (git-ignored). The compare step writes
+aggregate counts only.
 
 Differences get labels that don't depend on the M3 fixtures:
 
@@ -14,6 +15,11 @@ Differences get labels that don't depend on the M3 fixtures:
   best match, in which overlapping span wins although both engines found exactly the same
   candidates (concept IDs and similarities) around it.
 - normalization (D12 item 3): the matched text changes under Unicode NFKD.
+- threshold (D12 item 4): every candidate that differs around the span is one Speed Metal
+  Oxide keeps and QuickUMLS's SimString drops: its retrieval Jaccard (trigrams without marks,
+  repeats counted) is exactly the threshold, and SimString's rounded bound asks for one more
+  shared trigram. Common at 0.9. The reported similarity is rescored on trigram sets, so it can
+  differ from the threshold (for example 1.0 when the term only repeats a trigram).
 - duplicate: with best match off, QuickUMLS returns the same group twice at a span where Speed
   Metal Oxide returns it once (the last-token shortcut in the reference's §5a; see
   docs/notes/M1-core-matcher.md).
@@ -34,11 +40,13 @@ import argparse
 import gzip
 import hashlib
 import json
+import math
 import os
 import sys
 import time
 import unicodedata
 from collections import Counter
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -166,7 +174,11 @@ def run(engine: str, index: str, work: Path, count: int, budget: float) -> None:
         if budget and time.perf_counter() - started >= budget:
             break
     print(f"{engine}: {done} of {len(docs)} documents in {time.perf_counter() - started:.0f} s")
-    result = {"tokens": [token_digest(doc) for doc in docs[:done]], "groups": groups}
+    result = {
+        "threshold": OPTIONS["threshold"],
+        "tokens": [token_digest(doc) for doc in docs[:done]],
+        "groups": groups,
+    }
     with gzip.open(work / f"agreement-{engine}.json.gz", "wt", encoding="utf-8") as out:
         json.dump(result, out)
 
@@ -185,8 +197,82 @@ def candidates_around(groups: list[Group], start: int, end: int) -> dict[tuple[i
     return found
 
 
-def label(  # noqa: PLR0911 - one return per label rule
-    event: dict[str, Any], text: str, mode: str, all_q: list[Group], all_r: list[Group]
+def simstring_features(text: str) -> Counter[str]:
+    """SimString's trigrams as QuickUMLS builds them: no begin or end marks, repeats counted."""
+    return Counter(text[i : i + 3] for i in range(len(text) - 2))
+
+
+def simstring_drops(text: str, term: str, threshold: float) -> bool:
+    """Whether the pair's retrieval Jaccard is exactly the threshold and SimString's rounded
+    overlap bound, ceil(a * (|X| + |Y|) / (1 + a)), asks for one trigram more (D12 item 4)."""
+    x, y = simstring_features(text.lower()), simstring_features(term.lower())
+    size_x, size_y = x.total(), y.total()
+    overlap = (x & y).total()
+    exact = Fraction(overlap, size_x + size_y - overlap) == Fraction(str(threshold))
+    return exact and math.ceil(threshold * (size_x + size_y) / (1 + threshold)) > overlap
+
+
+# QuickUMLS leaves DET tokens out of a span's text (reference §5a), and so does Speed Metal
+# Oxide. The saved runs hold no POS tags, so the threshold label also tries the span without
+# these common determiners; a span this misses stays unexplained.
+DETERMINERS = frozenset(
+    {
+        "a",
+        "an",
+        "the",
+        "this",
+        "that",
+        "these",
+        "those",
+        "some",
+        "any",
+        "each",
+        "every",
+        "no",
+        "another",
+        "either",
+        "neither",
+    }
+)
+
+
+def span_texts(text: str) -> list[str]:
+    """The span's text, and the same text without common determiners."""
+    words = text.split()
+    return [text, " ".join(w for w in words if w.lower() not in DETERMINERS)]
+
+
+def at_threshold_only(
+    text: str, all_q: list[Group], all_r: list[Group], span: tuple[int, int], *, threshold: float
+) -> bool:
+    """Whether the candidates around [start, end) differ only by Speed Metal Oxide entries that
+    QuickUMLS's SimString drops at exactly the threshold (D12 item 4)."""
+    start, end = span
+    q, r = candidates_around(all_q, start, end), candidates_around(all_r, start, end)
+    if any(set(q.get(span, [])) - set(r.get(span, [])) for span in q):
+        return False
+    extra = [
+        (s, e, x)
+        for group in all_r
+        for s, e in [(group[0]["start"], group[0]["end"])]
+        if s < end and start < e
+        for x in group
+        if (x["cui"], round(x["similarity"], 9)) not in q.get((s, e), [])
+    ]
+    return bool(extra) and all(
+        any(simstring_drops(t, x["term"], threshold) for t in span_texts(text[s:e]))
+        for s, e, x in extra
+    )
+
+
+def label(  # noqa: PLR0911, PLR0913 - one return per label rule
+    event: dict[str, Any],
+    text: str,
+    mode: str,
+    all_q: list[Group],
+    all_r: list[Group],
+    *,
+    threshold: float,
 ) -> str:
     kind = event["kind"]
     if kind == "group-order":
@@ -214,6 +300,10 @@ def label(  # noqa: PLR0911 - one return per label rule
         changed = [span for span in q.keys() | r.keys() if q.get(span) != r.get(span)]
         if changed and all(nfkd_changes(text[s:e]) for s, e in changed):
             return "normalization"
+    if kind in {"quick-only", "rust-only", "cui-set"} and at_threshold_only(
+        text, all_q, all_r, (start, end), threshold=threshold
+    ):
+        return "threshold"
     return "unexplained"
 
 
@@ -228,6 +318,10 @@ def compare(work: Path, out: Path) -> None:
     quick, rust = load("quickumls"), load("smo")
     if quick["tokens"] != rust["tokens"]:
         raise SystemExit("the two runs saw different tokens")
+    # Runs saved before M10b hold no threshold; they used 0.7.
+    threshold = quick.get("threshold", 0.7)
+    if rust.get("threshold", 0.7) != threshold:
+        raise SystemExit("the two runs used different thresholds")
     texts = documents(len(quick["tokens"]))
     lines = []
     unexplained = []
@@ -243,7 +337,8 @@ def compare(work: Path, out: Path) -> None:
             identical += int(not events)
             same_concepts += int(not any(e["kind"] in CONCEPT_KINDS for e in events))
             for event in events:
-                name = label(event, text, mode, quick["groups"]["all"][i], rust["groups"]["all"][i])
+                all_q, all_r = quick["groups"]["all"][i], rust["groups"]["all"][i]
+                name = label(event, text, mode, all_q, all_r, threshold=threshold)
                 labels[name] += 1
                 kinds[(event["kind"], name)] += 1
                 if name == "unexplained":
@@ -286,6 +381,12 @@ def main() -> None:
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--count", type=int, default=500)
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=0.7,
+        help="Jaccard threshold for both engines (default 0.7, the committed runs; M10b: 0.9)",
+    )
     parser.add_argument("--text-file", type=Path, help="one document per line, not MedMentions")
     parser.add_argument(
         "--budget", type=float, default=0, help="QuickUMLS: stop after this many seconds"
@@ -293,6 +394,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.text_file:
         TEXT_FILE.append(args.text_file)
+    OPTIONS["threshold"] = args.threshold
     args.work.mkdir(parents=True, exist_ok=True)
     if args.command == "run":
         if not args.engine or not args.index:

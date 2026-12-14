@@ -4,6 +4,8 @@ Speed Metal Oxide matches vocabulary terms in a spaCy pipeline. The plain-spaCy 
 
 If your next pipeline component reads `doc.ents`, set `result_type="ents"` when you switch. Speed Metal Oxide defaults to `"group"` and writes to `doc.spans["medspacy_spans"]`. A second choice determines which concept appears first: Speed Metal Oxide favors the highest similarity. Set `rank_by_similarity=False` on the vocabulary to retain QuickUMLS's preference-based ordering.
 
+The default threshold also differs: Speed Metal Oxide uses Jaccard **0.9**, QuickUMLS 0.7. If your pipeline never set `threshold`, it ran at 0.7. Set `"threshold": 0.7` on the source to keep that, or keep the new default and expect fewer, mostly more precise matches. [Why the default is 0.9](choosing-a-threshold.md)
+
 ## Before you start
 
 The old configuration and examples below use the `medspacy_quickumls` factory from `medspacy-quickumls` 3.2.
@@ -140,7 +142,7 @@ threshold = 0.8
 
 | What you already use | Where it goes |
 |---|---|
-| `threshold`, `similarity_name`, `window`, `min_match_length`, `keep_uppercase`, `overlapping_criteria` | Copy the values into `sources.<name>`. With Jaccard at 1.0, a typo that changes the trigram set still fails the threshold. |
+| `threshold`, `similarity_name`, `window`, `min_match_length`, `keep_uppercase`, `overlapping_criteria` | Copy the values into `sources.<name>`. If you relied on QuickUMLS's default threshold, write 0.7: an omitted `threshold` now means 0.9. With Jaccard at 1.0, a typo that changes the trigram set still fails the threshold. |
 | `accepted_semtypes` | Copy your explicit list into the source. Its vocabulary-neutral alias is `accepted_categories`. Supply one of the two keys. Check the default if you previously omitted it. |
 | `best_match`, `ignore_syntax` | Keep them at component level. With syntax rules enabled, sentence boundaries alone do not stop a span. A final `CONJ` tag blocks a span ending there. A `CCONJ` tag does not trigger that rule. |
 | `result_type`, `span_group_name` | Both modes, `"ents"` and `"group"`, retain their names. The default group name is `"medspacy_spans"`. |
@@ -157,6 +159,7 @@ threshold = 0.8
 
 | What you may see | Cause and available setting |
 |---|---|
+| Fewer matches, especially inflected words, misspellings and near-homographs | The default threshold is 0.9, not QuickUMLS's 0.7. At 0.7 the most frequent approximate matches in clinical notes are mostly false positives. Set `"threshold": 0.7` per source for QuickUMLS's default. [Choosing a threshold](choosing-a-threshold.md) |
 | A stronger match leads a group, or a different overlapping span survives | The default sorts by similarity descending, then preferred status, concept ID and term. QuickUMLS adds one to the score used for ordering a preferred entry. Set `rank_by_similarity=False` per source for that order. Best match uses the first entry's similarity to prioritize overlapping groups, so reordering can also change the winning span. Reported similarity on an entry is independent of this setting. |
 | Fewer spans across commas or other disallowed middle tokens | The default stops a candidate at that token when syntax rules are active. Set `stop_at_invalid_middle=False` at component level to allow the QuickUMLS behavior. |
 | Different boundaries near common words | The component uses spaCy's `Token.is_stop` by default. To use QuickUMLS's English rules, disable `use_spacy_stopwords` and supply the NLTK English list from the old environment plus `time`. |
@@ -203,7 +206,7 @@ nlp.add_pipe(
             "terms": {
                 "index": "terms.smo",
                 "accepted_semtypes": old["accepted_semtypes"],
-                "threshold": 0.7,
+                "threshold": 0.7,  # QuickUMLS's default; Speed Metal Oxide's is 0.9
                 "similarity_name": "jaccard",
                 "window": 5,
                 "min_match_length": 3,

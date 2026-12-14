@@ -62,6 +62,12 @@ impl Args {
     pub fn flag(&self, name: &str) -> bool {
         self.0.contains_key(name)
     }
+    /// `--threshold` (Jaccard) for threads, processes and large: 0.7 by default, the value
+    /// the committed M8 and M10a results used (M10b re-runs them at 0.9).
+    pub fn threshold(&self) -> Result<f64, String> {
+        self.get("--threshold")
+            .map_or(Ok(0.7), |v| v.parse().map_err(|_| "bad --threshold".to_owned()))
+    }
     pub fn usize(&self, name: &str, default: usize) -> Result<usize, String> {
         self.get(name)
             .map_or(Ok(default), |v| v.parse().map_err(|_| format!("bad {name}")))

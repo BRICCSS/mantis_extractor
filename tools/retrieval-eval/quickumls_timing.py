@@ -46,9 +46,11 @@ OPTIONS: dict[str, Any] = {
     "overlapping_criteria": "score",
     "keep_uppercase": False,
 }
-# M8 timed one option set; M10a times Jaccard at four thresholds and the other measures at 0.7.
+# M8 timed one option set; M10a times Jaccard at four thresholds and the other measures at 0.7;
+# M10b times M8's option set and the other measures at 0.9.
 GRIDS: dict[str, list[tuple[str, float]]] = {
     "m8": [("jaccard", 0.7)],
+    "m8-0.9": [("jaccard", 0.9)],
     "m10a": [
         ("jaccard", 0.7),
         ("jaccard", 0.8),
@@ -58,6 +60,8 @@ GRIDS: dict[str, list[tuple[str, float]]] = {
         ("dice", 0.7),
         ("overlap", 0.7),
     ],
+    # M10b: the measures M10a timed only at 0.7, again at the new default 0.9.
+    "m10b": [("cosine", 0.9), ("dice", 0.9), ("overlap", 0.9)],
 }
 
 
@@ -387,6 +391,14 @@ def main() -> None:
     parser.add_argument("--grid", choices=sorted(GRIDS), default="m8")
     parser.add_argument("--budget", type=float, default=0, help="seconds per option set and length")
     args = parser.parse_args()
+    prebuilt = args.quickumls_index if args.engine == "quickumls" else args.smo_index
+    if prebuilt is None:
+        # Building from --rrf times one option set: the grid's only one.
+        sets = option_sets(args.grid)
+        if len(sets) != 1:
+            parser.error("with --rrf, --grid must hold one option set (m8 or m8-0.9)")
+        OPTIONS.update(sets[0])
+        print(f"Options: {option_label(OPTIONS)}\n")
     args.work.mkdir(parents=True, exist_ok=True)
     docs = documents(args.docs, args.long, args.titles)
     if args.engine == "quickumls":

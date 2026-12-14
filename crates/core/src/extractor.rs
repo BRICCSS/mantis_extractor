@@ -30,7 +30,8 @@ use crate::{
 /// fixed in each index (R8.4).
 #[derive(Clone, Debug)]
 pub struct SourceOptions {
-    /// Inclusive retrieval threshold in [0, 1]. Defaults to 0.7.
+    /// Inclusive retrieval threshold in [0, 1]. Defaults to
+    /// [`DEFAULT_THRESHOLD`](crate::DEFAULT_THRESHOLD) (0.9).
     pub threshold: f64,
     /// Retrieval and reporting measure (default Jaccard).
     pub measure: Measure,
@@ -58,7 +59,7 @@ pub struct SourceOptions {
 impl Default for SourceOptions {
     fn default() -> Self {
         Self {
-            threshold: 0.7,
+            threshold: crate::DEFAULT_THRESHOLD,
             measure: Measure::Jaccard,
             window: 5,
             min_match_length: 3,

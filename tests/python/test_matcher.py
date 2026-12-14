@@ -1,5 +1,6 @@
 """Exercise the public Python API against the shared synthetic RRF vocabulary."""
 
+import inspect
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from math import sqrt
@@ -8,11 +9,12 @@ from typing import Literal
 
 import pytest
 
-from speed_metal_oxide import ConceptMatch, Matcher
+from speed_metal_oxide import ConceptMatch, Matcher, Source, _core
 
 FIXTURES = Path(__file__).resolve().parents[2] / "crates/core/tests/fixtures/synthetic"
 CONSO = FIXTURES / "MRCONSO.RRF"
 STY = FIXTURES / "MRSTY.RRF"
+DEFAULT_THRESHOLD = 0.9
 
 
 @pytest.fixture(scope="module")
@@ -344,3 +346,19 @@ def test_span_after_space_and_mark_starts_at_the_mark(matcher: Matcher) -> None:
     groups = matcher.match(text, threshold=0.7, best_match=False, accepted_categories=["T903"])
     spans = sorted((g[0].start, g[0].end, g[0].text) for g in groups)
     assert spans == [(2, 10, "\u200espindle"), (3, 10, "spindle"), (3, 12, "spindle b")]
+
+
+def test_default_threshold_is_the_cores_in_every_python_interface() -> None:
+    # D12 item 6: the default is 0.9, not QuickUMLS's 0.7. The signatures repeat the core's
+    # value, so this fails if one of them drifts.
+    core = _core._DEFAULT_THRESHOLD  # pyright: ignore[reportPrivateUsage]
+    assert core == DEFAULT_THRESHOLD
+    for signature in (inspect.signature(Matcher.match), inspect.signature(Source)):
+        assert signature.parameters["threshold"].default == core
+
+
+def test_default_threshold_drops_a_match_that_07_keeps(matcher: Matcher) -> None:
+    # D12 item 6: "spindles" against "spindle" scores 0.833, kept at QuickUMLS's 0.7 only.
+    text = "Unfurl amber spindles."
+    assert "C9000003" in [e.concept_id for g in matcher.match(text, threshold=0.7) for e in g]
+    assert "C9000003" not in [e.concept_id for g in matcher.match(text) for e in g]

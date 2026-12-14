@@ -702,8 +702,14 @@ def test_existing_span_group_is_appended_to() -> None:
 
 def test_ents_mode_takes_first_entry_and_skips_overlaps(other: tuple[Path, Path]) -> None:
     # §3, reference §6: the first entry of each group; spans overlapping one already added are
-    # skipped. cross_source defaults to source order in ents mode (Q8).
-    nlp = pipeline(two_sources(other, result_type="ents"))
+    # skipped. cross_source defaults to source order in ents mode (Q8). At QuickUMLS's 0.7, not
+    # the default 0.9 (D12 item 6): "Oakridge" scores 0.714 against the case-sensitive "oakridge".
+    nlp = pipeline(
+        {
+            "sources": {"synthetic": rrf(threshold=0.7), "other": rrf(*other, threshold=0.7)},
+            "result_type": "ents",
+        }
+    )
     doc = nlp(TEXT)
     assert "medspacy_spans" not in group_names(doc)
     ents = list(doc.ents)
@@ -1233,3 +1239,13 @@ def test_error_messages_contain_no_text(synthetic_index: Path) -> None:
         warnings.simplefilter("always")
         pipe(doc)
     assert all(SECRET not in str(w.message) for w in caught)
+
+
+def test_a_source_without_a_threshold_uses_the_default_09() -> None:
+    # D12 item 6: "spindles" against "spindle" scores 0.833, kept at QuickUMLS's 0.7 only.
+    def labels(settings: dict[str, object]) -> list[str]:
+        nlp = pipeline({"sources": {"umls": rrf() | settings}, "result_type": "ents"})
+        return [span.label_ for span in nlp("Unfurl amber spindles.").ents]
+
+    assert "C9000003" in labels({"threshold": 0.7})
+    assert "C9000003" not in labels({})

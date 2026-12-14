@@ -146,6 +146,8 @@ $PY tools/compare/time_spacy.py batches --text medmentions --count 2000 --size 0
 
 These take about 6, 8, 3 and 47 minutes. `batches` runs `nlp.pipe` at batch sizes 1, 32, 128 and 1,000 (`--batch-sizes`) in both result types, one process each, and reports time and peak memory.
 
+**At the new default threshold (M10b).** `agreement_umls.py` and `time_spacy.py` take `--threshold` for both engines (0.7 if omitted, the value of the committed M6 and M10a results). M10b repeated the agreement, the timings above and the M6 timings with `--threshold 0.9`; on UMLS each took a fifth of its time at 0.7 or less. Results: [umls-2026AB-agreement-j0.9.md](results/umls-2026AB-agreement-j0.9.md), [umls-2026AB-spacy-j0.9.md](results/umls-2026AB-spacy-j0.9.md) and [spacy-timing-j0.9.md](results/spacy-timing-j0.9.md). Each agreement run saves its threshold, and `compare` refuses two runs with different thresholds (runs saved before M10b count as 0.7). At 0.9 most differences get the label *threshold* (D12 item 4): QuickUMLS's SimString drops a candidate whose retrieval Jaccard is exactly the threshold.
+
 **Before committing results**, check them for UMLS strings:
 
 ```console
