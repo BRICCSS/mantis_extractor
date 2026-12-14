@@ -1,6 +1,6 @@
 # M10b: Raise the default threshold, then re-run the experiments that used it
 
-**Status:** Proposed (2026-12-13). Part A can start now. Part B starts after the maintainer chooses the new default. Part C starts after Part B is committed. Part B should land before the first release (M10), because a default is part of the public interface and changing it after release would break users' results.
+**Status:** Done (2026-12-13). The default is 0.9 (Decisions, item 3), included in the 0.0.2 draft-release wheels. Notes: [M10b-default-threshold.md](../notes/M10b-default-threshold.md). The maintainer confirmed the Part A examples on 2026-12-14. Part B was to land before the first release (M10), because a default is part of the public interface and changing it after release would break users' results.
 **Assigned to:** whichever agent the maintainer chooses, one part at a time, each part its own commit (local mode, on the maintainer's machine, which holds MIMIC-IV-Note, MedMentions, the UMLS indexes and the saved M7, X1 and X2 runs).
 **Read first:**
 - [AGENTS.md](../../AGENTS.md)

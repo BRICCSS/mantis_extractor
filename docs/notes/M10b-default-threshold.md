@@ -105,7 +105,7 @@ Exact F1 on the test split with the default options (M7a Part B), by threshold: 
 
 ### Questions
 
-1. **Do you confirm the three examples,** and may the notes show their matched strings? Each is one or two common words, with no identifiers. (The README and the threshold guide now quote them, as the maintainer asked in Part B.)
+1. ~~Do you confirm the three examples, and may the notes show their matched strings?~~ Confirmed 2026-12-14 by the maintainer. The README and the threshold guide quote them, as asked in Part B.
 2. ~~New default T~~ Decided 2026-12-13: 0.9.
 
 ### Literature review
@@ -255,7 +255,7 @@ All runs at Jaccard 0.9 finished within their limits. The whole series took 2 h 
 
 - **The component's lead grows, the pipeline's shrinks.** At 0.9 the matcher is no longer most of the pipeline: this component is 27–28% of a document's time on UMLS, medspaCy's 64–67%. The rest of the pipeline is the same for both, so the whole pipeline gains less.
 - **Dice is the outlier:** QuickUMLS takes four times as long for Dice as for Cosine at 0.9, while Speed Metal Oxide takes the same time for both. Not investigated.
-- **Overlap at 0.9 is still too slow for full UMLS** on either engine: 1.2 s per title and 20 s per abstract for Speed Metal Oxide, about five and three times as fast as QuickUMLS. This bears on M10a Question 2 (warning against Overlap on full UMLS); not changed here.
+- **Overlap at 0.9 is still too slow for full UMLS** on either engine: 1.2 s per title and 20 s per abstract for Speed Metal Oxide, about five and three times as fast as QuickUMLS. This bore on M10a Question 2 (warning against Overlap on full UMLS); the maintainer decided on 2026-12-14 that no warning is needed.
 
 **Agreement (R8.9).** No unexplained differences at 0.9, as at 0.7. The rounding in D12 item 4 accounts for 995 differences with best match and 1,197 without: Speed Metal Oxide keeps 377 spans and extra concepts at 820 shared spans that QuickUMLS's SimString drops, and QuickUMLS finds nothing Speed Metal Oxide misses. With best match, 44 spans found by QuickUMLS alone lost to one of those extra candidates in Speed Metal Oxide's selection. Re-labelling the saved 0.7 runs gives M10a's totals exactly.
 

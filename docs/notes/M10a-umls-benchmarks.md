@@ -186,6 +186,7 @@ Each prediction has a new 2026-12-10 row in [performance-predictions.md](perform
 
 - **Question 1 (2026-12-10, maintainer):** yes. A profiling pass on full UMLS comes before the migration guide. M6.5 should come late in the plan, so the guide quotes numbers after any tuning that follows. The profiling task is [M8b](../tasks/M8b-umls-profiling.md).
 - **Question 2 (2026-12-10, maintainer):** deferred. Whether the docs warn against Overlap, Cosine and Dice at 0.7 on full UMLS is decided at a later stage, closer to the migration guide.
+- **Question 2 (2026-12-14, maintainer):** no warning. The docs don't need to warn against Overlap, Cosine or Dice on full UMLS. Evidence at the time: Overlap at 0.9 still took about 20 s per abstract ([M10b notes](M10b-default-threshold.md), Part C).
 
 ## Suggested next steps
 
