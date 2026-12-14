@@ -55,7 +55,7 @@ In a `medspacy.load()` pipeline matching every English UMLS 2026AB concept at Ja
 | QuickUMLS (our benchmark) | 2,000 (sample) | 24 | 121 s | 1× |
 | Speed Metal Oxide (our benchmark) | 2,000 (sample) | 24 | 11.2 s | 10.8× |
 | Speed Metal Oxide (our benchmark) | 2,653,149 (all) | 24 | 51.1 min | |
-| QuickUMLS (projected from the sample) | 2,653,149 (all) | 24 | about 14 hours, not run | |
+| QuickUMLS (projected from the sample) | 2,653,149 (all) | 24 | estimated about 14 hours, not run | |
 
 Both engines ran in the same pipeline with the same settings and found nearly the same mentions (totals within 0.15%). The sample is 1,000 notes of each type. On one core, QuickUMLS was 13.1× slower on it.
 
