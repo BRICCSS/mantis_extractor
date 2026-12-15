@@ -25,16 +25,22 @@ Pick the wheel for your platform from the release's files:
 | Linux x86_64 (glibc 2.28 or later: RHEL 8, Ubuntu 20.04, Debian 11 and newer) | `manylinux_2_28_x86_64.whl` |
 | Linux aarch64 (same glibc) | `manylinux_2_28_aarch64.whl` |
 
-Download it from the release page while signed in to GitHub (or with `gh release download <tag> -R burgersmoke/speed_metal_oxide -p "*win_amd64.whl"`), then install it into a virtual environment:
+While the repository is private, pip can't sign in to GitHub, even on a machine where you are signed in to GitHub in a browser, so download the wheel first and then install the file:
+
+1. In a browser, sign in to GitHub and open the [releases page](https://github.com/burgersmoke/speed_metal_oxide/releases).
+2. Under the release you want, expand **Assets** and click the wheel for your platform. It downloads to your Downloads folder.
+3. Install the downloaded file into a virtual environment, giving pip its full path:
 
 ```
 python -m venv .venv
 .venv\Scripts\activate          # macOS and Linux: source .venv/bin/activate
-pip install speed_metal_oxide-<version>-cp311-abi3-win_amd64.whl
-pip install "speed_metal_oxide-<version>-cp311-abi3-win_amd64.whl[spacy]"   # with the spaCy component
+pip install "%USERPROFILE%\Downloads\speed_metal_oxide-<version>-cp311-abi3-win_amd64.whl"
+pip install "%USERPROFILE%\Downloads\speed_metal_oxide-<version>-cp311-abi3-win_amd64.whl[spacy]"   # with the spaCy component
 ```
 
-If the repository is public, `pip install <URL of the wheel>` works too; the release notes list each URL. While it is private, pip can't sign in to GitHub, so download the file first. The release's `.tar.gz` is the source distribution: building it needs a Rust toolchain (and the MSVC Build Tools on Windows), so use a wheel.
+On macOS and Linux the path is `~/Downloads/<wheel file name>`. In PowerShell, write `$env:USERPROFILE` in place of `%USERPROFILE%`. With the GitHub CLI installed, `gh release download <tag> -R burgersmoke/speed_metal_oxide -p "*win_amd64.whl"` downloads the wheel in place of steps 1 and 2.
+
+Once the repository is public, `pip install <URL of the wheel>` works in one step; the release notes list each URL. The release's `.tar.gz` is the source distribution: building it needs a Rust toolchain (and the MSVC Build Tools on Windows), so use a wheel.
 
 ## Quick example
 
@@ -196,6 +202,17 @@ The [spaCy migration guide](docs/guides/migrating-from-medspacy-quickumls.md) in
 ## Default threshold
 
 The default Jaccard threshold is **0.9**, not QuickUMLS's 0.7. Lower thresholds let in many false positives: at 0.7, MIMIC-IV notes had "There" matched to *Therea*, a genus of insects, 4,277 times in 2,000 notes, and "nondistended" matched to the opposite finding *Dilated*. Even 0.9 lets "Preadmission" through as *Readmission*. You can set any threshold per source, including 0.7 to match QuickUMLS. We chose to start at a higher value like 0.9 and let users lower it. [Choosing a threshold](docs/guides/choosing-a-threshold.md) has the evidence and the [studies that chose 0.9 on purpose](docs/guides/choosing-a-threshold.md#studies-that-chose-09-on-purpose).
+
+## Similarity measures
+
+| Measure | Config name |
+|---|---|
+| Jaccard (default) | `jaccard` |
+| Dice | `dice` |
+| Cosine | `cosine` |
+| Overlap | `overlap` |
+
+[Similarity measures](docs/guides/similarity-measures.md) has the formulas and where to set them.
 
 ## Inspiration and credits
 
