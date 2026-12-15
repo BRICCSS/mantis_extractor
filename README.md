@@ -14,7 +14,7 @@ The project is in early development. It is written with help from coding agents,
 
 ## Installing before the PyPI release
 
-Speed Metal Oxide isn't on PyPI yet. Each [GitHub release](https://github.com/burgersmoke/speed_metal_oxide/releases) has prebuilt wheels for Python 3.11 and later, so installing needs no compiler, no Rust and no admin rights. Python itself can be a per-user install: the python.org installer with "Install for me only", or `uv python install 3.12`.
+Speed Metal Oxide isn't on PyPI yet. Each [GitHub release](https://github.com/BRICCSS/speed_metal_oxide/releases) has prebuilt wheels for Python 3.11 and later, so installing needs no compiler, no Rust and no admin rights. Python itself can be a per-user install: the python.org installer with "Install for me only", or `uv python install 3.12`.
 
 Pick the wheel for your platform from the release's files:
 
@@ -27,7 +27,7 @@ Pick the wheel for your platform from the release's files:
 
 While the repository is private, pip can't sign in to GitHub, even on a machine where you are signed in to GitHub in a browser, so download the wheel first and then install the file:
 
-1. In a browser, sign in to GitHub and open the [releases page](https://github.com/burgersmoke/speed_metal_oxide/releases).
+1. In a browser, sign in to GitHub and open the [releases page](https://github.com/BRICCSS/speed_metal_oxide/releases).
 2. Under the release you want, expand **Assets** and click the wheel for your platform. It downloads to your Downloads folder.
 3. Install the downloaded file into a virtual environment, giving pip its full path:
 
@@ -38,7 +38,7 @@ pip install "%USERPROFILE%\Downloads\speed_metal_oxide-<version>-cp311-abi3-win_
 pip install "%USERPROFILE%\Downloads\speed_metal_oxide-<version>-cp311-abi3-win_amd64.whl[spacy]"   # with the spaCy component
 ```
 
-On macOS and Linux the path is `~/Downloads/<wheel file name>`. In PowerShell, write `$env:USERPROFILE` in place of `%USERPROFILE%`. With the GitHub CLI installed, `gh release download <tag> -R burgersmoke/speed_metal_oxide -p "*win_amd64.whl"` downloads the wheel in place of steps 1 and 2.
+On macOS and Linux the path is `~/Downloads/<wheel file name>`. In PowerShell, write `$env:USERPROFILE` in place of `%USERPROFILE%`. With the GitHub CLI installed, `gh release download <tag> -R BRICCSS/speed_metal_oxide -p "*win_amd64.whl"` downloads the wheel in place of steps 1 and 2.
 
 Once the repository is public, `pip install <URL of the wheel>` works in one step; the release notes list each URL. The release's `.tar.gz` is the source distribution: building it needs a Rust toolchain (and the MSVC Build Tools on Windows), so use a wheel.
 
