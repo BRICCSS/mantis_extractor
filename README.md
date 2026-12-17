@@ -126,7 +126,11 @@ Follow vocabulary records into the index, or follow a document from tokens to ra
 
 Every vocabulary is read the same way: UTF-8 delimited text files (CSV, TSV, pipe-separated and others) described by a mapping file you write in TOML, which says what each column means. UMLS and RxNorm RRF files use a built-in mapping (`--mrconso` and `--mrsty`). The worked example in [docs/examples/geonames/](docs/examples/geonames/) builds a vocabulary of place names step by step, from the command line, a config file and Python.
 
-With the GeoNames `cities500` index already open and warmed up, Speed Metal Oxide processed **240–289 documents per second** across three corpora at Jaccard 1.0 on one Python thread. [Benchmark results](tools/geonames/results/benchmark.md#matching-r54-r73)
+### Not just for clinical text
+
+Nothing in the matching engine is specific to UMLS. Any table of IDs and names can be a vocabulary: describe its columns in a short TOML mapping file and build an index from it, with no code changes. In the GeoNames example, the 237,769-row `cities500` extract builds into an index in about 1.4 seconds.
+
+On one Python thread, with the index already open and warmed up, the `cities500` index at Jaccard 1.0 processed **240–289 documents per second** across three corpora. These were GeoVirus news articles, MedMentions abstracts, and 1,000 synthetic 200-word documents generated from the GeoNames names themselves. The synthetic documents only measure speed, not accuracy, and matches are not disambiguated, so many are not places. [Benchmark results](tools/geonames/results/benchmark.md#matching-r54-r73)
 
 ## Accuracy on MedMentions
 
