@@ -77,6 +77,17 @@ build_index(
 
 Give the component the `terms.smo` pointer file and keep its generated data file beside it. Relative paths resolve from the process's working directory, including when reloading a saved pipeline. For deployment, ship the index separately and use a path available to every worker. Set `validate=True` on the source to check the index checksum when opening it. Each source needs an index or its own pair of RRF files. Supplying the RRF files builds the vocabulary in memory at pipeline load.
 
+### Use one index on Windows, Linux and macOS
+
+You don't need a separate index for each operating system. The format is designed so that an index built on Windows, Linux or macOS opens on the others, as long as both machines use the same Speed Metal Oxide version. Two guarantees in the Rust documentation support this:
+
+- **Text:** terms and concept IDs are stored as UTF-8, the encoding Rust's [`str`](https://doc.rust-lang.org/std/primitive.str.html) always uses. The size of a character doesn't depend on the operating system.
+- **Numbers:** integers have fixed widths and are stored in little-endian byte order. They are read with [`from_le_bytes`](https://doc.rust-lang.org/std/primitive.u32.html#method.from_le_bytes), which gives the same value on every platform.
+
+QuickUMLS indexes can differ between systems because SimString's Unicode mode [writes C++ wide characters](https://raw.githubusercontent.com/chokkan/simstring/master/include/simstring/simstring.h) (`wchar_t`) to disk. These are typically 2 bytes on Windows and 4 bytes on Linux and macOS.
+
+To move an index, copy both the `.smo` pointer file and the `.smod` data file it names into the same folder. Then run `speed-metal-oxide validate terms.smo` to check the copy.
+
 ## Change the pipeline
 
 The examples use a blank English pipeline so you can try the component in isolation. In your application, place the new factory where the old factory ran, before any component that consumes its entities. Here is a one-source migration that keeps writing to `doc.ents`. The compatibility recipe below also carries over the old matching rules.

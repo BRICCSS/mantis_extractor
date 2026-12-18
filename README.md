@@ -173,6 +173,8 @@ Both engines ran in the same pipeline with the same settings and found nearly th
 
 Indexes are saved as files (milestone M4, `build_index` in Python, `speed-metal-oxide build` in the CLI). They use our own simple layout and are read through memory mapping with the [`memmap2`](https://crates.io/crates/memmap2) crate, so several processes share one index without each loading a private copy. A rebuild writes a new data file and swaps a small pointer file; running processes pick it up with `reload`. The layout is described in [docs/notes/M4-index-format.md](docs/notes/M4-index-format.md).
 
+Index files are designed to be portable: one built on Windows, Linux or macOS can be [used on the others](docs/guides/migrating-from-medspacy-quickumls.md#use-one-index-on-windows-linux-and-macos) with the same Speed Metal Oxide version.
+
 The widely used `memmap2` crate was selected with a layout controlled by this repo because the combination kept private memory low, matched in-memory query speed in testing, and allows decisions of when a format change requires a rebuild. [Full decision and benchmark evidence](docs/decisions.md#d4-index-file-format-and-rust-crates)
 
 Limits: IDs are stored as 32-bit integers to halve the memory they use.
