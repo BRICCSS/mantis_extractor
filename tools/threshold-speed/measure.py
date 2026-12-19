@@ -16,6 +16,13 @@ logical CPU 2. Each run has a time limit (default 45 minutes, the maintainer's c
 an alert goes to stderr and target/x2/alerts.log as soon as a run, or the whole step, passes
 1.5 times its estimate from pilot.json. Runs already complete are skipped, so `run` resumes.
 Run order and times go to target/x2/measure.json; each run's stderr to target/x2/logs.
+
+`--series builds` (task X3) runs QuickUMLS once and Speed Metal Oxide once per `--build
+NAME=SITE[@FILTER]`, all in one shuffled order with the same repeats. SITE is a folder that holds
+one installed wheel; it goes first on PYTHONPATH. FILTER sets SMO_X3_FILTER, which X3's
+experimental build reads. Each engine or build has its own folder under --work, laid out as
+target/x2; `collect.py builds` pairs them. `--deadline` starts no run whose estimate ends later,
+and `--wait-idle` waits for an idle CPU before each run and records the load.
 """
 
 from __future__ import annotations
@@ -219,8 +226,124 @@ def prepare(args: argparse.Namespace) -> None:
     print(json.dumps(setup["environments"], indent=1), file=sys.stderr)
 
 
+def prepare_builds(args: argparse.Namespace) -> None:
+    """One folder per engine and build under --work, with X2's inputs, estimates and setup."""
+    source, work = args.source, args.work
+    names = ["quickumls", *(b["name"] for b in args.build)]
+    for name in names:
+        for part in ("medmentions", "medmentions-r2"):
+            (work / name / part).mkdir(parents=True, exist_ok=True)
+            for file in ("docs.spacy", "docs.json"):
+                shutil.copy2(source / part / file, work / name / part / file)
+        shutil.copytree(source / "mimic/samples", work / name / "mimic/samples", dirs_exist_ok=True)
+        shutil.copy2(source / "medmentions-tokens.json", work / name)
+    shutil.copy2(source / "pilot.json", work)
+    setup = common.read_json(source / "setup.json")
+    # The environments hold no wheel of ours that is used here: every build comes from its folder.
+    setup["environments"] = {
+        env: {k: v for k, v in versions.items() if k != "speed_metal_oxide"}
+        for env, versions in setup["environments"].items()
+    }
+    setup["commit"] = git("rev-parse", "HEAD")
+    setup["uncommitted_changes_outside_tools"] = [
+        line[3:]
+        for line in git("status", "--porcelain").splitlines()
+        if not line[3:].startswith(("tools/", "docs/notes/"))
+    ]
+    setup.pop("wheel", None)
+    setup["builds"] = {
+        b["name"]: {
+            "filter": b["filter"],
+            "extension_sha256": [
+                sha256(p) for p in sorted((Path(b["site"]) / "speed_metal_oxide").glob("_core*"))
+                if p.suffix in (".pyd", ".so")
+            ],
+        }
+        for b in args.build
+    }  # fmt: skip
+    setup["indexes"]["smo"] = index_files(ROOT / args.smo_index)
+    setup["settings"]["time_limit_seconds"] = args.time_limit
+    common.write_json(work / "setup.json", setup)
+
+
 COMPAT = "smo-compat"  # Speed Metal Oxide with QuickUMLS's span and entry-order rules
 COMPAT_FACTOR = 1.2  # estimate: compat runs take about this much longer than the defaults
+FILTER_VARIABLE = "SMO_X3_FILTER"  # read by X3's experimental build only
+IDLE_PERCENT = 5.0
+IDLE_WAIT = 120.0  # seconds to wait for an idle CPU before a run starts anyway
+OUT_OF_TIME = 75  # exit code: stopped before a run that would end after --deadline
+
+
+def parse_build(text: str) -> dict[str, Any]:
+    """NAME=SITE[@FILTER], as given to --build."""
+    name, _, rest = text.partition("=")
+    site, _, tag = rest.partition("@")
+    if not name.isalnum() or name == "quickumls" or not site:
+        raise argparse.ArgumentTypeError("expected NAME=SITE[@FILTER], NAME letters and digits")
+    return {"name": name, "site": site, "filter": tag or None}
+
+
+def plan_builds(names: list[str]) -> list[dict[str, Any]]:
+    """QuickUMLS and every build in every cell at every threshold, then the repeats; shuffled."""
+    engines = [("quickumls", None), *(("smo", name) for name in names)]
+
+    def runs(thresholds: tuple[float, ...], repeat: int) -> list[dict[str, Any]]:
+        return [
+            {"cell": c, "engine": e, "build": b, "threshold": t, "repeat": repeat}
+            for c in common.CELLS
+            for e, b in engines
+            for t in thresholds
+        ]
+
+    main, again = runs(common.THRESHOLDS, 1), runs(common.REPEATED, 2)
+    random.Random(f"{common.SEED}-builds").shuffle(main)
+    random.Random(f"{common.SEED}-builds-repeats").shuffle(again)
+    return main + again
+
+
+def run_work(work: Path, item: dict[str, Any]) -> Path:
+    """The folder a run writes to: --work, or the engine's or build's own one under it."""
+    return work / (item["build"] or item["engine"]) if "build" in item else work
+
+
+def build_environment(env: dict[str, str], build: dict[str, Any] | None) -> dict[str, str]:
+    """Select a build: its folder first on PYTHONPATH, and its filter data if it has any."""
+    out = dict(env)
+    out.pop(FILTER_VARIABLE, None)
+    if build is None:
+        return out
+    site = str(Path(build["site"]).resolve())
+    out["PYTHONPATH"] = os.pathsep.join(p for p in (site, env.get("PYTHONPATH", "")) if p)
+    if build["filter"]:
+        out[FILTER_VARIABLE] = build["filter"]
+    return out
+
+
+def cpu_load() -> float | None:
+    """The whole machine's CPU load in percent over one second (Windows), else None."""
+    if sys.platform != "win32":
+        return None
+    query = (
+        "(Get-Counter '\\Processor(_Total)\\% Processor Time' -SampleInterval 1)"
+        ".CounterSamples[0].CookedValue.ToString([cultureinfo]::InvariantCulture)"
+    )
+    found = subprocess.run(
+        ["powershell", "-NoProfile", "-Command", query], capture_output=True, text=True, check=False
+    )
+    try:
+        return round(float(found.stdout.strip()), 1)
+    except ValueError:
+        return None
+
+
+def wait_idle() -> float | None:
+    """Wait up to IDLE_WAIT for the CPU to be idle; the load the run starts at."""
+    started = time.perf_counter()
+    while True:
+        load = cpu_load()
+        if load is None or load <= IDLE_PERCENT or time.perf_counter() - started > IDLE_WAIT:
+            return load
+        time.sleep(2)
 
 
 def plan(series: str = "main") -> list[dict[str, Any]]:
@@ -255,15 +378,17 @@ def estimate_of(estimates: dict[str, float], item: dict[str, Any]) -> float:
     """The pilot's estimate for a run; compat runs scale Speed Metal Oxide's."""
     if item["engine"] == COMPAT:
         return COMPAT_FACTOR * estimates[run_name(item | {"engine": "smo", "repeat": 1})]
-    return estimates[run_name(item | {"repeat": 1})]
+    return estimates[run_name(item | {"repeat": 1, "build": None})]
 
 
 def run_name(item: dict[str, Any]) -> str:
-    name = f"{item['cell']}-{item['engine']}-{common.threshold_name(item['threshold'])}"
+    engine = f"{item['engine']}-{item['build']}" if item.get("build") else item["engine"]
+    name = f"{item['cell']}-{engine}-{common.threshold_name(item['threshold'])}"
     return name + (f"-r{item['repeat']}" if item["repeat"] > 1 else "")
 
 
 def is_complete(work: Path, item: dict[str, Any]) -> bool:
+    work = run_work(work, item)
     if item["cell"] == "A":
         path = collect.accuracy_path(work, item["engine"], item["threshold"], item["repeat"])
         return path.exists() and common.read_json(path)["meta"]["complete"]
@@ -278,14 +403,13 @@ def command(args: argparse.Namespace, item: dict[str, Any], estimate: float) -> 
     engine, threshold = item["engine"], str(item["threshold"])
     compat = ["--compat"] if engine == COMPAT else []
     engine = "smo" if engine == COMPAT else engine
+    folder = run_work(args.work, item)
     if item["cell"] == "A":
-        work = args.work / (
-            "medmentions" if item["repeat"] == 1 else f"medmentions-r{item['repeat']}"
-        )
+        work = folder / ("medmentions" if item["repeat"] == 1 else f"medmentions-r{item['repeat']}")
         return [
             str(args.python_a), "tools/accuracy/run.py", "run",
             "--engine", engine,
-            "--index", QUICKUMLS_INDEX if engine == "quickumls" else SMO_INDEX,
+            "--index", QUICKUMLS_INDEX if engine == "quickumls" else args.smo_index,
             "--label", "all", "--filter", "none", "--work", str(work),
             "--thresholds", threshold, "--count", str(args.sizes["A"]),
             "--budget", str(int(args.time_limit)), "--step-limit", "0", "--affinity", AFFINITY,
@@ -294,11 +418,11 @@ def command(args: argparse.Namespace, item: dict[str, Any], estimate: float) -> 
     index = (
         ["--quickumls-index", QUICKUMLS_INDEX]
         if engine == "quickumls"
-        else ["--smo-index", SMO_INDEX]
+        else ["--smo-index", args.smo_index]
     )
     return [
         str(args.python_mimic), "tools/mimic/run.py", "threshold",
-        "--work", str(args.work / "mimic"), "--engine", engine, *index,
+        "--work", str(folder / "mimic"), "--engine", engine, *index,
         "--threshold", threshold, "--file", common.MIMIC_FILE[item["cell"]],
         "--repeat", str(item["repeat"]),
         "--time-limit", str(int(args.time_limit)), "--estimate", str(int(estimate)),
@@ -313,7 +437,7 @@ def alert(work: Path, message: str) -> None:
         handle.write(line + "\n")
 
 
-def run_all(args: argparse.Namespace) -> None:
+def run_all(args: argparse.Namespace) -> None:  # noqa: PLR0915 - one loop, end to end
     work: Path = args.work
     pilot = common.read_json(work / "pilot.json")
     args.sizes = common.read_json(work / "setup.json")["sizes"]
@@ -321,7 +445,8 @@ def run_all(args: argparse.Namespace) -> None:
     log_path = work / ("measure.json" if args.series == "main" else f"measure-{args.series}.json")
     record = common.read_json(log_path) if log_path.exists() else {"runs": []}
     record.setdefault("started_utc", now_utc())
-    items = plan(args.series)
+    builds = {b["name"]: b for b in args.build}
+    items = plan_builds(list(builds)) if args.series == "builds" else plan(args.series)
     record["order"] = [run_name(i) for i in items]
     total_estimate = sum(estimate_of(estimates, i) for i in items)
     step_started = time.perf_counter()
@@ -333,7 +458,14 @@ def run_all(args: argparse.Namespace) -> None:
         if is_complete(work, item):
             print(f"[{position}/{len(items)}] {name}: already complete", file=sys.stderr)
             continue
+        if args.deadline and time.time() + estimate > args.deadline:
+            alert(work, f"{name} would end after the deadline; stopping before it")
+            raise SystemExit(OUT_OF_TIME)
+        load = wait_idle() if args.wait_idle else None
         python = args.python_a if item["cell"] == "A" else args.python_mimic
+        env = environment(python)
+        if args.series == "builds":
+            env = build_environment(env, builds.get(item["build"]))
         started_utc = now_utc()
         started = time.perf_counter()
         print(
@@ -346,13 +478,13 @@ def run_all(args: argparse.Namespace) -> None:
             process = subprocess.Popen(
                 command(args, item, estimate),
                 cwd=ROOT,
-                env=environment(python),
+                env=env,
                 stdout=log,
                 stderr=subprocess.STDOUT,
             )
             alerted = False
             while process.poll() is None:
-                time.sleep(POLL_SECONDS)
+                time.sleep(args.poll)
                 elapsed = time.perf_counter() - started
                 if not alerted and elapsed > OVERRUN * estimate:
                     alerted = True
@@ -376,6 +508,8 @@ def run_all(args: argparse.Namespace) -> None:
             "estimate_seconds": round(estimate, 1),
             "exit_code": process.returncode,
         }
+        if load is not None:
+            entry["cpu_load_before_percent"] = load
         record["runs"].append(entry)
         common.write_json(log_path, record)
         print(
@@ -399,12 +533,30 @@ def main() -> None:
     parser.add_argument("--python-mimic", type=Path, help="smo-compare-p6's python (cells B, C)")
     parser.add_argument("--time-limit", type=float, default=TIME_LIMIT, help="seconds per run")
     parser.add_argument(
-        "--series", choices=("main", "compat"), default="main", help="for run and plan"
+        "--series", choices=("main", "compat", "builds"), default="main", help="for run and plan"
     )
+    parser.add_argument(
+        "--build", type=parse_build, action="append", default=[], metavar="NAME=SITE[@FILTER]",
+        help="with --series builds: a Speed Metal Oxide build to run (repeat the option)",
+    )  # fmt: skip
+    parser.add_argument(
+        "--source", type=Path, default=WORK, help="prepare --series builds: X2's work folder"
+    )
+    parser.add_argument("--smo-index", default=SMO_INDEX, help="default: M10a's UMLS index")
+    parser.add_argument("--deadline", type=float, help="start no run that would end later (epoch)")
+    parser.add_argument("--wait-idle", action="store_true", help="wait for an idle CPU before runs")
+    parser.add_argument("--poll", type=float, default=POLL_SECONDS, help="seconds between checks")
     args = parser.parse_args()
+    if (args.series == "builds") != bool(args.build):
+        parser.error("--series builds and --build go together")
     if args.command == "plan":
-        for position, item in enumerate(plan(args.series), start=1):
+        names = [b["name"] for b in args.build]
+        items = plan_builds(names) if args.series == "builds" else plan(args.series)
+        for position, item in enumerate(items, start=1):
             print(position, run_name(item))
+        return
+    if args.command == "prepare" and args.series == "builds":
+        prepare_builds(args)
         return
     if not args.python_a or not args.python_mimic:
         parser.error("give --python-a and --python-mimic")

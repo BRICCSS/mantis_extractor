@@ -17,6 +17,13 @@ report on what went wrong).
 
     uv run python tools/threshold-speed/collect.py
     python tools/threshold-speed/collect.py tokens   # in smo-compare, once, before collecting
+
+`builds` (task X3) reads a `measure.py run --series builds` work folder: one X2 report per build
+against the shared QuickUMLS runs, in <out>/<build>, and a comparison of the builds with each
+other, in <out>/summary.md, builds.csv and manifest.json.
+
+    uv run python tools/threshold-speed/collect.py builds --work target/x3/c1 \
+        --out tools/threshold-speed/results/x3 --builds base lookup filter --task X3
 """
 
 from __future__ import annotations
@@ -28,6 +35,7 @@ import json
 import math
 import random
 import re
+import shutil
 import statistics
 import subprocess
 import sys
@@ -356,13 +364,25 @@ def fmt(value: float, digits: int = 2) -> str:
     return f"{value:.{digits}f}"
 
 
-def summary_md(manifest: dict[str, Any]) -> str:
+TASK_FILES = {"X2": "X2-threshold-speed.md", "X3": "X3-prefix-signature.md"}
+
+
+def task_links(task: str, depth: int) -> str:
+    """Links to a task's files from a results folder `depth` levels below the repository root."""
+    file, up = TASK_FILES[task], "../" * depth
+    return (
+        f"Task: [docs/tasks/{file}]({up}docs/tasks/{file}). "
+        f"Notes: [docs/notes/{file}]({up}docs/notes/{file}). "
+    )
+
+
+def summary_md(manifest: dict[str, Any], build: str | None = None) -> str:
+    task = manifest["task"]
     lines = [
-        "# X2: speed against the Jaccard threshold",
+        f"# {task}: speed against the Jaccard threshold" + (f", build {build}" if build else ""),
         "",
-        "Task: [docs/tasks/X2-threshold-speed.md](../../../../docs/tasks/X2-threshold-speed.md). "
-        "Notes: [docs/notes/X2-threshold-speed.md](../../../../docs/notes/X2-threshold-speed.md). "
-        "Every number here is an aggregate over the documents of a cell; `manifest.json` holds "
+        task_links(task, 5 if build else 4)
+        + "Every number here is an aggregate over the documents of a cell; `manifest.json` holds "
         "them all, with the setup.",
         "",
         "Speedup = total QuickUMLS time / total Speed Metal Oxide time over the same documents, "
@@ -590,7 +610,7 @@ def _steps(manifest: dict[str, Any]) -> list[tuple[str, str]]:
     return [tuple(k.split("-")) for k in first]  # type: ignore[misc]
 
 
-def csv_row(cell: str, threshold: str, row: dict[str, Any]) -> dict[str, Any]:
+def csv_row(cell: str, threshold: str, row: dict[str, Any], task: str = "X2") -> dict[str, Any]:
     """One row of speedup.csv, in plot.py's format plus the interval, median and mentions."""
     return {
         "series": SERIES[cell],
@@ -599,7 +619,7 @@ def csv_row(cell: str, threshold: str, row: dict[str, Any]) -> dict[str, Any]:
         "quickumls_ms": row["quickumls_mean_ms"],
         "smo_ms": row["smo_mean_ms"],
         "documents": row["documents"],
-        "source": SOURCES[cell],
+        "source": SOURCES[cell].replace("X2", task, 1),
         "ci_low": row["ci_low"],
         "ci_high": row["ci_high"],
         "speedup": row["speedup"],
@@ -611,13 +631,16 @@ def csv_row(cell: str, threshold: str, row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def collect(  # noqa: PLR0912 - one collection, end to end
+def collect(  # noqa: PLR0912, PLR0913 - one collection, end to end
     work: Path,
     out: Path,
     *,
     force: bool = False,
     draws: int = DRAWS,
     accepted: str | None = None,
+    task: str = "X2",
+    build: str | None = None,
+    repeat_limit: float = REPEAT_LIMIT,
 ) -> dict[str, Any]:
     cells: dict[str, Any] = {}
     problems: list[str] = []
@@ -644,7 +667,7 @@ def collect(  # noqa: PLR0912 - one collection, end to end
             row = repeat_row(loaded[cell][t], load_cell(work, cell, t, 2))
             repeats[f"{cell}@{common.threshold_name(t)}"] = row
             for engine in common.ENGINES:
-                if abs(row[engine]["difference"]) > REPEAT_LIMIT:
+                if abs(row[engine]["difference"]) > repeat_limit:
                     problems.append(
                         f"repeat of cell {cell}, {engine} at {t:g}: total time differs by "
                         f"{100 * row[engine]['difference']:+.2f}%"
@@ -672,7 +695,7 @@ def collect(  # noqa: PLR0912 - one collection, end to end
     measured = common.read_json(work / "measure.json") if (work / "measure.json").exists() else {}
     pilot = common.read_json(work / "pilot.json") if (work / "pilot.json").exists() else {}
     manifest = {
-        "task": "X2",
+        "task": task,
         "speedup": "total QuickUMLS time / total Speed Metal Oxide time, same documents",
         "timed_quantity": {
             "A": "match time per document recorded by tools/accuracy/run.py",
@@ -715,7 +738,7 @@ def collect(  # noqa: PLR0912 - one collection, end to end
     out.mkdir(parents=True, exist_ok=True)
     common.write_json(out / "manifest.json", manifest)
     csv_rows = [
-        csv_row(cell, t, row)
+        csv_row(cell, t, row, task)
         for cell, info in cells.items()
         for t, row in info["thresholds"].items()
     ]
@@ -739,7 +762,7 @@ def collect(  # noqa: PLR0912 - one collection, end to end
             check=True,
         )  # fmt: skip
     write_csv(out / "length.csv", LENGTH_COLUMNS, pooled)
-    (out / "summary.md").write_text(summary_md(manifest), encoding="utf-8")
+    (out / "summary.md").write_text(summary_md(manifest, build), encoding="utf-8")
     subprocess.run(
         [
             sys.executable,
@@ -750,7 +773,7 @@ def collect(  # noqa: PLR0912 - one collection, end to end
             "--out",
             str(out),
             "--title",
-            "X2",
+            f"{task}, {build}" if build else task,
         ],
         check=True,
     )
@@ -760,6 +783,168 @@ def collect(  # noqa: PLR0912 - one collection, end to end
     if found:
         raise SystemExit("the results check failed")
     print(f"{out.name}: written and checked", file=sys.stderr)
+    return manifest
+
+
+# ---------------------------------------------------------------- builds against each other (X3)
+
+BUILD_COLUMNS = (
+    "cell", "threshold", "build", "documents", "smo_ms", "quickumls_ms", "speedup_over_quickumls",
+    "speedup_over_first_build", "ci_low", "ci_high", "repeat_difference", "same_results",
+)  # fmt: skip
+
+
+def share_quickumls(work: Path, builds: Sequence[str]) -> None:
+    """Put the one set of QuickUMLS runs, and the run records, into every build's folder."""
+    for build in builds:
+        for name in ("medmentions", "medmentions-r2"):
+            (work / build / name / "probe").mkdir(parents=True, exist_ok=True)
+            for path in (work / "quickumls" / name / "probe").glob("quickumls-*.json.gz"):
+                shutil.copy2(path, work / build / name / "probe")
+        for path in (work / "quickumls/mimic/runs").glob("threshold-*-quickumls-*"):
+            shutil.copytree(path, work / build / "mimic/runs" / path.name, dirs_exist_ok=True)
+        for name in ("setup.json", "measure.json", "pilot.json"):
+            if (work / name).exists():
+                shutil.copy2(work / name, work / build)
+
+
+def results_digest(work: Path, cell: str, threshold: float) -> str:
+    """A digest of one run's results: every group in cell A, every note's digest in B and C."""
+    import hashlib  # noqa: PLC0415
+
+    out = hashlib.sha256()
+    if cell == "A":
+        for doc in common.read_json(accuracy_path(work, "smo", threshold))["documents"]:
+            out.update(json.dumps(doc["groups"]).encode())
+    else:
+        folder = mimic_path(work, cell, "smo", threshold) / "shards"
+        for path in sorted(folder.glob("*.json.gz")):
+            shard = common.read_json(path)
+            out.update(json.dumps([shard["rows"], shard["digests"]]).encode())
+    return out.hexdigest()
+
+
+def builds_md(manifest: dict[str, Any], rows: list[dict[str, Any]]) -> str:
+    builds = manifest["builds"]
+    first = builds[0]
+    lines = [
+        f"# {manifest['task']}: the builds against each other and QuickUMLS",
+        "",
+        task_links(manifest["task"], 4)
+        + "One shuffled run order, one pinned core. Each build's own report, in X2's format: "
+        + ", ".join(f"[{b}]({b}/summary.md)" for b in builds)
+        + ".",
+        "",
+        f'Times are means per document. "Over {first}" is {first}\'s total time divided by the '
+        "build's, with a 95% bootstrap interval over documents.",
+        "",
+    ]
+    for cell in common.CELLS:
+        mine = [r for r in rows if r["cell"] == cell]
+        others = builds[1:]
+        lines += [
+            f"## {SERIES[cell]} ({mine[0]['documents']} documents)",
+            "",
+            "| Threshold | QuickUMLS ms | " + " | ".join(f"{b} ms" for b in builds) + " | "
+            + " | ".join(f"{b} over {first}" for b in others) + " | "
+            + " | ".join(f"{b} over QuickUMLS" for b in builds) + " |",
+            "|---:|" + "---:|" * (1 + len(builds) + len(others) + len(builds)),
+        ]  # fmt: skip
+        for t in common.THRESHOLDS:
+            at = {r["build"]: r for r in mine if r["threshold"] == t}
+            cells = [f"{t:.2f}", fmt(at[first]["quickumls_ms"], 1)]
+            cells += [fmt(at[b]["smo_ms"], 2) for b in builds]
+            cells += [
+                f"{fmt(at[b]['speedup_over_first_build'])}{X} "
+                f"({fmt(at[b]['ci_low'])}{DASH}{fmt(at[b]['ci_high'])})"
+                for b in others
+            ]
+            cells += [f"{fmt(at[b]['speedup_over_quickumls'], 1)}{X}" for b in builds]
+            lines.append("| " + " | ".join(cells) + " |")
+        lines.append("")
+    different = [f"{r['cell']} at {r['threshold']:g}, {r['build']}" for r in rows
+                 if not r["same_results"]]  # fmt: skip
+    lines += [
+        "## Checks",
+        "",
+        f"- Results the same as {first}'s in every cell and at every threshold: "
+        + ("yes." if not different else "**no**: " + "; ".join(different) + "."),
+        "",
+        "| Cell | Threshold | " + " | ".join(f"{b}, repeat" for b in builds) + " |",
+        "|---|---:|" + "---:|" * len(builds),
+    ]
+    for cell in common.CELLS:
+        for t in common.REPEATED:
+            found = [
+                next(r for r in rows if (r["cell"], r["threshold"], r["build"]) == (cell, t, b))
+                for b in builds
+            ]
+            lines.append(
+                f"| {cell} | {t:.2f} | "
+                + " | ".join(f"{100 * r['repeat_difference']:+.2f}%" for r in found)
+                + " |"
+            )
+    return "\n".join([*lines, ""])
+
+
+def collect_builds(  # noqa: PLR0913 - the options of one command
+    work: Path,
+    out: Path,
+    builds: Sequence[str],
+    *,
+    force: bool = False,
+    draws: int = DRAWS,
+    accepted: str | None = None,
+    task: str = "X3",
+    repeat_limit: float = REPEAT_LIMIT,
+) -> dict[str, Any]:
+    """Each build's report against QuickUMLS, then the builds against the first one."""
+    share_quickumls(work, builds)
+    for build in builds:
+        collect(
+            work / build, out / build, force=force, draws=draws, accepted=accepted, task=task,
+            build=build, repeat_limit=repeat_limit,
+        )  # fmt: skip
+    rows = []
+    for cell in common.CELLS:
+        for t in common.THRESHOLDS:
+            base = load_cell(work / builds[0], cell, t)
+            wanted = results_digest(work / builds[0], cell, t)
+            for build in builds:
+                mine = load_cell(work / build, cell, t)
+                pairs = common.pair([s for _, s in base], [s for _, s in mine])
+                low, high = bootstrap(pairs, f"builds-{cell}-{t:g}", draws)
+                total = math.fsum(s.seconds for _, s in mine)
+                again = (
+                    math.fsum(s.seconds for _, s in load_cell(work / build, cell, t, 2)) / total - 1
+                    if t in common.REPEATED
+                    else None
+                )
+                rows.append(
+                    {
+                        "cell": cell,
+                        "threshold": t,
+                        "build": build,
+                        "documents": len(mine),
+                        "smo_ms": total / len(mine) * 1000,
+                        "quickumls_ms": math.fsum(q.seconds for q, _ in mine) / len(mine) * 1000,
+                        "speedup_over_quickumls": common.ratio(mine),
+                        "speedup_over_first_build": common.ratio(pairs),
+                        "ci_low": low,
+                        "ci_high": high,
+                        "repeat_difference": again,
+                        "same_results": results_digest(work / build, cell, t) == wanted,
+                    }
+                )
+    manifest = {"task": task, "builds": list(builds), "measurements": rows}
+    common.write_json(out / "manifest.json", manifest)
+    write_csv(out / "builds.csv", BUILD_COLUMNS, rows)
+    (out / "summary.md").write_text(builds_md(manifest, rows), encoding="utf-8")
+    found = check(out)
+    for problem in found:
+        print(f"CHECK: {problem}", file=sys.stderr)
+    if found:
+        raise SystemExit("the results check failed")
     return manifest
 
 
@@ -778,7 +963,12 @@ def tokens(work: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument(
-        "command", nargs="?", choices=("collect", "tokens", "check"), default="collect"
+        "command", nargs="?", choices=("collect", "tokens", "check", "builds"), default="collect"
+    )
+    parser.add_argument("--builds", nargs="+", help="for builds: their names, the baseline first")
+    parser.add_argument("--task", choices=sorted(TASK_FILES), default="X2")
+    parser.add_argument(
+        "--repeat-limit", type=float, default=REPEAT_LIMIT, help="largest change of a repeat"
     )
     parser.add_argument("--work", type=Path, default=WORK)
     parser.add_argument("--out", type=Path, default=RESULTS)
@@ -794,8 +984,18 @@ def main() -> None:
         if problems:
             raise SystemExit(1)
         print(f"{args.out.name}: ok", file=sys.stderr)
+    elif args.command == "builds":
+        if not args.builds:
+            parser.error("builds needs --builds")
+        collect_builds(
+            args.work, args.out, args.builds, force=args.force, accepted=args.accepted,
+            task=args.task, repeat_limit=args.repeat_limit,
+        )  # fmt: skip
     else:
-        collect(args.work, args.out, force=args.force, accepted=args.accepted)
+        collect(
+            args.work, args.out, force=args.force, accepted=args.accepted, task=args.task,
+            repeat_limit=args.repeat_limit,
+        )  # fmt: skip
 
 
 if __name__ == "__main__":

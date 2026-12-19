@@ -4,7 +4,9 @@ Task: [docs/tasks/X3-prefix-signature.md](../tasks/X3-prefix-signature.md). Prop
 
 ## Summary
 
-**The filter doesn't generalize by the task's rule, so Part C wasn't run.** It missed on one of the required comparisons: component time on MIMIC discharge summaries with 8 and 24 workers. Everything else passed.
+**Update, 2026-12-19:** the maintainer decided that the 3× rule shouldn't stop the filter and accepted the larger index, so Part C is being run. C1 is done (see **Part C**). The rest of this summary describes the first night.
+
+**The filter doesn't generalize by the task's rule, so Part C wasn't run that night.** It missed on one of the required comparisons: component time on MIMIC discharge summaries with 8 and 24 workers. Everything else passed.
 
 | Requirement at Jaccard 0.9: at least 3× base | 1 | 8 | 24 | |
 |---|---:|---:|---:|---|
@@ -79,9 +81,28 @@ The last three take as long with the filter as without it, or nearly. They also 
 
 **For whole jobs** the gain is smaller, because the component is only part of the work. On X1's probe sample at 0.9, notes per second rose 2.2×, 1.7× and 1.3× with 1, 8 and 24 workers.
 
-## Part C: not run
+## Part C
 
-The task runs it only if the filter generalizes. C1 to C5 were all skipped for that reason, not for time: 6 h 36 min of the 8 hours were left. Their indexes and inputs are ready under `target/x3/`, and each passed its preflight. C1's tool options were written and tested, then taken out of the tree because nothing here uses them. They are saved as `target/x3/c1-tools.patch`.
+Not run on the first night, because the filter missed the 3× rule. Started on 2026-12-19, after the maintainer dropped that rule.
+
+### C1: speed by threshold
+
+X2's three cells and seven thresholds, with `base`, `lookup`, `filter` (floor 0.7) and QuickUMLS in one shuffled order: 120 runs in 1 h 56 min, one pinned core. Results: [tools/threshold-speed/results/x3/summary.md](../../tools/threshold-speed/results/x3/summary.md).
+
+| Filter's speedup at Jaccard | 0.7 | 0.8 | 0.9 | 1.0 |
+|---|---:|---:|---:|---:|
+| **Over base:** abstracts | 12.5× | 9.4× | 5.1× | 2.8× |
+| Radiology reports | 12.0× | 8.9× | 4.6× | 2.7× |
+| Discharge summaries | 8.6× | 6.2× | 3.5× | 2.2× |
+| **Over QuickUMLS:** abstracts | 43× | 33× | 24× | 17× |
+| Radiology reports | 46× | 40× | 28× | 26× |
+| Discharge summaries | 60× | 67× | 73× | 76× |
+
+- **Same results as `base`** in all 21 cells and thresholds, for both `lookup` and `filter`.
+- **The trend over QuickUMLS changes.** With `base`, the speedup rises with the threshold everywhere, as in X2. With the filter it falls on abstracts and radiology reports, because the filter gains most at low thresholds, and it rises only slightly on discharge summaries.
+- **The timings are noisier than X2's.** The machine was in use for part of the run. Six repeats differ by more than 5%: `lookup` on discharge at 0.7 (+29%), `base` on abstracts at 0.85 (+7%) and radiology at 0.7 (+5%), and QuickUMLS on radiology at 0.85 (−18%) and abstracts at 1.0 (−9%) and 0.7 (−5%). `lookup` on abstracts at 0.75 (0.96× base) has no repeat and doesn't fit its neighbors. The filter's own repeats are within 4.3%. The reported numbers are the first runs, as in X2. The affected cells have not been rerun.
+- **Mention counts against QuickUMLS** differ by 1.1–3.1% at 0.70–0.80, as in X2, where the cause is explained.
+- `collect.py` stops on both of these differences, so the results were written with `--force`.
 
 ## Checks at the end
 
@@ -102,7 +123,7 @@ The task runs it only if the filter generalizes. C1 to C5 were all skipped for t
 
 ## Questions
 
-1. **Should the 3× rule on component time stop the filter?** It fails because of the component's other work, which no lookup can speed up. Matching itself is 6.8× to 8.2× faster. If matching time is what should decide, the filter passes and Part C can run as written. If whole pipelines should decide, speed up the component first (below), then measure again.
+1. **Should the 3× rule on component time stop the filter?** Decided on 2026-12-19: no. The larger index is also accepted. As asked: it fails because of the component's other work, which no lookup can speed up. Matching itself is 6.8× to 8.2× faster. If matching time is what should decide, the filter passes and Part C can run as written. If whole pipelines should decide, speed up the component first (below), then measure again.
 2. **Is 1.3× at 24 workers worth 1.5 GiB per index for MIMIC-sized jobs?** At 0.7 the gain is much larger (8.5× to 12.4× on one worker), so the answer may depend on the thresholds people use.
 
 ## Suggested next steps
