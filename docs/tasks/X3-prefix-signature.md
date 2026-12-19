@@ -58,6 +58,7 @@ Only in the copy under `target/x3/`. Nothing in the repository's `crates/` or `p
 Turn the prototype into something the existing Python tools can run:
 - filter data in its own memory-mapped file beside the index, shared between processes, chosen by an environment variable;
 - one set of filter data per index, not one global;
+- the filter data is optional: with none, matching uses CPMerge and gives the same results (decision 5);
 - no work counters in timed builds.
 
 Then, in this order:
@@ -67,7 +68,7 @@ Then, in this order:
 3. **Floors 0.7, 0.8 and 0.9.** Build the data cut to each floor. Report file size, build time, and speed at 0.7, 0.8, 0.9 and 1.0 for Jaccard, and at 0.7 and 0.9 for Dice and Cosine, on 50 abstracts. Define what the floor means for each measure. Include the variant with one signature per term at the chosen floor.
 4. **Choose the floor:** 0.7 if its speed at Jaccard 0.9 is within 10% of the 0.9 floor's; otherwise the lowest floor that is.
 5. **Threads and processes:** 1, 8 and 24, on the chosen floor.
-6. **Memory:** private and resident per process, open time, and the first match on a cold cache.
+6. **Memory:** private and resident per process, open time, and the first match on a cold cache, with and without the filter data. This shows what leaving it out saves. One check that results are the same without it is enough; don't repeat the other steps or Part C that way.
 7. **MIMIC:** X2's cells B and C at 0.7, 0.9 and 1.0, `base` against `filter`, from the saved samples.
 
 **The filter generalizes if** results are identical to `base` everywhere above, and at Jaccard 0.9 it is at least 3× faster than `base`:
@@ -90,7 +91,7 @@ Only if the filter generalizes. Same settings and protocol as the originals; onl
 
 - **Compare within the night.** Speedups use runs of the same night, because M10b found this machine's speed varies between days. C3 reuses M7's saved QuickUMLS runs for accuracy only, not for a speedup.
 - **Same results:** compare output hashes and mention counts with `base` from the same night, not with X1's hash: the default entry order has changed since. C3's scores must equal `base`'s on a 400-document check.
-- **C5 needs `SMO_MIMIC_DIR`.** If it isn't set, skip C5 and say so.
+- **C5 needs the MIMIC folder.** The maintainer gives it when starting the run; pass it as `--mimic-dir`. Don't write it in any file that could be committed. Without it, skip C5 and say so.
 - **QuickUMLS in parallel** needs one index copy per worker. This task doesn't run it in parallel.
 - **GeoNames (M9) is left out:** its data isn't on this machine, and its numbers come from another one.
 
@@ -130,7 +131,7 @@ Small options in `tools/threshold-speed`, `tools/mimic`, `tools/accuracy`, `tool
 
 ## Notes file
 
-`docs/notes/X3-prefix-signature.md`: **Summary** (readable on its own: did it generalize, which floor, how much faster, what didn't finish), **Setup**, **Part A**, **Part B**, **Part C**, **Deviations** (check `git diff` against this file), **Questions**, **Suggested next steps** (an outline of the library milestone if it passed), and two draft commit messages: one for Part A and one for the experiment. Then stop.
+`docs/notes/X3-prefix-signature.md`: **Summary** (readable on its own: did it generalize, which floor, how much faster, what didn't finish), **Setup**, **Part A**, **Part B**, **Part C**, **Deviations** (check `git diff` against this file), **Questions**, **Suggested next steps** (an outline of the library milestone if it passed, including the option in decision 5), and two draft commit messages: one for Part A and one for the experiment. Then stop.
 
 ## Decisions (maintainer, 2026-12-18)
 
@@ -138,8 +139,9 @@ Small options in `tools/threshold-speed`, `tools/mimic`, `tools/accuracy`, `tool
 2. The floor is chosen by the 10% rule in Part B, step 4.
 3. Part A goes ahead in the same run.
 4. The machine can run for hours, and all other benchmarks can be repeated if the filter generalizes. The maintainer reviews before any commit.
+5. In the library, the filter data will be a build option, on by default. Users who don't want the extra disk space or memory can leave it out and get CPMerge's speed with the same results. That path needs only light testing.
 
 Proposed when the task was written, for the maintainer to confirm by starting it:
 
-5. Eight hours of timed runs at most.
-6. Part C writes new files and leaves the published results alone.
+6. Eight hours of timed runs at most.
+7. Part C writes new files and leaves the published results alone.

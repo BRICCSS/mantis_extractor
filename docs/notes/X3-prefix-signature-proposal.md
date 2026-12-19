@@ -135,3 +135,4 @@ Arguments: mode (0 current, 1 signature per term, 2 signature beside each postin
 2. The rule for choosing the floor stands: 0.7 if speed at 0.9 is within 10% of the 0.9 floor's.
 3. Faster trigram lookup goes ahead in the same task, as a separate part with its own commit.
 4. If the filter generalizes, the existing benchmarks can be repeated with it.
+5. In the library, the extra index data will be a build option, on by default. An index built without it is smaller and matches with CPMerge, with the same results. That path needs only light testing.
