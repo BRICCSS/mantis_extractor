@@ -4,7 +4,7 @@ Task: [docs/tasks/X3-prefix-signature.md](../tasks/X3-prefix-signature.md). Prop
 
 ## Summary
 
-**Update, 2026-12-19:** the maintainer decided that the 3× rule shouldn't stop the filter and accepted the larger index, so Part C is being run. C1 is done (see **Part C**). The rest of this summary describes the first night.
+**Update, 2026-12-19:** the maintainer decided that the 3× rule shouldn't stop the filter and accepted the larger index, so Part C is being run. C1 to C3 are done (see **Part C**): results are identical everywhere, and the filter makes a 30,000-note MIMIC job 2.4× faster on one worker and 1.7× on 24. The rest of this summary describes the first night.
 
 **The filter doesn't generalize by the task's rule, so Part C wasn't run that night.** It missed on one of the required comparisons: component time on MIMIC discharge summaries with 8 and 24 workers. Everything else passed.
 
@@ -87,22 +87,62 @@ Not run on the first night, because the filter missed the 3× rule. Started on 2
 
 ### C1: speed by threshold
 
-X2's three cells and seven thresholds, with `base`, `lookup`, `filter` (floor 0.7) and QuickUMLS in one shuffled order: 120 runs in 1 h 56 min, one pinned core. Results: [tools/threshold-speed/results/x3/summary.md](../../tools/threshold-speed/results/x3/summary.md).
+X2's three cells and seven thresholds, with `base`, `lookup`, `filter` (floor 0.7) and QuickUMLS in one shuffled order: 120 runs in 1 h 56 min, one pinned core, then 13 reruns in 13 min. Results: [tools/threshold-speed/results/x3/summary.md](../../tools/threshold-speed/results/x3/summary.md).
 
 | Filter's speedup at Jaccard | 0.7 | 0.8 | 0.9 | 1.0 |
 |---|---:|---:|---:|---:|
 | **Over base:** abstracts | 12.5× | 9.4× | 5.1× | 2.8× |
 | Radiology reports | 12.0× | 8.9× | 4.6× | 2.7× |
 | Discharge summaries | 8.6× | 6.2× | 3.5× | 2.2× |
-| **Over QuickUMLS:** abstracts | 43× | 33× | 24× | 17× |
+| **Over QuickUMLS:** abstracts | 40× | 33× | 24× | 15× |
 | Radiology reports | 46× | 40× | 28× | 26× |
 | Discharge summaries | 60× | 67× | 73× | 76× |
 
 - **Same results as `base`** in all 21 cells and thresholds, for both `lookup` and `filter`.
 - **The trend over QuickUMLS changes.** With `base`, the speedup rises with the threshold everywhere, as in X2. With the filter it falls on abstracts and radiology reports, because the filter gains most at low thresholds, and it rises only slightly on discharge summaries.
-- **The timings are noisier than X2's.** The machine was in use for part of the run. Six repeats differ by more than 5%: `lookup` on discharge at 0.7 (+29%), `base` on abstracts at 0.85 (+7%) and radiology at 0.7 (+5%), and QuickUMLS on radiology at 0.85 (−18%) and abstracts at 1.0 (−9%) and 0.7 (−5%). `lookup` on abstracts at 0.75 (0.96× base) has no repeat and doesn't fit its neighbors. The filter's own repeats are within 4.3%. The reported numbers are the first runs, as in X2. The affected cells have not been rerun.
+- **Seven points were rerun.** The machine was in use for part of the run, and six repeats differed by more than 5%: `lookup` on discharge at 0.7 (+29%), `base` on abstracts at 0.85 (+7%) and radiology at 0.7 (+5%), and QuickUMLS on radiology at 0.85 (−18%) and abstracts at 1.0 (−9%) and 0.7 (−5%). Both runs of each were repeated on the idle machine, and so was `lookup` on abstracts at 0.75, which has no repeat and had come out slower than `base` (0.96×, now 1.04×). Every repeat is now within 5% (largest: 4.8%). The filter's runs weren't among them. The largest change is QuickUMLS on radiology at 0.85: 65.2 ms instead of 80.2, which lowers the filter's speedup there from 39× to 32×.
 - **Mention counts against QuickUMLS** differ by 1.1–3.1% at 0.70–0.80, as in X2, where the cause is explained.
 - `collect.py` stops on both of these differences, so the results were written with `--force`.
+
+### C2: MIMIC with 1 to 24 workers
+
+X1's scaling sample (10,000 discharge summaries and 20,000 radiology reports) at Jaccard 0.9, in medspaCy's pipeline, not pinned. Wall time of the whole job, start-up included:
+
+| Workers | base | filter | Speedup | Notes per second, base | filter |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 685.2 s | 284.1 s | **2.4×** | 44 | 106 |
+| 2 | | 150.9 s | | | 199 |
+| 4 | | 84.2 s | | | 356 |
+| 8 | | 55.7 s | | | 538 |
+| 16 | | 41.9 s | | | 715 |
+| 24 | 64.4 s | 37.4 s | **1.7×** | 466 | 803 |
+
+- **Same results:** every run, of both builds and at every worker count, has the output hash X1 published for this sample (`bb3d2bedaa17ea40…`).
+- **Component time** falls from 542 to 145 s on one worker (3.7×) and from 1,055 to 388 s over 24 workers (2.7×). By note type at 24 workers, that is 2.5× for discharge summaries and 3.6× for radiology reports, as on the first night.
+- **The gain at 24 workers is larger than the first night's 1.3×,** because that sample was 15 times smaller, so start-up took a larger share of its time.
+- **The filter build scales less well,** 7.6× from 1 to 24 workers against 10.6× for `base`. The job is shorter, so start-up, the tokenizer and the parent process weigh more. Going from 16 to 24 workers saves only about 11%.
+- **Memory** hardly changes at 24 workers: 20.1 GiB private over all workers against 19.9.
+- **X1's probe** (1,000 notes of each type, one pinned worker): component time per note falls from 40.4 to 12.1 ms for discharge summaries (3.3×) and from 7.2 to 1.5 ms for radiology reports (4.9×).
+- **Repeats:** `base` at 24 workers is the median of three runs (64.0–65.4 s), the filter at 24 the median of four and at 16 of three (40.6–42.0 s). The filter's first run at 24 took 44.8 s and the other three 36.2–37.6 s. The slow run is included in the median; its cause wasn't found.
+
+### C3: MedMentions accuracy
+
+M7's seven Speed Metal Oxide configurations at Jaccard 0.7, 0.8, 0.9 and 1.0, all 4,392 documents, with the filter build (28 runs, 21 min). `base` ran on the first 400 documents.
+
+- **Accuracy is unchanged.** Every match group in every document is the same as in the saved CPMerge runs: M7's for `--compat`, and M7a-B's (made with today's entry order) for the other configurations. So every score is the same too. The filter also equals `base` on the 400 documents in all 28 runs.
+- **M7's published table shows lower scores** for the default options at 0.7 to 0.9, because it predates `rank_by_similarity`. That isn't an effect of the filter.
+
+| Match time, filter over base, first 400 documents | 0.7 | 0.8 | 0.9 | 1.0 |
+|---|---:|---:|---:|---:|
+| Same tokens, all sources, no type filter | 12.7× | 9.4× | 5.1× | 3.2× |
+| Own tokenizer, all sources, no type filter | 16.1× | 13.1× | 7.0× | 3.8× |
+| Range over all seven configurations | 11.7–16.2× | 8.5–13.3× | 4.9–7.4× | 3.2–4.3× |
+
+With the filter, matching all 4,392 documents takes 30.1, 14.0, 7.9 and 5.7 s at the four thresholds (same tokens, all sources, no type filter). The sources-only index needed its own filter file.
+
+### C4 and C5
+
+Not run yet.
 
 ## Checks at the end
 
@@ -124,7 +164,7 @@ X2's three cells and seven thresholds, with `base`, `lookup`, `filter` (floor 0.
 ## Questions
 
 1. **Should the 3× rule on component time stop the filter?** Decided on 2026-12-19: no. The larger index is also accepted. As asked: it fails because of the component's other work, which no lookup can speed up. Matching itself is 6.8× to 8.2× faster. If matching time is what should decide, the filter passes and Part C can run as written. If whole pipelines should decide, speed up the component first (below), then measure again.
-2. **Is 1.3× at 24 workers worth 1.5 GiB per index for MIMIC-sized jobs?** At 0.7 the gain is much larger (8.5× to 12.4× on one worker), so the answer may depend on the thresholds people use.
+2. **Is 1.3× at 24 workers worth 1.5 GiB per index for MIMIC-sized jobs?** Decided on 2026-12-19: the size is accepted. C2 since measured 1.7× on a larger sample. As asked: at 0.7 the gain is much larger (8.5× to 12.4× on one worker), so the answer may depend on the thresholds people use.
 
 ## Suggested next steps
 

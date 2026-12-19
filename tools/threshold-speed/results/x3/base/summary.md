@@ -16,22 +16,22 @@ Speedup = total QuickUMLS time / total Speed Metal Oxide time over the same docu
 
 | Threshold | QuickUMLS ms/doc (mean, median) | Speed Metal Oxide ms/doc (mean, median) | Speedup | 95% interval | Median per-document speedup | Mentions (QuickUMLS, SMO) |
 |---:|---:|---:|---:|---:|---:|---:|
-| 0.70 | 316.2, 310.4 | 92.93, 91.06 | 3.40× | 3.37–3.44× | 3.39× | 45,211, 44,219 |
+| 0.70 | 299.3, 294.6 | 92.93, 91.06 | 3.22× | 3.19–3.25× | 3.21× | 45,211, 44,219 |
 | 0.75 | 192.2, 189.8 | 56.80, 55.26 | 3.38× | 3.36–3.41× | 3.38× | 44,348, 43,599 |
 | 0.80 | 117.9, 117.3 | 34.10, 32.81 | 3.46× | 3.42–3.49× | 3.47× | 43,060, 42,601 |
-| 0.85 | 68.5, 67.4 | 18.04, 17.57 | 3.80× | 3.73–3.85× | 3.82× | 41,495, 41,235 |
+| 0.85 | 68.5, 67.4 | 17.84, 17.37 | 3.84× | 3.77–3.89× | 3.86× | 41,495, 41,235 |
 | 0.90 | 45.1, 42.6 | 9.69, 9.54 | 4.65× | 4.45–4.97× | 4.43× | 40,517, 40,485 |
 | 0.95 | 27.0, 26.7 | 5.57, 5.52 | 4.86× | 4.66–5.01× | 4.91× | 40,385, 40,354 |
-| 1.00 | 25.1, 24.2 | 4.23, 4.06 | 5.93× | 5.58–6.21× | 5.85× | 40,379, 40,355 |
+| 1.00 | 22.2, 21.8 | 4.23, 4.06 | 5.24× | 4.95–5.44× | 5.25× | 40,379, 40,355 |
 
 ### B: MIMIC-IV radiology reports (750 documents)
 
 | Threshold | QuickUMLS ms/doc (mean, median) | Speed Metal Oxide ms/doc (mean, median) | Speedup | 95% interval | Median per-document speedup | Mentions (QuickUMLS, SMO) |
 |---:|---:|---:|---:|---:|---:|---:|
-| 0.70 | 237.2, 145.4 | 61.99, 39.39 | 3.83× | 3.78–3.87× | 3.73× | 71,930, 70,290 |
+| 0.70 | 237.2, 145.4 | 61.94, 39.29 | 3.83× | 3.79–3.87× | 3.75× | 71,930, 70,290 |
 | 0.75 | 158.3, 93.6 | 40.00, 25.13 | 3.96× | 3.90–4.02× | 3.81× | 70,790, 69,613 |
 | 0.80 | 105.7, 63.4 | 23.60, 15.04 | 4.48× | 4.39–4.58× | 4.22× | 67,208, 66,491 |
-| 0.85 | 80.2, 44.7 | 13.15, 8.39 | 6.10× | 5.91–6.32× | 5.38× | 65,728, 65,466 |
+| 0.85 | 65.2, 36.6 | 13.15, 8.39 | 4.96× | 4.82–5.14× | 4.49× | 65,728, 65,466 |
 | 0.90 | 44.5, 24.0 | 7.39, 4.65 | 6.02× | 5.76–6.33× | 5.16× | 65,151, 65,061 |
 | 0.95 | 34.7, 17.7 | 4.36, 2.79 | 7.97× | 7.54–8.52× | 6.44× | 64,941, 64,931 |
 | 1.00 | 33.3, 16.7 | 3.47, 2.27 | 9.60× | 9.06–10.21× | 7.54× | 64,927, 64,932 |
@@ -54,8 +54,8 @@ Least-squares slope of log(speedup) on the threshold over the 7 thresholds, with
 
 | Cell | Slope | 95% interval | Factor per 0.05 | S(0.75)/S(0.7) | S(0.8)/S(0.75) | S(0.85)/S(0.8) | S(0.9)/S(0.85) | S(0.95)/S(0.9) | S(1)/S(0.95) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| A: MedMentions abstracts | 1.92 | 1.74 to 2.06 | 1.101 | 0.994 | 1.022 | 1.098 | 1.226 | 1.043 | 1.221 |
-| B: MIMIC-IV radiology reports | 3.18 | 3.00 to 3.37 | 1.173 | 1.034 | 1.132 | 1.362 | 0.987 | 1.324 | 1.204 |
+| A: MedMentions abstracts | 1.77 | 1.59 to 1.90 | 1.093 | 1.050 | 1.022 | 1.110 | 1.213 | 1.043 | 1.079 |
+| B: MIMIC-IV radiology reports | 3.18 | 3.00 to 3.37 | 1.172 | 1.033 | 1.132 | 1.107 | 1.214 | 1.324 | 1.204 |
 | C: MIMIC-IV discharge summaries | 5.63 | 5.50 to 5.74 | 1.325 | 1.193 | 1.299 | 1.371 | 1.410 | 1.367 | 1.191 |
 
 ## Length
@@ -64,20 +64,20 @@ Speedup by length bucket in spaCy tokens (en_core_web_sm tokens in cell A, medsp
 
 | Bucket | Documents | 0.70 | 0.85 | 1.00 |
 |---|---:|---:|---:|---:|
-| under 250 | 665 | 3.57× | 4.70× | 6.67× |
-| 250-1k | 478 | 3.63× | 5.08× | 8.24× |
-| 1k-2.5k | 136 | 5.81× | 11.28× | 24.61× |
-| 2.5k-5k | 117 | 7.51× | 16.51× | 38.56× |
+| under 250 | 665 | 3.47× | 4.09× | 6.34× |
+| 250-1k | 478 | 3.55× | 4.51× | 7.97× |
+| 1k-2.5k | 136 | 5.82× | 11.09× | 24.61× |
+| 2.5k-5k | 117 | 7.51× | 16.50× | 38.56× |
 
 By cell:
 
 | Cell | Bucket | Documents | 0.70 | 0.85 | 1.00 |
 |---|---|---:|---:|---:|---:|
-| A | under 250 | 165 | 3.43× | 3.69× | 6.03× |
-| A | 250-1k | 235 | 3.39× | 3.84× | 5.89× |
-| B | under 250 | 500 | 3.68× | 5.43× | 7.04× |
-| B | 250-1k | 238 | 3.83× | 6.08× | 9.90× |
-| B | 1k-2.5k | 11 | 4.25× | 8.61× | 17.15× |
+| A | under 250 | 165 | 3.21× | 3.74× | 5.14× |
+| A | 250-1k | 235 | 3.23× | 3.89× | 5.28× |
+| B | under 250 | 500 | 3.69× | 4.34× | 7.04× |
+| B | 250-1k | 238 | 3.83× | 4.98× | 9.90× |
+| B | 1k-2.5k | 11 | 4.27× | 6.84× | 17.15× |
 | C | 1k-2.5k | 125 | 6.03× | 11.59× | 25.21× |
 | C | 2.5k-5k | 116 | 7.56× | 16.60× | 38.78× |
 
@@ -87,11 +87,11 @@ Left out (under 10 documents): pooled, 5k and over at 0.70 (4 documents); cell B
 
 | Cell | Threshold | QuickUMLS change | Speed Metal Oxide change | Speedup, first → repeat |
 |---|---:|---:|---:|---:|
-| A | 0.70 | -5.19% | +1.70% | 3.40× → 3.17× |
-| A | 0.85 | +1.44% | +7.17% | 3.80× → 3.59× |
-| A | 1.00 | -8.85% | +3.19% | 5.93× → 5.24× |
-| B | 0.70 | -3.40% | +5.06% | 3.83× → 3.52× |
-| B | 0.85 | -18.44% | +2.42% | 6.10× → 4.86× |
+| A | 0.70 | -1.03% | +1.70% | 3.22× → 3.13× |
+| A | 0.85 | +1.44% | -0.21% | 3.84× → 3.90× |
+| A | 1.00 | +2.23% | +3.19% | 5.24× → 5.19× |
+| B | 0.70 | -3.40% | +0.03% | 3.83× → 3.70× |
+| B | 0.85 | -0.88% | +2.42% | 4.96× → 4.80× |
 | B | 1.00 | -2.66% | -2.36% | 9.60× → 9.57× |
 | C | 0.70 | -4.79% | +1.73% | 7.03× → 6.58× |
 | C | 0.85 | -0.62% | +0.97% | 14.93× → 14.70× |
@@ -110,13 +110,9 @@ Largest mention-count gap between the engines in any cell and threshold: 3.12% (
 - cell C at 0.7: mentions 194317 (QuickUMLS) and 188262 (SMO) differ by 3.12%
 - cell C at 0.75: mentions 191404 (QuickUMLS) and 186984 (SMO) differ by 2.31%
 - cell C at 0.8: mentions 185264 (QuickUMLS) and 182827 (SMO) differ by 1.32%
-- repeat of cell A, quickumls at 0.7: total time differs by -5.19%
-- repeat of cell A, smo at 0.85: total time differs by +7.17%
-- repeat of cell A, quickumls at 1: total time differs by -8.85%
+- repeat of cell A, quickumls at 1: total time differs by +2.23%
 - repeat of cell A, smo at 1: total time differs by +3.19%
 - repeat of cell B, quickumls at 0.7: total time differs by -3.40%
-- repeat of cell B, smo at 0.7: total time differs by +5.06%
-- repeat of cell B, quickumls at 0.85: total time differs by -18.44%
 - repeat of cell B, smo at 0.85: total time differs by +2.42%
 - repeat of cell B, quickumls at 1: total time differs by -2.66%
 - repeat of cell B, smo at 1: total time differs by -2.36%

@@ -6,19 +6,19 @@
    "name": "MedMentions abstracts",
    "thresholds": {
     "0.7": {
-     "ci_high": 3.4446803314100896,
-     "ci_low": 3.367452374389615,
+     "ci_high": 3.253257169323691,
+     "ci_low": 3.19227146802097,
      "documents": 400,
-     "median_speedup": 3.3933884515738404,
-     "quickumls_mean_ms": 316.23204024799634,
-     "quickumls_median_ms": 310.36414991831407,
+     "median_speedup": 3.212794865665658,
+     "quickumls_mean_ms": 299.32272750127595,
+     "quickumls_median_ms": 294.6178000420332,
      "quickumls_mentions": 45211,
-     "quickumls_seconds": 126.49281609919854,
+     "quickumls_seconds": 119.72909100051038,
      "smo_mean_ms": 92.92534800246358,
      "smo_median_ms": 91.060450009536,
      "smo_mentions": 44219,
      "smo_seconds": 37.17013920098543,
-     "speedup": 3.4030762009049735
+     "speedup": 3.221109567363046
     },
     "0.75": {
      "ci_high": 3.4089900989754227,
@@ -51,19 +51,19 @@
      "speedup": 3.4575288842780405
     },
     "0.85": {
-     "ci_high": 3.847699523060991,
-     "ci_low": 3.729907909153238,
+     "ci_high": 3.892076246896758,
+     "ci_low": 3.7721941924646396,
      "documents": 400,
-     "median_speedup": 3.8235396984382666,
+     "median_speedup": 3.8580442602592506,
      "quickumls_mean_ms": 68.4768825021456,
      "quickumls_median_ms": 67.44919996708632,
      "quickumls_mentions": 41495,
      "quickumls_seconds": 27.39075300085824,
-     "smo_mean_ms": 18.04128100251546,
-     "smo_median_ms": 17.568950017448515,
+     "smo_mean_ms": 17.841695247916505,
+     "smo_median_ms": 17.372099973727018,
      "smo_mentions": 41235,
-     "smo_seconds": 7.2165124010061845,
-     "speedup": 3.7955665394601414
+     "smo_seconds": 7.136678099166602,
+     "speedup": 3.8380255659922287
     },
     "0.9": {
      "ci_high": 4.967857901442031,
@@ -96,33 +96,33 @@
      "speedup": 4.855977120650713
     },
     "1": {
-     "ci_high": 6.213068243606497,
-     "ci_low": 5.584425774898879,
+     "ci_high": 5.444278145847486,
+     "ci_low": 4.948786701820844,
      "documents": 400,
-     "median_speedup": 5.846866452009404,
-     "quickumls_mean_ms": 25.116711753071286,
-     "quickumls_median_ms": 24.16865003760904,
+     "median_speedup": 5.246065234047816,
+     "quickumls_mean_ms": 22.182798253779765,
+     "quickumls_median_ms": 21.77595003740862,
      "quickumls_mentions": 40379,
-     "quickumls_seconds": 10.046684701228514,
+     "quickumls_seconds": 8.873119301511906,
      "smo_mean_ms": 4.234538001765031,
      "smo_median_ms": 4.0642000385560095,
      "smo_mentions": 40355,
      "smo_seconds": 1.6938152007060125,
-     "speedup": 5.931393635528171
+     "speedup": 5.238540366040777
     }
    },
    "trend": {
-    "ci_high": 2.064990573642145,
-    "ci_low": 1.7366899210037996,
-    "slope_log_speedup_per_unit_threshold": 1.919200339771047,
-    "speedup_factor_per_0.05": 1.10071505321157,
+    "ci_high": 1.9021973092724827,
+    "ci_low": 1.5935060005648993,
+    "slope_log_speedup_per_unit_threshold": 1.7707809215114407,
+    "speedup_factor_per_0.05": 1.0925769126183194,
     "step_ratios": {
-     "0.7-0.75": 0.9941415571979441,
+     "0.7-0.75": 1.0503025131183392,
      "0.75-0.8": 1.0219882778191431,
-     "0.8-0.85": 1.0977685701251014,
-     "0.85-0.9": 1.2263597655846776,
+     "0.8-0.85": 1.1100487355129178,
+     "0.85-0.9": 1.212792883100563,
      "0.9-0.95": 1.04323495134998,
-     "0.95-1": 1.2214624344715508
+     "0.95-1": 1.078781929132895
     }
    }
   },
@@ -131,19 +131,19 @@
    "name": "MIMIC-IV radiology reports",
    "thresholds": {
     "0.7": {
-     "ci_high": 3.865514566926731,
-     "ci_low": 3.7849873086335486,
+     "ci_high": 3.869498989911327,
+     "ci_low": 3.790781572408732,
      "documents": 750,
-     "median_speedup": 3.733433702147008,
+     "median_speedup": 3.7520954111953926,
      "quickumls_mean_ms": 237.16745399999996,
      "quickumls_median_ms": 145.42159999999998,
      "quickumls_mentions": 71930,
      "quickumls_seconds": 177.8755905,
-     "smo_mean_ms": 61.9904904,
-     "smo_median_ms": 39.39445,
+     "smo_mean_ms": 61.936771066666665,
+     "smo_median_ms": 39.2893,
      "smo_mentions": 70290,
-     "smo_seconds": 46.4928678,
-     "speedup": 3.825868330281833
+     "smo_seconds": 46.4525783,
+     "speedup": 3.8291866029748447
     },
     "0.75": {
      "ci_high": 4.018428402893426,
@@ -176,19 +176,19 @@
      "speedup": 4.480003409738607
     },
     "0.85": {
-     "ci_high": 6.316031631819679,
-     "ci_low": 5.905266654119048,
+     "ci_high": 5.1401475049743,
+     "ci_low": 4.815209710364197,
      "documents": 750,
-     "median_speedup": 5.382689932337752,
-     "quickumls_mean_ms": 80.21339080000001,
-     "quickumls_median_ms": 44.723,
+     "median_speedup": 4.489483727117336,
+     "quickumls_mean_ms": 65.2246192,
+     "quickumls_median_ms": 36.6038,
      "quickumls_mentions": 65728,
-     "quickumls_seconds": 60.1600431,
+     "quickumls_seconds": 48.9184644,
      "smo_mean_ms": 13.145889733333334,
      "smo_median_ms": 8.3905,
      "smo_mentions": 65466,
      "smo_seconds": 9.8594173,
-     "speedup": 6.10178484888757
+     "speedup": 4.961597923236295
     },
     "0.9": {
      "ci_high": 6.327339155852124,
@@ -237,15 +237,15 @@
     }
    },
    "trend": {
-    "ci_high": 3.3739305705816647,
-    "ci_low": 2.9952523186153917,
-    "slope_log_speedup_per_unit_threshold": 3.1842540406621476,
-    "speedup_factor_per_0.05": 1.1725873318668933,
+    "ci_high": 3.3716932789400413,
+    "ci_low": 2.9951525205042464,
+    "slope_log_speedup_per_unit_threshold": 3.1823962918022044,
+    "speedup_factor_per_0.05": 1.1724784182863757,
     "step_ratios": {
-     "0.7-0.75": 1.0341174518749283,
+     "0.7-0.75": 1.0332213128099745,
      "0.75-0.8": 1.1323441942679708,
-     "0.8-0.85": 1.3620045100018328,
-     "0.85-0.9": 0.9870110924106386,
+     "0.8-0.85": 1.1074986935167952,
+     "0.85-0.9": 1.2138285734824108,
      "0.9-0.95": 1.3240618833295836,
      "0.95-1": 1.2040363169230466
     }
@@ -387,18 +387,18 @@
      "bucket": "under 250",
      "bucket_index": 0,
      "documents": 165,
-     "quickumls_ms": 250.77314726923677,
+     "quickumls_ms": 234.2965096961989,
      "smo_ms": 73.01132727527256,
-     "speedup": 3.434715634243352,
+     "speedup": 3.209043287390699,
      "threshold": 0.7
     },
     {
      "bucket": "250-1k",
      "bucket_index": 1,
      "documents": 235,
-     "quickumls_ms": 362.1925395735084,
+     "quickumls_ms": 344.9794336197343,
      "smo_ms": 106.90753276836365,
-     "speedup": 3.387904764000777,
+     "speedup": 3.2268954739344755,
      "threshold": 0.7
     },
     {
@@ -406,8 +406,8 @@
      "bucket_index": 0,
      "documents": 165,
      "quickumls_ms": 51.87899151704077,
-     "smo_ms": 14.04863333428335,
-     "speedup": 3.6928141181134486,
+     "smo_ms": 13.87914484790103,
+     "speedup": 3.737909798159252,
      "threshold": 0.85
     },
     {
@@ -415,26 +415,26 @@
      "bucket_index": 1,
      "documents": 235,
      "quickumls_ms": 80.13072085338942,
-     "smo_ms": 20.84462936531673,
-     "speedup": 3.8441902443570672,
+     "smo_ms": 20.623911486225243,
+     "speedup": 3.8853309134355483,
      "threshold": 0.85
     },
     {
      "bucket": "under 250",
      "bucket_index": 0,
      "documents": 165,
-     "quickumls_ms": 18.533354549612284,
+     "quickumls_ms": 15.78890061020061,
      "smo_ms": 3.073929095019897,
-     "speedup": 6.029206912950061,
+     "speedup": 5.13639063301114,
      "threshold": 1.0
     },
     {
      "bucket": "250-1k",
      "bucket_index": 1,
      "documents": 235,
-     "quickumls_ms": 29.73906893847867,
+     "quickumls_ms": 26.672130641824705,
      "smo_ms": 5.049433617139274,
-     "speedup": 5.889585088817774,
+     "speedup": 5.282202453616102,
      "threshold": 1.0
     }
    ],
@@ -444,8 +444,8 @@
      "bucket_index": 0,
      "documents": 500,
      "quickumls_ms": 110.087001,
-     "smo_ms": 29.8796536,
-     "speedup": 3.6843466284361477,
+     "smo_ms": 29.8695596,
+     "speedup": 3.6855917018609143,
      "threshold": 0.7
     },
     {
@@ -453,8 +453,8 @@
      "bucket_index": 1,
      "documents": 238,
      "quickumls_ms": 443.4984899159664,
-     "smo_ms": 115.82374453781513,
-     "speedup": 3.829080916747336,
+     "smo_ms": 115.75577310924369,
+     "speedup": 3.8313293411069687,
      "threshold": 0.7
     },
     {
@@ -462,35 +462,35 @@
      "bucket_index": 2,
      "documents": 11,
      "quickumls_ms": 1285.1281454545456,
-     "smo_ms": 302.5509,
-     "speedup": 4.247642778304561,
+     "smo_ms": 300.61650909090906,
+     "speedup": 4.274975281101117,
      "threshold": 0.7
     },
     {
      "bucket": "under 250",
      "bucket_index": 0,
      "documents": 500,
-     "quickumls_ms": 35.022249,
+     "quickumls_ms": 28.0321222,
      "smo_ms": 6.4528832,
-     "speedup": 5.427379965594295,
+     "speedup": 4.344123600439568,
      "threshold": 0.85
     },
     {
      "bucket": "250-1k",
      "bucket_index": 1,
      "documents": 238,
-     "quickumls_ms": 148.38677773109242,
+     "quickumls_ms": 121.43665798319329,
      "smo_ms": 24.398717647058824,
-     "speedup": 6.081744945680779,
+     "speedup": 4.977173790026297,
      "threshold": 0.85
     },
     {
      "bucket": "1k-2.5k",
      "bucket_index": 2,
      "documents": 11,
-     "quickumls_ms": 541.1551272727273,
+     "quickumls_ms": 429.87085454545456,
      "smo_ms": 62.81652727272727,
-     "speedup": 8.614852663268412,
+     "speedup": 6.843276335208829,
      "threshold": 0.85
     },
     {
@@ -597,18 +597,18 @@
     "bucket": "under 250",
     "bucket_index": 0,
     "documents": 665,
-    "quickumls_ms": 144.99408992394598,
-    "smo_ms": 40.58149744424056,
-    "speedup": 3.572911278672491,
+    "quickumls_ms": 140.90590165394408,
+    "smo_ms": 40.573907970556355,
+    "speedup": 3.472820556407743,
     "threshold": 0.7
    },
    {
     "bucket": "250-1k",
     "bucket_index": 1,
     "documents": 478,
-    "quickumls_ms": 403.2895167359299,
-    "smo_ms": 111.1313893317269,
-    "speedup": 3.6289433539979576,
+    "quickumls_ms": 394.8270064866895,
+    "smo_ms": 111.09754581708255,
+    "speedup": 3.5538769428512453,
     "threshold": 0.7
    },
    {
@@ -616,8 +616,8 @@
     "bucket_index": 2,
     "documents": 136,
     "quickumls_ms": 1188.489506617647,
-    "smo_ms": 204.41351838235295,
-    "speedup": 5.814143389453296,
+    "smo_ms": 204.25706029411765,
+    "speedup": 5.818596943020207,
     "threshold": 0.7
    },
    {
@@ -625,62 +625,62 @@
     "bucket_index": 3,
     "documents": 117,
     "quickumls_ms": 2614.8279495726497,
-    "smo_ms": 348.10498632478635,
-    "speedup": 7.511607280261657,
+    "smo_ms": 348.1239008547009,
+    "speedup": 7.511199153958753,
     "threshold": 0.7
    },
    {
     "bucket": "under 250",
     "bucket_index": 0,
     "documents": 665,
-    "quickumls_ms": 39.20474902302516,
-    "smo_ms": 8.337543007754515,
-    "speedup": 4.7021945178048155,
+    "quickumls_ms": 33.94901458693493,
+    "smo_ms": 8.295489473539353,
+    "speedup": 4.0924667188385015,
     "threshold": 0.85
    },
    {
     "bucket": "250-1k",
     "bucket_index": 1,
     "documents": 478,
-    "quickumls_ms": 114.96842698859103,
-    "smo_ms": 22.609560043618057,
-    "speedup": 5.084947551690324,
+    "quickumls_ms": 101.54974811829814,
+    "smo_ms": 22.50104811561283,
+    "speedup": 4.513111904677707,
     "threshold": 0.85
    },
    {
     "bucket": "1k-2.5k",
     "bucket_index": 2,
     "documents": 136,
-    "quickumls_ms": 541.2569544117647,
+    "quickumls_ms": 532.2560205882353,
     "smo_ms": 47.995486029411765,
-    "speedup": 11.277247074445311,
+    "speedup": 11.089709983602777,
     "threshold": 0.85
    },
    {
     "bucket": "2.5k-5k",
     "bucket_index": 3,
     "documents": 117,
-    "quickumls_ms": 1348.4724017094018,
+    "quickumls_ms": 1347.5471042735044,
     "smo_ms": 81.69121452991453,
-    "speedup": 16.50694520174632,
+    "speedup": 16.495618433730666,
     "threshold": 0.85
    },
    {
     "bucket": "under 250",
     "bucket_index": 0,
     "documents": 665,
-    "quickumls_ms": 13.913852181482747,
+    "quickumls_ms": 13.232897444636244,
     "smo_ms": 2.0865186476365154,
-    "speedup": 6.668453309652197,
+    "speedup": 6.342094023279247,
     "threshold": 1.0
    },
    {
     "bucket": "250-1k",
     "bucket_index": 1,
     "documents": 478,
-    "quickumls_ms": 47.01754142372906,
+    "quickumls_ms": 45.50973703102261,
     "smo_ms": 5.7071056485935765,
-    "speedup": 8.238421420377204,
+    "speedup": 7.974223684160769,
     "threshold": 1.0
    },
    {
@@ -821,13 +821,9 @@
   "cell C at 0.7: mentions 194317 (QuickUMLS) and 188262 (SMO) differ by 3.12%",
   "cell C at 0.75: mentions 191404 (QuickUMLS) and 186984 (SMO) differ by 2.31%",
   "cell C at 0.8: mentions 185264 (QuickUMLS) and 182827 (SMO) differ by 1.32%",
-  "repeat of cell A, quickumls at 0.7: total time differs by -5.19%",
-  "repeat of cell A, smo at 0.85: total time differs by +7.17%",
-  "repeat of cell A, quickumls at 1: total time differs by -8.85%",
+  "repeat of cell A, quickumls at 1: total time differs by +2.23%",
   "repeat of cell A, smo at 1: total time differs by +3.19%",
   "repeat of cell B, quickumls at 0.7: total time differs by -3.40%",
-  "repeat of cell B, smo at 0.7: total time differs by +5.06%",
-  "repeat of cell B, quickumls at 0.85: total time differs by -18.44%",
   "repeat of cell B, smo at 0.85: total time differs by +2.42%",
   "repeat of cell B, quickumls at 1: total time differs by -2.66%",
   "repeat of cell B, smo at 1: total time differs by -2.36%",
@@ -837,9 +833,9 @@
  "repeats": {
   "A@0.7": {
    "quickumls": {
-    "difference": -0.05190885856503524,
-    "first_seconds": 126.49281609919854,
-    "repeat_seconds": 119.92671839881223
+    "difference": -0.010335569989424531,
+    "first_seconds": 119.72909100051038,
+    "repeat_seconds": 118.49162260070443
    },
    "same_mentions": true,
    "smo": {
@@ -847,8 +843,8 @@
     "first_seconds": 37.17013920098543,
     "repeat_seconds": 37.80118230043445
    },
-   "speedup_first": 3.4030762009049735,
-   "speedup_repeat": 3.1725652770769
+   "speedup_first": 3.221109567363046,
+   "speedup_repeat": 3.134600967212145
   },
   "A@0.85": {
    "quickumls": {
@@ -858,18 +854,18 @@
    },
    "same_mentions": true,
    "smo": {
-    "difference": 0.07174245263936418,
-    "first_seconds": 7.2165124010061845,
-    "repeat_seconds": 7.734242700156756
+    "difference": -0.0021248401902692615,
+    "first_seconds": 7.136678099166602,
+    "repeat_seconds": 7.121513798716478
    },
-   "speedup_first": 3.7955665394601414,
-   "speedup_repeat": 3.59255186039065
+   "speedup_first": 3.8380255659922287,
+   "speedup_repeat": 3.9016519221192567
   },
   "A@1": {
    "quickumls": {
-    "difference": -0.08854444322106225,
-    "first_seconds": 10.046684701228514,
-    "repeat_seconds": 9.157106598140672
+    "difference": 0.02231057537933645,
+    "first_seconds": 8.873119301511906,
+    "repeat_seconds": 9.071083698538132
    },
    "same_mentions": true,
    "smo": {
@@ -877,8 +873,8 @@
     "first_seconds": 1.6938152007060125,
     "repeat_seconds": 1.7477778983302414
    },
-   "speedup_first": 5.931393635528171,
-   "speedup_repeat": 5.239285041245236
+   "speedup_first": 5.238540366040777,
+   "speedup_repeat": 5.190066602400849
   },
   "B@0.7": {
    "quickumls": {
@@ -888,18 +884,18 @@
    },
    "same_mentions": true,
    "smo": {
-    "difference": 0.050611663924934325,
-    "first_seconds": 46.4928678,
-    "repeat_seconds": 48.8459492
+    "difference": 0.0002697482133087181,
+    "first_seconds": 46.4525783,
+    "repeat_seconds": 46.4651088
    },
-   "speedup_first": 3.825868330281833,
-   "speedup_repeat": 3.517858752143975
+   "speedup_first": 3.8291866029748447,
+   "speedup_repeat": 3.6981114289352526
   },
   "B@0.85": {
    "quickumls": {
-    "difference": -0.18444776180687283,
-    "first_seconds": 60.1600431,
-    "repeat_seconds": 49.0636578
+    "difference": -0.0087557817943279,
+    "first_seconds": 48.9184644,
+    "repeat_seconds": 48.490145
    },
    "same_mentions": true,
    "smo": {
@@ -907,8 +903,8 @@
     "first_seconds": 9.8594173,
     "repeat_seconds": 10.0981756
    },
-   "speedup_first": 6.10178484888757,
-   "speedup_repeat": 4.858665539545579
+   "speedup_first": 4.961597923236295,
+   "speedup_repeat": 4.801871835146143
   },
   "B@1": {
    "quickumls": {
