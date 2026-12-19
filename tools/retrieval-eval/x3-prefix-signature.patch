@@ -1,0 +1,348 @@
+--- a/crates/core/src/index/layout.rs
++++ b/crates/core/src/index/layout.rs
+@@ -864,6 +864,7 @@
+         self.data.len()
+     }
+ 
++    pub(crate) fn gram_count(&self) -> usize { self.grams }
+     pub(crate) fn term_count(&self) -> usize {
+         self.terms
+     }
+@@ -1149,6 +1150,11 @@
+ }
+ 
+ impl GramTable<'_> {
++    pub(crate) fn text(&self, i: usize) -> Option<&str> {
++        let o = |i| le_u64(self.offsets, i).map(|v| v as usize);
++        std::str::from_utf8(self.bytes.get(o(i)?..o(i + 1)?)?).ok()
++    }
++
+     /// Position of a gram in the sorted table.
+     pub(crate) fn find(&self, gram: &str) -> Result<Option<usize>, Damaged> {
+         let offset = |i: usize| {
+@@ -1185,6 +1191,8 @@
+ }
+ 
+ impl<'a> Runs<'a> {
++    pub(crate) fn all_sizes(&self) -> U32s<'a> { self.sizes }
++
+     /// Term IDs of the given size that contain the gram, ascending.
+     pub(crate) fn of_size(&self, size: u32) -> Result<U32s<'a>, Damaged> {
+         match self.sizes.binary_search(size) {
+--- a/crates/core/src/lib.rs
++++ b/crates/core/src/lib.rs
+@@ -22,6 +22,8 @@
+ mod ngrams;
+ mod normalize;
+ mod retrieve;
++#[allow(missing_docs)]
++pub mod proto;
+ mod rrf;
+ mod similarity;
+ mod spans;
+--- a/crates/core/src/proto.rs
++++ b/crates/core/src/proto.rs
+@@ -0,0 +1,220 @@
++//! Scratch prototype: two-sided prefix filter + 64-bit signatures, and a cross-document cache.
++use std::cell::{Cell, RefCell};
++use std::collections::HashMap;
++use std::sync::OnceLock;
++
++use crate::index::{Damaged, Index};
++use crate::ngrams::retrieval_grams;
++use crate::{CandidateRetriever, Measure};
++
++#[derive(Clone, Copy, Debug)]
++pub struct Config { pub mode: u8, pub fast_grams: bool, pub cache: bool }
++pub static CONFIG: OnceLock<Config> = OnceLock::new();
++pub fn config() -> Config { *CONFIG.get().unwrap() }
++static PROTO: OnceLock<Proto> = OnceLock::new();
++
++thread_local! {
++    pub static CACHE: RefCell<HashMap<String, Vec<u32>>> = RefCell::default();
++    pub static HITS: Cell<(u64, u64)> = const { Cell::new((0, 0)) };
++    /// queries, postings in prefix, survivors of the signature, verified true
++    pub static WORK: Cell<[u64; 4]> = const { Cell::new([0; 4]) };
++}
++
++struct Proto {
++    rank: Vec<u32>,              // gram table position -> rank, rarest first
++    fast: HashMap<(u64, u32), u32>, // packed trigram + occurrence -> rank
++    run_off: Vec<u64>,           // per rank, into run_size / run_start
++    run_size: Vec<u32>,
++    run_start: Vec<u64>,
++    ids: Vec<u32>,               // same runs as the index, each sorted by (position, id)
++    pos: Vec<u16>,
++    inline_sig: Vec<u64>,
++    sig: Vec<u64>,               // per term
++    fwd_off: Vec<u64>,
++    fwd: Vec<u32>,               // per term, its gram ranks ascending
++}
++
++fn pack(w: &[char]) -> u64 { (w[0] as u64) << 42 | (w[1] as u64) << 21 | w[2] as u64 }
++
++impl Proto {
++    fn build(index: &Index, inline: bool) -> Self {
++        let t = std::time::Instant::now();
++        let table = index.gram_table();
++        let grams = index.gram_count();
++        let terms = index.term_count();
++        let mut size_of = vec![0u32; terms];
++        let mut df = vec![0u64; grams];
++        for (g, df) in df.iter_mut().enumerate() {
++            let runs = index.runs(g).unwrap();
++            for size in runs.all_sizes().iter() {
++                let ids = runs.of_size(size).unwrap();
++                *df += ids.len() as u64;
++                for id in ids.iter() { size_of[id as usize] = size; }
++            }
++        }
++        let mut order: Vec<u32> = (0..grams as u32).collect();
++        order.sort_by_key(|&g| (df[g as usize], g));
++        let mut rank = vec![0u32; grams];
++        for (r, &g) in order.iter().enumerate() { rank[g as usize] = r as u32; }
++        let mut fwd_off = Vec::with_capacity(terms + 1);
++        let mut total = 0u64;
++        for &s in &size_of { fwd_off.push(total); total += u64::from(s); }
++        fwd_off.push(total);
++        let mut fwd = vec![0u32; total as usize];
++        let mut filled = vec![0u16; terms];
++        let mut sig = vec![0u64; terms];
++        let (mut ids, mut pos) = (Vec::with_capacity(total as usize), Vec::with_capacity(total as usize));
++        let (mut run_off, mut run_size, mut run_start) = (vec![0u64], Vec::new(), Vec::new());
++        let mut tmp: Vec<u64> = Vec::new();
++        for (r, &g) in order.iter().enumerate() {
++            let runs = index.runs(g as usize).unwrap();
++            for size in runs.all_sizes().iter() {
++                tmp.clear();
++                for id in runs.of_size(size).unwrap().iter() {
++                    let i = id as usize;
++                    let p = filled[i];
++                    filled[i] += 1;
++                    fwd[(fwd_off[i] + u64::from(p)) as usize] = r as u32;
++                    sig[i] |= 1 << (r % 64);
++                    tmp.push(u64::from(p) << 32 | u64::from(id));
++                }
++                tmp.sort_unstable();
++                run_size.push(size);
++                run_start.push(ids.len() as u64);
++                for &v in &tmp { ids.push(v as u32); pos.push((v >> 32) as u16); }
++            }
++            run_off.push(run_size.len() as u64);
++        }
++        run_start.push(ids.len() as u64);
++        let inline_sig = if inline { ids.iter().map(|&i| sig[i as usize]).collect() } else { Vec::new() };
++        let mut fast = HashMap::with_capacity(grams);
++        for g in 0..grams {
++            let chars: Vec<char> = table.text(g).unwrap().chars().collect();
++            let n: String = chars[3..].iter().collect();
++            fast.insert((pack(&chars[..3]), if n.is_empty() { 1 } else { n.parse().unwrap() }), rank[g]);
++        }
++        println!("built in {:.1}s: terms {terms}, grams {grams}, postings {total}, runs {}", t.elapsed().as_secs_f64(), run_size.len());
++        // Postings needed when only thresholds >= t have to be served (Jaccard).
++        for t in [0.7, 0.8, 0.9, 1.0] {
++            let kept = ids.iter().zip(&pos).filter(|&(&id, &p)| {
++                let l = size_of[id as usize] as usize;
++                usize::from(p) <= l - ((t * l as f64) - 1e-9).ceil() as usize
++            }).count();
++            println!("prefix postings for Jaccard >= {t}: {kept} ({:.1}%)", 100.0 * kept as f64 / total as f64);
++        }
++        let mb = |n: usize| n as f64 / 1048576.0;
++        println!("MiB: per-term signatures {:.0}, ids {:.0}, positions {:.0}, inline signatures {:.0}, forward {:.0}",
++            mb(terms * 8), mb(ids.len() * 4), mb(ids.len() * 2), mb(ids.len() * 8), mb(fwd.len() * 4));
++        Self { rank, fast, run_off, run_size, run_start, ids, pos, inline_sig, sig, fwd_off, fwd }
++    }
++}
++
++#[derive(Default)]
++struct Buf { counts: Vec<(u64, u32)>, ranks: Vec<u32>, cursors: Vec<(usize, usize)> }
++
++pub struct Retriever<'a> { index: &'a Index, proto: Option<&'static Proto>, cfg: Config, buf: RefCell<Buf>, base: Box<dyn CandidateRetriever + 'a> }
++
++impl<'a> Retriever<'a> {
++    pub fn new(index: &'a Index, base: Box<dyn CandidateRetriever + 'a>) -> Self {
++        let cfg = config();
++        let proto = (cfg.mode > 0).then(|| PROTO.get_or_init(|| Proto::build(index, cfg.mode == 2)));
++        Self { index, proto, cfg, buf: RefCell::default(), base }
++    }
++
++    fn search(&self, query: &str, measure: Measure, threshold: f64) -> Result<Vec<u32>, Damaged> {
++        let Some(p) = self.proto else { return self.base.retrieve(query, measure, threshold) };
++        let Buf { counts, ranks, cursors } = &mut *self.buf.borrow_mut();
++        ranks.clear();
++        let n;
++        if self.cfg.fast_grams {
++            counts.clear();
++            let mut w = ['\u{1}'; 3];
++            let mut len = 0;
++            let mut add = |w: &[char; 3]| counts.push((pack(w), 0));
++            for c in query.chars() {
++                if len < 3 { w[len] = c } else { w = [w[1], w[2], c] }
++                len += 1;
++                if len >= 3 { add(&w) }
++            }
++            if len < 3 { add(&w) }
++            n = counts.len();
++            counts.sort_unstable();
++            let mut prev = (u64::MAX, 0);
++            for &(g, _) in counts.iter() {
++                prev = if prev.0 == g { (g, prev.1 + 1) } else { (g, 1) };
++                if let Some(&r) = p.fast.get(&prev) { ranks.push(r) }
++            }
++        } else {
++            let grams = retrieval_grams(query);
++            n = grams.len();
++            let table = self.index.gram_table();
++            for g in &grams { if let Some(g) = table.find(g)? { ranks.push(p.rank[g]) } }
++        }
++        ranks.sort_unstable();
++        // Query grams absent from the vocabulary are the rarest: they fill the first places.
++        let missing = n - ranks.len();
++        let qsig = ranks.iter().fold(0u64, |s, r| s | 1 << (r % 64));
++        cursors.clear();
++        cursors.extend(ranks.iter().map(|&r| (p.run_off[r as usize] as usize, p.run_off[r as usize + 1] as usize)));
++        let mut found = Vec::new();
++        let mut work = WORK.get();
++        work[0] += 1;
++        for size in crate::retrieve::reachable_sizes(self.index.sizes(), measure, threshold, n) {
++            let l = size as usize;
++            let Some(tau) = crate::retrieve::min_overlap(measure, threshold, n, l) else { continue };
++            if ranks.len() < tau { continue }
++            let allowed = (n + l - 2 * tau) as u32;
++            if missing as u32 > allowed { continue }
++            for i in missing..=n - tau {
++                let (cur, end) = &mut cursors[i - missing];
++                *cur += p.run_size[*cur..*end].partition_point(|&s| s < size);
++                if *cur == *end || p.run_size[*cur] != size { continue }
++                let (a, b) = (p.run_start[*cur] as usize, p.run_start[*cur + 1] as usize);
++                let b = a + p.pos[a..b].partition_point(|&x| usize::from(x) <= l - tau);
++                work[1] += (b - a) as u64;
++                let mut check = |k: usize| {
++                    work[2] += 1;
++                    let id = p.ids[k];
++                    let j = usize::from(p.pos[k]);
++                    let f = p.fwd_off[id as usize] as usize;
++                    let (mut x, mut y, mut c) = (&ranks[i - missing + 1..], &p.fwd[f + j + 1..f + l], 1);
++                    while c < tau {
++                        if c + x.len().min(y.len()) < tau { return }
++                        match x[0].cmp(&y[0]) {
++                            std::cmp::Ordering::Less => x = &x[1..],
++                            std::cmp::Ordering::Greater => y = &y[1..],
++                            std::cmp::Ordering::Equal => { c += 1; x = &x[1..]; y = &y[1..]; }
++                        }
++                    }
++                    work[3] += 1;
++                    found.push(id);
++                };
++                match self.cfg.mode {
++                    1 => for k in a..b {
++                        if (p.sig[p.ids[k] as usize] ^ qsig).count_ones() + missing as u32 <= allowed { check(k) }
++                    },
++                    2 => for (o, s) in p.inline_sig[a..b].iter().enumerate() {
++                        if (s ^ qsig).count_ones() + missing as u32 <= allowed { check(a + o) }
++                    },
++                    _ => for k in a..b { check(k) },
++                }
++            }
++        }
++        WORK.set(work);
++        found.sort_unstable();
++        found.dedup();
++        Ok(found)
++    }
++}
++
++impl CandidateRetriever for Retriever<'_> {
++    fn retrieve(&self, query: &str, measure: Measure, threshold: f64) -> Result<Vec<u32>, Damaged> {
++        if !self.cfg.cache { return self.search(query, measure, threshold) }
++        let (h, m) = HITS.get();
++        if let Some(v) = CACHE.with_borrow(|c| c.get(query).cloned()) { HITS.set((h + 1, m)); return Ok(v) }
++        HITS.set((h, m + 1));
++        let v = self.search(query, measure, threshold)?;
++        CACHE.with_borrow_mut(|c| c.insert(query.to_owned(), v.clone()));
++        Ok(v)
++    }
++}
+--- a/crates/core/src/retrieve.rs
++++ b/crates/core/src/retrieve.rs
+@@ -33,7 +33,7 @@
+     /// This algorithm's retriever over one index, for one matching call.
+     pub(crate) fn over(self, index: &Index) -> Box<dyn CandidateRetriever + '_> {
+         match self {
+-            Self::CpMerge => Box::new(CpMerge::new(index)),
++            Self::CpMerge => Box::new(crate::proto::Retriever::new(index, Box::new(CpMerge::new(index)))),
+         }
+     }
+ }
+@@ -117,7 +117,7 @@
+ /// Smallest overlap with which a term of `size` grams reaches the threshold
+ /// against a query of `query_size` grams, using the same score function and
+ /// comparison as the final check.
+-fn min_overlap(measure: Measure, threshold: f64, query_size: usize, size: usize) -> Option<usize> {
++pub(crate) fn min_overlap(measure: Measure, threshold: f64, query_size: usize, size: usize) -> Option<usize> {
+     let most = query_size.min(size);
+     if measure.retrieval_from_counts(most, query_size, size) < threshold {
+         return None;
+@@ -128,7 +128,7 @@
+ /// For Jaccard, Dice and Cosine the best attainable score increases up to the query
+ /// size, then decreases. Compare with the scoring function itself so floating-point
+ /// rounding at an inclusive threshold is identical to the final check.
+-fn reachable_sizes(
++pub(crate) fn reachable_sizes(
+     sizes: U32s<'_>,
+     measure: Measure,
+     threshold: f64,
+--- a/tools/retrieval-eval/Cargo.toml
++++ b/tools/retrieval-eval/Cargo.toml
+@@ -14,3 +14,5 @@
+ 
+ [profile.release]
+ debug = "line-tables-only"
++lto = "thin"
++codegen-units = 1
+--- a/tools/retrieval-eval/src/bin/proto.rs
++++ b/tools/retrieval-eval/src/bin/proto.rs
+@@ -0,0 +1,43 @@
++#![allow(dead_code)]
++#[path = "../synth.rs"]
++mod synth;
++#[path = "../texts.rs"]
++mod texts;
++use speed_metal_oxide::{MatchOptions, Matcher, Measure, SpanRules, collect_stopwords, proto};
++use std::hash::{DefaultHasher, Hash, Hasher};
++use std::time::{Duration, Instant};
++
++// args: mode fast_grams cache docs block passes measure threshold...
++fn main() {
++    let a: Vec<String> = std::env::args().skip(1).collect();
++    let n = |i: usize| a[i].parse::<usize>().unwrap();
++    proto::CONFIG.set(proto::Config { mode: n(0) as u8, fast_grams: n(1) == 1, cache: n(2) == 1 }).unwrap();
++    let docs = texts::medmentions("tools/medmentions/data/full/data/corpus_pubtator.txt".as_ref(),
++        texts::Counts { title: 0, abstracts: n(3), long: 0 }).unwrap().abstracts;
++    let matcher = Matcher::open("target/m10a/smo/umls-2026AB.smo", false).unwrap();
++    let words = std::fs::read_to_string("target/m8c/stopwords.txt").unwrap();
++    for t in &a[7..] {
++        let opts = MatchOptions { threshold: t.parse().unwrap(), measure: a[6].parse::<Measure>().unwrap(),
++            span_rules: SpanRules { stopwords: collect_stopwords(words.lines()), ..Default::default() }, ..Default::default() };
++        proto::CACHE.with_borrow_mut(|c| c.clear());
++        for pass in 0..n(5) {
++            proto::WORK.set([0; 4]);
++            let mut digest = DefaultHasher::new();
++            for (b, block) in docs.chunks(n(4)).enumerate() {
++                proto::HITS.set((0, 0));
++                let mut elapsed = Duration::ZERO;
++                for doc in block {
++                    let start = Instant::now();
++                    let groups = matcher.match_text(doc, &opts).unwrap();
++                    elapsed += start.elapsed();
++                    format!("{groups:?}").hash(&mut digest);
++                }
++                let (h, m) = proto::HITS.get();
++                let w = proto::WORK.get().map(|x| x as f64);
++                println!("t {t} pass {pass} block {b} ms/doc {:.3} digest {:016x} hits {:.3} cached {} | per query: prefix {:.1} verified {:.2} found {:.3}",
++                    elapsed.as_secs_f64() * 1e3 / block.len() as f64, digest.finish(), h as f64 / (h + m).max(1) as f64,
++                    proto::CACHE.with_borrow(|c| c.len()), w[1] / w[0].max(1.0), w[2] / w[0].max(1.0), w[3] / w[0].max(1.0));
++            }
++        }
++    }
++}
