@@ -63,7 +63,7 @@ use std::ops::Range;
 
 use super::IndexError;
 use super::storage::Bytes;
-use crate::ngrams::retrieval_grams;
+use crate::ngrams::{parse_gram, retrieval_grams};
 use crate::{BuildOptions, ConceptStore, VERSION};
 
 pub(crate) const MAGIC: [u8; 8] = *b"\x89SMO\r\n\x1a\n";
@@ -747,6 +747,7 @@ pub(crate) struct Index {
     concepts: usize,
     names: usize,
     grams: usize,
+    lookup: GramLookup,
 }
 
 impl std::fmt::Debug for Index {
@@ -820,6 +821,7 @@ impl Index {
             concepts: 0,
             names: 0,
             grams: 0,
+            lookup: GramLookup::default(),
         };
         let entries = |s: usize| index.sec(s).len() / ELEMENT[s];
         let count_of = |s: usize| {
@@ -849,6 +851,7 @@ impl Index {
         index.concepts = concepts;
         index.names = names;
         index.grams = grams;
+        index.lookup = GramLookup::new(&index);
         Ok(index)
     }
 
@@ -937,7 +940,13 @@ impl Index {
         self.str_of(NAME_OFFSETS, NAME_BYTES, category)
     }
 
-    /// The gram table, resolved once so that each lookup searches plain slices.
+    /// Positions of the grams, by packed trigram and occurrence number.
+    pub(crate) fn gram_lookup(&self) -> &GramLookup {
+        &self.lookup
+    }
+
+    /// The gram table as stored, searched by string: the reference for [`GramLookup`].
+    #[cfg(test)]
     pub(crate) fn gram_table(&self) -> GramTable<'_> {
         GramTable {
             offsets: self.sec(GRAM_OFFSETS),
@@ -1139,7 +1148,83 @@ impl Index {
     }
 }
 
+/// One gram's position in the gram table. An occurrence number of 0 marks an empty slot.
+#[derive(Clone, Copy, Debug, Default)]
+struct Slot {
+    gram: u64,
+    occurrence: u32,
+    position: u32,
+}
+
+/// Positions of an index's grams in its gram table, by packed trigram and occurrence number.
+///
+/// An open-addressing hash table with linear probing, built in private memory when the index is
+/// opened. Its order never reaches any output.
+#[derive(Debug, Default)]
+pub(crate) struct GramLookup {
+    /// A power of two in length, with at least one slot empty, so that every probe ends. Empty
+    /// if the gram table couldn't be read.
+    slots: Box<[Slot]>,
+}
+
+impl GramLookup {
+    /// Read every gram once. If one is out of bounds or not UTF-8, the index is damaged and
+    /// every later [`find`](Self::find) says so. A string that is never written as a gram can't
+    /// equal a query's gram, so it is left out.
+    fn new(index: &Index) -> Self {
+        Self::read(index).unwrap_or_default()
+    }
+
+    fn read(index: &Index) -> Result<Self, Damaged> {
+        // At most three quarters full.
+        let len = (index.grams + index.grams / 3 + 1).next_power_of_two();
+        let mut slots = vec![Slot::default(); len].into_boxed_slice();
+        for i in 0..index.grams {
+            let text = index.str_of(GRAM_OFFSETS, GRAM_BYTES, i)?;
+            let Some((gram, occurrence)) = parse_gram(text) else {
+                continue;
+            };
+            let at = Self::probe(&slots, gram, occurrence);
+            // Grams are unique. In a damaged table that repeats one, the first stays.
+            if slots[at].occurrence == 0 {
+                slots[at] = Slot {
+                    gram,
+                    occurrence,
+                    position: u32::try_from(i).map_err(|_| Damaged)?,
+                };
+            }
+        }
+        Ok(Self { slots })
+    }
+
+    /// Index of the slot that holds a gram, or of the empty slot where it would go.
+    #[inline]
+    fn probe(slots: &[Slot], gram: u64, occurrence: u32) -> usize {
+        let mask = slots.len() - 1;
+        let mixed = (gram ^ u64::from(occurrence) << 32).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let mut at = (mixed ^ mixed >> 32) as usize & mask;
+        loop {
+            let slot = &slots[at];
+            if slot.occurrence == 0 || (slot.gram == gram && slot.occurrence == occurrence) {
+                return at;
+            }
+            at = (at + 1) & mask;
+        }
+    }
+
+    /// Position in the gram table of a trigram's `occurrence`-th copy, counted from 1.
+    #[inline]
+    pub(crate) fn find(&self, gram: u64, occurrence: u32) -> Result<Option<usize>, Damaged> {
+        if self.slots.is_empty() {
+            return Err(Damaged);
+        }
+        let slot = self.slots[Self::probe(&self.slots, gram, occurrence)];
+        Ok((slot.occurrence != 0).then_some(slot.position as usize))
+    }
+}
+
 /// The sorted gram strings, searched by binary search.
+#[cfg(test)]
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct GramTable<'a> {
     /// Gram offsets (`u64`), one more than the gram count.
@@ -1148,6 +1233,7 @@ pub(crate) struct GramTable<'a> {
     count: usize,
 }
 
+#[cfg(test)]
 impl GramTable<'_> {
     /// Position of a gram in the sorted table.
     pub(crate) fn find(&self, gram: &str) -> Result<Option<usize>, Damaged> {

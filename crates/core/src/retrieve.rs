@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 
 use crate::index::{Damaged, Index, IndexError, Runs, U32s};
-use crate::ngrams::retrieval_grams;
+use crate::ngrams::packed_grams;
 use crate::{ConceptStore, Measure};
 
 /// Exact threshold retrieval over a vocabulary's normalized terms.
@@ -57,6 +57,7 @@ impl<'a> CpMerge<'a> {
 // calls and reloads never share cursors or references into different index snapshots.
 #[derive(Default)]
 struct Buffers<'a> {
+    grams: Vec<u64>,
     lists: Vec<(Runs<'a>, usize)>,
     slices: Vec<U32s<'a>>,
     scratch: Vec<(u32, usize)>,
@@ -231,24 +232,26 @@ fn retrieve_ids_with_buffers<'a>(
         let terms = u32::try_from(index.term_count()).map_err(|_| Damaged)?;
         return Ok((0..terms).collect());
     }
-    // Sort grams so the list order below never depends on hash order.
-    let mut grams: Vec<_> = retrieval_grams(query).into_iter().collect();
-    grams.sort_unstable();
-
-    // A gram missing from the vocabulary has an empty list for every size, and empty lists
-    // only count toward the query size, so only grams that occur are kept.
-    let table = index.gram_table();
     let Buffers {
+        grams,
         lists,
         slices,
         scratch,
         candidates,
         postings,
     } = buffers;
+    // Sorted, so the list order below depends only on the query.
+    packed_grams(query, grams);
+
+    // A gram missing from the vocabulary has an empty list for every size, and empty lists
+    // only count toward the query size, so only grams that occur are kept.
+    let lookup = index.gram_lookup();
     lists.clear();
-    for gram in &grams {
-        if let Some(gram) = table.find(gram)? {
-            lists.push((index.runs(gram)?, 0));
+    for copies in grams.chunk_by(|a, b| a == b) {
+        for (occurrence, &gram) in (1..).zip(copies) {
+            if let Some(gram) = lookup.find(gram, occurrence)? {
+                lists.push((index.runs(gram)?, 0));
+            }
         }
     }
     let query_size = grams.len();
@@ -320,6 +323,7 @@ impl CandidateRetriever for InvertedIndex {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ngrams::{parse_gram, retrieval_grams};
     use Measure::*;
     use std::collections::{BTreeMap, HashMap};
 
@@ -547,6 +551,41 @@ mod tests {
         assert_eq!(cases, 620 * 4 * 18);
         // Guard against a generator that only produces trivial cases.
         assert!(nontrivial > cases / 4, "{nontrivial} of {cases}");
+    }
+
+    #[test]
+    fn packed_lookup_equals_string_search() {
+        // Every gram of the synthetic vocabularies, and grams of edited and unrelated strings,
+        // most of which aren't in them.
+        for (seed, vocab_size) in [(1, 200), (2, 1000), (3, 3000)] {
+            let mut rng = Rng(seed);
+            let mut terms: Vec<String> = (0..vocab_size).map(|_| random_term(&mut rng)).collect();
+            terms.extend((0..vocab_size).map(|_| synthetic_term(&mut rng)));
+            terms.push("a".repeat(400));
+            let index = InvertedIndex::from_terms(terms.iter().map(String::as_str)).index;
+            let (table, lookup) = (index.gram_table(), index.gram_lookup());
+            let (mut present, mut absent) = (0, 0);
+            let others: Vec<String> = (0..2 * vocab_size)
+                .map(|i| match i % 3 {
+                    0 => edit(&mut rng, &terms[i]),
+                    1 => random_word(&mut rng, 14).to_uppercase(),
+                    _ => terms[i].repeat(3),
+                })
+                .collect();
+            for text in terms.iter().chain(&others) {
+                for gram in retrieval_grams(text) {
+                    let (packed, occurrence) = parse_gram(&gram).unwrap();
+                    let expected = table.find(&gram).unwrap();
+                    assert_eq!(lookup.find(packed, occurrence), Ok(expected), "{gram:?}");
+                    *(if expected.is_some() {
+                        &mut present
+                    } else {
+                        &mut absent
+                    }) += 1;
+                }
+            }
+            assert!(present > 1000 && absent > 1000, "{present} {absent}");
+        }
     }
 
     // Syllables for word-like synthetic terms with realistic trigram sharing.

@@ -383,6 +383,34 @@ fn damaged_and_hostile_files_never_panic() {
 }
 
 #[test]
+fn an_unreadable_gram_is_an_error_when_matching() {
+    // D4 policy 2: a trusted open reads the grams without validating them. A gram it can't read
+    // makes every lookup an error, not a silent miss.
+    let (store, texts) = vocabulary(5, 200);
+    let parts = Parts::from_store(&store).unwrap();
+    let clean = write_index(&parts, store.options(), None, VERSION).unwrap();
+    let last_offset = section(&clean, GRAM_OFFSETS).end - 8;
+    type Edit<'a> = &'a dyn Fn(&mut [u8]);
+    let edits: [Edit; 3] = [
+        &|b| b[section(b, GRAM_BYTES).start] = 0xFF,
+        &|b| set_u64(b, last_offset, u64::MAX),
+        &|b| set_u64(b, section(b, GRAM_OFFSETS).start + 8, u64::MAX / 2),
+    ];
+    for edit in edits {
+        let mut bytes = clean.clone();
+        edit(&mut bytes);
+        reseal(&mut bytes);
+        let index = Index::open(Bytes::Owned(bytes)).unwrap();
+        assert!(index.validate().is_err());
+        assert_eq!(index.gram_lookup().find(0, 1), Err(Damaged));
+        for text in &texts {
+            let found = retrieve_ids(&index, text, Measure::Jaccard, 0.9);
+            assert_eq!(found, Err(Damaged));
+        }
+    }
+}
+
+#[test]
 fn wrong_version_names_both_versions() {
     // R2.10: a strict version rule until a compatibility rule is decided.
     let (store, _) = vocabulary(3, 50);

@@ -1,0 +1,146 @@
+# X3: a prefix and signature filter, tested on the full benchmarks
+
+Task: [docs/tasks/X3-prefix-signature.md](../tasks/X3-prefix-signature.md). Proposal: [X3-prefix-signature-proposal.md](X3-prefix-signature-proposal.md). Run unattended on the night of 2026-12-18.
+
+## Summary
+
+**The filter doesn't generalize by the task's rule, so Part C wasn't run.** It missed on one of the required comparisons: component time on MIMIC discharge summaries with 8 and 24 workers. Everything else passed.
+
+| Requirement at Jaccard 0.9: at least 3× base | 1 | 8 | 24 | |
+|---|---:|---:|---:|---|
+| Matching time on abstracts, by threads | 8.2× | 7.5× | 6.8× | passes |
+| Component time, radiology reports, by workers | 4.4× | 3.8× | 3.7× | passes |
+| Component time, discharge summaries, by workers | 3.3× | **2.90×** | **2.55×** | **fails** |
+| Results identical to base | yes | yes | yes | passes |
+
+- **What limits it:** the rest of the spaCy component, not the filter. With the filter, the trigram lookup is only about 30% of the component's time on a discharge summary at 24 workers. Even a lookup that took no time would give about 3.8× there.
+- **The floor is 0.7.** One 1,476 MiB file, built in 10.5 s, serves Jaccard from 0.7. At Jaccard 0.9 it is 9.1% slower than the 0.9 floor, within the 10% rule but close to it.
+- **Matching alone is much faster,** pinned to one core: 16.5× at 0.7, 13.8× at 0.8, 8.2× at 0.9 and 4.7× at 1.0.
+- **Part A is in the tree.** The faster trigram lookup is 1.05× to 2.11× base with the same results and index format, and the nine commands pass.
+- **Timed runs took 1 h 24 min of the 8 hours.** Nothing was stopped at a limit or skipped for time.
+
+The decision for the maintainer is Question 1: whether this rule should stop the filter, given where the time goes.
+
+## Setup
+
+- **Start commit:** `a008db7`, with a clean tree.
+- **Machine:** Intel i9-12900K, 24 logical CPUs, 128 GB, Windows 11. Single-process timings are pinned to logical CPU 2 (a performance core).
+- **Index:** UMLS 2026AB, English, rebuilt with the start commit in 111 s: 8,463,997 terms, 143,217 trigrams, 341,988,166 postings, 1,988 MiB. `target/m10a` was only read (QuickUMLS's index).
+- **Builds:** `base` (start commit), `lookup` (Part A), `filter` (Part A and the experimental filter), `lookupb` (Part A's binary-search variant, for its comparison only), and `split` (the filter with timers, for the breakdown in Part B only). Every eval tool has the same release settings as the wheels (thin LTO, one codegen unit).
+- **Selecting a build:** each wheel is installed in its own folder, first on `PYTHONPATH`. A start-up guard in every Python process stops it with exit code 97 if `speed_metal_oxide` would come from any other folder.
+- **Run rules:** one timed run at a time, each after a check of the CPU load, with a time limit and an alert at 1.5× its estimate. Log: `target/x3/status.log`.
+- **Preflight:** every step ran on 3–5 documents, with every build it uses. One cell was not completed: Overlap at 0.9 on a text of 15 abstracts, which takes minutes per text on full UMLS (315 s in M10b).
+
+## Part A: a faster trigram lookup
+
+**Kept.** The query's trigrams are now integers (three characters of 21 bits each), and a hash table built when the index opens maps each one to its postings. Only `crates/core/src/ngrams.rs`, `retrieve.rs` and `index/` changed. The index format and the results are the same.
+
+Time per abstract on 50 MedMentions abstracts, Jaccard, one pinned core. Each number is the median of two processes of four passes each, run in opposite orders:
+
+| Threshold | base | Hash table (kept) | Binary search on integer keys |
+|---:|---:|---:|---:|
+| 0.7 | 132.0 ms | 126.2 ms (1.05×) | 127.0 ms (1.04×) |
+| 0.8 | 46.3 ms | 42.4 ms (1.09×) | 43.5 ms (1.07×) |
+| 0.9 | 12.8 ms | 10.2 ms (1.26×) | 10.9 ms (1.18×) |
+| 1.0 | 4.89 ms | 2.32 ms (2.11×) | 3.02 ms (1.62×) |
+| Opening (median of 10) | 0.2 ms, 3.9 MiB private | 5.3 ms, 7.9 MiB private | 3.9 ms, 6.1 MiB private |
+
+- The two processes of each build differ by 3.1% at most. A digest of every match group, in order, is the same for all three.
+- The hash table adds 5.1 ms and 4.0 MiB to opening UMLS, under the task's limits of 25 ms and 10 MiB, so the binary-search variant isn't needed.
+- **Damaged indexes:** a trigram in the file that can't be read makes matching return an error. It doesn't panic.
+- **Tests added:** the new lookup equals the old one for every trigram of the synthetic vocabularies and for absent ones; packing and parsing trigrams; an unreadable trigram. The old lookup stays in the test build as the reference.
+- The nine commands of AGENTS.md pass with Part A in the tree. The change alone is saved as `target/x3/part-a.patch`.
+- **One test has less margin now.** `test_matching_releases_the_gil` allows the longest pause in another thread to be half of the call's time. Part A makes the call about 2.5× shorter on the test's small vocabulary, while the part that holds the GIL stays as it was. The longest pause in 40 tries was 33% of the call, against 21% for base. The test failed once, while a release build was running beside it, and passed 20 of 20 times alone with each build. It could fail occasionally on a busy CI machine.
+
+## Part B: does the filter generalize?
+
+**No, by the task's rule.** Every number is in [tools/retrieval-eval/results/x3.md](../../tools/retrieval-eval/results/x3.md). The code is [x3-prefix-signature.patch](../../tools/retrieval-eval/x3-prefix-signature.patch), which includes Part A. Nothing from Part B is in the repository's `crates/` or `python/`.
+
+**How it is built.** The filter data is a separate memory-mapped file beside the index, tied to it by checksum and length. `SMO_X3_FILTER=<tag>` selects it. Each index has its own, and without the variable matching uses CPMerge.
+
+1. **Exactness: no difference found.** Oracle tests on synthetic vocabularies cover the four measures, floors 0.3, 0.7, 0.8 and 0.9, and every variant, with thresholds exactly at attainable scores and at the next representable value on each side. On UMLS, every timed comparison also gave the same digest as base.
+2. **Full check from term text: kept.** It is as fast as stored lists (within 3% in every cell) and the file is 1,369 MiB smaller.
+3. **Floors.** A floor is a Jaccard threshold f. The equivalent is 2f / (1 + f) for Dice and √f for Cosine, so floor 0.7 serves Dice from 0.824 and Cosine from 0.837. A query under the floor goes to CPMerge, and so does every Overlap query. Dice and Cosine at 0.7 therefore gain nothing at any of the three floors.
+4. **Chosen floor: 0.7.** On 400 abstracts at Jaccard 0.9 it takes 1.526 ms, against 1.399 ms for floor 0.9 (9.1% more). One signature per term halves the file (722 MiB) but is 1.8× slower at 0.9 and 3.3× slower at 0.7.
+5. **Threads and processes:** the gain holds under load, at 6.8× with 24 threads and 6.5× with 24 processes.
+6. **Memory:** 2.9 MiB more private memory per open index than Part A alone. The file's pages are shared between processes. A process matching 500 abstracts has 519 MiB resident against 627 MiB without the data, because it reads fewer pages. The first match on a cold cache takes 411 ms against 604 ms. Leaving the data out saves 1,476 MiB of disk and gives the same results at CPMerge's speed.
+7. **MIMIC:** on one worker, 12.4×, 4.4× and 2.6× for radiology and 8.5×, 3.3× and 2.2× for discharge, at 0.7, 0.9 and 1.0. With more workers at 0.9, discharge falls below 3×.
+
+**What limits it.** A discharge summary needs about 3,000 lookups and gives about 715 entities. With the filter and 24 workers, its component time divides like this:
+
+- 30%: the lookup the filter speeds up;
+- 28%: the rest of the Rust matcher (making candidate spans, scoring, choosing among overlaps);
+- 25%: building spaCy spans and entities in Python;
+- 16%: everything else in the component, including converting matches to Python objects.
+
+The last three take as long with the filter as without it, or nearly. They also slow down more than CPMerge's lookup does when all 24 logical CPUs are busy: 2.6× from 1 to 24 workers, against 1.7×. So base loses less than the filter does, and the ratio shrinks. Setting the lookup's time to zero would give 5.0×, 4.4× and 3.8× at 1, 8 and 24 workers.
+
+**How firm the verdict is.** At 24 workers it is clear: four runs of each build, within 2% of each other, all give about 2.5×. At 8 workers it is narrow (2.90×, with runs up to 2.7% apart). X1's larger sample gives 3.0× and 2.4×.
+
+**For whole jobs** the gain is smaller, because the component is only part of the work. On X1's probe sample at 0.9, notes per second rose 2.2×, 1.7× and 1.3× with 1, 8 and 24 workers.
+
+## Part C: not run
+
+The task runs it only if the filter generalizes. C1 to C5 were all skipped for that reason, not for time: 6 h 36 min of the 8 hours were left. Their indexes and inputs are ready under `target/x3/`, and each passed its preflight. C1's tool options were written and tested, then taken out of the tree because nothing here uses them. They are saved as `target/x3/c1-tools.patch`.
+
+## Checks at the end
+
+- **Part A:** the nine commands of AGENTS.md pass, as do the tool tests of `mimic`, `accuracy` and `threshold-speed`.
+- **The patch** applies to a clean copy of `a008db7`, its Rust tests pass there, and `tools/retrieval-eval` builds.
+- **`check_results.py`** passes on everything that could be committed. **`check_no_umls.py`** reports only everyday phrases in code and comments ("out of range", "most of the time"), no vocabulary content.
+- **No process started by this task is still running.** `target/x3/` holds 19 GB (git-ignored). Part C's indexes are there, so keep it if Part C may still run.
+
+## Deviations
+
+- **UMLS folder:** `SMO_UMLS_DIR` isn't set, so the folder named in `tools/retrieval-eval/README.md` was passed directly.
+- **Checking the build:** done by a start-up guard (`sitecustomize`) instead of a change to each tool.
+- **Two extra builds,** `lookupb` and `split`, as described in Setup. No reported speed uses `split`.
+- **MIMIC with several workers:** `run.py` runs X2's cells on a single worker only. The first runs used X1's probe sample, which contains them. Because the verdict depended on it, the exact cells were then run through a small script under `target/x3/`. The verdict uses the exact cells.
+- **Repeats above 5%:** base varied by up to 17% at 1 thread and 11% at 24, because unpinned threads can land on slower cores. Those runs were repeated, the spread stayed, and the medians are reported. The same holds for the per-term variant at 0.9 (7.5%) and the filter on radiology with 24 workers (7.3%). None is near its limit of 3×.
+- **The stored-list variant** was timed at floors 0.7 and 0.8 only. Its file was built at all three.
+- **The patch replaces the prototype's.** The reproduction commands in the [proposal](X3-prefix-signature-proposal.md) need the older version: `git show 2157c7c:tools/retrieval-eval/x3-prefix-signature.patch`.
+
+## Questions
+
+1. **Should the 3× rule on component time stop the filter?** It fails because of the component's other work, which no lookup can speed up. Matching itself is 6.8× to 8.2× faster. If matching time is what should decide, the filter passes and Part C can run as written. If whole pipelines should decide, speed up the component first (below), then measure again.
+2. **Is 1.3× at 24 workers worth 1.5 GiB per index for MIMIC-sized jobs?** At 0.7 the gain is much larger (8.5× to 12.4× on one worker), so the answer may depend on the thresholds people use.
+
+## Suggested next steps
+
+1. **Commit Part A.** It stands on its own.
+2. **Speed up the rest of the component,** which helps with or without the filter. The two largest parts are the matcher outside the lookup and building spans in Python. They need a profile first; this run measured only their totals.
+3. **Then repeat the two failing cells.** At 24 workers, the component has to drop from 31.3 to 26.5 ms per discharge summary to reach 3× today's base. At 8 workers, 0.7 ms less is enough.
+4. **If the filter goes ahead,** the library milestone would:
+   - store the data as optional index sections, as a build option that is on by default (decision 5), with CPMerge when it is absent;
+   - use floor 0.7, the full check from term text, and the signature beside each posting;
+   - keep CPMerge for Overlap and for thresholds under the floor;
+   - change D4 (the file format) and need existing indexes to be rebuilt;
+   - report damaged filter data as an error, as for the rest of the index.
+5. **Not tried:** using the filter for only some term sizes when a threshold is just under the floor.
+
+## Draft commit messages
+
+Part A (`crates/core/src/ngrams.rs`, `retrieve.rs`, `index/layout.rs`, `index/layout_tests.rs`):
+
+```
+Look up query trigrams by integer key
+
+Pack each trigram into an integer and find its postings through a hash
+table built when the index opens, instead of a binary search over
+strings. Results and the index format don't change.
+
+On UMLS 2026AB, matching takes 5% less time at Jaccard 0.7 (1.05x) and
+half the time at 1.0 (2.11x). Opening takes 5 ms and 4 MiB more.
+```
+
+The experiment (`docs/notes/X3-prefix-signature.md`, `tools/retrieval-eval/results/x3.md`, `tools/retrieval-eval/x3-prefix-signature.patch`):
+
+```
+Report the prefix and signature filter experiment (X3)
+
+With the filter, matching on UMLS 2026AB is 8.2x faster at Jaccard 0.9
+and 16.5x at 0.7, with the same results, for 1.5 GiB more per index.
+It misses the task's rule: component time on MIMIC discharge summaries
+is 2.9x faster with 8 workers and 2.55x with 24, where 3x was required.
+The rest of the spaCy component limits it. Part C was not run.
+```
