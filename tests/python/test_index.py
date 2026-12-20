@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from speed_metal_oxide import ConceptMatch, Matcher, build_index, validate_index
+from speed_metal_oxide import ConceptMatch, Matcher, Vocabulary, build_index, validate_index
 
 FIXTURES = Path(__file__).resolve().parents[2] / "crates/core/tests/fixtures/synthetic"
 CONSO = FIXTURES / "MRCONSO.RRF"
@@ -99,6 +99,27 @@ def test_build_settings_are_stored_in_the_index(tmp_path: Path) -> None:
     build_index(CONSO, STY, french, language="FRA")
     [[entry]] = Matcher.open(french).match("voile nacré", threshold=1)
     assert entry.concept_id == "C9000010"
+
+
+def test_prefix_filter_changes_the_index_and_not_the_matches(tmp_path: Path) -> None:
+    # M11: leaving the data out makes the file smaller. Results are the same, in memory too.
+    sizes: list[int] = []
+    expected = match_all(Matcher.from_rrf(CONSO, STY))
+    for prefix_filter in (True, False):
+        pointer = tmp_path / f"{prefix_filter}.smo"
+        build_index(CONSO, STY, pointer, prefix_filter=prefix_filter)
+        [data_file] = tmp_path.glob(f"{pointer.name}.*.smod")
+        sizes.append(data_file.stat().st_size)
+        assert has_filter(Vocabulary.open(pointer)) is prefix_filter
+        in_memory = Vocabulary.from_rrf(CONSO, STY, prefix_filter=prefix_filter)
+        assert has_filter(in_memory) is prefix_filter
+        assert match_all(Matcher.open(pointer)) == expected
+        assert match_all(Matcher.from_rrf(CONSO, STY, prefix_filter=prefix_filter)) == expected
+    assert sizes[1] < sizes[0]
+
+
+def has_filter(vocabulary: Vocabulary) -> bool:
+    return vocabulary._prefix_filter()  # pyright: ignore[reportPrivateUsage]
 
 
 def test_reload_picks_up_a_rebuild(tmp_path: Path) -> None:

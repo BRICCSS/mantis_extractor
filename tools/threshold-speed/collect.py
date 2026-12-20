@@ -364,7 +364,11 @@ def fmt(value: float, digits: int = 2) -> str:
     return f"{value:.{digits}f}"
 
 
-TASK_FILES = {"X2": "X2-threshold-speed.md", "X3": "X3-prefix-signature.md"}
+TASK_FILES = {
+    "X2": "X2-threshold-speed.md",
+    "X3": "X3-prefix-signature.md",
+    "M11": "M11-prefix-filter.md",
+}
 
 
 def task_links(task: str, depth: int) -> str:
@@ -827,16 +831,23 @@ def results_digest(work: Path, cell: str, threshold: float) -> str:
 def builds_md(manifest: dict[str, Any], rows: list[dict[str, Any]]) -> str:
     builds = manifest["builds"]
     first = builds[0]
+    alone = len(builds) == 1  # nothing to compare with but QuickUMLS
+    title, means = "one build against QuickUMLS", "Times are means per document."
+    if not alone:
+        title = "the builds against each other and QuickUMLS"
+        means += (
+            f" \"Over {first}\" is {first}'s total time divided by the build's, with a 95% "
+            "bootstrap interval over documents."
+        )
     lines = [
-        f"# {manifest['task']}: the builds against each other and QuickUMLS",
+        f"# {manifest['task']}: {title}",
         "",
         task_links(manifest["task"], 4)
         + "One shuffled run order, one pinned core. Each build's own report, in X2's format: "
         + ", ".join(f"[{b}]({b}/summary.md)" for b in builds)
         + ".",
         "",
-        f'Times are means per document. "Over {first}" is {first}\'s total time divided by the '
-        "build's, with a 95% bootstrap interval over documents.",
+        means,
         "",
     ]
     for cell in common.CELLS:
@@ -846,7 +857,7 @@ def builds_md(manifest: dict[str, Any], rows: list[dict[str, Any]]) -> str:
             f"## {SERIES[cell]} ({mine[0]['documents']} documents)",
             "",
             "| Threshold | QuickUMLS ms | " + " | ".join(f"{b} ms" for b in builds) + " | "
-            + " | ".join(f"{b} over {first}" for b in others) + " | "
+            + "".join(f"{b} over {first} | " for b in others)
             + " | ".join(f"{b} over QuickUMLS" for b in builds) + " |",
             "|---:|" + "---:|" * (1 + len(builds) + len(others) + len(builds)),
         ]  # fmt: skip
@@ -864,12 +875,14 @@ def builds_md(manifest: dict[str, Any], rows: list[dict[str, Any]]) -> str:
         lines.append("")
     different = [f"{r['cell']} at {r['threshold']:g}, {r['build']}" for r in rows
                  if not r["same_results"]]  # fmt: skip
+    lines += ["## Checks", ""]
+    if not alone:
+        lines += [
+            f"- Results the same as {first}'s in every cell and at every threshold: "
+            + ("yes." if not different else "**no**: " + "; ".join(different) + "."),
+            "",
+        ]
     lines += [
-        "## Checks",
-        "",
-        f"- Results the same as {first}'s in every cell and at every threshold: "
-        + ("yes." if not different else "**no**: " + "; ".join(different) + "."),
-        "",
         "| Cell | Threshold | " + " | ".join(f"{b}, repeat" for b in builds) + " |",
         "|---|---:|" + "---:|" * len(builds),
     ]

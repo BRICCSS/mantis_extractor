@@ -88,7 +88,10 @@ fn build_info_and_validate_print_the_header() {
     assert_eq!(built["lowercase"], true);
     assert_eq!(built["normalize_unicode"], false);
     assert_eq!(built["source_name"], "synthetic");
-    assert_eq!(built["prefix_filter"], true);
+    assert_eq!(
+        built["prefix_filter"],
+        speed_metal_oxide::DEFAULT_PREFIX_FILTER
+    );
     assert!(built["term_count"].as_u64().unwrap() > 10);
     let data_file = PathBuf::from(built["data_file"].as_str().unwrap());
     assert_eq!(
@@ -123,6 +126,39 @@ fn build_info_and_validate_print_the_header() {
     let missing = dir.path().join("missing.smo");
     let message = stderr(cli().arg("info").arg(&missing).output().unwrap());
     assert!(message.contains("missing.smo"), "{message}");
+}
+
+#[test]
+fn no_prefix_filter_makes_a_smaller_index_with_the_same_matches() {
+    // M11: an index option, not a matching setting. `match` takes it when it builds in memory.
+    let dir = tempdir().unwrap();
+    let input = documents(dir.path());
+    let (full, small) = (dir.path().join("full.smo"), dir.path().join("small.smo"));
+    let with = build(&full, &[]);
+    let without = build(&small, &["--no-prefix-filter"]);
+    assert_eq!(without["prefix_filter"], false);
+    assert!(without["file_size"].as_u64() < with["file_size"].as_u64());
+    for threshold in ["0.5", "0.7", "0.9", "1"] {
+        let run = |from: &[&std::ffi::OsStr]| {
+            let mut command = cli();
+            command.arg("match").args(from).arg("--input").arg(&input);
+            stdout(command.args(["--threshold", threshold]).output().unwrap())
+        };
+        let (conso, sty) = (fixtures().join("MRCONSO.RRF"), fixtures().join("MRSTY.RRF"));
+        let rrf = [
+            "--mrconso".as_ref(),
+            conso.as_ref(),
+            "--mrsty".as_ref(),
+            sty.as_ref(),
+        ];
+        let expected = run(&["--index".as_ref(), full.as_ref()]);
+        assert!(!expected.is_empty());
+        assert_eq!(run(&["--index".as_ref(), small.as_ref()]), expected);
+        assert_eq!(run(&rrf), expected);
+        let mut plain = rrf.to_vec();
+        plain.push("--no-prefix-filter".as_ref());
+        assert_eq!(run(&plain), expected);
+    }
 }
 
 #[test]
@@ -197,6 +233,7 @@ fn index_conflicts_with_rrf_and_build_settings() {
         &["--mrsty", "x"][..],
         &["--lowercase"][..],
         &["--normalize-unicode"][..],
+        &["--no-prefix-filter"][..],
         &["--language", "ENG"][..],
     ] {
         let output = cli()

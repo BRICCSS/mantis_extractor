@@ -2,6 +2,8 @@
 
 Task: [docs/tasks/X3-prefix-signature.md](../tasks/X3-prefix-signature.md). Proposal: [X3-prefix-signature-proposal.md](X3-prefix-signature-proposal.md). Run unattended on the night of 2026-12-18.
 
+**The filter is now in the library** ([M11](M11-prefix-filter.md)). This file and [the patch](../../tools/retrieval-eval/x3-prefix-signature.patch) stay as the record of the experiment.
+
 ## Summary
 
 **Update, 2026-12-19:** the maintainer decided that the 3× rule shouldn't stop the filter and accepted the larger index, so Part C was run that day and is complete (see **Part C**). Results are identical everywhere they were compared. All 2.65 million MIMIC-IV notes take 24.8 minutes on 24 workers, against 51.1 in X1. At Jaccard 0.9 the spaCy component is 22× as fast as medspaCy's on UMLS, against about 5× in M10b. The rest of this summary describes the first night.

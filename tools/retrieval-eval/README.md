@@ -2,7 +2,7 @@
 
 Evidence for the retrieval algorithm decision (D13), and the M8 parallel and large-index measurements. Nothing here is shipped. The crate is standalone (not a workspace member) and depends only on the core crate.
 
-The tool times the core's retriever, `RetrievalAlgorithm::CpMerge`, through `Matcher::match_text`, so every timing includes span generation, normalization and scoring as a user would see them.
+The tool times the core's retrieval through `Matcher::match_text`, with CPMerge alone and with the library's automatic choice (the prefix filter where the index and threshold allow it), so every timing includes span generation, normalization and scoring as a user would see them.
 
 **D13 comparison (CPMerge against Faerie).** The `bench` command and the Faerie retriever were removed after D13 was decided. The committed tables in `results/benchmark-100000.md` and `results/benchmark-10000000.md` were produced by commit `3477f16`; check out that commit to reproduce them (its README describes `bench`).
 

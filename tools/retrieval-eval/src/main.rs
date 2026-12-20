@@ -29,7 +29,12 @@ pub const MEASURES: [Measure; 4] = [
     Measure::Overlap,
 ];
 pub const THRESHOLDS: [f64; 4] = [0.7, 0.8, 0.9, 1.0];
-pub const RETRIEVERS: [(RetrievalAlgorithm, &str); 1] = [(RetrievalAlgorithm::CpMerge, "CPMerge")];
+/// CPMerge alone, and the library's default: the prefix filter where the index and the threshold
+/// allow it, CPMerge otherwise.
+pub const RETRIEVERS: [(RetrievalAlgorithm, &str); 2] = [
+    (RetrievalAlgorithm::CpMerge, "CPMerge"),
+    (RetrievalAlgorithm::Auto, "Automatic"),
+];
 
 /// `--name value` arguments.
 pub struct Args(BTreeMap<String, String>);
@@ -77,7 +82,8 @@ impl Args {
 pub fn retrieval(name: &str) -> Result<RetrievalAlgorithm, String> {
     match name {
         "cpmerge" => Ok(RetrievalAlgorithm::CpMerge),
-        _ => Err("retrieval must be cpmerge".into()),
+        "automatic" => Ok(RetrievalAlgorithm::Auto),
+        _ => Err("retrieval must be cpmerge or automatic".into()),
     }
 }
 

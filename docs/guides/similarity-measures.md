@@ -39,6 +39,10 @@ So the two scores can differ. For example, "aaaaab" and "aaaab" score 0.75 Jacca
 
 **Overlap reports a count.** For Overlap, the score you see is the raw number of shared trigrams, |X∩Y|, not divided by anything, so it can be greater than 1. QuickUMLS does the same, and Speed Metal Oxide keeps it for compatibility. The threshold still applies to the score used to find candidates, which is never greater than 1.
 
+## Speed
+
+The [prefix filter](choosing-a-threshold.md#thresholds-the-prefix-filter-serves) speeds up Jaccard, Dice and Cosine at high thresholds. It can't serve Overlap, which is slower at every threshold.
+
 ## More detail
 
 - [QuickUMLS behavior reference](../reference/quickumls-behavior.md), sections 2 and 3: exactly how SimString and QuickUMLS compute each score.

@@ -1,7 +1,7 @@
 use speed_metal_oxide::{
-    BuildOptions, CandidateRetriever, DEFAULT_THRESHOLD, InvertedIndex, MatchGroup, MatchOptions,
-    Matcher, Measure, OverlappingCriteria, SimpleTokenizer, SourceOptions, Token, Tokenizer,
-    byte_to_char_offset, load_rrf,
+    BuildOptions, CandidateRetriever, DEFAULT_PREFIX_FILTER, DEFAULT_THRESHOLD, IndexOptions,
+    InvertedIndex, MatchGroup, MatchOptions, Matcher, Measure, OverlappingCriteria,
+    SimpleTokenizer, SourceOptions, Token, Tokenizer, Vocabulary, byte_to_char_offset, load_rrf,
 };
 
 const CONSO: &[u8] = include_bytes!("fixtures/synthetic/MRCONSO.RRF");
@@ -477,6 +477,25 @@ fn span_after_space_and_mark_starts_at_the_mark() {
             (5, 14, "spindle b".to_owned())
         ]
     );
+}
+
+#[test]
+fn prefix_filter_is_on_by_default() {
+    // M11, decision 2. The other interfaces' tests compare their defaults with this constant.
+    const { assert!(DEFAULT_PREFIX_FILTER) };
+    assert_eq!(IndexOptions::default().prefix_filter, DEFAULT_PREFIX_FILTER);
+    let vocabulary = |options: Option<bool>| {
+        let store = load_rrf(CONSO, STY, BuildOptions::default()).unwrap();
+        match options {
+            None => Vocabulary::new(store).unwrap().prefix_filter(),
+            Some(prefix_filter) => Vocabulary::new_with(store, &IndexOptions { prefix_filter })
+                .unwrap()
+                .prefix_filter(),
+        }
+    };
+    assert_eq!(vocabulary(None), DEFAULT_PREFIX_FILTER);
+    assert!(vocabulary(Some(true)));
+    assert!(!vocabulary(Some(false)));
 }
 
 #[test]

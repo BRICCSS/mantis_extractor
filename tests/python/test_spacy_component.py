@@ -23,7 +23,7 @@ from spacy.language import Language
 from spacy.tokens import Doc, DocBin, Span
 from spacy.util import registry
 
-from speed_metal_oxide import ConceptMatch, Extractor, Source, Vocabulary, build_index
+from speed_metal_oxide import ConceptMatch, Extractor, Source, Vocabulary, _core, build_index
 from speed_metal_oxide.spacy_component import SpeedMetalOxideComponent
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -945,6 +945,7 @@ def test_invalid_configs_name_the_key(tmp_path: Path) -> None:
     expect_error({"sources": {"s": rrf()}, "span_group_name": ""}, "span_group_name")
     expect_error({"sources": {"s": rrf(colour="red")}}, "unknown setting 'colour'")
     expect_error({"sources": {"s": {"index": index, "mrconso": str(CONSO)}}}, "'mrconso'")
+    expect_error({"sources": {"s": {"index": index, "prefix_filter": False}}}, "'prefix_filter'")
     expect_error({"sources": {"s": {"mrconso": str(CONSO)}}}, "go together")
     expect_error({"sources": {"s": rrf(validate=True)}}, "'validate'")
     expect_error({"sources": {"s": {"threshold": 0.5}}}, "give 'index'")
@@ -958,6 +959,24 @@ def test_relative_index_paths_resolve_against_cwd(
     monkeypatch.chdir(synthetic_index.parent)
     nlp = pipeline({"sources": {"s": {"index": synthetic_index.name}}})
     assert labels(nlp, "amber spindle")
+
+
+def test_prefix_filter_is_a_build_setting_of_rrf_sources() -> None:
+    # M11: the core's default, the same matches either way, and no sharing between the two.
+    nlp = pipeline({"sources": {"a": rrf(), "b": rrf(prefix_filter=False), "c": rrf()}})
+    loaded = component(nlp)._loaded  # pyright: ignore[reportPrivateUsage]
+    assert loaded is not None
+    found = {
+        name: vocabulary._prefix_filter()  # pyright: ignore[reportPrivateUsage]
+        for name, vocabulary in loaded.by_source.items()
+    }
+    default = _core._DEFAULT_PREFIX_FILTER  # pyright: ignore[reportPrivateUsage]
+    assert found == {"a": default, "b": False, "c": default}
+    assert loaded.by_source["a"] is loaded.by_source["c"]
+    text = "Unfurl amber spindle and cinder whorl."
+    with_filter = labels(pipeline({"sources": {"s": rrf()}}), text)
+    assert with_filter
+    assert labels(pipeline({"sources": {"s": rrf(prefix_filter=False)}}), text) == with_filter
 
 
 def test_sources_with_the_same_index_share_one_vocabulary(

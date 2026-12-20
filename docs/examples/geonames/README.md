@@ -137,7 +137,7 @@ speed-metal-oxide match --index geonames.smo --input texts --threshold 1.0
 
 `match --mapping geonames.toml` builds the vocabulary in memory instead, for a quick try without an index file.
 
-**What building costs:** `build --mapping` with this mapping, on a laptop with an Intel i7-13620H and 32 GB of RAM (release build, GeoNames downloaded on 2026-12-11):
+**What building costs:** `build --mapping` with this mapping, on a laptop with an Intel i7-13620H and 32 GB of RAM (release build, GeoNames downloaded on 2026-12-11). These were measured with version 0.0.1, before indexes had the [prefix filter](../../guides/index-lifecycle.md#choose-between-speed-and-size). Today's default builds a larger file and takes somewhat longer; `--no-prefix-filter` leaves the filter out:
 
 | File | `keep_if` | Places kept | Build | Peak memory | Index file |
 |---|---|---:|---:|---:|---:|
@@ -147,7 +147,7 @@ speed-metal-oxide match --index geonames.smo --input texts --threshold 1.0
 
 `cities500.txt` holds only classes P and A, so `keep_if` keeps every row of it. See the [full build results](../../notes/M9-geonames.md).
 
-**Matching throughput.** The `cities500.txt` index processed **240–289 documents per second** (0.35–0.41 MB/s of UTF-8 text) across three corpora at Jaccard 1.0. The documents averaged about 1,200–1,700 characters across those corpora. The Python benchmark used one thread and an already-open index after a warm-up pass on the laptop above. For example, it matched 1,000 synthetic documents of 200 words each in 3.46 seconds. [GeoNames benchmark results](../../../tools/geonames/results/benchmark.md#matching-r54-r73)
+**Matching throughput,** also measured without the prefix filter. The `cities500.txt` index processed **240–289 documents per second** (0.35–0.41 MB/s of UTF-8 text) across three corpora at Jaccard 1.0. The documents averaged about 1,200–1,700 characters across those corpora. The Python benchmark used one thread and an already-open index after a warm-up pass on the laptop above. For example, it matched 1,000 synthetic documents of 200 words each in 3.46 seconds. [GeoNames benchmark results](../../../tools/geonames/results/benchmark.md#matching-r54-r73)
 
 **Settings for place names:** leave `--lowercase` and `--normalize-unicode` off. Place names are capitalized, and matching case keeps "Reading" the town apart from "reading" the word. Use threshold 1.0: exact matching suits place names, and the `asciiname` column already covers text written without accents. Threshold 0.8 also finds misspelled names, but it costs more. On `allCountries.txt`, matching at 0.8 is 2.2–2.4 times slower than at 1.0, and it matches ordinary words with place names that look like them: in clinical text, "spinal" matched the place "Espinal". Try 0.8 when your text misspells place names and you can check what it finds.
 

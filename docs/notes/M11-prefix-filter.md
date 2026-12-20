@@ -8,6 +8,10 @@ Task: [docs/tasks/M11-prefix-filter.md](../tasks/M11-prefix-filter.md). Evidence
 
 **Part B is done (2026-12-19): the filter is in the core library, and every limit on UMLS is met.** It is as fast as X3's experimental build (within 3%) and gives identical results. The index grows from 1,988 to 3,486 MiB, and building it takes 15 s longer. An index built without the filter matches as fast as before. The main cost to know about: a fully validated open now takes 6.4 s instead of 1.4 s.
 
+**Part C is done (2026-12-19): the option is in Python, the CLI, TOML and the spaCy component,** on by default, with the guides updated.
+
+**Part D is done (2026-12-20): everything was measured again, and every result equals the published one.** All 2,653,149 MIMIC-IV notes now take 25.6 minutes instead of 51.1. At the default threshold, matching is 22× as fast as QuickUMLS on abstracts, 27× on radiology reports and 66× on discharge summaries. Whole spaCy pipelines on abstracts gain only 2.7–2.8×. The README has the new numbers.
+
 ## Part A: the weak gain on one synthetic vocabulary
 
 **Method.** X3's `split` build, which times retrieval separately, with and without the filter data. Both sides include X3's faster trigram lookup. Jaccard 0.9, 200 notes per vocabulary, one process, not pinned, median of at least two processes of three passes each. A second build, used only for counting, gave the numbers per query. No library code changed.
@@ -90,6 +94,63 @@ Each index was built twice, and both times gave the same bytes.
 
 **GIL tests.** Both now match text that is mostly near misses. They take matching time but give few results, and converting results holds the GIL. The longest gap in 20 runs fell from 0.29 and 0.32 of the call to 0.12 and 0.14. The limit is still 0.5.
 
+## Part C: interfaces and documentation
+
+**The option is in every interface that builds an index,** on by default, with the same matches either way:
+
+| Interface | To leave the filter out |
+|---|---|
+| Python: `build_index`, `build_index_from_mapping`, and `from_rrf` and `from_mapping` on `Matcher` and `Vocabulary` | `prefix_filter=False` |
+| CLI: `build`, and `match` when it builds in memory | `--no-prefix-filter` |
+| TOML config: `rrf` and `mapping` sources | `prefix_filter = false` |
+| spaCy component: sources given as RRF files | `"prefix_filter": False` |
+| Rust (Part B) | `IndexOptions { prefix_filter: false }` |
+
+- **One default.** The core's `DEFAULT_PREFIX_FILTER` sets it. The Python signatures repeat the value, and a test fails if one of them differs. The other interfaces read the constant.
+- **It can't be combined with an opened index.** `--index`, `--config`, a TOML `index` source and a spaCy `index` source reject it, like the other build settings.
+- **Sharing.** Two sources share one vocabulary only if this setting is the same too.
+- **Documentation.** The index lifecycle guide has the costs and how to switch. The threshold, similarity and migration guides, `architecture.md`, the docstrings, the CLI help and the README cover the rest. Four line links in the docs that pointed at the wrong line are fixed, and so is a fifth that Part B shifted by one.
+
+## Part D: measurements
+
+Run unattended in the night of 2026-12-19, one timed run at a time on an idle machine, about 7.8 hours in all, with the index builds. Both engines ran on the same night.
+
+**What was measured.** Commit `dcd29df` plus Part C's changes, not committed yet:
+- SHA-256 of the diff of `crates/`, `python/` and the Cargo files against that commit, without carriage returns: `4fcb56ebbf2e285e77af67c6f666e70500bdc70e39fff228d815ee3a668730bd`. It was the same after the runs.
+- SHA-256 of the release wheel (0.0.3): `aa0ea56f301ecd6f88f6f10d63b4d1defb37ba50f4ea20e166c4d064d8095a9c`.
+
+**Results are unchanged everywhere:**
+- MIMIC: the full run and the scaling sample at 1 to 24 workers give X1's hashes, with no errors.
+- MedMentions: all 40 runs (both engines) have the same match groups as the saved ones in all 4,392 documents.
+- Agreement with QuickUMLS: the same report as M10b's.
+- Threshold series: the same results as X3's filter build in all 21 cells.
+
+| What | Before | With the filter | Details |
+|---|---:|---:|---|
+| All MIMIC notes, 24 workers | 51.1 min | **25.6 min** | [mimic/results/m11.md](../../tools/mimic/results/m11.md) |
+| MIMIC sample against QuickUMLS, 1 worker and 24 workers | 13.1×, 10.8× | **27.5×, 14.7×** | the same |
+| MedMentions at Jaccard 1.0: spaCy tokens, own tokenizer | 5.3×, 3.3× | **17.4×, 13.8×** | [accuracy/results](../../tools/accuracy/results/medmentions-umls-2026AB.md#speed-with-the-prefix-filter-m11) |
+| spaCy component over medspaCy's on UMLS, P7 and P6 | 5.06×, 4.77× | **23.7×, 25.2×** | [compare/results/spacy-m11.md](../../tools/compare/results/spacy-m11.md) |
+| The whole pipelines, P7 and P6 | 2.15×, 2.02× | **2.80×, 2.67×** | the same |
+| Matcher against QuickUMLS on UMLS, Jaccard 0.9 | 2.9–4.3× | **14–28×** | [retrieval-eval/results/m11.md](../../tools/retrieval-eval/results/m11.md) |
+| Index build against QuickUMLS's | 10.4× | **10.2–10.8×** | the same |
+| Index size against QuickUMLS's | 43% | **75%** | the same |
+
+Over QuickUMLS by threshold, one pinned core ([threshold-speed/results/m11](../../tools/threshold-speed/results/m11/summary.md)):
+
+| Jaccard | Abstracts | Radiology reports | Discharge summaries |
+|---:|---:|---:|---:|
+| 0.7 | 39× | 45× | 57× |
+| 0.8 | 34× | 36× | 64× |
+| 0.9 | 22× | 27× | 66× |
+| 1.0 | 16× | 25× | 75× |
+
+**Unexpected findings:**
+- **The machine was slower than in earlier measurements.** Index builds took about 30% longer than in the afternoon, and spaCy's own steps 25–45% longer than in M10b. Part B's program was equally slow at building, so the code isn't the cause. The comparisons with QuickUMLS are from the same night; the "before" times above are not.
+- **`retrieval-eval threads` and `large` always used CPMerge,** so they first measured the old method. They now report CPMerge and the automatic choice, and were run again.
+- **An index that isn't in the file cache is slow at first.** One run on the 1,000,000-term vocabulary reached 110 documents/s instead of about 1,000. The two repeats are reported.
+- **Overlap gains nothing,** as expected: it never uses the filter.
+
 ## Deviations
 
 Part A:
@@ -104,6 +165,20 @@ Part B:
 - **Nine sections, not eight.** The floor has its own section, beside the overlap per term size.
 - **The UMLS indexes were built with a git-ignored copy of `tools/retrieval-eval`,** not the CLI, which has no option to leave the filter out until Part C.
 - **The index without the filter was also compared with the committed code,** because X3's `base` build is older than X3's faster trigram lookup.
+
+Part C:
+
+- **Two small additions for the tests.** `Vocabulary::prefix_filter()` in Rust says whether the current index has the filter's data, and a private `_prefix_filter()` in Python wraps it. Without them, no test could tell whether an index built in memory obeyed the option.
+
+Part D:
+
+- **No stop for approval before the long runs, and one commit for Parts C and D.** The maintainer agreed to both before leaving (2026-12-19). So the measured code wasn't committed yet; the checksums above identify it.
+- **GeoNames wasn't run again.** Its data isn't on this machine. Its numbers are labeled as measured without the filter.
+- **The Rust measurements used a git-ignored copy of `tools/retrieval-eval`,** as in Part B.
+- **Two tools changed.** `retrieval-eval` as described above, and `threshold-speed/collect.py`, which wrote a broken table when given a single build.
+- **The threshold results were written with `--force`,** as in X2 and X3. Mention counts differ from QuickUMLS's by 1.1–3.1% at 0.70–0.80, the known effect of the default options. Two repeats on abstracts differ by 3.6% and 3.8%, over the tool's 2% limit but within the task's 5%.
+- **One worker on the MIMIC scaling sample** was run twice, because 2 workers were more than twice as fast. The runs differ by 5.6%, and the reason is probably that a single process isn't kept on a fast core.
+- **`docs/decisions.md` still gives X2's speed gain from 0.7 to 0.9** in D12 item 6 (6.6–9.6×). It is 2.5–4.0× now. That item is outside this task's allowed edits.
 
 ## Questions
 
@@ -135,4 +210,16 @@ Index files can now hold X3's filter data, on by default, and matching uses it w
 the threshold allows. On UMLS at Jaccard 0.9 an abstract takes 1.6 ms instead of 10 ms,
 with identical results. The index grows from 1,988 to 3,486 MiB and takes 15 s longer to
 build. Sets version 0.0.3, so existing indexes must be rebuilt.
+```
+
+Parts C and D, one commit:
+
+```
+Add the prefix filter option and update the benchmarks (M11 C, D)
+
+The prefix filter can now be left out of an index from Python, the CLI, TOML and spaCy.
+It stays on by default. Benchmarks on UMLS, MedMentions and MIMIC-IV were repeated with
+identical results: all 2.65 million MIMIC notes take 25.6 minutes instead of 51.1, and
+matching is 22-66x as fast as QuickUMLS at Jaccard 0.9. Updates the README's speed and
+size claims and the guides.
 ```

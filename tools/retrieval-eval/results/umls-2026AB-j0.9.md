@@ -2,6 +2,8 @@
 
 The M10a runs in [umls-2026AB.md](umls-2026AB.md) that used 0.7 because it was the default, repeated at **0.9**, the default since M10b: open and memory, threads, and Cosine, Dice and Overlap against QuickUMLS. M10a's Jaccard grid already covers 0.9, but on older code; it was repeated afterwards at Jaccard 0.9 alone (see [Jaccard 0.9 on the current code](#jaccard-09-on-the-current-code)). Build times don't depend on the threshold.
 
+Repeated with the prefix filter: [m11.md](m11.md).
+
 Same vocabulary, indexes, text, machine and settings as M10a; only the threshold changed. Produced on 2026-12-13 with `retrieval-eval large` and `threads` (`--threshold 0.9`) and `quickumls_timing.py --grid m10b` (both halves, same `--titles 500 --docs 500 --long 20 --budget 600`), Speed Metal Oxide built from the M10b Part B change on top of `44074be` (release builds). QuickUMLS: medspacy_quickumls 3.2 in `smo-compare`. Aggregate numbers only.
 
 **Compare ratios with M10a, not times.** The code has changed since M10a (`ac615f9`), including the retrieval tuning after M8b, so a single engine's gain from 0.7 to 0.9 here is partly the code's. The speedups against QuickUMLS compare two engines in the same run.

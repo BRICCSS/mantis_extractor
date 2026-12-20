@@ -1,6 +1,6 @@
 # GeoNames benchmark, 2026-12-10
 
-Produced by `tools/geonames/bench.py`. Aggregate numbers only.
+Produced by `tools/geonames/bench.py`. Aggregate numbers only. Measured with version 0.0.1, before indexes had the prefix filter (M11), and not repeated since.
 
 A raw extraction pass, to measure speed and show the output. No place names are disambiguated: a match only means that the text contains a GeoNames name or, at 0.8, something like one. Many matches aren't places, above all in MedMentions; this is intentional. See tools/geonames/README.md.
 

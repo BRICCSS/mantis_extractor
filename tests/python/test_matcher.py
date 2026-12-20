@@ -9,7 +9,15 @@ from typing import Literal
 
 import pytest
 
-from speed_metal_oxide import ConceptMatch, Matcher, Source, _core
+from speed_metal_oxide import (
+    ConceptMatch,
+    Matcher,
+    Source,
+    Vocabulary,
+    _core,
+    build_index,
+    build_index_from_mapping,
+)
 
 FIXTURES = Path(__file__).resolve().parents[2] / "crates/core/tests/fixtures/synthetic"
 CONSO = FIXTURES / "MRCONSO.RRF"
@@ -355,6 +363,21 @@ def test_default_threshold_is_the_cores_in_every_python_interface() -> None:
     assert core == DEFAULT_THRESHOLD
     for signature in (inspect.signature(Matcher.match), inspect.signature(Source)):
         assert signature.parameters["threshold"].default == core
+
+
+def test_default_prefix_filter_is_the_cores_in_every_python_interface() -> None:
+    # M11: the signatures repeat the core's value, so this fails if one of them drifts.
+    core = _core._DEFAULT_PREFIX_FILTER  # pyright: ignore[reportPrivateUsage]
+    assert core is True
+    for function in (
+        Matcher.from_rrf,
+        Matcher.from_mapping,
+        Vocabulary.from_rrf,
+        Vocabulary.from_mapping,
+        build_index,
+        build_index_from_mapping,
+    ):
+        assert inspect.signature(function).parameters["prefix_filter"].default is core
 
 
 def test_default_threshold_drops_a_match_that_07_keeps(matcher: Matcher) -> None:

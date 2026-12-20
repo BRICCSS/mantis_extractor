@@ -136,6 +136,12 @@ impl Vocabulary {
         self.current().options().clone()
     }
 
+    /// Whether the current index holds data for the prefix filter
+    /// ([`IndexOptions::prefix_filter`]).
+    pub fn prefix_filter(&self) -> bool {
+        self.current().filter().is_some()
+    }
+
     /// The source name stored in the current index, if it was built with one. A vocabulary
     /// built in memory has none.
     pub fn source_name(&self) -> Option<String> {
