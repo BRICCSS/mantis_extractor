@@ -1,6 +1,6 @@
 # M11: Put the prefix and signature filter in the library
 
-**Status:** In progress. Decisions settled 2026-12-19; Part A started the same day.
+**Status:** In progress. Decisions settled 2026-12-19. Parts A and B are done; Part C waits for the maintainer.
 **Assigned to:** whichever agent the maintainer chooses, one part at a time, each part its own commit (local mode, on the maintainer's machine, which holds UMLS, MIMIC-IV-Note, MedMentions and the X3 indexes and runs).
 **Read first:**
 - [AGENTS.md](../../AGENTS.md)

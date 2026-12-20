@@ -332,6 +332,7 @@ struct Info<'a> {
     source_name: Option<&'a str>,
     term_count: u64,
     concept_count: u64,
+    prefix_filter: bool,
     file_size: u64,
     data_file: String,
 }
@@ -345,6 +346,7 @@ fn print_info(info: &IndexInfo) -> Result<()> {
         source_name: info.source_name.as_deref(),
         term_count: info.term_count,
         concept_count: info.concept_count,
+        prefix_filter: info.prefix_filter,
         file_size: info.file_size,
         data_file: info.data_file.display().to_string(),
     };

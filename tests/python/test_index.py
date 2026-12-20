@@ -203,7 +203,10 @@ def test_several_processes_share_one_index(index: Path) -> None:
 def test_matching_an_opened_index_releases_the_gil(index: Path) -> None:
     # R2.7: other Python threads keep running while a match runs in Rust.
     matcher = Matcher.open(index)
-    text = "the amber spindlx, cinder whorl and zzzzy drovex; " * 3000
+    # Mostly near misses: they take matching time but give no results, which are converted with
+    # the GIL held.
+    text = "the amber spindlx, cinder whorl and zzzzy drovex; " * 300
+    text += "umbar spundel, candor wharl und zyzzx dravax; " * 18000
     started = time.perf_counter()
     matcher.match(text, threshold=0.5)
     duration = time.perf_counter() - started

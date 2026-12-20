@@ -2,20 +2,29 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use speed_metal_oxide::{
-    BuildOptions, ConceptStore, ConceptStoreBuilder, IndexError, MatchOptions, Matcher, Measure,
-    OverlappingCriteria, SpanRules, build_index, check_source_name, collect_stopwords, load_rrf,
-    read_index_info, validate_index,
+    BuildOptions, CallOptions, ConceptStore, ConceptStoreBuilder, Extractor, IndexError,
+    IndexOptions, MatchOptions, Matcher, Measure, OverlappingCriteria, RetrievalAlgorithm, Source,
+    SpanRules, Vocabulary, build_index, build_index_with, check_source_name, collect_stopwords,
+    load_rrf, read_index_info, validate_index,
 };
 use tempfile::tempdir;
 
 const CONSO: &[u8] = include_bytes!("fixtures/synthetic/MRCONSO.RRF");
 const STY: &[u8] = include_bytes!("fixtures/synthetic/MRSTY.RRF");
 
-/// CRC-32 of the body built from the synthetic fixture with default settings. A change here
-/// means the layout changed: make it deliberate and rebuild indexes.
+/// CRC-32 of the body built from the synthetic fixture without filter data. It is the same as
+/// before filter data existed (M11). A change here means the layout changed: make it deliberate
+/// and rebuild indexes.
 const GOLDEN_BODY_CRC: u32 = 0xFB3E_64C5;
+/// The same with filter data, the default.
+const GOLDEN_FILTERED_CRC: u32 = 0xB5FD_084F;
+
+const WITHOUT_FILTER: IndexOptions = IndexOptions {
+    prefix_filter: false,
+};
 
 fn fixture(build: BuildOptions) -> ConceptStore {
     load_rrf(CONSO, STY, build).unwrap()
@@ -257,6 +266,88 @@ fn opened_index_matches_in_memory_path() {
 }
 
 #[test]
+fn filter_data_changes_no_results() {
+    // D13 and M11: the same ordered groups with filter data, without it, and with CPMerge chosen
+    // by hand, in memory and from a file.
+    let dir = tempdir().unwrap();
+    let mut groups = 0;
+    for (seed, size) in [(0, 0), (4, 300), (5, 5000)] {
+        let vocabulary = || match size {
+            0 => (fixture(BuildOptions::default()), fixture_texts()),
+            _ => generated(seed, size, BuildOptions::default()),
+        };
+        let (store, texts) = vocabulary();
+        let pointer = dir.path().join(format!("plain{seed}.smo"));
+        let plain = build_index_with(&store, &pointer, None, &WITHOUT_FILTER).unwrap();
+        let filtered = build_index(&store, &dir.path().join(format!("{seed}.smo")), None).unwrap();
+        assert!(filtered.prefix_filter && !plain.prefix_filter);
+        assert!(filtered.file_size > plain.file_size);
+        assert_eq!(read_index_info(&pointer).unwrap(), plain);
+
+        let without = Matcher::new_with(vocabulary().0, &WITHOUT_FILTER).unwrap();
+        for other in [
+            Matcher::new(vocabulary().0).unwrap(),
+            Matcher::new(vocabulary().0)
+                .unwrap()
+                .with_retrieval(RetrievalAlgorithm::CpMerge),
+            Matcher::open(&filtered.data_file, false).unwrap(),
+            Matcher::open(&pointer, false).unwrap(),
+        ] {
+            groups += assert_same(&without, &other, &texts).1;
+        }
+    }
+    assert!(groups > 10_000, "{groups}");
+}
+
+#[test]
+fn filtered_and_plain_indexes_mix_and_reload() {
+    // M11: the choice belongs to each index. Sources of both kinds work in one extractor, and a
+    // reload can go from one kind to the other.
+    let dir = tempdir().unwrap();
+    let pointer = dir.path().join("vocab.smo");
+    let (store, texts) = generated(6, 2000, BuildOptions::default());
+    let open = |options: &IndexOptions| {
+        build_index_with(&store, &pointer, None, options).unwrap();
+    };
+    open(&WITHOUT_FILTER);
+    let switching = Arc::new(Vocabulary::open(&pointer, false).unwrap());
+    let fixed = |options: &IndexOptions| {
+        Arc::new(
+            Vocabulary::new_with(generated(7, 1000, BuildOptions::default()).0, options).unwrap(),
+        )
+    };
+    let extractor = |second: Arc<Vocabulary>| {
+        Extractor::builder()
+            .source(Source::new(Arc::clone(&switching)).named("a"))
+            .source(Source::new(second).named("b"))
+            .build()
+            .unwrap()
+    };
+    let extractors = [WITHOUT_FILTER, IndexOptions::default()].map(|o| extractor(fixed(&o)));
+    let run = |extractor: &Extractor| -> Vec<_> {
+        texts
+            .iter()
+            .flat_map(|text| extractor.match_text(text, &CallOptions::default()).unwrap())
+            .map(|group| (group.source, group.entries))
+            .collect()
+    };
+    let expected = run(&extractors[0]);
+    assert!(expected.iter().any(|g| g.0 == 0) && expected.iter().any(|g| g.0 == 1));
+    for options in [IndexOptions::default(), WITHOUT_FILTER] {
+        assert_eq!(run(&extractors[1]), expected);
+        open(&options);
+        assert!(switching.reload().unwrap());
+        assert_eq!(
+            switching.info().unwrap().prefix_filter,
+            options.prefix_filter
+        );
+        for extractor in &extractors {
+            assert_eq!(run(extractor), expected);
+        }
+    }
+}
+
+#[test]
 fn builds_are_deterministic_and_the_layout_is_pinned() {
     // R8.6 and D4: the same input gives the same bytes; the golden CRC pins the layout.
     let dir = tempdir().unwrap();
@@ -285,6 +376,19 @@ fn builds_are_deterministic_and_the_layout_is_pinned() {
     );
     assert_eq!(
         body_crc(&first),
+        GOLDEN_FILTERED_CRC,
+        "the filter data changed; update GOLDEN_FILTERED_CRC only if that was deliberate"
+    );
+    let plain = build_index_with(
+        &fixture(Default::default()),
+        &dir.path().join("d.smo"),
+        None,
+        &WITHOUT_FILTER,
+    )
+    .unwrap();
+    assert!(!plain.prefix_filter);
+    assert_eq!(
+        body_crc(&plain.data_file),
         GOLDEN_BODY_CRC,
         "the layout changed; update GOLDEN_BODY_CRC only if that was deliberate"
     );

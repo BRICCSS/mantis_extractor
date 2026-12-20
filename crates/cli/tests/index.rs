@@ -74,6 +74,7 @@ fn build_info_and_validate_print_the_header() {
         "source_name",
         "term_count",
         "concept_count",
+        "prefix_filter",
         "file_size",
         "data_file",
     ]
@@ -87,6 +88,7 @@ fn build_info_and_validate_print_the_header() {
     assert_eq!(built["lowercase"], true);
     assert_eq!(built["normalize_unicode"], false);
     assert_eq!(built["source_name"], "synthetic");
+    assert_eq!(built["prefix_filter"], true);
     assert!(built["term_count"].as_u64().unwrap() > 10);
     let data_file = PathBuf::from(built["data_file"].as_str().unwrap());
     assert_eq!(

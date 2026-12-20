@@ -11,6 +11,7 @@
 //! another program changes or truncates is undefined behavior. This library never does that; it
 //! only creates new data files and renames pointer files (R2.9, R2.11).
 
+mod filter;
 mod layout;
 mod storage;
 
@@ -21,10 +22,13 @@ use thiserror::Error;
 
 use crate::{BuildOptions, ConceptStore};
 
+pub(crate) use filter::PrefixFilter;
 pub use layout::Damaged;
 pub(crate) use layout::{Index, Runs, U32s, unpack_link};
 pub(crate) use storage::{info_of, open_index, reopen_index};
 
+#[cfg(test)]
+pub(crate) use filter::FLOOR;
 #[cfg(test)]
 pub(crate) use layout::{Parts, write_index};
 
@@ -148,6 +152,34 @@ impl IndexError {
     }
 }
 
+/// Whether an index gets [`IndexOptions::prefix_filter`] data unless its builder says otherwise.
+/// Every interface uses this value.
+pub const DEFAULT_PREFIX_FILTER: bool = true;
+
+/// What to store in an index besides the vocabulary. Nothing here changes results.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct IndexOptions {
+    /// Store data for the prefix and signature filter, which makes matching several times faster
+    /// at Jaccard thresholds from 0.7, and at Dice and Cosine thresholds from about 0.824 and
+    /// 0.837. It makes the index larger (by 74% for English UMLS 2026AB). On by default.
+    pub prefix_filter: bool,
+}
+
+impl Default for IndexOptions {
+    fn default() -> Self {
+        Self {
+            prefix_filter: DEFAULT_PREFIX_FILTER,
+        }
+    }
+}
+
+impl IndexOptions {
+    /// The lowest Jaccard threshold to write filter data for, if any.
+    pub(crate) fn floor(&self) -> Option<f64> {
+        self.prefix_filter.then_some(filter::FLOOR)
+    }
+}
+
 /// What an index header records, plus where its data file is.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct IndexInfo {
@@ -161,6 +193,8 @@ pub struct IndexInfo {
     pub term_count: u64,
     /// Number of distinct concepts.
     pub concept_count: u64,
+    /// Whether the index holds data for the prefix filter ([`IndexOptions::prefix_filter`]).
+    pub prefix_filter: bool,
     /// The data file. For a pointer file, this is the file it names.
     pub data_file: PathBuf,
     /// Size of the data file in bytes.
@@ -198,15 +232,27 @@ pub fn check_source_name(name: &str) -> Result<(), IndexError> {
 /// `output` exists and is not a pointer file, if the vocabulary exceeds a limit of the
 /// format, or if a file can't be written or replaced. The swap error names the pointer file and
 /// the likely cause.
+///
+/// The index gets the default [`IndexOptions`]; [`build_index_with`] takes others.
 pub fn build_index(
     store: &ConceptStore,
     output: &Path,
     source_name: Option<&str>,
 ) -> Result<IndexInfo, IndexError> {
+    build_index_with(store, output, source_name, &IndexOptions::default())
+}
+
+/// [`build_index`] with a choice of what the index stores.
+pub fn build_index_with(
+    store: &ConceptStore,
+    output: &Path,
+    source_name: Option<&str>,
+    options: &IndexOptions,
+) -> Result<IndexInfo, IndexError> {
     if let Some(name) = source_name {
         check_source_name(name)?;
     }
-    storage::build(store, output, source_name)
+    storage::build(store, output, source_name, options)
 }
 
 /// Fully validate an index (checksum and structure) and record the result.

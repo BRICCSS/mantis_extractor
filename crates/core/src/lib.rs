@@ -36,8 +36,9 @@ pub use extractor::{
     SourceOptions,
 };
 pub use index::{
-    Damaged, IndexError, IndexInfo, MAX_CATEGORIES, MAX_CONCEPTS, MAX_TERMS, build_index,
-    check_source_name, read_index_info, validate_index,
+    DEFAULT_PREFIX_FILTER, Damaged, IndexError, IndexInfo, IndexOptions, MAX_CATEGORIES,
+    MAX_CONCEPTS, MAX_TERMS, build_index, build_index_with, check_source_name, read_index_info,
+    validate_index,
 };
 pub use mapping::{LoadError, Mapping, MappingError, load_mapping, load_mapping_from};
 pub use matcher::{

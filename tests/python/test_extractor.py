@@ -317,7 +317,10 @@ def test_matching_releases_the_gil(synthetic: Vocabulary, other: tuple[Path, Pat
             Source(Vocabulary.from_rrf(*other), "geo", threshold=0.5),
         ]
     )
-    text = "the amber spindlx, cinder whorl and oakridg drovex; " * 3000
+    # Mostly near misses: they take matching time but give no results, which are converted with
+    # the GIL held.
+    text = "the amber spindlx, cinder whorl and oakridg drovex; " * 300
+    text += "umbar spundel, candor wharl und oekradge dravax; " * 18000
     started = time.perf_counter()
     extractor.match(text)
     duration = time.perf_counter() - started
