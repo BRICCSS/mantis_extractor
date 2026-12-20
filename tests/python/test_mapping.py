@@ -101,6 +101,25 @@ def test_from_mapping_equals_a_built_index(tmp_path: Path) -> None:
             assert dicts(from_memory) == dicts(from_index)
 
 
+def test_prefix_filter_option_changes_no_matches(tmp_path: Path) -> None:
+    # M11: the same option as for RRF files.
+    mapping = write_mapping(tmp_path)
+    expected = match_all(Matcher.from_mapping(mapping))
+    assert any(expected)
+    for prefix_filter in (True, False):
+        output = tmp_path / f"geo{prefix_filter}.smo"
+        build_index_from_mapping(mapping, output, prefix_filter=prefix_filter)
+        for vocabulary in (
+            Vocabulary.open(output),
+            Vocabulary.from_mapping(mapping, prefix_filter=prefix_filter),
+        ):
+            found = vocabulary._prefix_filter()  # pyright: ignore[reportPrivateUsage]
+            assert found is prefix_filter
+        assert match_all(Matcher.open(output)) == expected
+        in_memory = Matcher.from_mapping(mapping, prefix_filter=prefix_filter)
+        assert match_all(in_memory) == expected
+
+
 def test_ids_and_categories_come_from_the_mapping(tmp_path: Path) -> None:
     # Proposal section 8: geonameid; class, prefixed feature code and country; classes P and A.
     matcher = Matcher.from_mapping(write_mapping(tmp_path))

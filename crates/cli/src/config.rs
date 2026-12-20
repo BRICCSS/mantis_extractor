@@ -9,7 +9,7 @@
 //! type = "rrf"
 //! mrconso = "MRCONSO.RRF"
 //! mrsty = "MRSTY.RRF"
-//! lowercase = true                 # also language, normalize_unicode
+//! lowercase = true                 # also language, normalize_unicode, prefix_filter
 //! threshold = 0.9                  # also similarity, window, min_match_length,
 //! accepted_categories = ["T047"]   # overlapping_criteria, keep_uppercase
 //!
@@ -17,7 +17,8 @@
 //! name = "places"                  # required for type = "mapping"
 //! type = "mapping"
 //! mapping = "geonames.toml"        # delimited text files and their columns (R9.4–R9.6)
-//! threshold = 1.0                  # also lowercase, normalize_unicode and the matching keys
+//! threshold = 1.0                  # also lowercase, normalize_unicode, prefix_filter
+//!                                  # and the matching keys
 //!
 //! [[source]]
 //! type = "index"
@@ -35,8 +36,8 @@ use std::sync::Arc;
 
 use serde::Deserialize;
 use speed_metal_oxide::{
-    BuildOptions, CrossSource, Extractor, Mapping, Measure, OverlappingCriteria, Source,
-    SourceOptions, SpanRules, Vocabulary, collect_stopwords, load_mapping, load_rrf_files,
+    BuildOptions, CrossSource, Extractor, IndexOptions, Mapping, Measure, OverlappingCriteria,
+    Source, SourceOptions, SpanRules, Vocabulary, collect_stopwords, load_mapping, load_rrf_files,
 };
 
 use crate::{Result, read_text};
@@ -70,6 +71,7 @@ struct SourceEntry {
     language: Option<String>,
     lowercase: Option<bool>,
     normalize_unicode: Option<bool>,
+    prefix_filter: Option<bool>,
     // type = "index"
     path: Option<PathBuf>,
     validate: Option<bool>,
@@ -95,10 +97,10 @@ pub(crate) struct Loaded {
 /// What identifies one vocabulary, so sources naming the same files share it.
 #[derive(PartialEq)]
 enum Key {
-    Rrf(PathBuf, PathBuf, BuildOptions),
+    Rrf(PathBuf, PathBuf, BuildOptions, IndexOptions),
     Index(PathBuf, bool),
-    /// The canonical mapping path, lowercase and normalize_unicode.
-    Mapping(PathBuf, bool, bool),
+    /// The canonical mapping path, lowercase, normalize_unicode and the index options.
+    Mapping(PathBuf, bool, bool, IndexOptions),
 }
 
 pub(crate) fn load(file: &Path) -> Result<Loaded> {
@@ -160,6 +162,11 @@ pub(crate) fn load(file: &Path) -> Result<Loaded> {
             lowercase: entry.lowercase.unwrap_or(false),
             normalize_unicode: entry.normalize_unicode.unwrap_or(false),
         };
+        let index_options = IndexOptions {
+            prefix_filter: entry
+                .prefix_filter
+                .unwrap_or(IndexOptions::default().prefix_filter),
+        };
         // The mapping file as the config names it, for loading and messages.
         let mut mapping_file = None;
         let key = match entry.kind {
@@ -177,6 +184,7 @@ pub(crate) fn load(file: &Path) -> Result<Loaded> {
                     required(&entry.mrconso, "mrconso")?,
                     required(&entry.mrsty, "mrsty")?,
                     build(entry.language.clone().unwrap_or_else(|| "ENG".into())),
+                    index_options,
                 )
             }
             Kind::Index => {
@@ -185,6 +193,7 @@ pub(crate) fn load(file: &Path) -> Result<Loaded> {
                     &[
                         (entry.lowercase.is_some(), "lowercase"),
                         (entry.normalize_unicode.is_some(), "normalize_unicode"),
+                        (entry.prefix_filter.is_some(), "prefix_filter"),
                     ],
                     "index",
                 )?;
@@ -215,6 +224,7 @@ pub(crate) fn load(file: &Path) -> Result<Loaded> {
                     canonical,
                     entry.lowercase.unwrap_or(false),
                     entry.normalize_unicode.unwrap_or(false),
+                    index_options,
                 )
             }
         };
@@ -222,13 +232,13 @@ pub(crate) fn load(file: &Path) -> Result<Loaded> {
             Some((_, shared)) => Arc::clone(shared),
             None => {
                 let vocabulary = match &key {
-                    Key::Rrf(mrconso, mrsty, build) => {
+                    Key::Rrf(mrconso, mrsty, build, index) => {
                         inputs.extend([mrconso.clone(), mrsty.clone()]);
                         let store = load_rrf_files(mrconso, mrsty, build.clone())
                             .map_err(|e| fail(&e.to_string()))?;
-                        Vocabulary::new(store).map_err(|e| fail(&e.to_string()))?
+                        Vocabulary::new_with(store, index).map_err(|e| fail(&e.to_string()))?
                     }
-                    Key::Mapping(_, lowercase, normalize_unicode) => {
+                    Key::Mapping(_, lowercase, normalize_unicode, index) => {
                         let file = mapping_file
                             .ok_or_else(|| fail("`mapping` is required for type = \"mapping\""))?;
                         let mapping =
@@ -237,7 +247,7 @@ pub(crate) fn load(file: &Path) -> Result<Loaded> {
                         inputs.extend(mapping.paths().map(Path::to_owned));
                         let store = load_mapping(&mapping, *lowercase, *normalize_unicode)
                             .map_err(|e| fail(&e.to_string()))?;
-                        Vocabulary::new(store).map_err(|e| fail(&e.to_string()))?
+                        Vocabulary::new_with(store, index).map_err(|e| fail(&e.to_string()))?
                     }
                     Key::Index(path, validate) => {
                         let vocabulary =
@@ -315,12 +325,19 @@ name = "same"
 type = "mapping"
 mapping = "sub/../places.toml"
 threshold = 1.0
+prefix_filter = true
 
 [[source]]
 name = "folded"
 type = "mapping"
 mapping = "places.toml"
 lowercase = true
+
+[[source]]
+name = "small"
+type = "mapping"
+mapping = "places.toml"
+prefix_filter = false
 "#,
         )
         .unwrap();
@@ -328,12 +345,17 @@ lowercase = true
         let extractor = &loaded.extractor;
         assert_eq!(
             extractor.source_names().collect::<Vec<_>>(),
-            ["places", "same", "folded"]
+            ["places", "same", "folded", "small"]
         );
         let vocabulary = |i| extractor.vocabulary(i).unwrap();
         assert!(Arc::ptr_eq(vocabulary(0), vocabulary(1)));
         assert!(!Arc::ptr_eq(vocabulary(0), vocabulary(2)));
         assert!(vocabulary(2).build_options().lowercase);
+        // M11: prefix_filter is a build setting too, with the core's default.
+        assert!(!Arc::ptr_eq(vocabulary(0), vocabulary(3)));
+        let filters = [0, 1, 2, 3].map(|i| vocabulary(i).prefix_filter());
+        let default = speed_metal_oxide::DEFAULT_PREFIX_FILTER;
+        assert_eq!(filters, [default, true, default, false]);
         // The mapping and its data file are inputs, so `--output` can't replace them.
         assert!(loaded.inputs.contains(&dir.path().join("places.toml")));
         assert!(loaded.inputs.contains(&dir.path().join("places.txt")));

@@ -193,7 +193,7 @@ struct Case {
     must_fail_validation: bool,
 }
 
-fn cases(clean: &[u8], store: &ConceptStore) -> Vec<Case> {
+fn cases(clean: &[u8], store: &ConceptStore, floor: Option<f64>) -> Vec<Case> {
     let mut cases = Vec::new();
     let mut add = |name: String, bytes: Vec<u8>, must_fail_validation| {
         cases.push(Case {
@@ -227,6 +227,7 @@ fn cases(clean: &[u8], store: &ConceptStore) -> Vec<Case> {
         store.options(),
         Some("synthetic"),
         "9.9.9",
+        floor,
     )
     .unwrap();
     add("wrong version".into(), other, true);
@@ -325,11 +326,90 @@ fn cases(clean: &[u8], store: &ConceptStore) -> Vec<Case> {
     });
     crafted("term count in the header", &|b| set_u64(b, 48, 1 << 40));
     crafted("body length in the header", &|b| set_u64(b, 32, 8));
+    crafted("filter flag without its sections, or the reverse", &|b| {
+        b[24] ^= HAS_FILTER as u8;
+    });
+    if floor.is_none() {
+        return cases;
+    }
+    // Filter data that can be read but disagrees with the index, or points out of bounds.
+    let first = |b: &[u8], s: usize| section(b, s).start;
+    crafted("filter section length", &|b| {
+        let at = header_len + 8 + FILTER_POSITIONS * 16 + 8;
+        let len = le_u64(&b[header_len..], 2 + 2 * FILTER_POSITIONS).unwrap();
+        set_u64(b, at, len - 2);
+    });
+    for (name, s) in [
+        ("rank", FILTER_RANKS),
+        ("run size", FILTER_RUN_SIZES),
+        ("posting", FILTER_POSTINGS),
+        ("overlap", FILTER_OVERLAPS),
+    ] {
+        crafted(&format!("filter {name} too large"), &|b| {
+            let at = first(b, s);
+            set_u32(b, at, u32::MAX);
+        });
+        crafted(&format!("filter {name} off by one"), &|b| {
+            let value = le_u32(&b[section(b, s)], 0).unwrap();
+            let at = first(b, s);
+            set_u32(b, at, value + 1);
+        });
+    }
+    for (name, s) in [
+        ("run offset", FILTER_RUN_OFFSETS),
+        ("run start", FILTER_RUN_STARTS),
+    ] {
+        for value in [0, 2, u64::MAX / 8, u64::MAX] {
+            crafted(&format!("filter {name} of {value}"), &|b| {
+                let at = first(b, s) + 8;
+                // The second run offset or start is 1 or more. Make sure this changes it.
+                let old = le_u64(&b[section(b, s)], 1).unwrap();
+                set_u64(b, at, if old == value { value + 1 } else { value });
+            });
+        }
+        crafted(&format!("last filter {name}"), &|b| {
+            let end = section(b, s).end;
+            set_u64(b, end - 8, u64::MAX / 16);
+        });
+    }
+    crafted("two filter ranks swapped", &|b| {
+        let range = section(b, FILTER_RANKS);
+        let (x, y) = (le_u32(&b[range.clone()], 0), le_u32(&b[range.clone()], 1));
+        set_u32(b, range.start, y.unwrap());
+        set_u32(b, range.start + 4, x.unwrap());
+    });
+    crafted("filter position", &|b| {
+        let at = first(b, FILTER_POSITIONS);
+        b[at] ^= 1;
+    });
+    crafted("filter signature bit", &|b| {
+        let at = first(b, FILTER_SIGNATURES);
+        b[at] ^= 1;
+    });
+    crafted("filter signature of zero", &|b| {
+        let at = first(b, FILTER_SIGNATURES);
+        set_u64(b, at, 0);
+    });
+    for floor in [0.0, -1.0, 0.69, 0.9, 1.5, f64::NAN, f64::INFINITY] {
+        crafted(&format!("filter floor of {floor}"), &|b| {
+            let at = first(b, FILTER_FLOOR);
+            set_u64(b, at, floor.to_bits());
+        });
+    }
     cases
 }
 
 #[test]
 fn damaged_and_hostile_files_never_panic() {
+    check_damaged_files(None);
+}
+
+#[test]
+fn damaged_and_hostile_files_with_filter_data_never_panic() {
+    check_damaged_files(Some(filter::FLOOR));
+}
+
+fn check_damaged_files(floor: Option<f64>) {
     // D4 policy 2: errors for every damaged file under validation; no panic in either mode.
     let (store, texts) = vocabulary(7, 2000);
     let clean = write_index(
@@ -337,6 +417,7 @@ fn damaged_and_hostile_files_never_panic() {
         store.options(),
         Some("synthetic"),
         VERSION,
+        floor,
     )
     .unwrap();
     let expected = read_all(Index::from_written(clean.clone()).unwrap(), &texts);
@@ -346,7 +427,7 @@ fn damaged_and_hostile_files_never_panic() {
     assert!(results.iter().all(|r| !r.is_empty()));
 
     let mut tally = BTreeMap::<(&str, &str, &str), usize>::new();
-    for case in cases(&clean, &store) {
+    for case in cases(&clean, &store, floor) {
         let opened = Index::open(Bytes::Owned(case.bytes.clone()));
         let validated = opened
             .as_ref()
@@ -388,7 +469,7 @@ fn an_unreadable_gram_is_an_error_when_matching() {
     // makes every lookup an error, not a silent miss.
     let (store, texts) = vocabulary(5, 200);
     let parts = Parts::from_store(&store).unwrap();
-    let clean = write_index(&parts, store.options(), None, VERSION).unwrap();
+    let clean = write_index(&parts, store.options(), None, VERSION, Some(filter::FLOOR)).unwrap();
     let last_offset = section(&clean, GRAM_OFFSETS).end - 8;
     type Edit<'a> = &'a dyn Fn(&mut [u8]);
     let edits: [Edit; 3] = [
@@ -419,6 +500,7 @@ fn wrong_version_names_both_versions() {
         store.options(),
         None,
         "9.9.9-other",
+        Some(filter::FLOOR),
     )
     .unwrap();
     assert_eq!(
@@ -463,6 +545,7 @@ fn layout_ignores_hash_order_and_input_order() {
             store.options(),
             None,
             VERSION,
+            Some(filter::FLOOR),
         )
         .unwrap()
     };
@@ -473,4 +556,34 @@ fn layout_ignores_hash_order_and_input_order() {
     index.validate().unwrap();
     assert_eq!(index.concept(0), Ok("C9000001"));
     assert_eq!(index.concept(2), Ok("C9000003"));
+}
+
+#[test]
+fn filter_data_is_optional_and_leaves_the_rest_alone() {
+    // D4: the base sections hold the same bytes with and without filter data, the same input
+    // gives the same file (R8.6), and the data is checked against the postings it came from.
+    let (store, _) = vocabulary(11, 800);
+    let parts = Parts::from_store(&store).unwrap();
+    let write = |floor| write_index(&parts, store.options(), None, VERSION, floor).unwrap();
+    let (without, with) = (write(None), write(Some(filter::FLOOR)));
+    assert_eq!(write(Some(filter::FLOOR)), with);
+    for s in 0..BASE_SECTIONS {
+        assert_eq!(
+            without[section(&without, s)],
+            with[section(&with, s)],
+            "{s}"
+        );
+    }
+    let (header_len, _) = header_lengths(&without).unwrap();
+    assert_eq!(
+        le_u64(&without[header_len..], 0),
+        Some(BASE_SECTIONS as u64)
+    );
+    assert_eq!(le_u64(&with[header_len..], 0), Some(SECTIONS as u64));
+    for (bytes, has_filter) in [(without, false), (with, true)] {
+        let index = Index::from_written(bytes).unwrap();
+        index.validate().unwrap();
+        assert_eq!(index.header().has_filter, has_filter);
+        assert_eq!(index.filter().is_some(), has_filter);
+    }
 }

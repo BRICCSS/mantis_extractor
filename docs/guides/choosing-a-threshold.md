@@ -16,9 +16,9 @@ At 0.7, the most frequent approximate matches in clinical notes are mostly false
 
 MedMentions shows the same pattern with gold annotations. At 0.7, exact precision is 5.8% for matches with similarity 0.7–0.8 and 11.8% for 0.8–0.9, against 27.7% for exact matches (all English sources, no type filter). Exact F1 on the test split is highest at 0.9 on every index and filter we ran, for example 27.8 against 24.7 at 0.7 with the st21pv types. With QuickUMLS's own entry order the gap is larger: 30.7 against 22.0.
 
-Higher thresholds are also faster: from 0.7 to 0.9, time per document fell 6.6–9.6× for Speed Metal Oxide. At 0.9, in a spaCy pipeline over MedMentions abstracts with every English UMLS concept, this package's component was 5.1 times as fast as medspaCy's QuickUMLS component ([results](../../tools/compare/results/umls-2026AB-spacy-j0.9.md)).
+Higher thresholds are also faster: from 0.7 to 0.9, time per document fell 2.5–4.0× for Speed Metal Oxide. At 0.9, in spaCy pipelines over MedMentions abstracts with every English UMLS concept, this package's component was 24–25 times as fast as medspaCy's QuickUMLS component, and the whole pipelines were 2.7–2.8 times as fast ([results](../../tools/compare/results/spacy-m11.md)).
 
-Details, counts and the method: [M10b notes](../notes/M10b-default-threshold.md), [MedMentions results](../../tools/accuracy/results/medmentions-umls-2026AB.md), [threshold speed results](../../tools/threshold-speed/results/x2/summary.md).
+Details, counts and the method: [M10b notes](../notes/M10b-default-threshold.md), [MedMentions results](../../tools/accuracy/results/medmentions-umls-2026AB.md), [threshold speed results](../../tools/threshold-speed/results/m11/summary.md).
 
 ## Studies that chose 0.9 on purpose
 
@@ -31,6 +31,19 @@ Details, counts and the method: [M10b notes](../notes/M10b-default-threshold.md)
 - [medkit's SimString matcher](https://medkit.readthedocs.io/en/0.14.0/reference/api/medkit/text/ner/simstring_matcher/index.html) defaults to Jaccard 0.9.
 
 Others moved up from 0.7 to other values. [Silverman et al. (2021)](https://arxiv.org/abs/2108.02255) used 0.8 on clinical notes "to minimize false positives". A [MedMentions case study](https://medium.com/data-science/doing-almost-as-much-with-much-less-a-case-study-in-biomedical-named-entity-recognition-efa4abe18ed) found 0.99 best. The [full literature review](../notes/M10b-default-threshold.md#literature-review) lists every source we found, at every value.
+
+## Thresholds the prefix filter serves
+
+By default an index stores data for the [prefix filter](index-lifecycle.md#choose-between-speed-and-size), which makes matching several times faster. It works from these thresholds up:
+
+| Measure | Lowest threshold |
+|---|---:|
+| Jaccard | 0.7 |
+| Dice | about 0.824 |
+| Cosine | about 0.837 |
+| Overlap | never |
+
+Below them, matching uses a slower method and gives the same results it would without the filter. Nothing needs to be set: the choice is automatic for each query.
 
 ## Changing it
 

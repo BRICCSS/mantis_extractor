@@ -14,9 +14,9 @@ use pyo3::prelude::*;
 use pyo3::pybacked::PyBackedStr;
 use pyo3::types::{PyDict, PySet, PyTuple};
 use speed_metal_oxide::{
-    BuildOptions, CallOptions, CharOffsets, ConceptStore, IndexError, LoadError, Mapping,
-    MappingError, MatchEntry, MatchOptions, RrfFileError, SourceGroup, SourceOptions, SpanRules,
-    collect_stopwords, load_mapping, load_rrf_files,
+    BuildOptions, CallOptions, CharOffsets, ConceptStore, IndexError, IndexOptions, LoadError,
+    Mapping, MappingError, MatchEntry, MatchOptions, RrfFileError, SourceGroup, SourceOptions,
+    SpanRules, collect_stopwords, load_mapping, load_rrf_files,
 };
 use token_array::{COLUMNS, Codes};
 
@@ -223,8 +223,13 @@ fn nonnegative_size(value: &Bound<'_, PyAny>) -> PyResult<usize> {
 #[pymethods]
 impl Matcher {
     /// Load UTF-8 MRCONSO and MRSTY files and build the index with the GIL released.
+    ///
+    /// prefix_filter=False leaves out the data that speeds up matching at high thresholds. Results
+    /// don't change.
     #[staticmethod]
-    #[pyo3(signature = (mrconso, mrsty, *, language="ENG", lowercase=false, normalize_unicode=false))]
+    #[pyo3(signature = (mrconso, mrsty, *, language="ENG", lowercase=false, normalize_unicode=false,
+        prefix_filter=true))]
+    #[allow(clippy::too_many_arguments)]
     fn from_rrf(
         py: Python<'_>,
         mrconso: PathBuf,
@@ -232,11 +237,13 @@ impl Matcher {
         language: &str,
         lowercase: bool,
         normalize_unicode: bool,
+        prefix_filter: bool,
     ) -> PyResult<Self> {
         let options = build_options(language, lowercase, normalize_unicode);
         let inner = py.detach(|| {
             let store = load_rrf_files(&mrconso, &mrsty, options).map_err(rrf_error)?;
-            speed_metal_oxide::Matcher::new(store).map_err(index_error)
+            speed_metal_oxide::Matcher::new_with(store, &IndexOptions { prefix_filter })
+                .map_err(index_error)
         })?;
         Ok(Self { inner })
     }
@@ -246,17 +253,22 @@ impl Matcher {
     /// mapping is a TOML file that names UTF-8 delimited text files and their columns. Paths in
     /// it resolve against its folder. A file that can't be read raises OSError; a bad mapping
     /// or row raises ValueError.
+    ///
+    /// prefix_filter=False leaves out the data that speeds up matching at high thresholds. Results
+    /// don't change.
     #[staticmethod]
-    #[pyo3(signature = (mapping, *, lowercase=false, normalize_unicode=false))]
+    #[pyo3(signature = (mapping, *, lowercase=false, normalize_unicode=false, prefix_filter=true))]
     fn from_mapping(
         py: Python<'_>,
         mapping: PathBuf,
         lowercase: bool,
         normalize_unicode: bool,
+        prefix_filter: bool,
     ) -> PyResult<Self> {
         let inner = py.detach(|| {
             let store = load_from_mapping(&mapping, lowercase, normalize_unicode)?;
-            speed_metal_oxide::Matcher::new(store).map_err(index_error)
+            speed_metal_oxide::Matcher::new_with(store, &IndexOptions { prefix_filter })
+                .map_err(index_error)
         })?;
         Ok(Self { inner })
     }
@@ -355,8 +367,13 @@ struct Vocabulary {
 #[pymethods]
 impl Vocabulary {
     /// Load UTF-8 MRCONSO and MRSTY files and build the index with the GIL released.
+    ///
+    /// prefix_filter=False leaves out the data that speeds up matching at high thresholds. Results
+    /// don't change.
     #[staticmethod]
-    #[pyo3(signature = (mrconso, mrsty, *, language="ENG", lowercase=false, normalize_unicode=false))]
+    #[pyo3(signature = (mrconso, mrsty, *, language="ENG", lowercase=false, normalize_unicode=false,
+        prefix_filter=true))]
+    #[allow(clippy::too_many_arguments)]
     fn from_rrf(
         py: Python<'_>,
         mrconso: PathBuf,
@@ -364,11 +381,13 @@ impl Vocabulary {
         language: &str,
         lowercase: bool,
         normalize_unicode: bool,
+        prefix_filter: bool,
     ) -> PyResult<Self> {
         let options = build_options(language, lowercase, normalize_unicode);
         let inner = py.detach(|| {
             let store = load_rrf_files(&mrconso, &mrsty, options).map_err(rrf_error)?;
-            speed_metal_oxide::Vocabulary::new(store).map_err(index_error)
+            speed_metal_oxide::Vocabulary::new_with(store, &IndexOptions { prefix_filter })
+                .map_err(index_error)
         })?;
         Ok(Self {
             inner: Arc::new(inner),
@@ -380,17 +399,22 @@ impl Vocabulary {
     /// mapping is a TOML file that names UTF-8 delimited text files and their columns. Paths in
     /// it resolve against its folder. A file that can't be read raises OSError; a bad mapping
     /// or row raises ValueError.
+    ///
+    /// prefix_filter=False leaves out the data that speeds up matching at high thresholds. Results
+    /// don't change.
     #[staticmethod]
-    #[pyo3(signature = (mapping, *, lowercase=false, normalize_unicode=false))]
+    #[pyo3(signature = (mapping, *, lowercase=false, normalize_unicode=false, prefix_filter=true))]
     fn from_mapping(
         py: Python<'_>,
         mapping: PathBuf,
         lowercase: bool,
         normalize_unicode: bool,
+        prefix_filter: bool,
     ) -> PyResult<Self> {
         let inner = py.detach(|| {
             let store = load_from_mapping(&mapping, lowercase, normalize_unicode)?;
-            speed_metal_oxide::Vocabulary::new(store).map_err(index_error)
+            speed_metal_oxide::Vocabulary::new_with(store, &IndexOptions { prefix_filter })
+                .map_err(index_error)
         })?;
         Ok(Self {
             inner: Arc::new(inner),
@@ -427,6 +451,11 @@ impl Vocabulary {
     #[getter]
     fn source_name(&self) -> Option<String> {
         self.inner.source_name()
+    }
+
+    /// Private, for tests: whether the current index holds the prefix filter's data.
+    fn _prefix_filter(&self) -> bool {
+        self.inner.prefix_filter()
     }
 
     /// For the spaCy component: the current index's data file size and body checksum, or
@@ -767,9 +796,12 @@ impl Extractor {
 /// rename, never os.replace. Older data files of the same pointer are deleted, except the one
 /// that was replaced. source_name may use only A-Z, a-z, 0-9, '_', '-' and '.', and is checked
 /// before the files are read.
+///
+/// prefix_filter=False leaves out the data that speeds up matching at high thresholds, for a
+/// smaller file. Results don't change.
 #[pyfunction]
 #[pyo3(signature = (mrconso, mrsty, output, *, language="ENG", lowercase=false,
-    normalize_unicode=false, source_name=None))]
+    normalize_unicode=false, source_name=None, prefix_filter=true))]
 #[allow(clippy::too_many_arguments)]
 fn build_index(
     py: Python<'_>,
@@ -780,6 +812,7 @@ fn build_index(
     lowercase: bool,
     normalize_unicode: bool,
     source_name: Option<String>,
+    prefix_filter: bool,
 ) -> PyResult<()> {
     // Fail before loading a large vocabulary.
     if let Some(name) = &source_name {
@@ -788,7 +821,9 @@ fn build_index(
     let options = build_options(language, lowercase, normalize_unicode);
     py.detach(|| {
         let store = load_rrf_files(&mrconso, &mrsty, options).map_err(rrf_error)?;
-        speed_metal_oxide::build_index(&store, &output, source_name.as_deref()).map_err(index_error)
+        let options = IndexOptions { prefix_filter };
+        speed_metal_oxide::build_index_with(&store, &output, source_name.as_deref(), &options)
+            .map_err(index_error)
     })?;
     Ok(())
 }
@@ -798,9 +833,11 @@ fn build_index(
 /// output is the pointer file; the data file is written beside it, as with build_index.
 /// source_name is checked, and the mapping read and checked, before any data file is read. A
 /// file that can't be read raises OSError; a bad mapping, row or name raises ValueError.
+/// prefix_filter is as for build_index.
 #[pyfunction]
 #[pyo3(signature = (mapping, output, *, lowercase=false, normalize_unicode=false,
-    source_name=None))]
+    source_name=None, prefix_filter=true))]
+#[allow(clippy::too_many_arguments)]
 fn build_index_from_mapping(
     py: Python<'_>,
     mapping: PathBuf,
@@ -808,6 +845,7 @@ fn build_index_from_mapping(
     lowercase: bool,
     normalize_unicode: bool,
     source_name: Option<String>,
+    prefix_filter: bool,
 ) -> PyResult<()> {
     // Fail before loading a large vocabulary.
     if let Some(name) = &source_name {
@@ -815,7 +853,9 @@ fn build_index_from_mapping(
     }
     py.detach(|| {
         let store = load_from_mapping(&mapping, lowercase, normalize_unicode)?;
-        speed_metal_oxide::build_index(&store, &output, source_name.as_deref()).map_err(index_error)
+        let options = IndexOptions { prefix_filter };
+        speed_metal_oxide::build_index_with(&store, &output, source_name.as_deref(), &options)
+            .map_err(index_error)
     })?;
     Ok(())
 }
@@ -847,6 +887,10 @@ mod _core {
     /// Private, for tests: the core's default threshold, which the signatures above repeat.
     #[pymodule_export]
     const _DEFAULT_THRESHOLD: f64 = speed_metal_oxide::DEFAULT_THRESHOLD;
+
+    /// The core's default for prefix_filter, which the signatures above repeat.
+    #[pymodule_export]
+    const _DEFAULT_PREFIX_FILTER: bool = speed_metal_oxide::DEFAULT_PREFIX_FILTER;
 
     /// Private, for the spaCy component: the number of columns of a token array.
     #[pymodule_export]

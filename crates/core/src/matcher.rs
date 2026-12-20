@@ -7,8 +7,8 @@ use thiserror::Error;
 use crate::extractor::{Run, Settings, run};
 use crate::index::{Damaged, IndexError};
 use crate::{
-    CallOptions, ConceptStore, IncompatibleCaseOptions, InvalidToken, Measure, RetrievalAlgorithm,
-    SimpleTokenizer, SpanRules, Token, Tokenizer, Vocabulary,
+    CallOptions, ConceptStore, IncompatibleCaseOptions, IndexOptions, InvalidToken, Measure,
+    RetrievalAlgorithm, SimpleTokenizer, SpanRules, Token, Tokenizer, Vocabulary,
 };
 
 /// Which property takes priority when two matching spans overlap.
@@ -169,7 +169,7 @@ impl From<Damaged> for MatchError {
 /// file can pick up a rebuilt index with [`Matcher::reload`]. Matching calls that are already
 /// running finish on the index they started with.
 ///
-/// Candidates are found with [`RetrievalAlgorithm::CpMerge`] unless
+/// Candidates are found with [`RetrievalAlgorithm::Auto`] unless
 /// [`Matcher::with_retrieval`] chooses another. Every algorithm gives the same results.
 ///
 /// A matcher is the one-source case of an [`Extractor`](crate::Extractor), with options passed
@@ -188,6 +188,15 @@ impl Matcher {
     /// [`crate::MAX_CATEGORIES`] categories.
     pub fn new(store: ConceptStore) -> Result<Self, IndexError> {
         Vocabulary::new(store).map(|vocabulary| Self { vocabulary })
+    }
+
+    /// [`Matcher::new`] with a choice of what the index stores. Results don't change.
+    ///
+    /// # Errors
+    ///
+    /// As for [`Matcher::new`].
+    pub fn new_with(store: ConceptStore, options: &IndexOptions) -> Result<Self, IndexError> {
+        Vocabulary::new_with(store, options).map(|vocabulary| Self { vocabulary })
     }
 
     /// Open an index file built by [`build_index`](crate::build_index).
@@ -438,7 +447,7 @@ mod tests {
         let sty = "C9000001|T901|A1|Test|AT1||\nC9000002|T902|A2|Test|AT2||\n";
         let store = || load_rrf(conso.as_bytes(), sty.as_bytes(), BuildOptions::default());
         let default = Matcher::new(store().unwrap()).unwrap();
-        assert_eq!(default.retrieval(), RetrievalAlgorithm::CpMerge);
+        assert_eq!(default.retrieval(), RetrievalAlgorithm::Auto);
         let chosen = Matcher::new(store().unwrap())
             .unwrap()
             .with_retrieval(RetrievalAlgorithm::CpMerge);

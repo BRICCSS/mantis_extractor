@@ -6,7 +6,7 @@
 
 Fast concept extraction from text: finding mentions of terms from a vocabulary, such as the UMLS, in unstructured text, including approximate matches where the wording differs from the vocabulary.
 
-This extraction engine is extremely fast with a backend of pure-Rust.  Extraction accuracy matches QuickUMLS, but is 3x to 20x faster across a variety of corpora.  For example, this package can process all 2.65 million notes from MIMIC-IV on a single desktop in 51 minutes instead of 14 hours.  Building indexes for concepts is also 10x faster using less than half of the size on disk.  This index is memory-mapped in milliseconds allowing scaling safely across threads and processes without requiring in-memory copies per worker like QuickUMLS.  It's fast like speed metal, and generally more memory safe.
+This extraction engine is extremely fast with a backend of pure-Rust.  Extraction accuracy matches QuickUMLS, but is [22x to 66x faster](tools/threshold-speed/results/m11/summary.md) across a variety of corpora.  For example, this package can process all 2.65 million notes from MIMIC-IV on a single desktop in 26 minutes instead of an estimated 15 hours.  Building indexes for concepts is also about 10x faster, using about three quarters of the size on disk.  This index is memory-mapped in milliseconds allowing scaling safely across threads and processes without requiring in-memory copies per worker like QuickUMLS.  It's fast like speed metal, and generally more memory safe.
 
 Speed Metal Oxide is a new implementation written in Rust and Python from scratch and experience. It is largely inspired by QuickUMLS and SimString, and by years of experience using libraries like these for research and operations at the University of Utah and the U.S. Department of Veterans Affairs.
 
@@ -128,9 +128,9 @@ Every vocabulary is read the same way: UTF-8 delimited text files (CSV, TSV, pip
 
 ### Not just clinical
 
-Nothing in the matching engine is specific to UMLS or clinical vocabularies. Any table of IDs and names can be a vocabulary.  One way is to define mapping of columns in a short mapping file (TOML) and build an index from it, with no code changes. In the GeoNames example, the 237,769-row `cities500` extract builds into an index in about 1.4 seconds.
+Nothing in the matching engine is specific to UMLS or clinical vocabularies. Any table of IDs and names can be a vocabulary.  One way is to define mapping of columns in a short mapping file (TOML) and build an index from it, with no code changes. In the GeoNames example, the 237,769-row `cities500` extract builds into an index in about 1.4 seconds (measured before indexes had the [prefix filter](docs/guides/index-lifecycle.md#choose-between-speed-and-size)).
 
-On one Python thread, with the index already open and warmed up, the `cities500` index at Jaccard 1.0 processed **240–289 documents per second** across three corpora. These were GeoVirus news articles, MedMentions abstracts, and 1,000 synthetic 200-word documents generated from the GeoNames names themselves. These experiments only measure speed, not accuracy, and matches are not disambiguated, so many extractions are not truly places. [Benchmark results](tools/geonames/results/benchmark.md#matching-r54-r73)
+On one Python thread, with the index already open and warmed up, the `cities500` index at Jaccard 1.0 processed **240–289 documents per second** across three corpora. These were GeoVirus news articles, MedMentions abstracts, and 1,000 synthetic 200-word documents generated from the GeoNames names themselves. These experiments only measure speed, not accuracy, and matches are not disambiguated, so many extractions are not truly places. They also predate the prefix filter and haven't been repeated. [Benchmark results](tools/geonames/results/benchmark.md#matching-r54-r73)
 
 ## Accuracy on MedMentions
 
@@ -139,15 +139,15 @@ Exact-match F1 (span and concept both correct) on the MedMentions st21pv test sp
 | System | Tokens | Additional modeling | Trained on MedMentions | UMLS | F1 | Speed vs QuickUMLS |
 |---|---|---|---|---|---:|---:|
 | QuickUMLS (our benchmark) | spaCy | none | no | 2026AB | 27.8 | 1× |
-| Speed Metal Oxide (our benchmark) | spaCy, same as QuickUMLS | none | no | 2026AB | 27.8 | 5.3× |
-| Speed Metal Oxide (our benchmark) | built-in Rust tokenizer | none | no | 2026AB | 23.0 | 3.3× |
+| Speed Metal Oxide (our benchmark) | spaCy, same as QuickUMLS | none | no | 2026AB | 27.8 | 17.4× |
+| Speed Metal Oxide (our benchmark) | built-in Rust tokenizer | none | no | 2026AB | 23.0 | 13.8× |
 | QuickUMLS (published) | spaCy (inside QuickUMLS) | none | no | 2017AA | 21.30 | |
 | TaggerOne (MedMentions paper) | not stated | semi-Markov model | yes | 2017AA | 45.3 | |
 | Best published trained model | CoreNLP | BioBERT linker | yes | 2017AA | 57.0 | |
 
 Our rows: Jaccard 1.0, every English source in the index.
 
-- **Same tokens, same accuracy.** Given spaCy's tokens, the two engines are within 0.1 F1 at every threshold, index and annotation set we tried, and Speed Metal Oxide is 3 to 5 times faster. Its built-in tokenizer makes more predictions at similar recall, so its F1 is 2.5 to 4.8 points lower.
+- **Same tokens, same accuracy.** Given spaCy's tokens, the two engines are within 0.1 F1 at every threshold, index and annotation set we tried, and Speed Metal Oxide is 17 to 43 times faster. The gain is largest at low thresholds; at the default of 0.9 it is 21 to 24 times. Its built-in tokenizer makes more predictions at similar recall, so its F1 is 2.5 to 4.8 points lower.
 - **Not directly comparable with published rows.** We deliberately use a current UMLS release, with the gold concepts mapped forward from 2017AA, and our own settings.
 
 - Results and how to reproduce them: [medmentions-umls-2026AB.md](tools/accuracy/results/medmentions-umls-2026AB.md)
@@ -155,23 +155,26 @@ Our rows: Jaccard 1.0, every English source in the index.
 
 ## Speed on MIMIC-IV clinical notes
 
-In a `medspacy.load()` pipeline matching every English UMLS 2026AB concept at Jaccard 0.9, Speed Metal Oxide processed **all 2,653,149 notes of MIMIC-IV-Note 2.2** (discharge summaries and radiology reports) **in 51.1 minutes** on one 16-core desktop. That is 865 notes per second, with no errors and the same output at every worker count.
+In a `medspacy.load()` pipeline matching every English UMLS 2026AB concept at Jaccard 0.9, Speed Metal Oxide processed **all 2,653,149 notes of MIMIC-IV-Note 2.2** (discharge summaries and radiology reports) **in 25.6 minutes** on one 16-core desktop. That is 1,730 notes per second, with no errors and the same output at every worker count.
 
 | System | Notes | Worker processes | Wall time | Speed vs QuickUMLS |
 |---|---:|---:|---:|---:|
-| QuickUMLS (our benchmark) | 2,000 (sample) | 24 | 121 s | 1× |
-| Speed Metal Oxide (our benchmark) | 2,000 (sample) | 24 | 11.2 s | 10.8× |
-| Speed Metal Oxide (our benchmark) | 2,653,149 (all) | 24 | 51.1 min | |
-| QuickUMLS (projected from the sample) | 2,653,149 (all) | 24 | estimated about 14 hours, not run | |
+| QuickUMLS (our benchmark) | 2,000 (sample) | 24 | 128 s | 1× |
+| Speed Metal Oxide (our benchmark) | 2,000 (sample) | 24 | 8.7 s | 14.7× |
+| Speed Metal Oxide (our benchmark) | 2,653,149 (all) | 24 | 25.6 min | |
+| QuickUMLS (projected from the sample) | 2,653,149 (all) | 24 | estimated about 15 hours, not run | |
 
-Both engines ran in the same pipeline with the same settings and found nearly the same mentions (totals within 0.15%). The sample is 1,000 notes of each type. On one core, QuickUMLS was 13.1× slower on it.
+Both engines ran in the same pipeline with the same settings and found nearly the same mentions (totals within 0.15%). The sample is 1,000 notes of each type. On one core, QuickUMLS was 27.5× slower on it. With 24 workers the gap looks smaller, because starting the workers takes more than half of our 8.7 seconds.
 
-- Results and how to reproduce them: [tools/mimic/results/summary.md](tools/mimic/results/summary.md)
+- Results: [tools/mimic/results/m11.md](tools/mimic/results/m11.md)
+- The concepts found, and how to reproduce the runs: [tools/mimic/results/summary.md](tools/mimic/results/summary.md)
 - MIMIC-IV-Note: Johnson, A., Pollard, T., Horng, S., Celi, L. A., & Mark, R. (2023). PhysioNet. https://doi.org/10.13026/1n74-ne17
 
 ## Index file format
 
 Indexes are saved as files (milestone M4, `build_index` in Python, `speed-metal-oxide build` in the CLI). They use our own simple layout and are read through memory mapping with the [`memmap2`](https://crates.io/crates/memmap2) crate, so several processes share one index without each loading a private copy. A rebuild writes a new data file and swaps a small pointer file; running processes pick it up with `reload`. The layout is described in [docs/notes/M4-index-format.md](docs/notes/M4-index-format.md).
+
+By default an index also holds data that speeds up matching at high thresholds. Leave it out with `prefix_filter=False` (Python) or `--no-prefix-filter` (CLI) for a smaller file with the same matches. [What it costs and saves](docs/guides/index-lifecycle.md#choose-between-speed-and-size)
 
 Index files are designed to be portable: one built on Windows, Linux or macOS can be [used on the others](docs/guides/migrating-from-medspacy-quickumls.md#use-one-index-on-windows-linux-and-macos) with the same Speed Metal Oxide version.
 

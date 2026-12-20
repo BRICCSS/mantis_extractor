@@ -1,6 +1,6 @@
 # M11: Put the prefix and signature filter in the library
 
-**Status:** Proposed (2026-12-19). The maintainer settles the questions under [Decisions to settle before starting](#decisions-to-settle-before-starting) first.
+**Status:** Done (2026-12-20). Decisions settled 2026-12-19. Notes: [M11-prefix-filter.md](../notes/M11-prefix-filter.md).
 **Assigned to:** whichever agent the maintainer chooses, one part at a time, each part its own commit (local mode, on the maintainer's machine, which holds UMLS, MIMIC-IV-Note, MedMentions and the X3 indexes and runs).
 **Read first:**
 - [AGENTS.md](../../AGENTS.md)
@@ -45,15 +45,13 @@ X3 showed that a prefix and signature filter finds the same candidates as CPMerg
 3. The floor is Jaccard 0.7.
 4. Speedups under 3× don't stop the work.
 
-## Decisions to settle before starting
+## Decisions (maintainer, 2026-12-19)
 
-The agent doesn't guess these. Each has a recommendation.
-
-1. **Before or after the first public release (M10).** *Recommended:* before. M10 is on hold, and this changes the default size of every index. Shipping it later would make the first users rebuild and need more disk space.
-2. **The option's name.** *Recommended:* `prefix_filter`, on by default: `prefix_filter=False` in Python, `--no-prefix-filter` in the CLI, `prefix_filter = false` in the TOML config.
-3. **Indexes built in memory** (`Matcher.from_rrf`, `Matcher.from_mapping`, the same on `Vocabulary`, CLI `match` without `--index`, and a spaCy component given RRF files). *Recommended:* the same option and the same default. The cost for full UMLS is about 10 s and 1.5 GiB of private memory per process, which small vocabularies won't notice. The alternative, off for in-memory builds, saves that memory but makes the same call slower than with an index file, for no visible reason.
-4. **Version number.** The library opens only indexes built by its own version. The layout changes, so the version must change too, or 0.0.2 would report a new index as damaged instead of asking for a rebuild. *Recommended:* `0.0.3` in Part B, with a draft release after Part D.
-5. **Changes to D4 and D13.** The proposed text is [below](#proposed-changes-to-decisions). The maintainer either makes the edits or authorizes them in Part B.
+1. **Before the first public release (M10).** M10 is on hold, and this changes the default size of every index. Shipping it later would make the first users rebuild and need more disk space.
+2. **The option is called `prefix_filter`,** on by default: `prefix_filter=False` in Python, `--no-prefix-filter` in the CLI, `prefix_filter = false` in the TOML config.
+3. **Indexes built in memory** have the same option and the same default (`Matcher.from_rrf`, `Matcher.from_mapping`, the same on `Vocabulary`, CLI `match` without `--index`, and a spaCy component given RRF files). The cost for full UMLS is about 10 s and 1.5 GiB of private memory per process, which small vocabularies won't notice.
+4. **Version 0.0.3,** set in Part B, with a draft release after Part D. The library opens only indexes built by its own version. The layout changes, so without a new version 0.0.2 would report a new index as damaged instead of asking for a rebuild.
+5. **Changes to D4 and D13:** the agent drafts them in `docs/decisions.md`, and the maintainer reviews them before committing.
 
 ## Part A: the weak gain on one synthetic vocabulary
 
@@ -186,7 +184,7 @@ None new.
 - A cache of queries across documents.
 - Adding filter data to an existing index without a rebuild (R2.9).
 - Reading indexes built by another version (R2.10).
-- Changes to `docs/requirements.md`, `docs/reference/`, `AGENTS.md`, CI or `pyproject.toml`. `docs/decisions.md` only as the maintainer authorizes in decision 5, and the workspace version only as in decision 4.
+- Changes to `docs/requirements.md`, `docs/reference/`, `AGENTS.md`, CI or `pyproject.toml`. `docs/decisions.md` only for D4 and D13 (decision 5), and the workspace version only as in decision 4.
 - Publishing a release. The maintainer tags and publishes.
 - Any git commit, push, branch or tag.
 
@@ -202,21 +200,3 @@ None new.
 ## Notes file
 
 `docs/notes/M11-prefix-filter.md`, written as each part ends: **Summary**, one section per part, **Deviations** (check `git diff` against this file), **Questions**, and a draft commit message per part. Stop after each part for the maintainer's review.
-
-## Proposed changes to decisions
-
-Drafts for the maintainer. Nothing is changed until decision 5 is settled.
-
-**D4, a new item under "Decision":**
-
-> - **Optional filter sections** (M11, evidence in X3). An index can also hold the data of the prefix and signature filter: for each trigram, the terms that contain it within their prefix, with the trigram's position and a 64-bit signature of the term. A header flag records whether it is present. It is written by default and can be left out at build time. On UMLS 2026AB it adds about 1.5 GiB (74%).
-
-**D13, the status line and the index format item:**
-
-> **Amended by M11.** CPMerge is no longer the only retriever. When an index has filter data, the prefix and signature filter serves Jaccard from 0.7, and Dice and Cosine from the equivalent thresholds (0.824 and 0.837). CPMerge serves Overlap, lower thresholds and indexes without the data. Both are exact and return the same candidates. Evidence: [notes/X3-prefix-signature.md](notes/X3-prefix-signature.md).
-
-> - The index format (D4) changes for retrieval only by adding the optional filter sections.
-
-**A row for the table in [plan.md](../plan.md):**
-
-> | M11 | Put X3's prefix and signature filter in the library: optional index data, on by default, with the same results and faster matching. Then measure again and update the published numbers | Proposed: [tasks/M11-prefix-filter.md](tasks/M11-prefix-filter.md). Evidence: [notes/X3-prefix-signature.md](notes/X3-prefix-signature.md) |

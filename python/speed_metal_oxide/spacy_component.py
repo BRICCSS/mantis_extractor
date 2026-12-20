@@ -27,6 +27,7 @@ from spacy.tokens import Doc, Span, SpanGroup
 from spacy.util import registry
 
 from speed_metal_oxide._core import (
+    _DEFAULT_PREFIX_FILTER,  # pyright: ignore[reportPrivateUsage]
     _TOKEN_COLUMNS,  # pyright: ignore[reportPrivateUsage]
     ConceptMatch,
     Extractor,
@@ -74,7 +75,9 @@ _SOURCE_KEYS = frozenset(
     }
 )
 _INDEX_KEYS = frozenset({"index", "validate"})
-_RRF_KEYS = frozenset({"mrconso", "mrsty", "language", "lowercase", "normalize_unicode"})
+_RRF_KEYS = frozenset(
+    {"mrconso", "mrsty", "language", "lowercase", "normalize_unicode", "prefix_filter"}
+)
 _STATE_FILE = "component.json"
 # Docs per Rust call in pipe(). A call returns every match of its Docs as Python objects before
 # any is written, so this bounds memory; spaCy's own batches default to 1,000 Docs.
@@ -289,6 +292,7 @@ class _Loaded:
                     str(table.get("language", "ENG")),
                     bool(table.get("lowercase", False)),
                     bool(table.get("normalize_unicode", False)),
+                    bool(table.get("prefix_filter", _DEFAULT_PREFIX_FILTER)),
                 )
                 key = ("rrf", _resolved(table["mrconso"]), _resolved(table["mrsty"]), *options)
                 if key not in shared:
@@ -298,6 +302,7 @@ class _Loaded:
                         language=options[0],
                         lowercase=options[1],
                         normalize_unicode=options[2],
+                        prefix_filter=options[3],
                     )
             self.by_source[name] = shared[key]
 
@@ -597,10 +602,10 @@ def make_component(  # noqa: PLR0913, PLR0917
 
     ``sources`` is a table keyed by source name, in source order. Each source gives ``index``
     (and ``validate``), or ``mrconso`` and ``mrsty`` (and ``language``, ``lowercase``,
-    ``normalize_unicode``), plus any of Source's keyword arguments. Sources with the same index
-    path share one Vocabulary. ``extractor`` is an Extractor from a registered function, such as
-    ``{"@misc": "my_project.make_extractor.v1"}``. Relative paths resolve against the current
-    working directory.
+    ``normalize_unicode``, ``prefix_filter``), plus any of Source's keyword arguments. Sources with
+    the same index path share one Vocabulary. ``extractor`` is an Extractor from a registered
+    function, such as ``{"@misc": "my_project.make_extractor.v1"}``. Relative paths resolve against
+    the current working directory.
     """
     if extractor is not None and not isinstance(extractor, Extractor):
         raise ValueError(f"{FACTORY}: 'extractor' must resolve to a speed_metal_oxide.Extractor")

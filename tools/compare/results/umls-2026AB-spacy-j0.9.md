@@ -2,6 +2,8 @@
 
 The M10a runs in [umls-2026AB-spacy.md](umls-2026AB-spacy.md), repeated at Jaccard **0.9**, the default since M10b. Nothing else changed.
 
+Repeated with the prefix filter: [spacy-m11.md](spacy-m11.md).
+
 Produced by [time_spacy.py](../time_spacy.py) `--threshold 0.9` on 2026-12-13, Speed Metal Oxide built from the M10b Part B change on top of `44074be` (release wheel). Machine: Intel Core i9-12900K, 128 GB RAM, Windows 11 Pro; one thread. Aggregate numbers only.
 
 **Vocabulary, text and settings.** As in M10a: UMLS 2026AB, every English row of MRCONSO, every semantic type, lowercase on; the first 500 MedMentions documents after 20 untimed warm-up documents (2,000 for the batch sizes); window 5, minimum length 3, score overlap criteria, best match, syntax rules, every category, ents mode, QuickUMLS's stopwords. Both components ran at Jaccard 0.9.

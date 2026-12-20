@@ -35,7 +35,7 @@ use memmap2::Mmap;
 
 use super::layout::{FIXED_HEADER, Index, MAGIC, MAX_HEADER, Parts, Problem, decode_header};
 use super::layout::{read_version, write_index};
-use super::{IndexError, IndexInfo};
+use super::{IndexError, IndexInfo, IndexOptions};
 use crate::{ConceptStore, VERSION};
 
 const POINTER_MAGIC: &str = "speed-metal-oxide index pointer 1";
@@ -476,6 +476,7 @@ pub(crate) fn info_of(index: &Index, data_file: &Path) -> IndexInfo {
         source_name: header.source_name.clone(),
         term_count: header.term_count,
         concept_count: header.concept_count,
+        prefix_filter: header.has_filter,
         data_file: data_file.to_owned(),
         file_size: Record::of(index).size,
         checksum: header.body_crc,
@@ -489,6 +490,7 @@ pub(crate) fn build(
     store: &ConceptStore,
     output: &Path,
     source_name: Option<&str>,
+    options: &IndexOptions,
 ) -> Result<IndexInfo, IndexError> {
     let (folder, name) = split_pointer_path(output)?;
     let previous = existing_pointer(output)?;
@@ -497,6 +499,7 @@ pub(crate) fn build(
         store.options(),
         source_name,
         VERSION,
+        options.floor(),
     )?;
 
     // 1–2. Write the data file under a new name and flush it to disk.
@@ -589,6 +592,7 @@ pub(crate) fn info(path: &Path) -> Result<IndexInfo, IndexError> {
         source_name: header.source_name,
         term_count: header.term_count,
         concept_count: header.concept_count,
+        prefix_filter: header.has_filter,
         checksum: header.body_crc,
         data_file,
         file_size,

@@ -814,6 +814,7 @@ fn an_invalid_stored_name_asks_for_a_name_of_its_own() {
         store.options(),
         Some("UMLS 2025AA"),
         crate::VERSION,
+        None,
     )
     .unwrap();
     let vocabulary = Arc::new(Vocabulary::in_memory(Index::from_written(bytes).unwrap()));

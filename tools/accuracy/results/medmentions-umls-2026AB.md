@@ -306,3 +306,32 @@ M7a Part B added `rank_by_similarity`, on by default (D12 item 5). A group's ent
 
 - The gain at 0.7 is 5.6–7.4 exact F1 points, like the same-token runs. Match time is within 9% of M7's (the largest gap is at 0.9, 72 s against 78 s, where noise is a larger share), and every entry's text matched its offsets in all eight runs.
 - The own-tokenizer runs above this section (Setup, Accuracy, Speed) are M7's, with QuickUMLS's entry order.
+
+## Speed with the prefix filter (M11)
+
+All ten configurations, rerun on 2026-12-19 and 2026-12-20 with the filter in the library, both engines on the same night. Corpus, parse, indexes' contents, settings, environment and pinned CPU as above. Task: [M11](../../../docs/tasks/M11-prefix-filter.md).
+
+Speed Metal Oxide 0.0.3: commit `dcd29df` plus M11 Part C's changes, which were not committed yet (SHA-256 of their diff: `4fcb56ebbf2e285e…`; they add the build option and don't touch matching). Release wheel, index built with the default settings, so with the prefix filter. QuickUMLS: medspacy_quickumls 3.2. Machine: Intel Core i9-12900K, 128 GB RAM, Windows 11 Pro.
+
+**The results are unchanged.** For every configuration and threshold, the match groups equal the saved ones in all 4,392 documents: M7's for QuickUMLS and for the runs with QuickUMLS's middle-token rule and entry order, M7a's for the others. So every accuracy number above still holds.
+
+**Match time for all 4,392 documents:**
+
+| Index | Filter | Jaccard | QuickUMLS | Same tokens | Speedup | Own tokenizer | Speedup |
+|---|---|---|---:|---:|---:|---:|---:|
+| all | none | 0.7 | 1329.5 s | 30.6 s | 43.4× | 45.4 s | 29.3× |
+| all | none | 0.8 | 512.0 s | 14.1 s | 36.3× | 20.3 s | 25.2× |
+| all | none | 0.9 | 176.5 s | 7.9 s | 22.3× | 10.4 s | 17.0× |
+| all | none | 1 | 95.1 s | 5.7 s | 16.7× | 7.6 s | 12.5× |
+| all | st21pv | 0.7 | 1332.7 s | 34.9 s | 38.2× | 45.5 s | 29.3× |
+| all | st21pv | 0.8 | 506.2 s | 13.6 s | 37.2× | 19.0 s | 26.6× |
+| all | st21pv | 0.9 | 174.3 s | 7.4 s | 23.6× | 9.2 s | 18.9× |
+| all | st21pv | 1 | 92.2 s | 5.3 s | 17.4× | 6.7 s | 13.8× |
+| sources | st21pv | 0.7 | 989.3 s | 26.0 s | 38.0× | | |
+| sources | st21pv | 0.8 | 369.3 s | 11.4 s | 32.4× | | |
+| sources | st21pv | 0.9 | 143.0 s | 6.9 s | 20.7× | | |
+| sources | st21pv | 1 | 86.5 s | 4.5 s | 19.2× | | |
+
+- The "same tokens" runs use the default options. With QuickUMLS's middle-token rule and entry order they take 2–15% longer.
+- QuickUMLS's time doesn't include its spaCy parse; the own-tokenizer runs include Speed Metal Oxide's tokenizer.
+- The gain is largest at low thresholds, where QuickUMLS and CPMerge read the most candidates.

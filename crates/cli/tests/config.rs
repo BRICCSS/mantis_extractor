@@ -350,6 +350,14 @@ fn bad_configs_name_the_file_and_key() {
             &["extractor.toml", "source 1", "`lowercase` is not allowed"],
         ),
         (
+            "[[source]]\ntype = \"index\"\npath = \"geo.smo\"\nprefix_filter = false\n",
+            &[
+                "extractor.toml",
+                "source 1",
+                "`prefix_filter` is not allowed",
+            ],
+        ),
+        (
             "[[source]]\nname = \"a:b\"\ntype = \"index\"\npath = \"geo.smo\"\n",
             &["extractor.toml", "invalid"],
         ),
@@ -386,6 +394,7 @@ fn bad_configs_name_the_file_and_key() {
         &["--index", "geo.smo"],
         &["--stopwords", "stop.txt"],
         &["--lowercase"],
+        &["--no-prefix-filter"],
         &["--accepted-categories", "T1"],
     ] {
         let message = stderr(run_config(&setup, TWO_SOURCES, flag));

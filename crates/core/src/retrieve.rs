@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 
-use crate::index::{Damaged, Index, IndexError, Runs, U32s};
+use crate::index::{Damaged, Index, IndexError, IndexOptions, PrefixFilter, Runs, U32s};
 use crate::ngrams::packed_grams;
 use crate::{ConceptStore, Measure};
 
@@ -20,32 +20,37 @@ pub trait CandidateRetriever {
 }
 
 /// Which exact retrieval algorithm a [`Matcher`](crate::Matcher) uses. All return the same
-/// candidates; they differ only in speed.
+/// candidates; they differ only in speed (D13).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum RetrievalAlgorithm {
-    /// CPMerge (Okazaki and Tsujii 2010) over postings partitioned by term size.
+    /// The prefix and signature filter where the index has data for it and the query's threshold
+    /// is high enough (Jaccard from 0.7, Dice from about 0.824, Cosine from about 0.837), and
+    /// CPMerge for every other query. The choice is made for each query.
     #[default]
+    Auto,
+    /// CPMerge (Okazaki and Tsujii 2010) over postings partitioned by term size, always.
     CpMerge,
 }
 
 impl RetrievalAlgorithm {
     /// This algorithm's retriever over one index, for one matching call.
     pub(crate) fn over(self, index: &Index) -> Box<dyn CandidateRetriever + '_> {
-        match self {
-            Self::CpMerge => Box::new(CpMerge::new(index)),
+        match (self, index.filter()) {
+            (Self::Auto, Some(filter)) => Box::new(PrefixFilter::new(index, filter)),
+            (Self::Auto, None) | (Self::CpMerge, _) => Box::new(CpMerge::new(index)),
         }
     }
 }
 
 /// CPMerge retrieval over one index, as the matcher uses it.
-struct CpMerge<'a> {
+pub(crate) struct CpMerge<'a> {
     index: &'a Index,
     buffers: RefCell<Buffers<'a>>,
 }
 
 impl<'a> CpMerge<'a> {
-    fn new(index: &'a Index) -> Self {
+    pub(crate) fn new(index: &'a Index) -> Self {
         Self {
             index,
             buffers: RefCell::default(),
@@ -95,18 +100,30 @@ impl InvertedIndex {
     /// [`crate::MAX_CATEGORIES`] categories.
     pub fn new(store: &ConceptStore) -> Result<Self, IndexError> {
         Ok(Self {
-            index: Index::from_store(store)?,
+            index: Index::from_store(
+                store,
+                &IndexOptions {
+                    prefix_filter: false,
+                },
+            )?,
         })
     }
 
     #[cfg(test)]
     fn from_terms<'a>(terms: impl Iterator<Item = &'a str>) -> Self {
+        Self::with_floor(terms, None)
+    }
+
+    /// With filter data for Jaccard thresholds from `floor` up, if given.
+    #[cfg(test)]
+    fn with_floor<'a>(terms: impl Iterator<Item = &'a str>, floor: Option<f64>) -> Self {
         let parts = crate::index::Parts::from_terms(terms);
         let bytes = crate::index::write_index(
             &parts,
             &crate::BuildOptions::default(),
             None,
             crate::VERSION,
+            floor,
         )
         .unwrap();
         Self {
@@ -118,7 +135,12 @@ impl InvertedIndex {
 /// Smallest overlap with which a term of `size` grams reaches the threshold
 /// against a query of `query_size` grams, using the same score function and
 /// comparison as the final check.
-fn min_overlap(measure: Measure, threshold: f64, query_size: usize, size: usize) -> Option<usize> {
+pub(crate) fn min_overlap(
+    measure: Measure,
+    threshold: f64,
+    query_size: usize,
+    size: usize,
+) -> Option<usize> {
     let most = query_size.min(size);
     if measure.retrieval_from_counts(most, query_size, size) < threshold {
         return None;
@@ -129,7 +151,7 @@ fn min_overlap(measure: Measure, threshold: f64, query_size: usize, size: usize)
 /// For Jaccard, Dice and Cosine the best attainable score increases up to the query
 /// size, then decreases. Compare with the scoring function itself so floating-point
 /// rounding at an inclusive threshold is identical to the final check.
-fn reachable_sizes(
+pub(crate) fn reachable_sizes(
     sizes: U32s<'_>,
     measure: Measure,
     threshold: f64,
@@ -323,6 +345,7 @@ impl CandidateRetriever for InvertedIndex {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::index::FLOOR;
     use crate::ngrams::{parse_gram, retrieval_grams};
     use Measure::*;
     use std::collections::{BTreeMap, HashMap};
@@ -588,6 +611,144 @@ mod tests {
         }
     }
 
+    #[test]
+    fn filter_equals_oracle_at_and_around_attainable_scores() {
+        // D13: the prefix filter and CPMerge return the same candidates for every query. The
+        // thresholds sit exactly at attainable scores and at the next values on each side.
+        let mut served = [0usize; 4];
+        let mut nontrivial = 0usize;
+        for (seed, vocab_size, query_count) in [(11, 200, 120), (12, 1000, 80), (13, 3000, 60)] {
+            let mut rng = Rng(seed);
+            let mut terms: Vec<String> = (0..vocab_size).map(|_| random_term(&mut rng)).collect();
+            terms.extend((0..vocab_size).map(|_| synthetic_term(&mut rng)));
+            terms.extend([1, 14, 57, 100, 199, 311].map(|size| "a".repeat(size + 2)));
+            let oracle = OracleIndex::from_terms(terms.iter().map(String::as_str));
+            let indexes = [0.3, 0.7, 0.9].map(|floor| {
+                let index =
+                    InvertedIndex::with_floor(terms.iter().map(String::as_str), Some(floor)).index;
+                index.validate().unwrap();
+                (floor, index)
+            });
+            let retrievers: Vec<_> = indexes
+                .iter()
+                .map(|(floor, index)| (floor, PrefixFilter::new(index, index.filter().unwrap())))
+                .collect();
+            for q in 0..query_count {
+                let query = match q % 5 {
+                    _ if q == 0 => String::new(),
+                    0 => terms[rng.below(terms.len())].clone(),
+                    1 | 2 => {
+                        let source = rng.below(terms.len());
+                        edit(&mut rng, &terms[source])
+                    }
+                    3 => random_term(&mut rng),
+                    _ => synthetic_term(&mut rng),
+                };
+                let query_size = retrieval_grams(&query).len();
+                for (m, measure) in [Jaccard, Dice, Cosine, Overlap].into_iter().enumerate() {
+                    let mut thresholds =
+                        vec![0.0, 0.1, 0.3, 0.5, 0.7, 0.8, 0.9, 1.0, -1.0, 1.5, f64::NAN];
+                    for _ in 0..6 {
+                        // High scores most of the time, where the filter serves the query.
+                        let size = (query_size + rng.below(4))
+                            .saturating_sub(rng.below(4))
+                            .max(1);
+                        let most = query_size.min(size);
+                        let common = most - rng.below(most.min(4));
+                        let score = measure.retrieval_from_counts(common, query_size, size);
+                        thresholds.extend([score.next_down(), score, score.next_up()]);
+                    }
+                    for threshold in thresholds {
+                        let expected = oracle.retrieve(&query, measure, threshold).unwrap();
+                        for (floor, retriever) in &retrievers {
+                            assert_eq!(
+                                retriever.retrieve(&query, measure, threshold).unwrap(),
+                                expected,
+                                "seed {seed}, {query:?}, {measure:?} {threshold}, floor {floor}"
+                            );
+                            if retriever.serves(&query, measure, threshold) {
+                                served[m] += 1;
+                                nontrivial += usize::from(!expected.is_empty());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // The filter itself must have answered many of these, and never an Overlap query.
+        assert!(served[..3].iter().all(|&s| s > 2_500), "{served:?}");
+        assert_eq!(served[3], 0);
+        assert!(nontrivial > 2_500, "{nontrivial}");
+    }
+
+    #[test]
+    fn floor_serves_each_measure_from_its_own_threshold() {
+        // D13: the library's floor serves Jaccard from 0.7, Dice from 2f / (1 + f) and Cosine
+        // from sqrt(f).
+        let mut rng = Rng(21);
+        let terms: Vec<String> = (0..500).map(|_| synthetic_term(&mut rng)).collect();
+        for f in [FLOOR, 0.9] {
+            let index = InvertedIndex::with_floor(terms.iter().map(String::as_str), Some(f)).index;
+            let retriever = PrefixFilter::new(&index, index.filter().unwrap());
+            for (measure, from) in [
+                (Jaccard, f),
+                (Dice, 2.0 * f / (1.0 + f)),
+                (Cosine, f.sqrt()),
+            ] {
+                let serves = |t: f64| {
+                    terms
+                        .iter()
+                        .filter(|q| retriever.serves(q, measure, t))
+                        .count()
+                };
+                assert_eq!(serves((from + 1e-9).min(1.0)), terms.len(), "{measure:?}");
+                assert_eq!(serves(1.0), terms.len());
+                // Short queries can need the same overlap a little below the floor, and then the
+                // data still holds what they need. Longer ones go to CPMerge.
+                assert!(serves(from - 0.1) < terms.len() / 2, "{measure:?} {f}");
+            }
+        }
+        assert_eq!(FLOOR, 0.7);
+    }
+
+    #[test]
+    fn filter_handles_empty_and_very_long_terms() {
+        // Positions are stored in 16 bits. A term with more grams than that, at the floor, must
+        // still build, pass validation and be found. The long terms differ in a few letters.
+        let letters: Vec<char> = ('a'..='z').collect();
+        let mut rng = Rng(31);
+        let long: String = (0..240_000).map(|_| rng.pick(&letters)).collect();
+        let tail = |n: usize| format!("{}{}", &long[..long.len() - n], "Q".repeat(n));
+        let terms = [
+            long.clone(),
+            tail(1_000),
+            tail(60_000),
+            "abc".into(),
+            String::new(),
+        ];
+        let index = InvertedIndex::with_floor(terms.iter().map(String::as_str), Some(FLOOR)).index;
+        index.validate().unwrap();
+        let filter = PrefixFilter::new(&index, index.filter().unwrap());
+        let cpmerge = CpMerge::new(&index);
+        for query in [&long, &tail(500), &tail(50_000), &terms[3], &terms[4]] {
+            for threshold in [0.7, 0.9, 1.0] {
+                assert!(filter.serves(query, Jaccard, threshold));
+                assert_eq!(
+                    filter.retrieve(query, Jaccard, threshold),
+                    cpmerge.retrieve(query, Jaccard, threshold),
+                    "{} {threshold}",
+                    query.len()
+                );
+            }
+        }
+        assert_eq!(filter.retrieve(&long, Jaccard, 0.9), Ok(vec![0, 1]));
+
+        let empty = InvertedIndex::with_floor([].into_iter(), Some(FLOOR)).index;
+        empty.validate().unwrap();
+        let filter = PrefixFilter::new(&empty, empty.filter().unwrap());
+        assert_eq!(filter.retrieve("abc", Jaccard, 0.9), Ok(vec![]));
+    }
+
     // Syllables for word-like synthetic terms with realistic trigram sharing.
     const SYLLABLES: &[&str] = &[
         "ab", "ac", "al", "an", "ar", "ba", "be", "bi", "ca", "ce", "ci", "co", "da", "de", "di",
@@ -744,7 +905,7 @@ mod tests {
             let store = builder.build();
 
             let started = Instant::now();
-            let memory = Index::from_store(&store).unwrap();
+            let memory = Index::from_store(&store, &IndexOptions::default()).unwrap();
             let memory_build = started.elapsed().as_secs_f64();
             let pointer = dir.path().join(format!("synthetic{vocab_size}.smo"));
             let started = Instant::now();

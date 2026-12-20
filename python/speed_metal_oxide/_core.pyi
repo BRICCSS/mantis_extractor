@@ -5,6 +5,7 @@ from os import PathLike
 from typing import Final, Literal, final
 
 __all__ = [
+    "_DEFAULT_PREFIX_FILTER",
     "_DEFAULT_THRESHOLD",
     "_TOKEN_COLUMNS",
     "ConceptMatch",
@@ -90,8 +91,13 @@ class Matcher:
         language: str = "ENG",
         lowercase: bool = False,
         normalize_unicode: bool = False,
+        prefix_filter: bool = True,
     ) -> Matcher:
-        """Load UTF-8 MRCONSO and MRSTY files and build the index with the GIL released."""
+        """Load UTF-8 MRCONSO and MRSTY files and build the index with the GIL released.
+
+        prefix_filter=False leaves out the data that speeds up matching at high thresholds. Results
+        don't change.
+        """
         ...
     @staticmethod
     def from_mapping(
@@ -99,12 +105,16 @@ class Matcher:
         *,
         lowercase: bool = False,
         normalize_unicode: bool = False,
+        prefix_filter: bool = True,
     ) -> Matcher:
         """Load the files a mapping file describes and build the index with the GIL released.
 
         mapping is a TOML file that names UTF-8 delimited text files and their columns. Paths in
         it resolve against its folder. A file that can't be read raises OSError; a bad mapping
         or row raises ValueError.
+
+        prefix_filter=False leaves out the data that speeds up matching at high thresholds. Results
+        don't change.
         """
         ...
     @staticmethod
@@ -164,8 +174,13 @@ class Vocabulary:
         language: str = "ENG",
         lowercase: bool = False,
         normalize_unicode: bool = False,
+        prefix_filter: bool = True,
     ) -> Vocabulary:
-        """Load UTF-8 MRCONSO and MRSTY files and build the index with the GIL released."""
+        """Load UTF-8 MRCONSO and MRSTY files and build the index with the GIL released.
+
+        prefix_filter=False leaves out the data that speeds up matching at high thresholds. Results
+        don't change.
+        """
         ...
     @staticmethod
     def from_mapping(
@@ -173,12 +188,16 @@ class Vocabulary:
         *,
         lowercase: bool = False,
         normalize_unicode: bool = False,
+        prefix_filter: bool = True,
     ) -> Vocabulary:
         """Load the files a mapping file describes and build the index with the GIL released.
 
         mapping is a TOML file that names UTF-8 delimited text files and their columns. Paths in
         it resolve against its folder. A file that can't be read raises OSError; a bad mapping
         or row raises ValueError.
+
+        prefix_filter=False leaves out the data that speeds up matching at high thresholds. Results
+        don't change.
         """
         ...
     @staticmethod
@@ -201,6 +220,9 @@ class Vocabulary:
     @property
     def source_name(self) -> str | None:
         """The source name stored in the index, or None. from_rrf vocabularies have none."""
+        ...
+    def _prefix_filter(self) -> bool:
+        """Private, for tests: whether the current index holds the prefix filter's data."""
         ...
     def _identity(self) -> tuple[int, int] | None:
         """For the spaCy component: the current index's data file size and body checksum.
@@ -324,6 +346,7 @@ def build_index(
     lowercase: bool = False,
     normalize_unicode: bool = False,
     source_name: str | None = None,
+    prefix_filter: bool = True,
 ) -> None:
     """Build an index from UTF-8 MRCONSO and MRSTY files and swap it in at output.
 
@@ -331,6 +354,9 @@ def build_index(
     swap uses Rust's rename, never os.replace. Older data files of the same pointer are deleted,
     except the one that was replaced. source_name may use only A-Z, a-z, 0-9, '_', '-' and '.',
     and is checked before the files are read.
+
+    prefix_filter=False leaves out the data that speeds up matching at high thresholds, for a
+    smaller file. Results don't change.
     """
     ...
 
@@ -341,12 +367,14 @@ def build_index_from_mapping(
     lowercase: bool = False,
     normalize_unicode: bool = False,
     source_name: str | None = None,
+    prefix_filter: bool = True,
 ) -> None:
     """Build an index file from the files a mapping file describes, with the GIL released.
 
     output is the pointer file; the data file is written beside it, as with build_index.
     source_name is checked, and the mapping read and checked, before any data file is read. A
     file that can't be read raises OSError; a bad mapping, row or name raises ValueError.
+    prefix_filter is as for build_index.
     """
     ...
 
@@ -363,6 +391,9 @@ def validate_index(
 
 _DEFAULT_THRESHOLD: Final[float]
 """Private, for tests: the core's default threshold."""
+
+_DEFAULT_PREFIX_FILTER: Final[bool]
+"""Private, for the spaCy component and tests: the core's default for prefix_filter."""
 
 _TOKEN_COLUMNS: Final[int]
 """Private, for the spaCy component: the number of columns of a token array."""

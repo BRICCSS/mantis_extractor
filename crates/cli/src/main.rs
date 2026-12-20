@@ -12,9 +12,10 @@ use std::process::ExitCode;
 use clap::{Args, Parser, Subcommand};
 use serde::Serialize;
 use speed_metal_oxide::{
-    BuildOptions, CallOptions, CharOffsets, Extractor, IndexInfo, Mapping, MatchGroup,
-    MatchOptions, Matcher, Measure, OverlappingCriteria, SpanRules, build_index, check_source_name,
-    collect_stopwords, load_mapping, load_rrf_files, read_index_info, validate_index,
+    BuildOptions, CallOptions, CharOffsets, DEFAULT_PREFIX_FILTER, Extractor, IndexInfo,
+    IndexOptions, Mapping, MatchGroup, MatchOptions, Matcher, Measure, OverlappingCriteria,
+    SpanRules, build_index_with, check_source_name, collect_stopwords, load_mapping,
+    load_rrf_files, read_index_info, validate_index,
 };
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -49,6 +50,10 @@ struct BuildSettings {
     lowercase: bool,
     #[arg(long)]
     normalize_unicode: bool,
+    /// Leave out the prefix filter's data, which speeds up matching at high thresholds. The
+    /// index is smaller and results don't change.
+    #[arg(long)]
+    no_prefix_filter: bool,
 }
 
 impl BuildSettings {
@@ -57,6 +62,12 @@ impl BuildSettings {
             language: self.language.clone(),
             lowercase: self.lowercase,
             normalize_unicode: self.normalize_unicode,
+        }
+    }
+
+    fn index_options(&self) -> IndexOptions {
+        IndexOptions {
+            prefix_filter: DEFAULT_PREFIX_FILTER && !self.no_prefix_filter,
         }
     }
 }
@@ -134,6 +145,7 @@ struct MatchArgs {
         value_name = "PATH",
         conflicts_with_all = [
             "mrconso", "mrsty", "mapping", "language", "lowercase", "normalize_unicode",
+            "no_prefix_filter",
         ]
     )]
     index: Option<PathBuf>,
@@ -145,6 +157,7 @@ struct MatchArgs {
         value_name = "FILE",
         conflicts_with_all = [
             "mrconso", "mrsty", "index", "mapping", "language", "lowercase", "normalize_unicode",
+            "no_prefix_filter",
             "threshold", "similarity", "window", "min_match_length", "overlapping_criteria",
             "accepted_categories", "keep_uppercase", "stopwords",
         ]
@@ -332,6 +345,7 @@ struct Info<'a> {
     source_name: Option<&'a str>,
     term_count: u64,
     concept_count: u64,
+    prefix_filter: bool,
     file_size: u64,
     data_file: String,
 }
@@ -345,6 +359,7 @@ fn print_info(info: &IndexInfo) -> Result<()> {
         source_name: info.source_name.as_deref(),
         term_count: info.term_count,
         concept_count: info.concept_count,
+        prefix_filter: info.prefix_filter,
         file_size: info.file_size,
         data_file: info.data_file.display().to_string(),
     };
@@ -367,10 +382,11 @@ impl BuildArgs {
             }
             _ => return Err("supply --mapping or both --mrconso and --mrsty".into()),
         };
-        print_info(&build_index(
+        print_info(&build_index_with(
             &store,
             &self.output,
             self.source_name.as_deref(),
+            &self.settings.index_options(),
         )?)
     }
 }
@@ -407,11 +423,17 @@ impl MatchArgs {
                 // The mapping and its data files are inputs, so --output can't replace them.
                 let mut inputs = vec![file];
                 inputs.extend(mapping.paths().map(Path::to_owned));
-                (Matcher::new(store)?, inputs)
+                (
+                    Matcher::new_with(store, &self.settings.index_options())?,
+                    inputs,
+                )
             }
             (None, None, Some(mrconso), Some(mrsty)) => {
                 let store = load_rrf_files(&mrconso, &mrsty, self.settings.options())?;
-                (Matcher::new(store)?, vec![mrconso, mrsty])
+                (
+                    Matcher::new_with(store, &self.settings.index_options())?,
+                    vec![mrconso, mrsty],
+                )
             }
             _ => {
                 return Err(

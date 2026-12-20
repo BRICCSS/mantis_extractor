@@ -14,7 +14,7 @@
 //! | 12 | 4 | length of the library version string (`u32`) |
 //! | 16 | 4 | length of the language code (`u32`) |
 //! | 20 | 4 | length of the source name (`u32`) |
-//! | 24 | 4 | flags: bit 0 lowercase, bit 1 normalize_unicode, bit 2 source name present (`u32`) |
+//! | 24 | 4 | flags: bit 0 lowercase, bit 1 normalize_unicode, bit 2 source name present, bit 3 filter sections present (`u32`) |
 //! | 28 | 4 | CRC-32 of the header, computed with this field set to zero (`u32`) |
 //! | 32 | 8 | body length in bytes (`u64`) |
 //! | 40 | 4 | CRC-32 of the body (`u32`) |
@@ -30,7 +30,7 @@
 //! # Body
 //!
 //! The body starts at the header length (a multiple of 8). It begins with a section table: the
-//! number of sections (`u64`, 18), then for each section its offset from the start of the body
+//! number of sections (`u64`, 18, or 27 with the filter sections), then for each section its offset from the start of the body
 //! and its length in bytes (`u64` each). Every section starts at a multiple of 8 bytes from the
 //! start of the body. Offsets into arrays and blobs are `u64`; IDs are `u32`.
 //!
@@ -57,12 +57,35 @@
 //!
 //! A gram's postings of one term size are the run with that size: from its run start to the next
 //! run start, or to the end of the gram's postings for the last run.
+//!
+//! # Filter sections
+//!
+//! Optional data for the prefix and signature filter, which [`filter`](super::filter) explains.
+//! The header flag and the section count say whether an index has them. Without them, the file is
+//! the same as if the filter didn't exist. Results are the same either way.
+//!
+//! A gram's rank is its place in the order from the fewest terms to the most, ties by position in
+//! section 10. A run here holds the postings of one rank and one term size. It has only the terms
+//! that need the gram at the floor, and empty runs are left out.
+//!
+//! | # | Section | Element | Contents |
+//! |---:|---|---|---|
+//! | 18 | gram ranks | `u32` | rank of each gram |
+//! | 19 | filter run offsets | `u64` | grams + 1 offsets, by rank, into sections 20 and 21 |
+//! | 20 | filter run sizes | `u32` | term sizes of a rank's runs, ascending |
+//! | 21 | filter run starts | `u64` | runs + 1 offsets into sections 22 to 24 |
+//! | 22 | filter postings | `u32` | term IDs, sorted within a run by (position, term ID) |
+//! | 23 | filter positions | `u16` | the gram's place among the term's grams in rank order, at most 65,535 |
+//! | 24 | filter signatures | `u64` | the term's signature: bit `rank % 64` for each of its grams |
+//! | 25 | filter floor | `f64` | the lowest Jaccard threshold served |
+//! | 26 | filter overlaps | `u32` | for each size in section 17, the smallest overlap served |
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ops::Range;
 
-use super::IndexError;
+use super::filter::{self, Filter};
 use super::storage::Bytes;
+use super::{IndexError, IndexOptions};
 use crate::ngrams::{parse_gram, retrieval_grams};
 use crate::{BuildOptions, ConceptStore, VERSION};
 
@@ -74,6 +97,7 @@ pub(crate) const MAX_HEADER: usize = FIXED_HEADER + 3 * MAX_HEADER_STRING + 8;
 const LOWERCASE: u32 = 1;
 const NORMALIZE_UNICODE: u32 = 2;
 const HAS_SOURCE: u32 = 4;
+const HAS_FILTER: u32 = 8;
 const HEADER_CRC_AT: usize = 28;
 
 pub(crate) const MAX_TERMS: u64 = u32::MAX as u64;
@@ -102,10 +126,30 @@ const RUN_OFFSETS: usize = 14;
 const RUN_SIZES: usize = 15;
 const RUN_STARTS: usize = 16;
 const SIZES: usize = 17;
-pub(crate) const SECTIONS: usize = 18;
-const TABLE_LEN: usize = 8 + SECTIONS * 16;
+/// Sections that every index has.
+const BASE_SECTIONS: usize = 18;
+const FILTER_RANKS: usize = 18;
+const FILTER_RUN_OFFSETS: usize = 19;
+const FILTER_RUN_SIZES: usize = 20;
+const FILTER_RUN_STARTS: usize = 21;
+const FILTER_POSTINGS: usize = 22;
+const FILTER_POSITIONS: usize = 23;
+const FILTER_SIGNATURES: usize = 24;
+const FILTER_FLOOR: usize = 25;
+const FILTER_OVERLAPS: usize = 26;
+/// Sections of an index with filter data.
+const SECTIONS: usize = 27;
 /// Element size of each section in bytes.
-const ELEMENT: [usize; SECTIONS] = [8, 1, 8, 4, 8, 1, 8, 4, 8, 1, 8, 1, 8, 4, 8, 4, 8, 4];
+const ELEMENT: [usize; SECTIONS] = [
+    8, 1, 8, 4, 8, 1, 8, 4, 8, 1, 8, 1, 8, 4, 8, 4, 8, 4, // base
+    4, 8, 4, 8, 4, 2, 8, 8, 4, // filter
+];
+
+/// Number of sections, and the length of the section table in bytes.
+fn table_size(has_filter: bool) -> (usize, usize) {
+    let sections = if has_filter { SECTIONS } else { BASE_SECTIONS };
+    (sections, 8 + sections * 16)
+}
 
 // ---------------------------------------------------------------------------------------------
 // Checked conversions and limits.
@@ -232,12 +276,24 @@ impl<'a> U32s<'a> {
     /// The value at `i`. Callers keep `i < len()` by construction; out of range would read as
     /// zero rather than panic.
     #[inline]
-    fn at(&self, i: usize) -> u32 {
+    pub(super) fn at(&self, i: usize) -> u32 {
         let start = i.wrapping_mul(4);
         match self.0.get(start..start.wrapping_add(4)) {
             Some(&[a, b, c, d]) => u32::from_le_bytes([a, b, c, d]),
             _ => 0,
         }
+    }
+
+    /// The value at `i`, or `None` past the end.
+    #[inline]
+    pub(super) fn get(&self, i: usize) -> Option<u32> {
+        (i < self.len()).then(|| self.at(i))
+    }
+
+    /// The values in `range`, or `None` if it isn't in bounds.
+    pub(super) fn slice(&self, range: Range<usize>) -> Option<U32s<'a>> {
+        let (start, end) = (range.start.checked_mul(4)?, range.end.checked_mul(4)?);
+        self.0.get(start..end).map(U32s)
     }
 
     /// Append every value to `out`, decoding into space reserved up front.
@@ -351,6 +407,7 @@ pub(crate) struct Header {
     pub(crate) source_name: Option<String>,
     pub(crate) term_count: u64,
     pub(crate) concept_count: u64,
+    pub(crate) has_filter: bool,
     pub(crate) header_len: usize,
     pub(crate) body_len: u64,
     pub(crate) body_crc: u32,
@@ -424,7 +481,7 @@ pub(crate) fn decode_header(file: &[u8]) -> Result<Header, Problem> {
         return Err(Problem::Damaged("header checksum mismatch"));
     }
     let flags = field(24)?;
-    if flags & !(LOWERCASE | NORMALIZE_UNICODE | HAS_SOURCE) != 0
+    if flags & !(LOWERCASE | NORMALIZE_UNICODE | HAS_SOURCE | HAS_FILTER) != 0
         || (flags & HAS_SOURCE == 0 && source_len != 0)
         || field(44)? != 0
     {
@@ -447,6 +504,7 @@ pub(crate) fn decode_header(file: &[u8]) -> Result<Header, Problem> {
         source_name: (flags & HAS_SOURCE != 0).then(|| source.to_owned()),
         term_count: wide(48)?,
         concept_count: wide(56)?,
+        has_filter: flags & HAS_FILTER != 0,
         header_len,
         body_len: wide(32)?,
         body_crc: field(40)?,
@@ -602,14 +660,41 @@ impl SectionWriter {
             }
         })
     }
+
+    fn filter(&mut self, built: filter::Built, floor: f64) -> Result<(), IndexError> {
+        // Reserve the postings' space at once. Growing by doubling would copy the whole index.
+        let per_posting = ELEMENT[FILTER_POSTINGS..=FILTER_SIGNATURES]
+            .iter()
+            .sum::<usize>();
+        let runs = built.run_offsets.len() + built.run_starts.len() + built.run_sizes.len();
+        let other = 8 * (runs + built.ranks.len() + built.overlaps.len() + SECTIONS);
+        self.out
+            .reserve_exact(per_posting * built.ids.len() + other);
+        self.add(|out| put_u32s(out, built.ranks))?;
+        self.add(|out| put_u64s(out, built.run_offsets))?;
+        self.add(|out| put_u32s(out, built.run_sizes))?;
+        self.add(|out| put_u64s(out, built.run_starts))?;
+        self.add(|out| put_u32s(out, built.ids.iter().copied()))?;
+        self.add(|out| {
+            for position in built.positions {
+                out.extend_from_slice(&position.to_le_bytes());
+            }
+        })?;
+        let signatures = built.signatures;
+        self.add(|out| put_u64s(out, built.ids.iter().map(|&id| signatures[id as usize])))?;
+        self.add(|out| put_u64s(out, [floor.to_bits()]))?;
+        self.add(|out| put_u32s(out, built.overlaps))
+    }
 }
 
-/// Serialize a vocabulary into a complete index: header and body.
+/// Serialize a vocabulary into a complete index: header and body. With `floor`, it includes
+/// filter data for Jaccard thresholds from there up.
 pub(crate) fn write_index(
     parts: &Parts<'_>,
     options: &BuildOptions,
     source_name: Option<&str>,
     version: &str,
+    floor: Option<f64>,
 ) -> Result<Vec<u8>, IndexError> {
     check_count(parts.terms.len(), MAX_TERMS, TERMS_LIMIT)?;
     check_count(parts.concepts.len(), MAX_CONCEPTS, CONCEPTS_LIMIT)?;
@@ -659,15 +744,16 @@ pub(crate) fn write_index(
         posting_offsets.push(to_u64(posting_count)?);
         run_offsets.push(to_u64(run_sizes.len())?);
     }
-    let mut distinct_sizes = sizes;
+    let mut distinct_sizes = sizes.clone();
     distinct_sizes.sort_unstable();
     distinct_sizes.dedup();
     let gram_names: Vec<&str> = grams.iter().map(|(gram, _)| gram.as_str()).collect();
 
+    let (sections, table_len) = table_size(floor.is_some());
     let mut writer = SectionWriter {
-        out: vec![0; header_len + TABLE_LEN],
+        out: vec![0; header_len + table_len],
         body_start: header_len,
-        table: Vec::with_capacity(SECTIONS),
+        table: Vec::with_capacity(sections),
     };
     writer.strings(&parts.terms)?;
     writer.add(|out| put_u64s(out, parts.link_offsets.iter().copied()))?;
@@ -686,23 +772,31 @@ pub(crate) fn write_index(
     writer.add(|out| put_u64s(out, run_offsets))?;
     writer.add(|out| put_u32s(out, run_sizes))?;
     writer.add(|out| put_u64s(out, run_starts))?;
-    writer.add(|out| put_u32s(out, distinct_sizes))?;
-    debug_assert_eq!(writer.table.len(), SECTIONS);
+    writer.add(|out| put_u32s(out, distinct_sizes.iter().copied()))?;
+    if let Some(floor) = floor {
+        let lists: Vec<&[u32]> = grams.iter().map(|(_, ids)| ids.as_slice()).collect();
+        let built = filter::build(&lists, &sizes, &distinct_sizes, floor);
+        drop(lists);
+        drop((grams, sizes));
+        writer.filter(built, floor)?;
+    }
+    debug_assert_eq!(writer.table.len(), sections);
 
     let SectionWriter { mut out, table, .. } = writer;
-    let mut table_bytes = Vec::with_capacity(TABLE_LEN);
-    put_u64s(&mut table_bytes, [to_u64(SECTIONS)?]);
+    let mut table_bytes = Vec::with_capacity(table_len);
+    put_u64s(&mut table_bytes, [to_u64(sections)?]);
     for (offset, len) in table {
         put_u64s(&mut table_bytes, [offset, len]);
     }
-    out[header_len..header_len + TABLE_LEN].copy_from_slice(&table_bytes);
+    out[header_len..header_len + table_len].copy_from_slice(&table_bytes);
     let body_len = to_u64(out.len() - header_len)?;
     let body_crc = crc32fast::hash(&out[header_len..]);
 
     let header = &mut out[..header_len];
     let flags = u32::from(options.lowercase) * LOWERCASE
         + u32::from(options.normalize_unicode) * NORMALIZE_UNICODE
-        + u32::from(source_name.is_some()) * HAS_SOURCE;
+        + u32::from(source_name.is_some()) * HAS_SOURCE
+        + u32::from(floor.is_some()) * HAS_FILTER;
     header[..8].copy_from_slice(&MAGIC);
     let header_len_u32 = u32::try_from(header_len).map_err(|_| IndexError::Limit {
         what: "the header length",
@@ -762,8 +856,17 @@ impl std::fmt::Debug for Index {
 
 impl Index {
     /// Build an index in memory from a loaded vocabulary.
-    pub(crate) fn from_store(store: &ConceptStore) -> Result<Self, IndexError> {
-        let bytes = write_index(&Parts::from_store(store)?, store.options(), None, VERSION)?;
+    pub(crate) fn from_store(
+        store: &ConceptStore,
+        options: &IndexOptions,
+    ) -> Result<Self, IndexError> {
+        let bytes = write_index(
+            &Parts::from_store(store)?,
+            store.options(),
+            None,
+            VERSION,
+            options.floor(),
+        )?;
         Self::from_written(bytes)
     }
 
@@ -793,11 +896,12 @@ impl Index {
         }
         let body = &data[header.header_len..];
         let count = le_u64(body, 0).ok_or(Problem::Damaged("section table"))?;
-        if count != SECTIONS as u64 || body.len() < TABLE_LEN {
+        let (expected, table_len) = table_size(header.has_filter);
+        if count != expected as u64 || body.len() < table_len {
             return Err(Problem::Damaged("section table"));
         }
         let mut sections: [Range<usize>; SECTIONS] = Default::default();
-        for (i, section) in sections.iter_mut().enumerate() {
+        for (i, section) in sections.iter_mut().enumerate().take(expected) {
             let entry = |k| {
                 le_u64(body, 1 + 2 * i + k)
                     .and_then(|v| usize::try_from(v).ok())
@@ -808,7 +912,7 @@ impl Index {
                 .checked_add(len)
                 .filter(|&end| end <= body.len())
                 .ok_or(Problem::Damaged("section past the end of the file"))?;
-            if offset % 8 != 0 || offset < TABLE_LEN || len % ELEMENT[i] != 0 {
+            if offset % 8 != 0 || offset < table_len || len % ELEMENT[i] != 0 {
                 return Err(Problem::Damaged("section table"));
             }
             *section = header.header_len + offset..header.header_len + end;
@@ -846,6 +950,12 @@ impl Index {
             || entries(RUN_STARTS) != entries(RUN_SIZES)
         {
             return Err(Problem::Damaged("offset table"));
+        }
+        if index
+            .filter()
+            .is_some_and(|filter| !filter.fits(grams, entries(SIZES)))
+        {
+            return Err(Problem::Damaged("filter sections"));
         }
         index.terms = terms;
         index.concepts = concepts;
@@ -976,6 +1086,26 @@ impl Index {
     /// Distinct term sizes in the vocabulary, ascending.
     pub(crate) fn sizes(&self) -> U32s<'_> {
         U32s(self.sec(SIZES))
+    }
+
+    /// Number of terms that contain a gram.
+    pub(super) fn gram_frequency(&self, gram: usize) -> Result<usize, Damaged> {
+        self.range(POSTING_OFFSETS, gram).map(|range| range.len())
+    }
+
+    /// The filter data, if the index has it.
+    pub(crate) fn filter(&self) -> Option<Filter<'_>> {
+        self.header.has_filter.then(|| Filter {
+            ranks: U32s(self.sec(FILTER_RANKS)),
+            run_offsets: self.sec(FILTER_RUN_OFFSETS),
+            run_sizes: U32s(self.sec(FILTER_RUN_SIZES)),
+            run_starts: self.sec(FILTER_RUN_STARTS),
+            ids: U32s(self.sec(FILTER_POSTINGS)),
+            positions: self.sec(FILTER_POSITIONS),
+            signatures: self.sec(FILTER_SIGNATURES),
+            floor: self.sec(FILTER_FLOOR),
+            overlaps: U32s(self.sec(FILTER_OVERLAPS)),
+        })
     }
 
     // -----------------------------------------------------------------------------------------
@@ -1109,7 +1239,10 @@ impl Index {
             self.check_gram(gram, &sizes)
                 .map_err(|_| Invalid("postings"))?;
         }
-        Ok(())
+        match self.filter() {
+            Some(filter) => filter.validate(self).map_err(|_| Invalid("filter data")),
+            None => Ok(()),
+        }
     }
 
     /// A gram's postings are nonempty runs of strictly increasing sizes that exist in the
@@ -1271,6 +1404,11 @@ pub(crate) struct Runs<'a> {
 }
 
 impl<'a> Runs<'a> {
+    /// The term sizes of the runs, ascending.
+    pub(super) fn sizes(&self) -> U32s<'a> {
+        self.sizes
+    }
+
     /// Term IDs of the given size that contain the gram, ascending.
     pub(crate) fn of_size(&self, size: u32) -> Result<U32s<'a>, Damaged> {
         match self.sizes.binary_search(size) {
@@ -1397,7 +1535,7 @@ mod tests {
         let parts = Parts::from_terms(["x"].into_iter());
         let long = "x".repeat(MAX_HEADER_STRING + 1);
         let error =
-            write_index(&parts, &BuildOptions::default(), Some(&long), VERSION).unwrap_err();
+            write_index(&parts, &BuildOptions::default(), Some(&long), VERSION, None).unwrap_err();
         assert_eq!(
             error.to_string(),
             "the source name length in bytes exceeds the index limit of 1024"
@@ -1407,7 +1545,7 @@ mod tests {
             language: edge.clone(),
             ..Default::default()
         };
-        let bytes = write_index(&parts, &options, Some(&edge), VERSION).unwrap();
+        let bytes = write_index(&parts, &options, Some(&edge), VERSION, None).unwrap();
         let header = decode_header(&bytes).unwrap();
         assert_eq!(header.options, options);
         assert_eq!(header.source_name.as_deref(), Some(edge.as_str()));
@@ -1421,12 +1559,17 @@ mod tests {
             lowercase: true,
             normalize_unicode: true,
         };
-        for source in [None, Some(""), Some("umls")] {
+        for (source, floor) in [
+            (None, None),
+            (Some(""), Some(filter::FLOOR)),
+            (Some("umls"), None),
+        ] {
             let bytes = write_index(
                 &Parts::from_terms([].into_iter()),
                 &options,
                 source,
                 VERSION,
+                floor,
             )
             .unwrap();
             let index = Index::from_written(bytes).unwrap();
@@ -1435,6 +1578,7 @@ mod tests {
             assert_eq!(header.version, VERSION);
             assert_eq!(header.options, options);
             assert_eq!(header.source_name.as_deref(), source);
+            assert_eq!(header.has_filter, floor.is_some());
             assert_eq!((header.term_count, header.concept_count), (0, 0));
             assert_eq!(index.term(0), Err(Damaged));
         }

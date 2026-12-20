@@ -105,6 +105,10 @@ Decision:
   - A section table follows.
   - The sections are little-endian integer arrays and UTF-8 blobs, each aligned to 8 bytes.
   - Every read is bounds-checked. The only `unsafe` code is the mapping itself.
+- **Optional filter sections** (added 2026-12-19 for M11; evidence in [notes/X3-prefix-signature.md](notes/X3-prefix-signature.md)).
+  - An index can also hold the data of the prefix and signature filter (D13): for each trigram, the terms that contain it within their prefix, with the trigram's position and a 64-bit signature of the term.
+  - It is written by default and can be left out at build time. A header flag records whether it is present. Results are the same either way.
+  - On UMLS 2026AB it adds about 1.5 GiB (74%).
 - **Crates:** `memmap2` for mapping and `crc32fast` for the checksum. No serialization or database crate.
 - **Term IDs are `u32`.**
   - This applies to posting lists in memory and on disk. It halves posting memory compared with `usize`.
@@ -257,7 +261,7 @@ R8.9 asks for results close to QuickUMLS, measured and explained. The M3 compari
 6. **Default threshold 0.9.** (Added 2026-12-13, M10b; maintainer: raise it, let users lower it.) QuickUMLS defaults to Jaccard 0.7. Our default is 0.9, defined once as `DEFAULT_THRESHOLD` in the core and used by `MatchOptions`, `SourceOptions`, the CLI's `--threshold` and the TOML config. The Python signatures of `Matcher.match` and `Source`, and through `Source` the spaCy component, repeat the value, and a test checks that they agree with the core. The reasons:
    - **MIMIC-IV:** at 0.7, 16 of the 30 most frequent approximate matches over 2,000 notes were false positives (16,162 mentions), for example "There" as the insect genus *Therea*, 4,277 times. 0.9 removes 97% of those mentions.
    - **MedMentions:** with the default options, exact precision below similarity 0.9 is 1–12%, against 23–28% for exact matches, and exact F1 is highest or tied at 0.9 on every index and filter.
-   - **Speed:** 0.9 is 6.6–9.6× faster per document than 0.7 (X2).
+   - **Speed:** 0.9 is 6.6–9.6× faster per document than 0.7, measured on 2026-12-13 in X2 (additional optimizations were made after that).
    - **Literature:** several studies chose 0.9 deliberately.
 
    To reproduce QuickUMLS, set the threshold to 0.7. The comparison harnesses pass their thresholds explicitly. At 0.9, item 4 makes comparisons with QuickUMLS show more expected differences than at 0.7. Tests: `core_matcher.rs`, `cli.rs`, `test_matcher.py` and `test_spacy_component.py`. Evidence: [notes/M10b-default-threshold.md](notes/M10b-default-threshold.md); user guide: [guides/choosing-a-threshold.md](guides/choosing-a-threshold.md).
@@ -272,6 +276,8 @@ The reported overlap score stays QuickUMLS's raw count (D3). The reference file 
 
 **Status:** Decided 2026-12-09 (R5.2), after the M8 benchmark. CPMerge is the default and the only supported retriever. The Faerie-style retriever was removed after the benchmark; its last version, with the benchmark that compared them, is in commit `3477f16`. Evidence: [notes/M8-retrieval-and-performance.md](notes/M8-retrieval-and-performance.md).
 
+**Amended 2026-12-19 (M11).** CPMerge is no longer the only retriever. When an index has filter data (D4), the prefix and signature filter serves Jaccard from 0.7, and Dice and Cosine from the equivalent thresholds (about 0.824 and 0.837). CPMerge serves Overlap, lower thresholds and indexes without the data. Both are exact and return the same candidates. Evidence: [notes/X3-prefix-signature.md](notes/X3-prefix-signature.md).
+
 Why:
 - **CPMerge was faster almost everywhere.** On a synthetic 100,000-term vocabulary, Faerie took 1.9–5.4 times CPMerge's time (geometric mean per text type) and was faster in 1 of 96 cells, by about 2%. On 10,000,000 terms it took 11–42 times as long and was never faster.
 - **The gap grows with vocabulary size and with lower thresholds.** Faerie comes closest at threshold 1.0 and with Overlap, and falls furthest behind at thresholds 0.7–0.8 with Jaccard, Dice and Cosine.
@@ -281,7 +287,7 @@ Why:
 Kept from the original decision:
 - Retrieval stays behind the `CandidateRetriever` trait. Every retriever must be exact: for the same index, query, measure and threshold it returns CPMerge's candidate set.
 - Results are defined by the per-span semantics in the reference, not by the algorithm.
-- The index format (D4) does not change for retrieval.
+- The index format (D4) does not change for retrieval, except for the optional filter sections (M11).
 - The algorithm is chosen per `Vocabulary` (D1).
 
 Possible later work: a new retriever would need to beat CPMerge on the M8 benchmark (`tools/retrieval-eval`) on a stated workload before it is added.

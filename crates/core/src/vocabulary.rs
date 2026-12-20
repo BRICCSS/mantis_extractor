@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 use crate::index::{Index, IndexError, info_of, open_index, reopen_index};
-use crate::{BuildOptions, ConceptStore, IndexInfo, RetrievalAlgorithm};
+use crate::{BuildOptions, ConceptStore, IndexInfo, IndexOptions, RetrievalAlgorithm};
 
 /// One vocabulary and its candidate index, built in memory or opened from an index file.
 ///
@@ -15,7 +15,7 @@ use crate::{BuildOptions, ConceptStore, IndexInfo, RetrievalAlgorithm};
 /// the rebuilt index; matching calls that are already running finish on the index they started
 /// with.
 ///
-/// Candidates are found with [`RetrievalAlgorithm::CpMerge`] unless
+/// Candidates are found with [`RetrievalAlgorithm::Auto`] unless
 /// [`Vocabulary::with_retrieval`] chooses another. Every algorithm gives the same results.
 pub struct Vocabulary {
     index: RwLock<Arc<Index>>,
@@ -47,7 +47,16 @@ impl Vocabulary {
     /// [`crate::MAX_TERMS`] distinct normalized terms, [`crate::MAX_CONCEPTS`] concepts or
     /// [`crate::MAX_CATEGORIES`] categories.
     pub fn new(store: ConceptStore) -> Result<Self, IndexError> {
-        Ok(Self::from_index(Index::from_store(&store)?, None))
+        Self::new_with(store, &IndexOptions::default())
+    }
+
+    /// [`Vocabulary::new`] with a choice of what the index stores. Results don't change.
+    ///
+    /// # Errors
+    ///
+    /// As for [`Vocabulary::new`].
+    pub fn new_with(store: ConceptStore, options: &IndexOptions) -> Result<Self, IndexError> {
+        Ok(Self::from_index(Index::from_store(&store, options)?, None))
     }
 
     /// Open an index file built by [`build_index`](crate::build_index).
@@ -125,6 +134,12 @@ impl Vocabulary {
     /// The normalization settings the current index was built with (R8.4).
     pub fn build_options(&self) -> BuildOptions {
         self.current().options().clone()
+    }
+
+    /// Whether the current index holds data for the prefix filter
+    /// ([`IndexOptions::prefix_filter`]).
+    pub fn prefix_filter(&self) -> bool {
+        self.current().filter().is_some()
     }
 
     /// The source name stored in the current index, if it was built with one. A vocabulary

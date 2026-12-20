@@ -77,6 +77,8 @@ build_index(
 
 Give the component the `terms.smo` pointer file and keep its generated data file beside it. Relative paths resolve from the process's working directory, including when reloading a saved pipeline. For deployment, ship the index separately and use a path available to every worker. Set `validate=True` on the source to check the index checksum when opening it. Each source needs an index or its own pair of RRF files. Supplying the RRF files builds the vocabulary in memory at pipeline load.
 
+By default the index includes data that speeds up matching at high thresholds. To get a smaller file with the same matches, pass `prefix_filter=False` to `build_index`, or set it on a source given as RRF files. [What it costs and saves](index-lifecycle.md#choose-between-speed-and-size)
+
 ### Use one index on Windows, Linux and macOS
 
 You don't need a separate index for each operating system. The format is designed so that an index built on Windows, Linux or macOS opens on the others, as long as both machines use the same Speed Metal Oxide version. Two guarantees in the Rust documentation support this:

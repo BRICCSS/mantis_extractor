@@ -412,6 +412,20 @@ def test_collect_builds_reports_different_results(tmp_path: Path) -> None:
     assert different == {("A", "quick")}
 
 
+def test_collect_builds_with_one_build_compares_only_with_quickumls(tmp_path: Path) -> None:
+    out = tmp_path / "results"
+    collect.collect_builds(made_up_builds(tmp_path), out, ["base"], draws=20)
+    text = (out / "summary.md").read_text(encoding="utf-8")
+    assert "over base" not in text.lower()
+    tables = [line for line in text.splitlines() if line.startswith("|")]
+    header = (
+        "| Threshold | QuickUMLS ms | Speed Metal Oxide ms | Speed Metal Oxide over QuickUMLS |"
+    )
+    assert header in tables
+    assert "| Cell | Threshold | Speed Metal Oxide, repeat |" in tables
+    assert not any("|  |" in line for line in tables)
+
+
 def test_builds_plan_runs_quickumls_once_and_every_build() -> None:
     items = measure.plan_builds(["base", "filter"])
     names = [measure.run_name(i) for i in items]
