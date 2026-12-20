@@ -4,7 +4,7 @@ Task: [docs/tasks/X3-prefix-signature.md](../tasks/X3-prefix-signature.md). Prop
 
 ## Summary
 
-**Update, 2026-12-19:** the maintainer decided that the 3× rule shouldn't stop the filter and accepted the larger index, so Part C is being run. C1 to C3 are done (see **Part C**): results are identical everywhere, and the filter makes a 30,000-note MIMIC job 2.4× faster on one worker and 1.7× on 24. The rest of this summary describes the first night.
+**Update, 2026-12-19:** the maintainer decided that the 3× rule shouldn't stop the filter and accepted the larger index, so Part C was run that day and is complete (see **Part C**). Results are identical everywhere they were compared. All 2.65 million MIMIC-IV notes take 24.8 minutes on 24 workers, against 51.1 in X1. At Jaccard 0.9 the spaCy component is 22× as fast as medspaCy's on UMLS, against about 5× in M10b. The rest of this summary describes the first night.
 
 **The filter doesn't generalize by the task's rule, so Part C wasn't run that night.** It missed on one of the required comparisons: component time on MIMIC discharge summaries with 8 and 24 workers. Everything else passed.
 
@@ -140,16 +140,66 @@ M7's seven Speed Metal Oxide configurations at Jaccard 0.7, 0.8, 0.9 and 1.0, al
 
 With the filter, matching all 4,392 documents takes 30.1, 14.0, 7.9 and 5.7 s at the four thresholds (same tokens, all sources, no type filter). The sources-only index needed its own filter file.
 
-### C4 and C5
+### C4: M10b's series at 0.9
 
-Not run yet.
+M10b's Part C steps with the filter build and QuickUMLS, in 2 h 1 min. No step failed. The steps without a QuickUMLS side also ran with `base`.
+
+**Against QuickUMLS,** both engines on the same day. M10b's ratios are from 2026-12-13:
+
+| Measurement | Filter build | M10b |
+|---|---:|---:|
+| spaCy component against medspaCy's, UMLS, P7 and P6 | **22.0× and 22.4×** | 5.06× and 4.77× |
+| Whole pipeline, UMLS, P7 and P6 | 2.80× and 2.45× | 2.15× and 2.02× |
+| spaCy component, M6 synthetic, 10k terms, P7 and P6 | 16.8× and 17.8× | 6.5× and 6.4× |
+| spaCy component, M6 synthetic, 100k terms, P7 and P6 | 9.6× and 12.1× | 6.2× and 6.7× |
+| Matcher, Cosine (titles, abstracts, long) | 19–37× | 2.9–3.2× |
+| Matcher, Dice | 133–147× | 11.6–13.0× |
+| Matcher, Overlap (titles and abstracts; served by CPMerge) | about 5× and 3× | about 5× and 3–4× |
+| Matcher, M8 synthetic, 100k and 1M terms | 25–35× | 4.9–5.9× |
+
+**Against `base`,** same day:
+
+| Measurement | Filter over base |
+|---|---:|
+| Threads, UMLS: 1 and 24 | 8.2× and 7.5× |
+| Threads, synthetic 1M terms: 1 and 24 | 5.9× and 4.9× |
+| Processes, synthetic 1M terms: 1 and 24 | 5.3× and 5.9× |
+| New process, 50 abstracts, trusted open: UMLS and synthetic 10M terms | 5.7× and 4.0× |
+| Component per abstract, UMLS (P9): matching and total | 6.9× and 5.7× (`ents`) |
+| `nlp.pipe` over 2,000 abstracts, any batch size | 4.1–4.5× |
+| Component per note, M6 synthetic, 10k terms: matching and total | 3.4× and 3.1× (`ents`) |
+| Component per note, M6 synthetic, 100k terms: matching and total | **1.7× and 1.7×** (`ents`) |
+
+- **Agreement with QuickUMLS is unchanged.** The report on 1,000 abstracts is identical to M10b's: no unexplained differences, 995 rounding differences with best match and 1,197 without. Entity counts in all six pipeline runs also equal M10b's.
+- **Whole pipelines gain far less than the component.** On UMLS the component is now 7.0–8.5% of the pipeline's time, so a faster matcher would hardly change the total.
+- **The gain is smallest on the 100k-term synthetic vocabulary:** 1.7× over `base`. The cause wasn't investigated. In `group` mode, writing 17,773 spans per note takes longer than matching, and the total gains only 1.3×.
+- **Overlap is still too slow for full UMLS:** a median of 0.9 s per title, 14 s per abstract and 4 minutes per long document. The filter doesn't serve it.
+- **Cost of opening:** a trusted open of the UMLS index takes 5.1 ms instead of 0.3, and 10.8 MiB of private memory instead of 3.9. Pipeline worker memory doesn't change.
+
+### C5: all of MIMIC-IV-Note
+
+All 2,653,149 notes at Jaccard 0.9 in medspaCy's pipeline, 24 workers, filter build. `base` wasn't run on the full corpus, so the comparison is with X1's run of 2026-12-11:
+
+| | X1 | Filter | |
+|---|---:|---:|---:|
+| Wall time, start-up included | 51.1 min | **24.8 min** | **2.1×** |
+| Notes per second | 865 | 1,780 | 2.1× |
+| Component time over all workers | 58,837 s | 19,468 s | 3.0× |
+| Discharge summaries | 27,628 s | 10,575 s | 2.6× |
+| Radiology reports | 31,209 s | 8,894 s | 3.5× |
+| Tokenizer time over all workers | 8,321 s | 8,449 s | |
+| Peak private memory over all workers | 21.3 GiB | 21.4 GiB | |
+
+- **The output is the same as X1's:** the same hash over every note's mentions (`e18175f06f787504…`), 431,761,665 mentions, 128,157 distinct CUIs, and no note raised an error. The task expected the hash to differ, because the default entry order has changed since.
+- **The two days are comparable.** The tokenizer, which is the same in both, took within 2% of X1's time. Part of the speedup comes from Part A's lookup and other changes since X1, not from the filter alone: on C2's sample, `base` took 64.4 s against X1's 67.
+- **The component is now 58% of the workers' time,** down from 81%.
 
 ## Checks at the end
 
 - **Part A:** the nine commands of AGENTS.md pass, as do the tool tests of `mimic`, `accuracy` and `threshold-speed`.
 - **The patch** applies to a clean copy of `a008db7`, its Rust tests pass there, and `tools/retrieval-eval` builds.
 - **`check_results.py`** passes on everything that could be committed. **`check_no_umls.py`** reports only everyday phrases in code and comments ("out of range", "most of the time"), no vocabulary content.
-- **No process started by this task is still running.** `target/x3/` holds 19 GB (git-ignored). Part C's indexes are there, so keep it if Part C may still run.
+- **No process started by this task is still running.** `target/x3/` holds 23 GB (git-ignored): the indexes, filter data and raw outputs of every part.
 
 ## Deviations
 
@@ -160,6 +210,8 @@ Not run yet.
 - **Repeats above 5%:** base varied by up to 17% at 1 thread and 11% at 24, because unpinned threads can land on slower cores. Those runs were repeated, the spread stayed, and the medians are reported. The same holds for the per-term variant at 0.9 (7.5%) and the filter on radiology with 24 workers (7.3%). None is near its limit of 3×.
 - **The stored-list variant** was timed at floors 0.7 and 0.8 only. Its file was built at all three.
 - **The patch replaces the prototype's.** The reproduction commands in the [proposal](X3-prefix-signature-proposal.md) need the older version: `git show 2157c7c:tools/retrieval-eval/x3-prefix-signature.patch`.
+- **C4 also ran `base`** on the steps that have no QuickUMLS side, for a same-day comparison. That added about 8 minutes.
+- **C5 is compared with X1,** not with a same-day `base` run, which would take about 50 more minutes.
 
 ## Questions
 
