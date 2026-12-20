@@ -38,6 +38,8 @@ uv run python tools/threshold-speed/collect.py
 
 `--series compat` runs Speed Metal Oxide again with `--compat` in every cell at every threshold (21 runs); `collect.py` then adds a compat section, `speedup-compat.csv`, `speedup-compat.svg` and `times-compat.svg`. `plot.py --suffix=-compat` names the charts.
 
+`--series builds` (task X3) compares several builds of Speed Metal Oxide with each other and with one set of QuickUMLS runs; the docstrings of `measure.py` and `collect.py` give the commands. Results: [results/x3/summary.md](results/x3/summary.md).
+
 Everything per document stays under `target/x2/` (git-ignored); `results/x2` holds aggregates only.
 
 ```console

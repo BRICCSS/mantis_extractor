@@ -1,0 +1,22 @@
+series,threshold,statistic,quickumls_ms,smo_ms,documents,source,ci_low,ci_high,speedup,median_speedup,quickumls_median_ms,smo_median_ms,quickumls_mentions,smo_mentions
+A: MedMentions abstracts,0.7,mean,299.323,90.2861,400,"X3; tools/accuracy/run.py, matcher only, en_core_web_sm tokens; match time",3.28253,3.34973,3.31527,3.32828,294.618,88.9455,45211,44219
+A: MedMentions abstracts,0.75,mean,192.175,54.796,400,"X3; tools/accuracy/run.py, matcher only, en_core_web_sm tokens; match time",3.47637,3.53598,3.50709,3.50702,189.846,53.004,44348,43599
+A: MedMentions abstracts,0.8,mean,117.89,30.6622,400,"X3; tools/accuracy/run.py, matcher only, en_core_web_sm tokens; match time",3.79634,3.88878,3.84479,3.85369,117.273,29.8791,43060,42601
+A: MedMentions abstracts,0.85,mean,68.4769,15.8312,400,"X3; tools/accuracy/run.py, matcher only, en_core_web_sm tokens; match time",4.22528,4.40575,4.32543,4.37046,67.4492,15.364,41495,41235
+A: MedMentions abstracts,0.9,mean,45.1139,8.04922,400,"X3; tools/accuracy/run.py, matcher only, en_core_web_sm tokens; match time",5.34141,5.99567,5.60475,5.40558,42.6044,7.8471,40517,40485
+A: MedMentions abstracts,0.95,mean,27.0293,3.76979,400,"X3; tools/accuracy/run.py, matcher only, en_core_web_sm tokens; match time",6.76598,7.47785,7.16997,7.41779,26.6689,3.60695,40385,40354
+A: MedMentions abstracts,1,mean,22.1828,2.50828,400,"X3; tools/accuracy/run.py, matcher only, en_core_web_sm tokens; match time",8.08701,9.34461,8.84385,9.17149,21.776,2.3598,40379,40355
+B: MIMIC-IV radiology reports,0.7,mean,237.167,61.1815,750,"X3; tools/mimic/run.py, medspaCy pipeline; component time",3.83695,3.91685,3.87646,3.78511,145.422,38.7433,71930,70290
+B: MIMIC-IV radiology reports,0.75,mean,158.255,38.4156,750,"X3; tools/mimic/run.py, medspaCy pipeline; component time",4.06106,4.18377,4.11956,3.97154,93.612,24.3607,70790,69613
+B: MIMIC-IV radiology reports,0.8,mean,105.72,22.5489,750,"X3; tools/mimic/run.py, medspaCy pipeline; component time",4.59816,4.78985,4.68849,4.43662,63.4364,14.2337,67208,66491
+B: MIMIC-IV radiology reports,0.85,mean,65.2246,11.9664,750,"X3; tools/mimic/run.py, medspaCy pipeline; component time",5.28037,5.64959,5.45066,4.96612,36.6038,7.65785,65728,65466
+B: MIMIC-IV radiology reports,0.9,mean,44.4966,6.01039,750,"X3; tools/mimic/run.py, medspaCy pipeline; component time",7.08785,7.76654,7.40327,6.3773,23.9572,3.87825,65151,65061
+B: MIMIC-IV radiology reports,0.95,mean,34.7428,2.94062,750,"X3; tools/mimic/run.py, medspaCy pipeline; component time",11.1588,12.6595,11.8148,9.50848,17.6706,1.9025,64941,64931
+B: MIMIC-IV radiology reports,1,mean,33.3135,2.12266,750,"X3; tools/mimic/run.py, medspaCy pipeline; component time",14.6827,16.8773,15.6942,12.2456,16.7072,1.3832,64927,64932
+C: MIMIC-IV discharge summaries,0.7,mean,1902.33,254.208,250,"X3; tools/mimic/run.py, medspaCy pipeline; component time",7.26554,7.71707,7.48336,7.01227,1687.43,230.47,194317,188262
+C: MIMIC-IV discharge summaries,0.75,mean,1438.95,162.505,250,"X3; tools/mimic/run.py, medspaCy pipeline; component time",8.62642,9.08782,8.8548,8.3467,1265.11,150.901,191404,186984
+C: MIMIC-IV discharge summaries,0.8,mean,1156.46,98.4848,250,"X3; tools/mimic/run.py, medspaCy pipeline; component time",11.3764,12.1484,11.7426,10.8437,1004.57,90.9764,185264,182827
+C: MIMIC-IV discharge summaries,0.85,mean,952.804,56.657,250,"X3; tools/mimic/run.py, medspaCy pipeline; component time",16.2295,17.4172,16.8171,15.347,828.246,52.7462,180374,179468
+C: MIMIC-IV discharge summaries,0.9,mean,853.418,32.7925,250,"X3; tools/mimic/run.py, medspaCy pipeline; component time",25.0132,27.1082,26.0248,23.711,718.991,30.6338,178824,178740
+C: MIMIC-IV discharge summaries,0.95,mean,778.073,19.7155,250,"X3; tools/mimic/run.py, medspaCy pipeline; component time",37.5229,41.3651,39.4651,35.4619,654.787,18.4957,178328,178358
+C: MIMIC-IV discharge summaries,1,mean,810.921,15.5264,250,"X3; tools/mimic/run.py, medspaCy pipeline; component time",49.3613,55.0167,52.2284,47.963,671.891,14.6088,178302,178363

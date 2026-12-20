@@ -7,11 +7,14 @@ Every run file here is made up: positions instead of documents, made-up PMIDs an
 
 from __future__ import annotations
 
+import argparse
 import csv
 import gzip
 import json
 import math
+import os
 import random
+import shutil
 import sys
 from pathlib import Path
 from typing import Any
@@ -163,6 +166,7 @@ def write_mimic(folder: Path, file: str, ns: list[int], tokens: list[int]) -> No
     (folder / "shards").mkdir(parents=True, exist_ok=True)
     (folder / "sessions.json").write_text(json.dumps([{"complete": True}]), encoding="utf-8")
     shard = {
+        "digests": [f"{i:08x}" for i in range(len(ns))],
         "rows": [100 + 3 * i for i in range(len(ns))],
         "comp_ns": ns,
         "tokens": tokens,
@@ -349,6 +353,104 @@ def test_a_partial_compat_series_stops_collect(tmp_path: Path) -> None:
     collect.accuracy_path(work, collect.COMPAT, 0.85).unlink()
     with pytest.raises(SystemExit, match="partial: 20 of 21"):
         collect.collect(work, tmp_path / "results", draws=20)
+
+
+# ---- builds (task X3)
+
+BUILD_FASTER = 4.0  # the made-up second build's speedup
+
+
+def made_up_builds(tmp_path: Path, different: bool = False) -> Path:
+    """Two builds' work folders and the shared QuickUMLS runs, as measure.py lays them out."""
+    work = tmp_path / "builds"
+    for name in ("base", "quick"):
+        made_up_work(tmp_path / name).rename(tmp_path / f"{name}-work")
+    for name in ("base", "quick"):
+        shutil.copytree(tmp_path / f"{name}-work", work / name)
+        for path in [*(work / name).glob("*/probe/*"), *(work / name).glob("mimic/runs/*")]:
+            if "quickumls" in path.name:
+                target = work / "quickumls" / path.relative_to(work / name)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if target.exists():
+                    shutil.rmtree(path) if path.is_dir() else path.unlink()
+                else:
+                    path.rename(target)
+    for path in (work / "quick").glob("*/probe/smo-*"):
+        run = common.read_json(path)
+        for doc in run["documents"]:
+            doc["seconds"] /= BUILD_FASTER
+            if different:
+                doc["groups"][0][1] = 4
+        with gzip.open(path, "wt", encoding="utf-8") as handle:
+            json.dump(run, handle)
+    return work
+
+
+def test_collect_builds_compares_each_build_with_the_first(tmp_path: Path) -> None:
+    out = tmp_path / "results"
+    manifest = collect.collect_builds(made_up_builds(tmp_path), out, ["base", "quick"], draws=20)
+    assert sorted(p.name for p in out.iterdir()) == [
+        "base", "builds.csv", "manifest.json", "quick", "summary.md",
+    ]  # fmt: skip
+    quick = {
+        (r["cell"], r["threshold"]): r for r in manifest["measurements"] if r["build"] == "quick"
+    }
+    assert len(quick) == len(common.CELLS) * len(common.THRESHOLDS)
+    assert quick["A", LOW]["speedup_over_first_build"] == pytest.approx(BUILD_FASTER)
+    assert quick["A", LOW]["speedup_over_quickumls"] == pytest.approx(BUILD_FASTER * (2 + 4 * LOW))
+    assert quick["B", LOW]["speedup_over_first_build"] == pytest.approx(1.0)
+    assert all(r["same_results"] for r in manifest["measurements"])
+    text = (out / "quick" / "summary.md").read_text(encoding="utf-8")
+    assert text.startswith("# X3: speed against the Jaccard threshold, build quick\n")
+    assert "X3-prefix-signature.md" in text
+
+
+def test_collect_builds_reports_different_results(tmp_path: Path) -> None:
+    work = made_up_builds(tmp_path, different=True)
+    manifest = collect.collect_builds(work, tmp_path / "results", ["base", "quick"], draws=20)
+    different = {(r["cell"], r["build"]) for r in manifest["measurements"] if not r["same_results"]}
+    assert different == {("A", "quick")}
+
+
+def test_builds_plan_runs_quickumls_once_and_every_build() -> None:
+    items = measure.plan_builds(["base", "filter"])
+    names = [measure.run_name(i) for i in items]
+    assert len(names) == len(set(names)) == 3 * len(common.CELLS) * (7 + 3)
+    assert names == [measure.run_name(i) for i in measure.plan_builds(["base", "filter"])]
+    assert "A-smo-filter-0.7" in names
+    assert "C-quickumls-1-r2" in names
+    estimates = {"A-smo-0.7": 5.0}
+    item = {"cell": "A", "engine": "smo", "build": "filter", "threshold": 0.7, "repeat": 2}
+    assert measure.estimate_of(estimates, item) == estimates["A-smo-0.7"]
+    assert measure.run_work(Path("w"), item) == Path("w/filter")
+    assert measure.run_work(Path("w"), item | {"engine": "quickumls", "build": None}) == Path(
+        "w/quickumls"
+    )
+
+
+def test_a_build_is_selected_by_its_folder(tmp_path: Path) -> None:
+    build = measure.parse_build(f"filter={tmp_path}@f80")
+    assert build == {"name": "filter", "site": str(tmp_path), "filter": "f80"}
+    env = measure.build_environment({"PYTHONPATH": "other", measure.FILTER_VARIABLE: "x"}, build)
+    assert env["PYTHONPATH"] == os.pathsep.join([str(tmp_path.resolve()), "other"])
+    assert env[measure.FILTER_VARIABLE] == "f80"
+    plain = measure.build_environment(env, None)  # QuickUMLS's runs
+    assert measure.FILTER_VARIABLE not in plain
+    for bad in ("filter", "=x", "quickumls=x", "a b=x"):
+        with pytest.raises(argparse.ArgumentTypeError):
+            measure.parse_build(bad)
+
+
+def test_default_commands_still_use_the_m10a_index(tmp_path: Path) -> None:
+    args = argparse.Namespace(
+        work=tmp_path, python_a="a", python_mimic="m", time_limit=60.0, sizes={"A": 5},
+        smo_index=measure.SMO_INDEX,
+    )  # fmt: skip
+    for item in measure.plan():
+        found = measure.command(args, item, 1.0)
+        index = measure.SMO_INDEX if item["engine"] == "smo" else measure.QUICKUMLS_INDEX
+        assert index in found
+        assert found[found.index("--work") + 1].startswith(str(tmp_path))
 
 
 def test_compat_plan_covers_every_cell_and_threshold_once() -> None:
