@@ -140,7 +140,7 @@ Separate from the unit tests; run on a schedule or by hand rather than on every 
 
 ## R10. Test and evaluation data
 
-- **R10.1** Unit tests and CI use small vocabularies that can be committed: synthetic RRF files, and a small UMLS sample only if redistribution is confirmed. *(Agreed; see D5)*
+- **R10.1** Unit tests and CI use small vocabularies that can be committed: synthetic RRF files, and the small UMLS sample that NLM publishes for training (M12). *(Agreed; sample confirmed 2026-12-20, see D5)*
 - **R10.2** Speed and accuracy are evaluated on MedMentions (CC0), fetched by a separate download step rather than a package dependency or git submodule. *(Agreed; see D6)*
 - **R10.3** Benchmarks use MedMentions' original 2017AA annotations with the newest UMLS release that works. Gold CUIs are mapped forward with the UMLS change-history files, and the number of changed or set-aside mentions is reported. *(Agreed; see D6)*
 
