@@ -24,7 +24,7 @@ Everything that touches an account, a secret, a tag or a registry is done by the
 
 ## Prerequisites
 
-**Still to do:** [M12](M12-umls-sample.md), the UMLS sample data (added 2026-12-20). Its bundled index is regenerated after the version is set (part 5, step 5).
+**Still to do:** [M12](M12-umls-sample.md), the UMLS sample data (added 2026-12-20). Its bundled index is regenerated after the version is set (part 5, step 5). Also [M13](M13-index-version.md), so that indexes are rebuilt only when necessary (added 2026-12-20); it may change that regeneration step.
 
 **Done:** M10a, M9a, M7a, M9b, M10b, M10c and U1 are complete, and so is the architecture documentation (R2.13). The default threshold is 0.9 (D12 item 6). U1's medspaCy fix is merged into its develop branch. No medspaCy release is needed before this one.
 
