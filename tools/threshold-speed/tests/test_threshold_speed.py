@@ -418,7 +418,11 @@ def test_collect_builds_with_one_build_compares_only_with_quickumls(tmp_path: Pa
     text = (out / "summary.md").read_text(encoding="utf-8")
     assert "over base" not in text.lower()
     tables = [line for line in text.splitlines() if line.startswith("|")]
-    assert "| Threshold | QuickUMLS ms | base ms | base over QuickUMLS |" in tables
+    header = (
+        "| Threshold | QuickUMLS ms | Speed Metal Oxide ms | Speed Metal Oxide over QuickUMLS |"
+    )
+    assert header in tables
+    assert "| Cell | Threshold | Speed Metal Oxide, repeat |" in tables
     assert not any("|  |" in line for line in tables)
 
 

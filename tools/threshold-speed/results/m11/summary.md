@@ -6,7 +6,7 @@ Times are means per document.
 
 ## A: MedMentions abstracts (400 documents)
 
-| Threshold | QuickUMLS ms | lib ms | lib over QuickUMLS |
+| Threshold | QuickUMLS ms | Speed Metal Oxide ms | Speed Metal Oxide over QuickUMLS |
 |---:|---:|---:|---:|
 | 0.70 | 294.5 | 7.50 | 39.3× |
 | 0.75 | 192.9 | 5.00 | 38.6× |
@@ -18,7 +18,7 @@ Times are means per document.
 
 ## B: MIMIC-IV radiology reports (750 documents)
 
-| Threshold | QuickUMLS ms | lib ms | lib over QuickUMLS |
+| Threshold | QuickUMLS ms | Speed Metal Oxide ms | Speed Metal Oxide over QuickUMLS |
 |---:|---:|---:|---:|
 | 0.70 | 227.8 | 5.06 | 45.1× |
 | 0.75 | 154.2 | 3.58 | 43.1× |
@@ -30,7 +30,7 @@ Times are means per document.
 
 ## C: MIMIC-IV discharge summaries (250 documents)
 
-| Threshold | QuickUMLS ms | lib ms | lib over QuickUMLS |
+| Threshold | QuickUMLS ms | Speed Metal Oxide ms | Speed Metal Oxide over QuickUMLS |
 |---:|---:|---:|---:|
 | 0.70 | 1775.6 | 31.20 | 56.9× |
 | 0.75 | 1417.4 | 23.02 | 61.6× |
@@ -42,7 +42,7 @@ Times are means per document.
 
 ## Checks
 
-| Cell | Threshold | lib, repeat |
+| Cell | Threshold | Speed Metal Oxide, repeat |
 |---|---:|---:|
 | A | 0.70 | -3.59% |
 | A | 0.85 | +0.43% |
