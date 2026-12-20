@@ -261,7 +261,7 @@ R8.9 asks for results close to QuickUMLS, measured and explained. The M3 compari
 6. **Default threshold 0.9.** (Added 2026-12-13, M10b; maintainer: raise it, let users lower it.) QuickUMLS defaults to Jaccard 0.7. Our default is 0.9, defined once as `DEFAULT_THRESHOLD` in the core and used by `MatchOptions`, `SourceOptions`, the CLI's `--threshold` and the TOML config. The Python signatures of `Matcher.match` and `Source`, and through `Source` the spaCy component, repeat the value, and a test checks that they agree with the core. The reasons:
    - **MIMIC-IV:** at 0.7, 16 of the 30 most frequent approximate matches over 2,000 notes were false positives (16,162 mentions), for example "There" as the insect genus *Therea*, 4,277 times. 0.9 removes 97% of those mentions.
    - **MedMentions:** with the default options, exact precision below similarity 0.9 is 1–12%, against 23–28% for exact matches, and exact F1 is highest or tied at 0.9 on every index and filter.
-   - **Speed:** 0.9 is 6.6–9.6× faster per document than 0.7 (X2).
+   - **Speed:** 0.9 is 6.6–9.6× faster per document than 0.7, measured on 2026-12-13 in X2 (additional optimizations were made after that).
    - **Literature:** several studies chose 0.9 deliberately.
 
    To reproduce QuickUMLS, set the threshold to 0.7. The comparison harnesses pass their thresholds explicitly. At 0.9, item 4 makes comparisons with QuickUMLS show more expected differences than at 0.7. Tests: `core_matcher.rs`, `cli.rs`, `test_matcher.py` and `test_spacy_component.py`. Evidence: [notes/M10b-default-threshold.md](notes/M10b-default-threshold.md); user guide: [guides/choosing-a-threshold.md](guides/choosing-a-threshold.md).

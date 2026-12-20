@@ -1,6 +1,6 @@
 # M11: Put the prefix and signature filter in the library
 
-**Status:** Done (2026-12-20); Parts C and D await the maintainer's review. Decisions settled 2026-12-19. Notes: [M11-prefix-filter.md](../notes/M11-prefix-filter.md).
+**Status:** Done (2026-12-20). Decisions settled 2026-12-19. Notes: [M11-prefix-filter.md](../notes/M11-prefix-filter.md).
 **Assigned to:** whichever agent the maintainer chooses, one part at a time, each part its own commit (local mode, on the maintainer's machine, which holds UMLS, MIMIC-IV-Note, MedMentions and the X3 indexes and runs).
 **Read first:**
 - [AGENTS.md](../../AGENTS.md)
