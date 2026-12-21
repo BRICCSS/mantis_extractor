@@ -9,7 +9,7 @@ These are the source of truth for every contributor, human or agent. Agents must
 ## R0. Project basics
 
 - **R0.1** Name: **Mantis Extractor**, after the mantis shrimp, which extracts its prey with a lightning-fast, powerful punch. Avoid acronyms for it. *(Agreed 2026-12-21)*
-- **R0.2** Repo: a private repo on the maintainer's own GitHub account for now. *(Agreed)*
+- **R0.2** Repo: a private repo under the BRICCSS GitHub organization, `BRICCSS/mantis_extractor`. *(Agreed; revised 2026-12-21)*
 - **R0.3** License: MIT. *(Agreed)*
 - **R0.4** The README openly says the project is written with help from coding agents. *(Agreed)*
 - **R0.5** Maintainer TODOs: register the name on PyPI and crates.io; start a docs site. A migration guide for medspaCy's QuickUMLS component in spaCy pipelines is drafted by an agent in M6.5, then reviewed by the maintainer and revised together until it's ready. *(Agreed)*
