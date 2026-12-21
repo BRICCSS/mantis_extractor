@@ -183,7 +183,7 @@
 +#[path = "../texts.rs"]
 +mod texts;
 +
-+use speed_metal_oxide::{MatchOptions, Matcher, SpanRules, collect_stopwords, m8c};
++use mantis_extractor::{MatchOptions, Matcher, SpanRules, collect_stopwords, m8c};
 +use std::hash::{DefaultHasher, Hash, Hasher};
 +use std::time::{Duration, Instant};
 +
@@ -198,7 +198,7 @@
 +    )
 +    .unwrap()
 +    .abstracts;
-+    let matcher = Matcher::open("target/m10a/smo/umls-2026AB.smo", false).unwrap();
++    let matcher = Matcher::open("target/m10a/mantis/umls-2026AB.mantis", false).unwrap();
 +    let words = std::fs::read_to_string("target/m8c/stopwords.txt").unwrap();
 +    let opts = MatchOptions {
 +        span_rules: SpanRules {

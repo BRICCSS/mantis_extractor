@@ -8,7 +8,7 @@
 
 ## Background
 
-In X1, `nlp.pipe(n_process=N)` on a `medspacy.load()` pipeline failed on Windows. The run raised `PicklingError ... <lambda> on medspacy._extensions`, and at `n_process=24` the run hung until it was stopped. The same check on `spacy.blank("en")` with the Speed Metal Oxide component worked, and it matched the worker pool. X1 reported this as a finding for users without finding the cause.
+In X1, `nlp.pipe(n_process=N)` on a `medspacy.load()` pipeline failed on Windows. The run raised `PicklingError ... <lambda> on medspacy._extensions`, and at `n_process=24` the run hung until it was stopped. The same check on `spacy.blank("en")` with the Mantis Extractor component worked, and it matched the worker pool. X1 reported this as a finding for users without finding the cause.
 
 The maintainer is one of medspaCy's developers. They want to know the current state before reaching a conclusion: is this a medspaCy problem, a spaCy problem, a Python problem, or a mix? What has each project already done about it? What would fix it?
 
@@ -18,7 +18,7 @@ Find the cause, and say which project owns each part of it. Every claim needs a 
 
 ## Constraints
 
-- **Synthetic text only.** No MIMIC, no UMLS, no Speed Metal Oxide index. The failure doesn't need them.
+- **Synthetic text only.** No MIMIC, no UMLS, no Mantis Extractor index. The failure doesn't need them.
 - **Every loop or child process has a time limit,** because one of the failures is a hang.
 - **Read upstream code and issues, and cite them.** Don't comment on, open or edit anything upstream: the maintainer decides what to file.
 - **Mark untested claims.** Anything this machine can't test (Linux, macOS, other Python versions) is marked as inferred, with its source.
@@ -45,4 +45,4 @@ Find the cause, and say which project owns each part of it. Every claim needs a 
 - Changing medspaCy, spaCy or this repo's library code.
 - Filing issues or pull requests upstream.
 - Linux or macOS runs (no WSL on this machine). Record them as follow-ups instead.
-- Speed Metal Oxide's own pickling. X1 showed that the component works with `n_process` on a blank pipeline.
+- Mantis Extractor's own pickling. X1 showed that the component works with `n_process` on a blank pipeline.

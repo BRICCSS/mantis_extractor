@@ -50,7 +50,7 @@ def docs(times: list[tuple[float, float]], tokens: list[int] | None = None) -> c
 
 
 def test_pilot_picks_the_smallest_n_at_constant_ratio() -> None:
-    # Every document 4x faster with Speed Metal Oxide: any subset gives 4.0, so 50 is enough.
+    # Every document 4x faster with Mantis Extractor: any subset gives 4.0, so 50 is enough.
     chooser = random.Random(1)
     pairs = docs([(4 * t, t) for t in (chooser.uniform(0.001, 0.1) for _ in range(500))])
     table = pilot.half_widths(pairs, pilot.SIZES_A, "constant")
@@ -83,9 +83,9 @@ def test_cost_model_interpolates_between_measured_thresholds(tmp_path: Path) -> 
         for t, seconds in ((0.7, 8.0), (0.8, 4.0), (0.9, 2.0), (1.0, 1.0)):
             write_accuracy(tmp_path / f"{engine}-all-none-j{t:g}.json.gz", [seconds] * 3)
     factors = pilot.cost_model(tmp_path)
-    assert factors["smo"]["0.9"] == 1.0
-    assert factors["smo"]["0.7"] == pytest.approx(4.0)
-    assert factors["smo"]["0.85"] == pytest.approx(math.sqrt(2.0))
+    assert factors["mantis"]["0.9"] == 1.0
+    assert factors["mantis"]["0.7"] == pytest.approx(4.0)
+    assert factors["mantis"]["0.85"] == pytest.approx(math.sqrt(2.0))
 
 
 # ---- pairing, bootstrap, slope, buckets
@@ -93,8 +93,8 @@ def test_cost_model_interpolates_between_measured_thresholds(tmp_path: Path) -> 
 
 def test_pairing_follows_keys_not_order() -> None:
     quickumls = [common.Doc("a", 4.0, 1, 1), common.Doc("b", 6.0, 1, 1)]
-    smo = [common.Doc("b", 2.0, 1, 1), common.Doc("a", 1.0, 1, 1)]
-    pairs = common.pair(quickumls, smo)
+    mantis = [common.Doc("b", 2.0, 1, 1), common.Doc("a", 1.0, 1, 1)]
+    pairs = common.pair(quickumls, mantis)
     assert [(q.key, s.key) for q, s in pairs] == [("a", "a"), ("b", "b")]
     assert common.ratio(pairs) == pytest.approx(10.0 / 3.0)
     with pytest.raises(SystemExit, match="same documents"):
@@ -196,7 +196,7 @@ def made_up_work(tmp_path: Path, repeat_drift: float = 1.0, compat: bool = False
             if repeat == REPEAT and t not in common.REPEATED:
                 continue
             drift = repeat_drift if repeat == REPEAT else 1.0
-            engines = [("quickumls", 2 + 4 * t), ("smo", 1.0)]
+            engines = [("quickumls", 2 + 4 * t), ("mantis", 1.0)]
             if compat and repeat == 1:
                 engines.append((collect.COMPAT, COMPAT_SLOWER))
             for engine, factor in engines:
@@ -231,7 +231,7 @@ def test_collect_writes_checked_aggregates(tmp_path: Path) -> None:
     assert float(first["ci_low"]) <= float(first["speedup"]) <= float(first["ci_high"])
     for cell in common.CELLS:
         assert manifest["cells"][cell]["trend"]["slope_log_speedup_per_unit_threshold"] > 0
-    assert all(abs(r["smo"]["difference"]) < EXACT for r in manifest["repeats"].values())
+    assert all(abs(r["mantis"]["difference"]) < EXACT for r in manifest["repeats"].values())
     # Cell C's notes are 1,200-6,000 tokens: the pooled table has their buckets, cell C has none
     # under 250.
     assert not any(r["bucket"] == "under 250" for r in manifest["length"]["by_cell"]["C"])
@@ -255,7 +255,7 @@ def test_check_fails_on_small_buckets_identifiers_and_paths(tmp_path: Path) -> N
         folder / "length.csv",
         collect.LENGTH_COLUMNS,
         [{"threshold": 0.7, "bucket_index": 0, "bucket": "under 250", "documents": 9,
-          "speedup": 2.0, "quickumls_ms": 2.0, "smo_ms": 1.0}],
+          "speedup": 2.0, "quickumls_ms": 2.0, "mantis_ms": 1.0}],
     )  # fmt: skip
     collect.write_csv(
         folder / "per_doc.csv", ("note_id", "seconds"), [{"note_id": 1, "seconds": 1}]
@@ -274,7 +274,15 @@ def test_check_fails_on_small_buckets_identifiers_and_paths(tmp_path: Path) -> N
 
 
 def write_plot_csv(path: Path, with_interval: bool) -> None:
-    columns = ["series", "threshold", "statistic", "quickumls_ms", "smo_ms", "documents", "source"]
+    columns = [
+        "series",
+        "threshold",
+        "statistic",
+        "quickumls_ms",
+        "mantis_ms",
+        "documents",
+        "source",
+    ]
     if with_interval:
         columns += ["ci_low", "ci_high"]
     with path.open("w", newline="", encoding="utf-8") as handle:
@@ -305,7 +313,7 @@ def test_plot_draws_the_length_chart(tmp_path: Path) -> None:
     path = tmp_path / "length.csv"
     rows = [
         {"threshold": t, "bucket_index": i, "bucket": common.bucket_label(i), "documents": 12,
-         "speedup": 2.0 + i + t, "quickumls_ms": 1.0, "smo_ms": 1.0}
+         "speedup": 2.0 + i + t, "quickumls_ms": 1.0, "mantis_ms": 1.0}
         for t in collect.LENGTH_THRESHOLDS for i in (0, 1, 3)
     ]  # fmt: skip
     collect.write_csv(path, collect.LENGTH_COLUMNS, rows)
@@ -375,7 +383,7 @@ def made_up_builds(tmp_path: Path, different: bool = False) -> Path:
                     shutil.rmtree(path) if path.is_dir() else path.unlink()
                 else:
                     path.rename(target)
-    for path in (work / "quick").glob("*/probe/smo-*"):
+    for path in (work / "quick").glob("*/probe/mantis-*"):
         run = common.read_json(path)
         for doc in run["documents"]:
             doc["seconds"] /= BUILD_FASTER
@@ -418,11 +426,9 @@ def test_collect_builds_with_one_build_compares_only_with_quickumls(tmp_path: Pa
     text = (out / "summary.md").read_text(encoding="utf-8")
     assert "over base" not in text.lower()
     tables = [line for line in text.splitlines() if line.startswith("|")]
-    header = (
-        "| Threshold | QuickUMLS ms | Speed Metal Oxide ms | Speed Metal Oxide over QuickUMLS |"
-    )
+    header = "| Threshold | QuickUMLS ms | Mantis Extractor ms | Mantis Extractor over QuickUMLS |"
     assert header in tables
-    assert "| Cell | Threshold | Speed Metal Oxide, repeat |" in tables
+    assert "| Cell | Threshold | Mantis Extractor, repeat |" in tables
     assert not any("|  |" in line for line in tables)
 
 
@@ -431,11 +437,11 @@ def test_builds_plan_runs_quickumls_once_and_every_build() -> None:
     names = [measure.run_name(i) for i in items]
     assert len(names) == len(set(names)) == 3 * len(common.CELLS) * (7 + 3)
     assert names == [measure.run_name(i) for i in measure.plan_builds(["base", "filter"])]
-    assert "A-smo-filter-0.7" in names
+    assert "A-mantis-filter-0.7" in names
     assert "C-quickumls-1-r2" in names
-    estimates = {"A-smo-0.7": 5.0}
-    item = {"cell": "A", "engine": "smo", "build": "filter", "threshold": 0.7, "repeat": 2}
-    assert measure.estimate_of(estimates, item) == estimates["A-smo-0.7"]
+    estimates = {"A-mantis-0.7": 5.0}
+    item = {"cell": "A", "engine": "mantis", "build": "filter", "threshold": 0.7, "repeat": 2}
+    assert measure.estimate_of(estimates, item) == estimates["A-mantis-0.7"]
     assert measure.run_work(Path("w"), item) == Path("w/filter")
     assert measure.run_work(Path("w"), item | {"engine": "quickumls", "build": None}) == Path(
         "w/quickumls"
@@ -458,11 +464,11 @@ def test_a_build_is_selected_by_its_folder(tmp_path: Path) -> None:
 def test_default_commands_still_use_the_m10a_index(tmp_path: Path) -> None:
     args = argparse.Namespace(
         work=tmp_path, python_a="a", python_mimic="m", time_limit=60.0, sizes={"A": 5},
-        smo_index=measure.SMO_INDEX,
+        mantis_index=measure.MANTIS_INDEX,
     )  # fmt: skip
     for item in measure.plan():
         found = measure.command(args, item, 1.0)
-        index = measure.SMO_INDEX if item["engine"] == "smo" else measure.QUICKUMLS_INDEX
+        index = measure.MANTIS_INDEX if item["engine"] == "mantis" else measure.QUICKUMLS_INDEX
         assert index in found
         assert found[found.index("--work") + 1].startswith(str(tmp_path))
 
@@ -470,6 +476,6 @@ def test_default_commands_still_use_the_m10a_index(tmp_path: Path) -> None:
 def test_compat_plan_covers_every_cell_and_threshold_once() -> None:
     names = [measure.run_name(i) for i in measure.plan("compat")]
     assert len(names) == len(set(names)) == len(common.CELLS) * len(common.THRESHOLDS)
-    assert all("-smo-compat-" in n for n in names)
+    assert all("-mantis-compat-" in n for n in names)
     assert names == [measure.run_name(i) for i in measure.plan("compat")]
     assert names != sorted(names)

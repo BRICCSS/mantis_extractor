@@ -8,7 +8,7 @@ use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
-use speed_metal_oxide::{ConceptStore, Measure};
+use mantis_extractor::{ConceptStore, Measure};
 
 /// Version of the evaluation layouts. Bumped when any layout changes.
 pub const FORMAT_VERSION: u32 = 1;
@@ -132,7 +132,7 @@ impl Model {
         let options = store.options();
         let meta = Meta {
             format_version: FORMAT_VERSION,
-            library_version: speed_metal_oxide::VERSION.to_owned(),
+            library_version: mantis_extractor::VERSION.to_owned(),
             source_name: source_name.to_owned(),
             language: options.language.clone(),
             lowercase: options.lowercase,

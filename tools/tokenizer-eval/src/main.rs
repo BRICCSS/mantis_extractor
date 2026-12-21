@@ -17,7 +17,7 @@ use std::time::Instant;
 
 use clap::Parser;
 use serde::{Deserialize, Serialize};
-use speed_metal_oxide::{
+use mantis_extractor::{
     BuildOptions, CharOffsets, MatchOptions, Matcher, QUICKUMLS_DASHES, SimpleTokenizer, SpanRules,
     Token, Tokenizer, load_rrf_files,
 };
@@ -129,7 +129,7 @@ fn from_spans<'a>(
 
 fn word_token(text: &str, start: usize, end: usize, is_space: bool) -> Token<'_> {
     let word = &text[start..end];
-    // Same flag rules as speed_metal_oxide::SimpleTokenizer.
+    // Same flag rules as mantis_extractor::SimpleTokenizer.
     let is_bracket = matches!(
         word,
         "(" | ")" | "[" | "]" | "{" | "}" | "（" | "）" | "【" | "】"

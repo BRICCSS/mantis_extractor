@@ -9,7 +9,7 @@
 //!
 //! | Offset | Bytes | Field |
 //! |---:|---:|---|
-//! | 0 | 8 | magic `89 53 4D 4F 0D 0A 1A 0A` (`\x89SMO\r\n\x1a\n`) |
+//! | 0 | 8 | magic `89 4D 41 4E 54 49 53 0A` (`\x89MANTIS\n`) |
 //! | 8 | 4 | header length in bytes: a multiple of 8, at least 64 (`u32`) |
 //! | 12 | 4 | length of the library version string (`u32`) |
 //! | 16 | 4 | length of the language code (`u32`) |
@@ -89,7 +89,7 @@ use super::{IndexError, IndexOptions};
 use crate::ngrams::{parse_gram, retrieval_grams};
 use crate::{BuildOptions, ConceptStore, VERSION};
 
-pub(crate) const MAGIC: [u8; 8] = *b"\x89SMO\r\n\x1a\n";
+pub(crate) const MAGIC: [u8; 8] = *b"\x89MANTIS\n";
 pub(crate) const FIXED_HEADER: usize = 64;
 const MAX_HEADER_STRING: usize = 1024;
 pub(crate) const MAX_HEADER: usize = FIXED_HEADER + 3 * MAX_HEADER_STRING + 8;

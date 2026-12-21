@@ -254,7 +254,7 @@ def main() -> None:
             and profile["libs"][resources["lib"][resource]]["name"] == args.exe.name
         ):
             rva = frames["address"][leaf_frame]
-            if symbols.names(rva)[0].startswith("speed_metal_oxide::retrieve::retrieve_ids"):
+            if symbols.names(rva)[0].startswith("mantis_extractor::retrieve::retrieve_ids"):
                 lines[f"retrieve.rs line {symbols.line(rva)}"] += count
         label, at = innermost(flat, STAGES, -1)
         stage[label or "other"] += count

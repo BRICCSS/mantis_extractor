@@ -1,13 +1,13 @@
 //! The 64-byte header used by the custom, fst, rkyv and postcard files.
 //!
-//! Layout (little-endian): magic `SMOEVAL\0` (8), format ID u32, format version u32, body length
+//! Layout (little-endian): magic `MANTIS\0\0` (8), format ID u32, format version u32, body length
 //! u64, CRC-32 of the body u32, then zero padding to 64 bytes. The body starts at byte 64, which
 //! keeps it 16-byte aligned in a page-aligned memory map (rkyv needs that).
 
 use crate::model::{Error, FORMAT_VERSION, Result};
 
 pub const LEN: usize = 64;
-const MAGIC: &[u8; 8] = b"SMOEVAL\0";
+const MAGIC: &[u8; 8] = b"MANTIS\0\0";
 
 pub fn write(format_id: u32, body: &[u8]) -> [u8; LEN] {
     let mut h = [0u8; LEN];

@@ -1,6 +1,6 @@
 # MIMIC-IV-Note throughput (X1)
 
-Measures how long Speed Metal Oxide takes to extract every UMLS concept from every note in MIMIC-IV-Note 2.2 (331,794 discharge summaries and 2,321,355 radiology reports) inside a medspaCy pipeline, and describes the concepts it finds. medspaCy's QuickUMLS component then runs the same measurements, for a speed comparison. Task: [docs/tasks/X1-mimic-iv-throughput.md](../../docs/tasks/X1-mimic-iv-throughput.md). Notes: [docs/notes/X1-mimic-iv-throughput.md](../../docs/notes/X1-mimic-iv-throughput.md).
+Measures how long Mantis Extractor takes to extract every UMLS concept from every note in MIMIC-IV-Note 2.2 (331,794 discharge summaries and 2,321,355 radiology reports) inside a medspaCy pipeline, and describes the concepts it finds. medspaCy's QuickUMLS component then runs the same measurements, for a speed comparison. Task: [docs/tasks/X1-mimic-iv-throughput.md](../../docs/tasks/X1-mimic-iv-throughput.md). Notes: [docs/notes/X1-mimic-iv-throughput.md](../../docs/notes/X1-mimic-iv-throughput.md).
 
 Results from the maintainer's machine are in [results/](results/), with a readable summary in [results/summary.md](results/summary.md).
 
@@ -23,16 +23,16 @@ Run `check_results.py` before committing. It fails on identifier columns or keys
 
 ## Setup
 
-- **Environment:** the `smo-compare-p6` conda environment from [tools/compare](../compare/README.md) (Python 3.12, spaCy 3.8, medspaCy 1.3.1 with its QuickUMLS component), with a release wheel of this repository installed:
+- **Environment:** the `mantis-compare-p6` conda environment from [tools/compare](../compare/README.md) (Python 3.12, spaCy 3.8, medspaCy 1.3.1 with its QuickUMLS component), with a release wheel of this repository installed:
 
   ```console
   uv run --no-sync maturin build --release --locked
-  python -m pip install --no-deps --force-reinstall target/wheels/speed_metal_oxide-*.whl
+  python -m pip install --no-deps --force-reinstall target/wheels/mantis_extractor-*.whl
   ```
 
-- **MIMIC:** the `note/` folder of MIMIC-IV-Note 2.2, holding `discharge.csv` and `radiology.csv` (unzipped). Pass `--mimic-dir` or set `SMO_MIMIC_DIR`.
-- **Indexes:** the UMLS 2026AB indexes from M10a, built as in [tools/retrieval-eval](../retrieval-eval/README.md#real-umls-m10a): `target/m10a/smo/umls-2026AB.smo` for Speed Metal Oxide and `target/m10a/quickumls-index` for QuickUMLS.
-- **UMLS folder** (only for `report`, to add preferred names and semantic-type names): `--umls-dir` or `SMO_UMLS_DIR`, the `META` folder holding `MRCONSO.RRF` and `MRSTY.RRF`.
+- **MIMIC:** the `note/` folder of MIMIC-IV-Note 2.2, holding `discharge.csv` and `radiology.csv` (unzipped). Pass `--mimic-dir` or set `MANTIS_EXTRACTOR_MIMIC_DIR`.
+- **Indexes:** the UMLS 2026AB indexes from M10a, built as in [tools/retrieval-eval](../retrieval-eval/README.md#real-umls-m10a): `target/m10a/mantis/umls-2026AB.mantis` for Mantis Extractor and `target/m10a/quickumls-index` for QuickUMLS.
+- **UMLS folder** (only for `report`, to add preferred names and semantic-type names): `--umls-dir` or `MANTIS_EXTRACTOR_UMLS_DIR`, the `META` folder holding `MRCONSO.RRF` and `MRSTY.RRF`.
 
 ## The pipeline
 
@@ -40,7 +40,7 @@ Run `check_results.py` before committing. It fails on identifier columns or keys
 nlp = medspacy.load(
     medspacy_disable=["medspacy_pyrush", "medspacy_target_matcher", "medspacy_context"]
 )
-nlp.add_pipe("speed_metal_oxide", config={...})
+nlp.add_pipe("mantis_extractor", config={...})
 ```
 
 This is medspaCy's tokenizer and the concept extractor, with nothing else. Neither component reads sentences, so PyRuSH, the target matcher and context aren't needed to extract concepts. Step 1 checks this on real notes.
@@ -51,12 +51,12 @@ One process per worker, each with its own pipeline. The main process reads the C
 
 ## Reproduce
 
-From the repository root, in bash, with `smo-compare-p6` activated:
+From the repository root, in bash, with `mantis-compare-p6` activated:
 
 ```console
-export SMO_MIMIC_DIR=/path/to/mimic-iv-note/2.2/note
-export SMO_UMLS_DIR=/path/to/2026AB/META
-I="--smo-index target/m10a/smo/umls-2026AB.smo"
+export MANTIS_EXTRACTOR_MIMIC_DIR=/path/to/mimic-iv-note/2.2/note
+export MANTIS_EXTRACTOR_UMLS_DIR=/path/to/2026AB/META
+I="--mantis-index target/m10a/mantis/umls-2026AB.mantis"
 
 python tools/mimic/run.py prepare                    # count rows, hash files, draw samples
 python tools/mimic/run.py smoke $I                   # step 1
@@ -98,8 +98,8 @@ python tools/mimic/run.py threshold $I --work target/x2/mimic --threshold 0.85 -
 ```
 
 - `threshold-sample` draws a subset of the probe sample (seed 20261212) from the saved probe files, without reading the CSV files again.
-- `threshold` runs one worker pinned to logical CPU 2 over that sample at any `--threshold`; `--file` limits it to one file, `--repeat 2` names a repeat run, and `--compat` turns off `stop_at_invalid_middle` and `rank_by_similarity` (Speed Metal Oxide only; run names `...-smo-compat-...`).
-- Run names carry the threshold when it isn't X1's 0.9 (`probe-smo-j0.7`), and always on the threshold sample (`threshold-discharge-smo-j0.85`, `...-r2`), so runs at different thresholds don't overwrite each other. X1's runs keep their names, and `report` still finds them.
+- `threshold` runs one worker pinned to logical CPU 2 over that sample at any `--threshold`; `--file` limits it to one file, `--repeat 2` names a repeat run, and `--compat` turns off `stop_at_invalid_middle` and `rank_by_similarity` (Mantis Extractor only; run names `...-mantis-compat-...`).
+- Run names carry the threshold when it isn't X1's 0.9 (`probe-mantis-j0.7`), and always on the threshold sample (`threshold-discharge-mantis-j0.85`, `...-r2`), so runs at different thresholds don't overwrite each other. X1's runs keep their names, and `report` still finds them.
 
 ## Matches at several thresholds (M10b)
 
@@ -109,10 +109,10 @@ python tools/mimic/run.py threshold $I --work target/x2/mimic --threshold 0.85 -
 for t in 0.7 0.8 0.85 0.9 1.0; do
   python tools/mimic/matches.py collect --threshold $t $I --work target/x2/mimic --out target/m10b
 done
-python tools/mimic/matches.py rank --work target/x2/mimic --out target/m10b --umls-dir "$SMO_UMLS_DIR"
+python tools/mimic/matches.py rank --work target/x2/mimic --out target/m10b --umls-dir "$MANTIS_EXTRACTOR_UMLS_DIR"
 ```
 
-- `collect` runs Speed Metal Oxide with X2's settings over the probe sample at one threshold and saves every match: position in the sample, offsets, CUI, similarity, retrieved term, semantic types and the matched string. That's about 6 minutes at 0.7 and 1 minute at 1.0.
+- `collect` runs Mantis Extractor with X2's settings over the probe sample at one threshold and saves every match: position in the sample, offsets, CUI, similarity, retrieved term, semantic types and the matched string. That's about 6 minutes at 0.7 and 1 minute at 1.0.
 - `rank` takes the 30 most frequent (CUI, term) pairs below similarity 1.0 at the lowest threshold. It counts how many of the same spans each higher threshold keeps, and writes the following:
   - `candidates.md` and `candidates.json`: matched strings, no context;
   - `review.md`: up to three short contexts per candidate, for the maintainer only;

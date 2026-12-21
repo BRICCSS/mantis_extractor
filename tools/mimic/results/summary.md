@@ -1,8 +1,8 @@
 # MIMIC-IV-Note 2.2 in a medspaCy pipeline: results (X1)
 
-Every UMLS concept in all 2,653,149 notes of MIMIC-IV-Note 2.2 (331,794 discharge summaries and 2,321,355 radiology reports), with Speed Metal Oxide's spaCy component in `medspacy.load()` (medspaCy's tokenizer; PyRuSH, the target matcher and context turned off). Measured on 2026-12-11. Every number is in [manifest.json](manifest.json), and the QuickUMLS comparison is in [quickumls-manifest.json](quickumls-manifest.json). How to reproduce, and what is committed: [README.md](../README.md). The speeds were measured again with the prefix filter, with the same concepts found: [m11.md](m11.md).
+Every UMLS concept in all 2,653,149 notes of MIMIC-IV-Note 2.2 (331,794 discharge summaries and 2,321,355 radiology reports), with Mantis Extractor's spaCy component in `medspacy.load()` (medspaCy's tokenizer; PyRuSH, the target matcher and context turned off). Measured on 2026-12-11. Every number is in [manifest.json](manifest.json), and the QuickUMLS comparison is in [quickumls-manifest.json](quickumls-manifest.json). How to reproduce, and what is committed: [README.md](../README.md). The speeds were measured again with the prefix filter, with the same concepts found: [m11.md](m11.md).
 
-**Setup.** Intel Core i9-12900K (8 performance and 8 efficiency cores, 24 threads), 128 GB RAM, Windows 11 Pro. Python 3.12.16, spaCy 3.8.18, medspaCy 1.3.1, Speed Metal Oxide 0.0.1 at commit `74a21f0` (release wheel). Vocabulary: UMLS 2026AB, every English row of MRCONSO and every semantic type (the M10a index). Settings: Jaccard **0.9**, window 5, minimum length 3, score overlap criteria, best match, syntax rules, lowercase, QuickUMLS's 180 stopwords, `doc.ents`. One mention is one entity; its label is the CUI.
+**Setup.** Intel Core i9-12900K (8 performance and 8 efficiency cores, 24 threads), 128 GB RAM, Windows 11 Pro. Python 3.12.16, spaCy 3.8.18, medspaCy 1.3.1, Mantis Extractor 0.0.1 at commit `74a21f0` (release wheel). Vocabulary: UMLS 2026AB, every English row of MRCONSO and every semantic type (the M10a index). Settings: Jaccard **0.9**, window 5, minimum length 3, score overlap criteria, best match, syntax rules, lowercase, QuickUMLS's 180 stopwords, `doc.ents`. One mention is one entity; its label is the CUI.
 
 ## Headline
 
@@ -104,16 +104,16 @@ On the full corpus, the speedup over the one-core probe was 13.9× (11.8 one-cor
 
 ## QuickUMLS comparison
 
-medspaCy's QuickUMLS component (medspacy_quickumls 3.2, pysimstring 1.3.0) in place of Speed Metal Oxide, in the same pipeline with the same settings, on the probe sample: 1,000 discharge summaries and 1,000 radiology reports. QuickUMLS used the M10a install of the same UMLS rows (4.5 GiB).
+medspaCy's QuickUMLS component (medspacy_quickumls 3.2, pysimstring 1.3.0) in place of Mantis Extractor, in the same pipeline with the same settings, on the probe sample: 1,000 discharge summaries and 1,000 radiology reports. QuickUMLS used the M10a install of the same UMLS rows (4.5 GiB).
 
-| Workers | Speed Metal Oxide | QuickUMLS | QuickUMLS / Speed Metal Oxide |
+| Workers | Mantis Extractor | QuickUMLS | QuickUMLS / Mantis Extractor |
 |---:|---:|---:|---:|
 | 1 (pinned to a P-core) | 72 s | 947 s | 13.1× |
 | 4 | 22.3 s | 291 s | 13.1× |
 | 8 | 15.0 s | 202 s | 13.4× |
 | 24 | 11.2 s | 121 s | 10.8× |
 
-| One worker | Speed Metal Oxide | QuickUMLS | Ratio |
+| One worker | Mantis Extractor | QuickUMLS | Ratio |
 |---|---:|---:|---:|
 | Discharge summary, mean per note | 60 ms | 895 ms | 14.9× |
 | Radiology report, mean per note | 9.7 ms | 44 ms | 4.6× |
@@ -123,7 +123,7 @@ medspaCy's QuickUMLS component (medspacy_quickumls 3.2, pysimstring 1.3.0) in pl
 | Distinct CUIs (discharge / radiology) | 21,764 / 6,272 | 21,895 / 6,266 | |
 
 - **The gap is larger than on abstracts.** On MedMentions abstracts at Jaccard 0.9 (M10a), QuickUMLS's matcher was 2.6× slower; on long documents 3.3×. On discharge summaries in this pipeline it is about 15× slower, and on short radiology reports about 5×.
-- **The full QuickUMLS run wasn't done.** Projected from the probe and QuickUMLS's own speedup at 24 workers (7.8×), it would take about **14 hours**, against Speed Metal Oxide's measured 51 minutes. That is over the project's 8-hour limit for a run.
+- **The full QuickUMLS run wasn't done.** Projected from the probe and QuickUMLS's own speedup at 24 workers (7.8×), it would take about **14 hours**, against Mantis Extractor's measured 51 minutes. That is over the project's 8-hour limit for a run.
 - **Same work.** Both engines find nearly the same mentions: totals within 0.06% for discharge summaries and 0.14% for radiology reports. 686 of the 1,000 radiology reports have identical output. No discharge summary does: with about 730 mentions each, nearly every one differs somewhere, as expected from the known differences (D12).
 - **Parallel QuickUMLS needs a copy of its database per worker.** With several worker processes sharing one install, pysimstring silently returned no candidates for most spans: 4 to 24 workers found only 10–35% of the mentions of one worker, with no error. With one copy per worker (4.5 GiB each), every worker count gave the 1-worker hash exactly. The numbers above are from those runs.
 - **Cold or warm made little difference.** The first QuickUMLS probe, with its database not yet in the file cache, took 996 s, against 947 s warm.

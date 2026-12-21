@@ -7,7 +7,7 @@ Fixed. A span from the built-in tokenizer that began with an invisible formattin
 - The cause was in span generation (`SpanRules::visit_spans` in `crates/core/src/spans.rs`), not the tokenizer or the bindings.
 - Token boundaries are unchanged, and so is the index.
 - The new tests failed before the fix and pass after it: two in Rust at the matcher level, one at the span level, and 19 parametrized cases in Python.
-- On the UMLS machine, M7's whole-corpus check now finds 0 mismatches, where it found 1 before. That check covers every entry, Speed Metal Oxide's own tokenizer, all 4,392 MedMentions documents, Jaccard 0.7, no type filter.
+- On the UMLS machine, M7's whole-corpus check now finds 0 mismatches, where it found 1 before. That check covers every entry, Mantis Extractor's own tokenizer, all 4,392 MedMentions documents, Jaccard 0.7, no type filter.
 
 ## Cause
 
@@ -61,7 +61,7 @@ When no span starts or ends with whitespace inside a token, nothing changes. Tha
 1. **`char_length` and `end` are trimmed too, not only the start.** The task said to fix the reported start. Trimming only the start would leave `char_length` counting a space that isn't in the span, and would leave the same bug in place at the end for any supplied token with trailing whitespace.
    - `char_length` feeds `min_match_length` and the `length` overlap criterion, so for the affected spans those now count the span's own characters.
    - No other span changes.
-2. **The scan in step 4 ran through `uv run`**, with the package built from this branch, rather than in the `smo-compare` environment, which still has M7's wheel. It needs only the matcher and the MedMentions texts.
+2. **The scan in step 4 ran through `uv run`**, with the package built from this branch, rather than in the `mantis-compare` environment, which still has M7's wheel. It needs only the matcher and the MedMentions texts.
 
 ## Questions
 

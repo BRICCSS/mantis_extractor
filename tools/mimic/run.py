@@ -1,6 +1,6 @@
 """Throughput of concept extraction on MIMIC-IV-Note in a medspaCy pipeline (task X1).
 
-Every UMLS concept in every discharge summary and radiology report, with Speed Metal Oxide's
+Every UMLS concept in every discharge summary and radiology report, with Mantis Extractor's
 spaCy component (or medspaCy's QuickUMLS component, for the comparison) inside
 ``medspacy.load()`` with PyRuSH, the target matcher and context turned off.
 
@@ -19,8 +19,8 @@ Task X2 adds two more:
     threshold-sample  draw the `threshold` sample, a seeded subset of the probe sample
     threshold         one worker pinned to a P-core over that sample, at any --threshold
 
-Runs at a threshold other than X1's 0.9 carry it in their names (probe-smo-j0.7); runs on the
-threshold sample always do (threshold-smo-j0.85, threshold-smo-j0.85-r2 for a repeat).
+Runs at a threshold other than X1's 0.9 carry it in their names (probe-mantis-j0.7); runs on the
+threshold sample always do (threshold-mantis-j0.85, threshold-mantis-j0.85-r2 for a repeat).
 
 Nothing here prints or writes note text, matched strings or MIMIC identifiers outside the work
 folder (default target/mimic, git-ignored). Errors on a note are counted by exception type only.
@@ -103,9 +103,11 @@ def read_notes(path: Path) -> Iterator[tuple[int, str]]:
 
 
 def mimic_dir(value: str | None) -> Path:
-    folder = value or os.environ.get("SMO_MIMIC_DIR")
+    folder = value or os.environ.get("MANTIS_EXTRACTOR_MIMIC_DIR")
     if not folder:
-        raise SystemExit("give --mimic-dir or set SMO_MIMIC_DIR (the MIMIC-IV-Note note/ folder)")
+        raise SystemExit(
+            "give --mimic-dir or set MANTIS_EXTRACTOR_MIMIC_DIR (the MIMIC-IV-Note note/ folder)"
+        )
     return Path(folder)
 
 
@@ -236,7 +238,7 @@ def build_pipeline(config: dict[str, Any], *, full_medspacy: bool = False) -> An
         # tools/accuracy/run.py --compat; without it, the defaults (both on).
         compat = bool(config.get("compat"))
         nlp.add_pipe(
-            "speed_metal_oxide",
+            "mantis_extractor",
             config={
                 "sources": {
                     "umls": settings
@@ -857,11 +859,11 @@ def summarize_run(run: Path) -> dict[str, Any]:
 
 def engine_config(args: argparse.Namespace) -> dict[str, Any]:
     engine = args.engine
-    index = args.quickumls_index if engine == "quickumls" else args.smo_index
-    if args.compat and engine != "smo":
-        raise SystemExit("--compat applies to --engine smo only")
+    index = args.quickumls_index if engine == "quickumls" else args.mantis_index
+    if args.compat and engine != "mantis":
+        raise SystemExit("--compat applies to --engine mantis only")
     if not index:
-        raise SystemExit(f"give the {engine} index (--smo-index or --quickumls-index)")
+        raise SystemExit(f"give the {engine} index (--mantis-index or --quickumls-index)")
     stopwords: list[str] = []
     if args.stopwords == "quickumls":
         stopwords = quickumls_stopwords()
@@ -881,7 +883,8 @@ def tag(config: dict[str, Any], *, always_threshold: bool = False) -> str:
     """Run name part: the engine, plus the base pipeline when it isn't medspacy.load(), plus
     the threshold (as -j0.85) when it isn't X1's 0.9 or always_threshold is set.
 
-    X1's runs, all at 0.9, keep their names (probe-smo, scaling-smo-w08), so report finds them.
+    X1's runs, all at 0.9, keep their names (probe-mantis, scaling-mantis-w08), so report finds
+    them.
     """
     name = config["engine"] + ("-compat" if config.get("compat") else "")
     name += "" if config["base"] == "medspacy" else f"-{config['base']}"
@@ -1110,11 +1113,13 @@ def main(argv: list[str] | None = None) -> None:
             "threshold",
         ],
     )
-    parser.add_argument("--mimic-dir", help="MIMIC-IV-Note note/ folder (default: SMO_MIMIC_DIR)")
+    parser.add_argument(
+        "--mimic-dir", help="MIMIC-IV-Note note/ folder (default: MANTIS_EXTRACTOR_MIMIC_DIR)"
+    )
     parser.add_argument("--work", type=Path, default=WORK)
-    parser.add_argument("--engine", choices=["smo", "quickumls"], default="smo")
+    parser.add_argument("--engine", choices=["mantis", "quickumls"], default="mantis")
     parser.add_argument("--base", choices=["medspacy", "blank"], default="medspacy")
-    parser.add_argument("--smo-index", type=Path)
+    parser.add_argument("--mantis-index", type=Path)
     parser.add_argument("--quickumls-index", type=Path)
     parser.add_argument(
         "--index-copies",
@@ -1122,7 +1127,10 @@ def main(argv: list[str] | None = None) -> None:
         help="folder of copy-NN index copies, one per worker (needed for QuickUMLS with >1 worker)",
     )
     parser.add_argument(
-        "--umls-dir", type=Path, default=os.environ.get("SMO_UMLS_DIR"), help="for names in report"
+        "--umls-dir",
+        type=Path,
+        default=os.environ.get("MANTIS_EXTRACTOR_UMLS_DIR"),
+        help="for names in report",
     )
     parser.add_argument("--stopwords", choices=["quickumls", "none"], default="quickumls")
     parser.add_argument("--threshold", type=float, default=SETTINGS["threshold"])
@@ -1150,7 +1158,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--compat",
         action="store_true",
-        help="smo: stop_at_invalid_middle and rank_by_similarity off, as QuickUMLS (task X2)",
+        help="mantis: stop_at_invalid_middle and rank_by_similarity off, as QuickUMLS (task X2)",
     )
     args = parser.parse_args(argv)
     if args.command == "prepare":

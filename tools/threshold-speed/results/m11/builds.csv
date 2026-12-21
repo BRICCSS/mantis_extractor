@@ -1,4 +1,4 @@
-cell,threshold,build,documents,smo_ms,quickumls_ms,speedup_over_quickumls,speedup_over_first_build,ci_low,ci_high,repeat_difference,same_results
+cell,threshold,build,documents,mantis_ms,quickumls_ms,speedup_over_quickumls,speedup_over_first_build,ci_low,ci_high,repeat_difference,same_results
 A,0.7,lib,400,7.50192,294.529,39.2605,1,1,1,-0.0358861,True
 A,0.75,lib,400,5.00025,192.925,38.583,1,1,1,,True
 A,0.8,lib,400,3.47683,116.77,33.5852,1,1,1,,True

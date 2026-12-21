@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-import speed_metal_oxide
+import mantis_extractor
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -37,8 +37,8 @@ HIGH = 1.0
 @pytest.fixture(scope="module")
 def setup(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     folder = tmp_path_factory.mktemp("m10b")
-    index = folder / "synthetic.smo"
-    speed_metal_oxide.build_index(
+    index = folder / "synthetic.mantis"
+    mantis_extractor.build_index(
         FIXTURES / "MRCONSO.RRF", FIXTURES / "MRSTY.RRF", index, lowercase=True
     )
     work = folder / "work"
@@ -50,7 +50,7 @@ def setup(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
         )
     out = folder / "out"
     config: dict[str, Any] = {
-        "engine": "smo",
+        "engine": "mantis",
         "base": "blank",
         "index": str(index),
         "stopwords": [],

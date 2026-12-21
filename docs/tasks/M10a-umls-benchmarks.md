@@ -13,7 +13,7 @@
 
 ## Goal
 
-Measure Speed Metal Oxide against QuickUMLS on the current UMLS release (English), and settle the predictions and open numbers that synthetic data couldn't:
+Measure Mantis Extractor against QuickUMLS on the current UMLS release (English), and settle the predictions and open numbers that synthetic data couldn't:
 
 - **Build and open** at full scale (R7.2, R7.3; M8 step 7, which ran on a synthetic 10M-term vocabulary).
 - **The matcher against QuickUMLS** on the same vocabulary and text (R5.1; M8 step 5, which ran on synthetic 1M terms). Settles P3 on real data and gives P1 and P5 their final entries.
@@ -26,19 +26,19 @@ This is measurement only. It changes no library code. Accuracy against MedMentio
 
 - **UMLS stays on the maintainer's machine** (D5). Indexes, QuickUMLS installs and any file holding UMLS strings go in git-ignored folders (`target/` or the tools' `data/` folders). Nothing from UMLS is committed: no terms, CUI lists, semantic-type lists drawn from UMLS, or per-concept output.
 - **Aggregate numbers only** in committed results and notes (R12): times, memory, sizes, counts and percentages. No input text, matched strings or concept IDs in results, logs that are committed, or the notes file.
-- The UMLS location comes from `SMO_UMLS_DIR` (the folder holding `MRCONSO.RRF` and `MRSTY.RRF`). If it isn't set, **stop and write the question**; don't fall back to synthetic data, which M8 and M6 already measured.
+- The UMLS location comes from `MANTIS_EXTRACTOR_UMLS_DIR` (the folder holding `MRCONSO.RRF` and `MRSTY.RRF`). If it isn't set, **stop and write the question**; don't fall back to synthetic data, which M8 and M6 already measured.
 - Same machine for every comparison, reported with CPU, RAM, OS and versions. Record the UMLS release name in every results file.
 
 ## Steps
 
 1. **Build both indexes** from the same English rows of MRCONSO and MRSTY, with the same options (decision 5):
-   - Speed Metal Oxide: `build_index` or the CLI. Build time, peak memory, index size, distinct terms and concepts.
-   - QuickUMLS: its installer, in the `smo-compare` environment. Install time, peak memory if measurable, and size on disk.
+   - Mantis Extractor: `build_index` or the CLI. Build time, peak memory, index size, distinct terms and concepts.
+   - QuickUMLS: its installer, in the `mantis-compare` environment. Install time, peak memory if measurable, and size on disk.
    - **Then stop for review** if the QuickUMLS install fails, or takes long enough that the later steps need a different plan (more than about 4 hours or more than about 100 GB on disk). Otherwise continue.
 2. **Open and memory** (R7.3): open time validated and trusted; resident and private memory added per process; for QuickUMLS, the time to construct its matcher and the memory it adds.
-3. **Matcher against QuickUMLS** (R5.1), one thread, Python API for both, as M8 step 5 did. Text: MedMentions titles, abstracts and long documents (decision 2). Settings: Jaccard at 0.7, 0.8, 0.9 and 1.0, and the other three measures at 0.7; window 5; best match; QuickUMLS's defaults otherwise. Report time per document (median, p99) and speedup. Also Speed Metal Oxide at 1, 8 and the machine's thread count with one shared index (P4 on real data).
+3. **Matcher against QuickUMLS** (R5.1), one thread, Python API for both, as M8 step 5 did. Text: MedMentions titles, abstracts and long documents (decision 2). Settings: Jaccard at 0.7, 0.8, 0.9 and 1.0, and the other three measures at 0.7; window 5; best match; QuickUMLS's defaults otherwise. Report time per document (median, p99) and speedup. Also Mantis Extractor at 1, 8 and the machine's thread count with one shared index (P4 on real data).
 4. **Agreement** (R8.9): on the 0.7 Jaccard run, with `stop_at_invalid_middle = false` and QuickUMLS's stopwords, as M3 and M6 compared. Count documents and groups that are identical, and classify the rest with the M3 comparison's labels (ordering, normalization, others). Every difference class is explained by D12 or reference §8, or reported as unexplained with its count.
-5. **spaCy pipelines** (P6, P7, P9), adapting `time_spacy.py` to take an existing index pair instead of `--size`: P7 in `smo-compare` with `en_core_web_sm`, P6 in `smo-compare-p6` with PyRuSH and context. Text as in step 3. Report each step's time, the QuickUMLS share p, and the pipeline speedup; and P9's read and write times in both modes.
+5. **spaCy pipelines** (P6, P7, P9), adapting `time_spacy.py` to take an existing index pair instead of `--size`: P7 in `mantis-compare` with `en_core_web_sm`, P6 in `mantis-compare-p6` with PyRuSH and context. Text as in step 3. Report each step's time, the QuickUMLS share p, and the pipeline speedup; and P9's read and write times in both modes.
 6. **The 32-note cap:** `nlp.pipe` peak memory and time at batch sizes 1, 32, 128 and 1,000 on the step 5 text, to confirm or question the cap on real data. Report; don't change the cap.
 7. **Write up:** fill in "What happened" in `performance-predictions.md` for P1, P3, P4, P5, P6, P7 and P9 (new rows, dated, with the commit), without changing the predictions. Results tables under `tools/retrieval-eval/results/` and `tools/compare/results/`, each naming the UMLS release, with README instructions that reproduce them given a UMLS folder.
 
@@ -83,7 +83,7 @@ Then stop.
 
 ## Decisions (2026-12-09, maintainer)
 
-1. **UMLS release and location:** 2026AB, at `D:\temp_umls\2026AB\META` on the maintainer's machine. Set `SMO_UMLS_DIR` to that folder for the runs; don't copy it.
+1. **UMLS release and location:** 2026AB, at `D:\temp_umls\2026AB\META` on the maintainer's machine. Set `MANTIS_EXTRACTOR_UMLS_DIR` to that folder for the runs; don't copy it.
 2. **Text:** MedMentions abstracts only for now (titles, abstracts and long documents as in M8). Clinical notes may be added later as a second text set.
 3. **M7 stays separate.** M7 reuses this task's indexes and QuickUMLS install, so keep them in a documented, git-ignored place and say where in the notes file.
 4. **Plan:** M10a sits above M9 in `plan.md`.

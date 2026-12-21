@@ -1,4 +1,4 @@
-//! Speed Metal Oxide: fast concept extraction from text.
+//! Mantis Extractor: fast concept extraction from text.
 //!
 //! This crate holds all matching logic. It has no Python or spaCy
 //! dependencies (requirements R2.2 and R3.2), so it can be used directly

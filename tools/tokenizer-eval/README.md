@@ -10,7 +10,7 @@ Nothing here is shipped. The Rust crate in this folder is a standalone package w
 |---|---|
 | `spacy` | spaCy 3.8.7, `en_core_web_sm` 3.8.0, full pipeline (tokens, POS tags, lemmas) |
 | `spacy-nopos` | The same spaCy tokens with POS tags removed and lowercased text as lemma, to separate the effect of POS tags from the effect of tokens |
-| `b` | `speed_metal_oxide::SimpleTokenizer` |
+| `b` | `mantis_extractor::SimpleTokenizer` |
 | `a-whitespace` | `tokenizers` 0.23.2 `Whitespace` pre-tokenizer (`\w+\|[^\w\s]+`) |
 | `a-bert` | `tokenizers` 0.23.2 `BertPreTokenizer` (split on whitespace, then isolate every punctuation character) |
 
@@ -30,7 +30,7 @@ Use PowerShell from the repository root. You need the M3 conda environment ([../
 
 ```powershell
 mamba env create -f tools/compare/environment.yml   # once
-conda activate smo-compare
+conda activate mantis-compare
 
 # 1. Corpus: pinned commit, SHA-256 checked, into tools/medmentions/data (git-ignored)
 python tools/medmentions/fetch.py
@@ -45,7 +45,7 @@ cargo run --release --manifest-path tools/tokenizer-eval/Cargo.toml -- `
 
 # 4. spaCy tokens through the M3 match_tokens example, with and without POS
 foreach ($t in 'spacy', 'spacy-nopos') {
-  cargo run --release -p speed-metal-oxide-cli --example match_tokens -- `
+  cargo run --release -p mantis-extractor-cli --example match_tokens -- `
     --vocabulary target/m35/vocabulary --tokens target/m35/tokens.$t.json `
     --options target/m35/options.json --output target/m35/matches.$t.json
 }

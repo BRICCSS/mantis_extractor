@@ -48,7 +48,7 @@ def test_example_py_prints_the_expected_matches(tmp_path: Path) -> None:
     copy_example(tmp_path)
     sentence = "The ferry left Port Cinderwick for Zélbrook at dawn."
     assert run(tmp_path, "example.py", sentence).splitlines() == EXPECTED
-    assert (tmp_path / "geonames.smo").exists()
+    assert (tmp_path / "geonames.mantis").exists()
 
 
 def test_keep_population_drops_small_places_and_copies_other_lines(tmp_path: Path) -> None:

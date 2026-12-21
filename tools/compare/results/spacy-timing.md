@@ -2,11 +2,11 @@
 
 Produced by [time_spacy.py](../time_spacy.py) on 2026-12-09, on uncommitted M6 work on top of `7368432`. Machine: Intel Core i9-12900K, 128 GB RAM, Windows 11 Pro; release wheel; one thread except where stated. Only aggregate numbers are recorded.
 
-**Data.** Synthetic vocabularies from `retrieval-eval rrf` at 10,000 and 100,000 terms (made-up `C9` IDs and `T9` categories). Both engines build lowercase indexes from the same RRF files: QuickUMLS's are 12.6 MiB (10,000 terms) and 86.8 MiB (100,000); Speed Metal Oxide's are 5.0 MiB and 34 MiB. Texts are 200 synthetic notes from `retrieval-eval texts` (460 words, median 545 spaCy tokens). About one word in five starts a vocabulary term, so these notes are far denser in matches than clinical text: a note has about 230 match groups and, at 100,000 terms, 28,000 concept entries. Component shares below are therefore higher than real notes would give.
+**Data.** Synthetic vocabularies from `retrieval-eval rrf` at 10,000 and 100,000 terms (made-up `C9` IDs and `T9` categories). Both engines build lowercase indexes from the same RRF files: QuickUMLS's are 12.6 MiB (10,000 terms) and 86.8 MiB (100,000); Mantis Extractor's are 5.0 MiB and 34 MiB. Texts are 200 synthetic notes from `retrieval-eval texts` (460 words, median 545 spaCy tokens). About one word in five starts a vocabulary term, so these notes are far denser in matches than clinical text: a note has about 230 match groups and, at 100,000 terms, 28,000 concept entries. Component shares below are therefore higher than real notes would give.
 
 **Settings, both components.** Jaccard 0.7, window 5, minimum length 3, score overlap criteria, best match, syntax rules, every category, ents mode, QuickUMLS's stopwords (NLTK English plus `time`; spaCy's `is_stop` off for this component). Each component runs in its own process. 20 untimed warm-up notes, then 200 timed notes; each pipeline step is timed separately.
 
-## P7: `en_core_web_sm` (spaCy 3.8.7, `smo-compare` environment)
+## P7: `en_core_web_sm` (spaCy 3.8.7, `mantis-compare` environment)
 
 | Terms | Rest of pipeline | medspaCy component | This component | Component speedup | medspaCy share p | Pipeline speedup |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -15,14 +15,14 @@ Produced by [time_spacy.py](../time_spacy.py) on 2026-12-09, on uncommitted M6 w
 
 Times are per note. "Rest of pipeline" is the tokenizer plus `en_core_web_sm`'s six components.
 
-## P6: blank pipeline with PyRuSH and context (Python 3.12, spaCy 3.8.18, `smo-compare-p6` environment)
+## P6: blank pipeline with PyRuSH and context (Python 3.12, spaCy 3.8.18, `mantis-compare-p6` environment)
 
 | Terms | PyRuSH | Context | medspaCy component | This component | Component speedup | medspaCy share p | Pipeline speedup |
 |---:|---:|---:|---:|---:|---:|---:|---:|
 | 10,000 | 159 ms | 6.2 ms | 413 ms | 78 ms | 5.3× | 71% | 2.4× |
 | 100,000 | 151–160 ms | 6.1 ms | 1,223 ms | 226 ms | 5.4× | 88% | 3.5× |
 
-medspaCy 1.3.1 needs PyRuSH 1.0.13, which requires spaCy below 3.8 on Python 3.11, so it can't join the pinned `smo-compare` environment. P6 runs in its own environment, [environment-p6.yml](../environment-p6.yml), on Python 3.12, where PyRuSH and medspaCy allow spaCy 3.8. Both components ran on the same spaCy. PyRuSH's time is given as the range over the two runs where they differ.
+medspaCy 1.3.1 needs PyRuSH 1.0.13, which requires spaCy below 3.8 on Python 3.11, so it can't join the pinned `mantis-compare` environment. P6 runs in its own environment, [environment-p6.yml](../environment-p6.yml), on Python 3.12, where PyRuSH and medspaCy allow spaCy 3.8. Both components ran on the same spaCy. PyRuSH's time is given as the range over the two runs where they differ.
 
 An earlier run on Python 3.11 with spaCy 3.7.5, below the component's supported spaCy (3.8.13), gave 2.2× (p = 68%) and 3.2× (p = 86%), component 5.0× at both sizes. Every step, both components included, took 15–40% longer per note in the Python 3.12 run, so compare ratios across the two runs, not times.
 

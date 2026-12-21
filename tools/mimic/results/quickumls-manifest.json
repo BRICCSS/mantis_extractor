@@ -1,16 +1,16 @@
 {
- "agreement_with_smo": {
+ "agreement_with_mantis": {
   "full": null,
   "probe_sample": {
    "discharge": {
     "distinct_cuis": {
      "quickumls": 21895,
-     "smo": 21764
+     "mantis": 21764
     },
     "identical": 0,
     "mentions": {
      "quickumls": 731750,
-     "smo": 731343
+     "mantis": 731343
     },
     "notes_compared": 1000,
     "share_identical": 0.0
@@ -18,12 +18,12 @@
    "radiology": {
     "distinct_cuis": {
      "quickumls": 6266,
-     "smo": 6272
+     "mantis": 6272
     },
     "identical": 686,
     "mentions": {
      "quickumls": 86088,
-     "smo": 85968
+     "mantis": 85968
     },
     "notes_compared": 1000,
     "share_identical": 0.686
@@ -456,10 +456,10 @@
       "tokens": 252048
      }
     },
-    "quickumls_over_smo": 13.132394815418877,
+    "quickumls_over_mantis": 13.132394815418877,
     "read_seconds": 0.0839101,
     "sessions": 1,
-    "smo_wall_seconds": 72.09215609999956,
+    "mantis_wall_seconds": 72.09215609999956,
     "speedup": 1.0,
     "tokens_per_second": 3006.585769589964,
     "wall_seconds": 946.7426570000025,
@@ -514,10 +514,10 @@
       "tokens": 252048
      }
     },
-    "quickumls_over_smo": 13.067901842049778,
+    "quickumls_over_mantis": 13.067901842049778,
     "read_seconds": 0.0972745,
     "sessions": 1,
-    "smo_wall_seconds": 22.271525400006794,
+    "mantis_wall_seconds": 22.271525400006794,
     "speedup": 3.252940490832918,
     "tokens_per_second": 9780.244589061245,
     "wall_seconds": 291.0421078000072,
@@ -583,10 +583,10 @@
       "tokens": 252048
      }
     },
-    "quickumls_over_smo": 13.4316364056897,
+    "quickumls_over_mantis": 13.4316364056897,
     "read_seconds": 0.1068825,
     "sessions": 1,
-    "smo_wall_seconds": 15.028925999999046,
+    "mantis_wall_seconds": 15.028925999999046,
     "speedup": 4.690024078579579,
     "tokens_per_second": 14100.959653691645,
     "wall_seconds": 201.86306960000366,
@@ -688,10 +688,10 @@
       "tokens": 252048
      }
     },
-    "quickumls_over_smo": 10.803572896117432,
+    "quickumls_over_mantis": 10.803572896117432,
     "read_seconds": 0.1303662,
     "sessions": 1,
-    "smo_wall_seconds": 11.184909599993262,
+    "mantis_wall_seconds": 11.184909599993262,
     "speedup": 7.834874791009289,
     "tokens_per_second": 23556.223053167672,
     "wall_seconds": 120.83698620001087,

@@ -17,7 +17,7 @@ Results: [tools/retrieval-eval/results/umls-2026AB-profiling.md](../../tools/ret
   - checking each of the index's 1,077 term sizes against the threshold: 13%
   - building the query's trigram set: 12%
   - looking up each trigram by binary search: 10%
-- **Speed Metal Oxide doesn't retrieve more candidates than QuickUMLS; it is faster per query.** On exactly the same 31,888 queries, SimString and CPMerge return the same candidate count for every query at 0.7 and 1.0. SimString's total time is 1.7–2.7 times CPMerge's.
+- **Mantis Extractor doesn't retrieve more candidates than QuickUMLS; it is faster per query.** On exactly the same 31,888 queries, SimString and CPMerge return the same candidate count for every query at 0.7 and 1.0. SimString's total time is 1.7–2.7 times CPMerge's.
 - **Why the speedup is about 2×, not 10–50×:** QuickUMLS spends 95% of its matching time at 0.7 inside SimString's compiled search, and only about 5% in Python. Removing the Python could save at most about 5%. The rest of the gain has to come from a faster search, and CPMerge is about 2× faster than SimString per query. M10a's P3 assumed the reverse split.
 - **SimString misses some candidates whose score is exactly the threshold.** At Jaccard 0.9 it returns fewer candidates than CPMerge for 182 of 31,888 queries (212 candidates in all), and at 0.8 for 3. It never returns more. This is most likely floating-point rounding in its minimum-overlap formula. Not checked term by term.
 - **Group mode is not slower than ents mode.** Over 200 abstracts pinned to one core: 169.4 against 169.7 ms per abstract. Over 2,000 not pinned: 164.2 against 165.2. M10a's gap of about 45 ms per document doesn't reproduce. Group mode's only extra cost is writing 4 times as many spans: 0.8 ms per document, in `_write`.
@@ -30,12 +30,12 @@ Results: [tools/retrieval-eval/results/umls-2026AB-profiling.md](../../tools/ret
 - **Machine:** Intel Core i9-12900K (8 performance and 8 efficiency cores, 24 threads), 128 GB RAM, Windows 11 Pro, as in M10a.
 - **Commit:** `9e7d152`. Library, bindings, CLI and component unchanged.
 - **Rust:** rustc 1.100.1. `tools/retrieval-eval` release build; its release profile already keeps line tables (`debug = "line-tables-only"`), so `Cargo.toml` didn't change.
-- **Python:** the `smo-compare` environment (Python 3.11.9, spaCy 3.8.7, medspacy_quickumls 3.2, pysimstring 1.3.0) with the M10a wheel (speed_metal_oxide 0.0.1).
+- **Python:** the `mantis-compare` environment (Python 3.11.9, spaCy 3.8.7, medspacy_quickumls 3.2, pysimstring 1.3.0) with the M10a wheel (mantis_extractor 0.0.1).
 - **Profilers:**
   - samply 0.13.1, with the Windows Performance Toolkit 10.1.26100 from the Windows ADK, recorded in an administrator shell by the maintainer.
   - py-spy 0.4.4 for Python stacks.
   - Both were installed for this task with the maintainer's approval. samply is a cargo install; py-spy is a uv tool.
-- **Indexes:** reused from M10a, not rebuilt: `target/m10a/smo/umls-2026AB.smo` and `target/m10a/quickumls-index`. Step 2's replay builds an in-memory index from the same MRCONSO and MRSTY with the same options, and checks that it finds exactly what the file index finds.
+- **Indexes:** reused from M10a, not rebuilt: `target/m10a/mantis/umls-2026AB.mantis` and `target/m10a/quickumls-index`. Step 2's replay builds an in-memory index from the same MRCONSO and MRSTY with the same options, and checks that it finds exactly what the file index finds.
 - **Text and options:**
   - The first 50 MedMentions abstracts. Step 4 uses 200 and 2,000 abstracts after a warm-up of 20.
   - QuickUMLS's stopwords (`target/m10a/stopwords.json`), window 5, minimum length 3, score overlap criteria, syntax rules.
@@ -193,7 +193,7 @@ If 1 and 2 hold up, Jaccard 0.7 would go from about 162 to about 100–120 ms pe
 ## Questions
 
 1. **Which improvements should the tuning task include?** I'd start with 1 and 2. They're exact and local to `retrieve_ids`, and together they target roughly 50% of matching time at 0.7 and over 50% at 1.0. Then measure again before choosing between 3 and a skip-based merge. Item 4 is small and independent.
-2. **Should SimString's missed candidates at exact thresholds be recorded as a deviation from QuickUMLS?** Speed Metal Oxide finds slightly more at 0.8 and 0.9 (182 of 31,888 queries at 0.9). The agreement tests at those thresholds would show it as Speed Metal Oxide-only matches. This could go in `docs/reference/quickumls-behavior.md` or D12, which I didn't edit.
+2. **Should SimString's missed candidates at exact thresholds be recorded as a deviation from QuickUMLS?** Mantis Extractor finds slightly more at 0.8 and 0.9 (182 of 31,888 queries at 0.9). The agreement tests at those thresholds would show it as Mantis Extractor-only matches. This could go in `docs/reference/quickumls-behavior.md` or D12, which I didn't edit.
 3. **Two independent opens of one index file in one process: should a test cover them?** The pysimstring failure above was silent. Our existing tests cover other processes opening a file, threads sharing one `Matcher`, and reload. None opens the same file twice in one process with both alive and queries both. The same goes for two spaCy pipelines with the component on one index, since the component shares one `Vocabulary` per path. A small follow-up task could add these to Rust, Python and the component's tests. Benchmark tools should also check that each timed cell found a sensible number of groups, since a silent empty result looks like a speedup.
 4. **Should future benchmarks pin cores?** M7's and M6.5's numbers would be steadier pinned, or with the runs being compared interleaved. M10a's group-mode gap may be this effect.
 5. **The replay is about 1.3× slower than the matcher's own retrieval** (203 against 159 ms per abstract at 0.7, both pinned) on the same byte layout and code. I didn't find out why. It doesn't affect the counts or the shares, only the SimString ratio, which is therefore conservative.

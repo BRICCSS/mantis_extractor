@@ -190,16 +190,16 @@ Errors follow `RrfError` and `RrfFileError`: file, line and kind only, never row
 **Python:**
 
 ```python
-from speed_metal_oxide import Extractor, Source, Vocabulary, build_geonames_index
+from mantis_extractor import Extractor, Source, Vocabulary, build_geonames_index
 
 build_geonames_index(
     "data/geonames/allCountries.txt",
-    "geonames.smo",
+    "geonames.mantis",
     alternate_names="data/geonames/alternateNamesV2.txt",
     feature_classes=["P", "A"],
     min_population=1000,
 )  # source_name defaults to "geonames"
-geo = Vocabulary.open("geonames.smo")  # geo.source_name == "geonames"
+geo = Vocabulary.open("geonames.mantis")  # geo.source_name == "geonames"
 small = Vocabulary.from_geonames("data/geonames/cities500.txt")  # in memory, no V2 file
 extractor = Extractor(
     [
@@ -217,8 +217,8 @@ extractor = Extractor(
 **CLI:**
 
 ```console
-speed-metal-oxide build --geonames allCountries.txt --alternate-names alternateNamesV2.txt \
-    --languages en --feature-classes P,A --min-population 1000 --output geonames.smo
+mantis-extractor build --geonames allCountries.txt --alternate-names alternateNamesV2.txt \
+    --languages en --feature-classes P,A --min-population 1000 --output geonames.mantis
 ```
 
 - `--geonames` conflicts with `--mrconso`, `--mrsty` and `--language`.
@@ -267,7 +267,7 @@ Loading from text at every run suits cities files. Reading the 787 MB V2 file ea
 - a V2 row for an ID that is not in the main file;
 - a 20-column row.
 
-The IDs are integers, so fixtures use `9000001`–`9999999`, the numeric form of AGENTS.md's made-up range (open question 7). A test marked `#[ignore]` runs against real files when `SMO_GEONAMES_DIR` is set, as `SMO_UMLS_DIR` does for UMLS.
+The IDs are integers, so fixtures use `9000001`–`9999999`, the numeric form of AGENTS.md's made-up range (open question 7). A test marked `#[ignore]` runs against real files when `MANTIS_EXTRACTOR_GEONAMES_DIR` is set, as `MANTIS_EXTRACTOR_UMLS_DIR` does for UMLS.
 
 ## 7. The speed benchmark (R5.4)
 
@@ -317,7 +317,7 @@ A first look, with the CLI as is (1,000 MedMentions abstracts, 1.59M characters,
 
 **GitHub Actions (R5.6), later:**
 - **Data:** the snapshot is an estimated 20–40 MB zipped, cached by hash; the cities500 build takes 2 s and 230 MiB.
-- **Run time:** matching a few hundred documents per configuration, a few minutes in all, with Speed Metal Oxide and flashgeotext on the same runner.
+- **Run time:** matching a few hundred documents per configuration, a few minutes in all, with Mantis Extractor and flashgeotext on the same runner.
 - **What stays off CI:** full allCountries (8.5 GiB peak, 3 minutes here). It doesn't fit a standard private-repository runner (about 7 GB of RAM at last check; verify), so it stays in R7's long-running tests, run by hand.
 
 ## 8. flashgeotext comparison (R5.5)
@@ -328,7 +328,7 @@ Facts, from the released package (0.5.5, 2025-01-21, read locally):
 - **Demo data:** 22,194 city keys with 63k synonyms, and 140 countries. Its README credits GeoNames (CC BY 3.0) but doesn't name the file.
 - **Installation:** in a tool environment only, never as a project dependency. A pinned `tools/geonames/requirements-flashgeotext.txt` with hashes, run with `uv run --with-requirements`.
 
-| | flashgeotext | Speed Metal Oxide at threshold 1.0 |
+| | flashgeotext | Mantis Extractor at threshold 1.0 |
 |---|---|---|
 | Algorithm | flashtext trie: leftmost, longest, non-overlapping keyword match | token windows (≤ `window` tokens), CPMerge, similarity = 1.0 on occurrence-numbered trigrams (in effect, equality of normalized strings) |
 | Word boundaries | only ASCII letters, digits and `_` are word characters unless a script is set (`LookupData(script="latin")`) | Unicode word segmentation (UAX #29) |
@@ -413,7 +413,7 @@ Scoped to the smallest version (§10), as decided.
 - Synthetic fixtures (IDs `9000001`–`9999999`) for: an empty `asciiname`, a name that normalizes to nothing, a 20-column row, a non-numeric ID. Each filter alone and combined; `min_population` leaves class A alone. Category strings. Preferred flag = `name` only. Errors give file and line only, with no row text (R12.2).
 - The same vocabulary built in memory and from a file gives identical matches. Two builds give identical bytes (R8.6).
 - CLI: `build --geonames` then `match --index` equals config `type = "geonames"` equals Python `Vocabulary.from_geonames`.
-- Ignored test on real files with `SMO_GEONAMES_DIR`: row and term counts against the tool's own count.
+- Ignored test on real files with `MANTIS_EXTRACTOR_GEONAMES_DIR`: row and term counts against the tool's own count.
 
 **Measurements**
 - Build table (§1) for the three vocabularies.

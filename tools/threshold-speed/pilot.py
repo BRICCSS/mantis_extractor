@@ -173,7 +173,7 @@ def pilot(m7: Path, mimic: Path) -> dict[str, Any]:
         }
         info["seconds_per_document_first_n"] = {
             "quickumls": math.fsum(q.seconds for q, _ in pairs[:n_a]) / n_a,
-            "smo": math.fsum(s.seconds for _, s in pairs[:n_a]) / n_a,
+            "mantis": math.fsum(s.seconds for _, s in pairs[:n_a]) / n_a,
         }
     cells["A"] = {
         "source": "M7 runs (all index, no filter, same tokens)",
@@ -186,7 +186,7 @@ def pilot(m7: Path, mimic: Path) -> dict[str, Any]:
     for cell, file in common.MIMIC_FILE.items():
         pairs = common.pair(
             common.mimic_run(mimic / "probe-quickumls", file),
-            common.mimic_run(mimic / "probe-smo", file),
+            common.mimic_run(mimic / "probe-mantis", file),
         )
         table = half_widths(pairs, SIZES_MIMIC, f"{cell}-0.9")
         plain = smallest(table, "half_width")
@@ -207,7 +207,7 @@ def pilot(m7: Path, mimic: Path) -> dict[str, Any]:
             "n": scaled(base, len(pairs)),
             "seconds_per_document_at_0.9": {
                 "quickumls": math.fsum(q.seconds for q, _ in pairs) / len(pairs),
-                "smo": math.fsum(s.seconds for _, s in pairs) / len(pairs),
+                "mantis": math.fsum(s.seconds for _, s in pairs) / len(pairs),
             },
         }
     factors = cost_model(m7)

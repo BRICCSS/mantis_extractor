@@ -9,7 +9,7 @@ Question from the maintainer: earlier results show speed varying with the thresh
 ## Summary
 
 - **Yes.** A prefix filter with 64-bit signatures matched 7.3× faster than the current retriever at Jaccard 0.9 and 13.9× faster at 0.7, with identical match groups.
-- **Document length isn't a cost problem for Speed Metal Oxide.** Its time grows in proportion to length or close to it. The speedup over QuickUMLS grows with length because QuickUMLS slows down.
+- **Document length isn't a cost problem for Mantis Extractor.** Its time grows in proportion to length or close to it. The speedup over QuickUMLS grows with length because QuickUMLS slows down.
 - **The threshold is a real cost.** It comes from postings that are merged, checked and discarded, not from final candidates.
 - **The price is a larger index:** an estimated 0.5 to 1.4 GiB on top of today's 1.9 GiB, depending on the lowest threshold it serves.
 
@@ -19,12 +19,12 @@ Question from the maintainer: earlier results show speed varying with the thresh
 
 | Cell | Engine | 0.7 | 0.9 | 1.0 |
 |---|---|---:|---:|---:|
-| B: radiology reports | Speed Metal Oxide | 1.14 | 1.08 | 1.03 |
+| B: radiology reports | Mantis Extractor | 1.14 | 1.08 | 1.03 |
 | B: radiology reports | QuickUMLS | 1.16 | 1.24 | 1.30 |
-| C: discharge summaries | Speed Metal Oxide | 1.01 | 0.98 | 0.95 |
+| C: discharge summaries | Mantis Extractor | 1.01 | 0.98 | 0.95 |
 | C: discharge summaries | QuickUMLS | 1.34 | 1.65 | 1.72 |
 
-An exponent of 1 means constant cost per token. Cell A (abstracts) gives 0.78–0.83 for Speed Metal Oxide, over a narrow range of lengths.
+An exponent of 1 means constant cost per token. Cell A (abstracts) gives 0.78–0.83 for Mantis Extractor, over a narrow range of lengths.
 
 **Threshold.** From [M8b](M8b-umls-profiling.md), per span at 0.7: 14,628 postings merged to find 0.94 candidates. Rescoring and building entries took 1.3% of matching time. At 0.9, 996 postings are merged for 0.25 candidates.
 

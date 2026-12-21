@@ -9,7 +9,7 @@ from typing import Literal
 
 import pytest
 
-from speed_metal_oxide import (
+from mantis_extractor import (
     ConceptMatch,
     Matcher,
     Source,

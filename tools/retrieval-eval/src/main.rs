@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 use std::time::Instant;
 
-use speed_metal_oxide::{
+use mantis_extractor::{
     MatchOptions, Matcher, Measure, RetrievalAlgorithm, build_index, read_index_info,
 };
 
@@ -98,7 +98,7 @@ pub fn options(measure: Measure, threshold: f64) -> MatchOptions {
 /// Paths of a synthetic index of `size` terms in `dir`.
 fn index_paths(dir: &Path, size: usize) -> (PathBuf, PathBuf) {
     (
-        dir.join(format!("synthetic-{size}.smo")),
+        dir.join(format!("synthetic-{size}.mantis")),
         dir.join(format!("synthetic-{size}.sample.txt")),
     )
 }
@@ -223,7 +223,7 @@ fn counts(args: &Args) -> Result<Counts, String> {
 }
 
 /// Per-document milliseconds, group counts and groups.
-type Timed = (Vec<f64>, Vec<usize>, Vec<Vec<speed_metal_oxide::MatchGroup>>);
+type Timed = (Vec<f64>, Vec<usize>, Vec<Vec<mantis_extractor::MatchGroup>>);
 
 /// One timed pass of a matcher over documents: per-document milliseconds and the groups.
 fn timed(

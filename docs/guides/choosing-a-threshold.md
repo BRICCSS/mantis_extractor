@@ -1,6 +1,6 @@
 # Choosing a threshold
 
-Speed Metal Oxide matches a span to a vocabulary term when their trigram similarity reaches the threshold. The default is **Jaccard 0.9**. QuickUMLS, which Speed Metal Oxide follows in most other respects, defaults to 0.7.
+Mantis Extractor matches a span to a vocabulary term when their trigram similarity reaches the threshold. The default is **Jaccard 0.9**. QuickUMLS, which Mantis Extractor follows in most other respects, defaults to 0.7.
 
 ## Why the default is 0.9
 
@@ -16,7 +16,7 @@ At 0.7, the most frequent approximate matches in clinical notes are mostly false
 
 MedMentions shows the same pattern with gold annotations. At 0.7, exact precision is 5.8% for matches with similarity 0.7–0.8 and 11.8% for 0.8–0.9, against 27.7% for exact matches (all English sources, no type filter). Exact F1 on the test split is highest at 0.9 on every index and filter we ran, for example 27.8 against 24.7 at 0.7 with the st21pv types. With QuickUMLS's own entry order the gap is larger: 30.7 against 22.0.
 
-Higher thresholds are also faster: from 0.7 to 0.9, time per document fell 2.5–4.0× for Speed Metal Oxide. At 0.9, in spaCy pipelines over MedMentions abstracts with every English UMLS concept, this package's component was 24–25 times as fast as medspaCy's QuickUMLS component, and the whole pipelines were 2.7–2.8 times as fast ([results](../../tools/compare/results/spacy-m11.md)).
+Higher thresholds are also faster: from 0.7 to 0.9, time per document fell 2.5–4.0× for Mantis Extractor. At 0.9, in spaCy pipelines over MedMentions abstracts with every English UMLS concept, this package's component was 24–25 times as fast as medspaCy's QuickUMLS component, and the whole pipelines were 2.7–2.8 times as fast ([results](../../tools/compare/results/spacy-m11.md)).
 
 Details, counts and the method: [M10b notes](../notes/M10b-default-threshold.md), [MedMentions results](../../tools/accuracy/results/medmentions-umls-2026AB.md), [threshold speed results](../../tools/threshold-speed/results/m11/summary.md).
 
@@ -53,19 +53,19 @@ The threshold is set per source. Lower it when recall on misspellings and inflec
 matcher.match(text, threshold=0.7)  # Python, one call
 Source(vocabulary, threshold=0.7)  # Python, one source of an Extractor
 nlp.add_pipe(
-    "speed_metal_oxide", config={"sources": {"umls": {"index": "umls.smo", "threshold": 0.7}}}
+    "mantis_extractor", config={"sources": {"umls": {"index": "umls.mantis", "threshold": 0.7}}}
 )
 ```
 
 ```console
-speed-metal-oxide match --index umls.smo --threshold 0.7 --input notes/
+mantis-extractor match --index umls.mantis --threshold 0.7 --input notes/
 ```
 
 ```toml
 [[source]]
 type = "index"
-path = "umls.smo"
+path = "umls.mantis"
 threshold = 0.7
 ```
 
-When you compare with QuickUMLS at 0.9, expect a few extra matches from Speed Metal Oxide. At that threshold, QuickUMLS's retrieval rounding drops some candidates whose similarity is exactly 0.9, and Speed Metal Oxide keeps them ([D12 item 4](../decisions.md#d12-intentional-deviations-from-quickumls)). Over 1,000 MedMentions abstracts with every English UMLS concept, that came to 377 extra spans and 820 spans with extra concepts, out of about 133,000 match groups ([results](../../tools/compare/results/umls-2026AB-agreement-j0.9.md)).
+When you compare with QuickUMLS at 0.9, expect a few extra matches from Mantis Extractor. At that threshold, QuickUMLS's retrieval rounding drops some candidates whose similarity is exactly 0.9, and Mantis Extractor keeps them ([D12 item 4](../decisions.md#d12-intentional-deviations-from-quickumls)). Over 1,000 MedMentions abstracts with every English UMLS concept, that came to 377 extra spans and 820 spans with extra concepts, out of about 133,000 match groups ([results](../../tools/compare/results/umls-2026AB-agreement-j0.9.md)).

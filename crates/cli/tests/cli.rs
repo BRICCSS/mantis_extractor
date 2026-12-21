@@ -8,7 +8,7 @@ use tempfile::tempdir;
 
 #[test]
 fn version_flag_prints_core_version() {
-    let output = Command::new(env!("CARGO_BIN_EXE_speed-metal-oxide"))
+    let output = Command::new(env!("CARGO_BIN_EXE_mantis-extractor"))
         .arg("--version")
         .output()
         .expect("the CLI binary should run");
@@ -16,14 +16,14 @@ fn version_flag_prints_core_version() {
     let stdout = String::from_utf8(output.stdout).expect("output should be UTF-8");
     assert_eq!(
         stdout.trim(),
-        format!("speed-metal-oxide {}", speed_metal_oxide::VERSION)
+        format!("mantis-extractor {}", mantis_extractor::VERSION)
     );
 }
 
 fn match_command(input: &Path) -> Command {
     let fixtures =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../core/tests/fixtures/synthetic");
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_speed-metal-oxide"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_mantis-extractor"));
     cmd.arg("match")
         .arg("--mrconso")
         .arg(fixtures.join("MRCONSO.RRF"))
@@ -248,7 +248,7 @@ fn malformed_vocabulary_names_path_and_line() {
     let dir = tempdir().unwrap();
     let path = dir.path().join("broken.rrf");
     fs::write(&path, "C9000001|T901|||||\nprivate vocabulary").unwrap();
-    let result = Command::new(env!("CARGO_BIN_EXE_speed-metal-oxide"))
+    let result = Command::new(env!("CARGO_BIN_EXE_mantis-extractor"))
         .args(["match", "--mrconso"])
         .arg(
             Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -289,7 +289,7 @@ fn output_cannot_overwrite_vocabulary_or_stopwords() {
     fs::write(root.join("stopwords"), "of").unwrap();
     for name in ["mrconso", "mrsty", "stopwords"] {
         let before = fs::read(root.join(name)).unwrap();
-        let result = Command::new(env!("CARGO_BIN_EXE_speed-metal-oxide"))
+        let result = Command::new(env!("CARGO_BIN_EXE_mantis-extractor"))
             .current_dir(root)
             .args([
                 "match",
@@ -319,12 +319,12 @@ fn output_cannot_overwrite_vocabulary_or_stopwords() {
 #[test]
 fn threshold_default_is_the_cores() {
     // D12 item 6: the CLI flag takes its default from the core, not a literal.
-    let output = Command::new(env!("CARGO_BIN_EXE_speed-metal-oxide"))
+    let output = Command::new(env!("CARGO_BIN_EXE_mantis-extractor"))
         .args(["match", "--help"])
         .output()
         .expect("the CLI binary should run");
     let help = stdout(output);
-    let expected = format!("[default: {}]", speed_metal_oxide::DEFAULT_THRESHOLD);
+    let expected = format!("[default: {}]", mantis_extractor::DEFAULT_THRESHOLD);
     let line = help
         .lines()
         .skip_while(|line| !line.contains("--threshold"))

@@ -12,7 +12,7 @@
 //! - One category per concept (10% get two) from 127 made-up names `K001`-`K127`.
 //! - Concept IDs are `SYN` plus a number: clearly synthetic, never UMLS identifiers.
 
-use speed_metal_oxide::{BuildOptions, ConceptStore, ConceptStoreBuilder};
+use mantis_extractor::{BuildOptions, ConceptStore, ConceptStoreBuilder};
 
 /// SplitMix64: small, fast, deterministic on every platform.
 pub struct Rng(u64);

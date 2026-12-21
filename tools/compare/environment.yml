@@ -1,4 +1,4 @@
-name: smo-compare
+name: mantis-compare
 channels:
   - conda-forge
   - nodefaults

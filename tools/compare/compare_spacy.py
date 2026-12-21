@@ -1,4 +1,4 @@
-"""Compare medspaCy's QuickUMLS component with the speed_metal_oxide component (M6, step 15).
+"""Compare medspaCy's QuickUMLS component with the mantis_extractor component (M6, step 15).
 
 Both components run the M3 fixtures (data/documents.json) over en_core_web_sm tokens, in ents
 mode, with the same settings for every M3 configuration: QuickUMLS's stopwords (NLTK's English
@@ -30,7 +30,7 @@ from typing import Any
 
 HERE = Path(__file__).resolve().parent
 FIXTURE = HERE.parents[1] / "crates/core/tests/fixtures/synthetic"
-COMPONENTS = ("medspacy", "smo")
+COMPONENTS = ("medspacy", "mantis")
 
 Ent = tuple[int, int, str]
 
@@ -110,10 +110,10 @@ def build_index(kind: str, build: dict[str, Any], folder: Path) -> str:
         command = [sys.executable, "-m", "quickumls.install", "--language", build["language"]]
         subprocess.run([*command, *flags, str(FIXTURE), str(folder)], check=True)
         return str(folder)
-    import speed_metal_oxide  # noqa: PLC0415 - only the smo process imports it
+    import mantis_extractor  # noqa: PLC0415 - only the mantis process imports it
 
-    pointer = folder / "synthetic.smo"
-    speed_metal_oxide.build_index(
+    pointer = folder / "synthetic.mantis"
+    mantis_extractor.build_index(
         FIXTURE / "MRCONSO.RRF",
         FIXTURE / "MRSTY.RRF",
         pointer,
@@ -144,7 +144,7 @@ def run_component(kind: str, output: Path) -> None:
         index = build_index(kind, options["build"], Path(folder))
         for name, run in options["runs"].items():
             component = nlp.create_pipe(
-                "medspacy_quickumls" if kind == "medspacy" else "speed_metal_oxide",
+                "medspacy_quickumls" if kind == "medspacy" else "mantis_extractor",
                 config=component_config(kind, run, index, stopwords),
             )
             if kind == "medspacy" and component.quickumls._stopwords != set(stopwords):
@@ -175,7 +175,7 @@ def project(groups: list[list[dict[str, Any]]]) -> list[Ent]:
 
 def compare(output: Path, results: Path) -> None:
     found = {kind: json.loads((output / f"{kind}.json").read_text("utf-8")) for kind in COMPONENTS}
-    m3 = {"medspacy": read_raw("quickumls.json"), "smo": read_raw("rust.json")}
+    m3 = {"medspacy": read_raw("quickumls.json"), "mantis": read_raw("rust.json")}
     with gzip.open(HERE / "results/report.json.gz", "rt", encoding="utf-8") as file:
         report = json.load(file)
     totals: Counter[str] = Counter()
@@ -187,7 +187,7 @@ def compare(output: Path, results: Path) -> None:
         for document, quick_rows in documents.items():
             ents = {
                 "medspacy": quick_rows,
-                "smo": found["smo"][run][document],
+                "mantis": found["mantis"][run][document],
             }
             keys: dict[str, list[Ent]] = {
                 kind: sorted((s, e, label) for s, e, label, _ in rows)
@@ -201,13 +201,13 @@ def compare(output: Path, results: Path) -> None:
                 kind: {(s, e, label): score for s, e, label, score in rows}
                 for kind, rows in ents.items()
             }
-            shared = set(keys["medspacy"]) & set(keys["smo"])
+            shared = set(keys["medspacy"]) & set(keys["mantis"])
             totals["shared_ents"] += len(shared)
             for key in shared:
-                difference = abs(scores["medspacy"][key] - scores["smo"][key])
+                difference = abs(scores["medspacy"][key] - scores["mantis"][key])
                 max_score_difference = max(max_score_difference, difference)
             totals["documents"] += 1
-            if keys["medspacy"] == keys["smo"]:
+            if keys["medspacy"] == keys["mantis"]:
                 totals["equal_documents"] += 1
                 continue
             m3_labels = sorted(
@@ -232,7 +232,7 @@ def compare(output: Path, results: Path) -> None:
         "",
         f"{configurations} configurations on {totals['documents'] // configurations}"
         f" documents, both components in ents mode. medspaCy wrote {totals['medspacy_ents']:,}"
-        f" entities and speed_metal_oxide {totals['smo_ents']:,}; {totals['shared_ents']:,} have"
+        f" entities and mantis_extractor {totals['mantis_ents']:,}; {totals['shared_ents']:,} have"
         " the same offsets and label, with a maximum score difference of"
         f" {max_score_difference}. {totals['equal_documents']:,} of {totals['documents']:,}"
         " document runs give identical entities.",

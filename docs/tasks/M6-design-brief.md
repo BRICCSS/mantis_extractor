@@ -8,7 +8,7 @@
 - [reference/quickumls-behavior.md](../reference/quickumls-behavior.md): §5 (candidate spans and the token fields they use), §7 including "spaCy component"
 - [notes/M5-design-proposal.md](../notes/M5-design-proposal.md) §7 ("spaCy (M6) implications") and [notes/M5-several-sources.md](../notes/M5-several-sources.md): the `Extractor`, `Source`, `Vocabulary` API M6 builds on
 - [notes/performance-predictions.md](../notes/performance-predictions.md): P6–P9, which M6 is meant to test
-- The current Python package: `python/speed_metal_oxide/_core.pyi` and `crates/python/src/lib.rs`
+- The current Python package: `python/mantis_extractor/_core.pyi` and `crates/python/src/lib.rs`
 - medspaCy's QuickUMLS component, as the compatibility target: the `quickumls.spacy_component` module of the `medspacy-quickumls` package (version 3.2 is pinned in `tools/compare/environment.yml`), and medspaCy's own tests of it (`tests/quickumls/` in the medspaCy repository) for how users call it
 
 ## What this is
@@ -35,9 +35,9 @@ A **written design proposal only**. No code, no task file for M6 itself. The mai
    - Extension attributes: at least `similarity`, `categories` and `semtypes`, `concept_id`, `source` and `qualified_id`, plus a medspaCy-compatible match list if `umls_matches` is kept.
    - A group with several concepts for one span becomes several spans with the same offsets. Say how each output mode handles that.
    - Overlaps in ents mode: medspaCy keeps the first span added, so with M5's concatenated output the first source would silently win every conflict. M5's notes suggest defaulting to `cross_source="source_order"` in ents mode. Recommend a default and say what happens to entities already on the `Doc`.
-4. **Compatibility with medspaCy.** A table of the medspaCy QuickUMLS component's settings and extension attributes, each marked same, renamed, changed or dropped, with a short migration example. Call out anything that can't match, for example a QuickUMLS index path against a Speed Metal Oxide index path.
+4. **Compatibility with medspaCy.** A table of the medspaCy QuickUMLS component's settings and extension attributes, each marked same, renamed, changed or dropped, with a short migration example. Call out anything that can't match, for example a QuickUMLS index path against a Mantis Extractor index path.
 5. **Batches and performance.** `nlp.pipe` behavior and batching; releasing the GIL once per `Doc` or once per batch; `n_process`. Say how P6–P9 will be measured: one medspaCy pipeline with QuickUMLS and with the new component, on the same text, reporting the component's share of pipeline time.
-6. **Packaging and versions.** spaCy as an optional extra (for example `speed-metal-oxide[spacy]`) or a separate package; how the factory is registered (entry points or import side effects); whether medspaCy itself is needed; the supported spaCy versions (an open item in requirements.md); Python 3.11 as the floor.
+6. **Packaging and versions.** spaCy as an optional extra (for example `mantis-extractor[spacy]`) or a separate package; how the factory is registered (entry points or import side effects); whether medspaCy itself is needed; the supported spaCy versions (an open item in requirements.md); Python 3.11 as the floor.
 7. **Serialization and reloads.** What `nlp.to_disk` and `from_disk` save for the component: settings only, paths, or index files. How `Vocabulary.reload()` works for a pipeline that is running.
 8. **Testing.** How to test without large models (for example `spacy.blank("en")` with POS tags set by hand), equivalence with `Extractor.match` on the same tokens, and comparison against medspaCy's component on the M3 fixtures using the `tools/compare` environment.
 

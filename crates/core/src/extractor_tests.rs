@@ -781,7 +781,7 @@ fn a_source_takes_its_stored_name_unless_given_one() {
     let dir = tempfile::tempdir().unwrap();
     let mut builder = ConceptStoreBuilder::new(BuildOptions::default());
     builder.add_term("amber", "C9000001", true);
-    let pointer = dir.path().join("vocab.smo");
+    let pointer = dir.path().join("vocab.mantis");
     build_index(&builder.build(), &pointer, Some("stored")).unwrap();
     let vocabulary = Arc::new(Vocabulary::open(&pointer, false).unwrap());
     assert_eq!(vocabulary.source_name().as_deref(), Some("stored"));
@@ -935,7 +935,7 @@ fn a_shared_vocabulary_reloads_for_every_extractor_and_never_mixes_versions() {
     // snapshot at its start. Two sources share one vocabulary, so a call that mixed two
     // versions would report both concept IDs.
     let dir = tempfile::tempdir().unwrap();
-    let pointer = dir.path().join("vocab.smo");
+    let pointer = dir.path().join("vocab.mantis");
     let build = |concept: &str| {
         let mut builder = ConceptStoreBuilder::new(BuildOptions::default());
         builder.add_term("amber spindle", concept, true);
@@ -1072,7 +1072,7 @@ fn errors_contain_no_input_text() {
 
 /// One extractor with 1, 2 and 4 sources against the same number of separate matchers, on
 /// synthetic vocabularies. Run with:
-/// `cargo test --release -p speed-metal-oxide --lib -- --ignored --nocapture timing_sources`
+/// `cargo test --release -p mantis-extractor --lib -- --ignored --nocapture timing_sources`
 #[test]
 #[ignore = "timing; run in release mode for the M5 notes"]
 fn timing_sources() {

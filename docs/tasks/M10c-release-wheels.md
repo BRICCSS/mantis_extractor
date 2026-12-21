@@ -11,7 +11,7 @@
 
 ## Goal
 
-Colleagues in three research groups, at different organizations and on different networks, need to install Speed Metal Oxide from Python before it is on PyPI. Many of them use Windows, have no MSVC Build Tools and can't install anything that needs admin rights. They install from a prebuilt wheel, so they need no compiler.
+Colleagues in three research groups, at different organizations and on different networks, need to install Mantis Extractor from Python before it is on PyPI. Many of them use Windows, have no MSVC Build Tools and can't install anything that needs admin rights. They install from a prebuilt wheel, so they need no compiler.
 
 This task adds a GitHub Actions workflow that builds the R1.2 wheels and an sdist, and tests each wheel on its own platform. When the maintainer pushes a version tag, the workflow attaches the wheels and the sdist to a **draft** GitHub Release. The maintainer reviews the draft and publishes it. Users then run `pip install` on the wheel's URL, or on a downloaded file.
 
@@ -111,7 +111,7 @@ Agents can't push, so the workflow first runs when the maintainer pushes the bra
   2. After merging, run it by hand (`workflow_dispatch`): the artifacts appear.
   3. Push the first tag: a draft release appears with all the files.
 
-  Then, on a Windows machine with no Build Tools and no admin rights: make a per-user venv, install the wheel from the draft's files, and run `import speed_metal_oxide`.
+  Then, on a Windows machine with no Build Tools and no admin rights: make a per-user venv, install the wheel from the draft's files, and run `import mantis_extractor`.
 
 ## Allowed dependencies
 

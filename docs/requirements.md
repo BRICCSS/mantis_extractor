@@ -1,6 +1,6 @@
 # Requirements
 
-Requirements for **Speed Metal Oxide**. Items marked **Agreed** were confirmed by the maintainer in December 2026. Items still being decided are under **Open** at the end or in [decisions.md](decisions.md). Ideas parked for later are under **Backlog**.
+Requirements for **Mantis Extractor**. Items marked **Agreed** were confirmed by the maintainer in December 2026. Items still being decided are under **Open** at the end or in [decisions.md](decisions.md). Ideas parked for later are under **Backlog**.
 
 These are the source of truth for every contributor, human or agent. Agents must not change this file unless the maintainer asks them to.
 
@@ -8,7 +8,7 @@ These are the source of truth for every contributor, human or agent. Agents must
 
 ## R0. Project basics
 
-- **R0.1** Working name: **Speed Metal Oxide** (speed, heavy metal, and rust as iron oxide). It may still change. *(Agreed, provisional)*
+- **R0.1** Name: **Mantis Extractor**, after the mantis shrimp, which extracts its prey with a lightning-fast, powerful punch. Avoid acronyms for it. *(Agreed 2026-12-21)*
 - **R0.2** Repo: a private repo on the maintainer's own GitHub account for now. *(Agreed)*
 - **R0.3** License: MIT. *(Agreed)*
 - **R0.4** The README openly says the project is written with help from coding agents. *(Agreed)*

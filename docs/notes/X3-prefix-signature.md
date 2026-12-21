@@ -31,7 +31,7 @@ The decision for the maintainer is Question 1: whether this rule should stop the
 - **Machine:** Intel i9-12900K, 24 logical CPUs, 128 GB, Windows 11. Single-process timings are pinned to logical CPU 2 (a performance core).
 - **Index:** UMLS 2026AB, English, rebuilt with the start commit in 111 s: 8,463,997 terms, 143,217 trigrams, 341,988,166 postings, 1,988 MiB. `target/m10a` was only read (QuickUMLS's index).
 - **Builds:** `base` (start commit), `lookup` (Part A), `filter` (Part A and the experimental filter), `lookupb` (Part A's binary-search variant, for its comparison only), and `split` (the filter with timers, for the breakdown in Part B only). Every eval tool has the same release settings as the wheels (thin LTO, one codegen unit).
-- **Selecting a build:** each wheel is installed in its own folder, first on `PYTHONPATH`. A start-up guard in every Python process stops it with exit code 97 if `speed_metal_oxide` would come from any other folder.
+- **Selecting a build:** each wheel is installed in its own folder, first on `PYTHONPATH`. A start-up guard in every Python process stops it with exit code 97 if `mantis_extractor` would come from any other folder.
 - **Run rules:** one timed run at a time, each after a check of the CPU load, with a time limit and an alert at 1.5× its estimate. Log: `target/x3/status.log`.
 - **Preflight:** every step ran on 3–5 documents, with every build it uses. One cell was not completed: Overlap at 0.9 on a text of 15 abstracts, which takes minutes per text on full UMLS (315 s in M10b).
 
@@ -60,7 +60,7 @@ Time per abstract on 50 MedMentions abstracts, Jaccard, one pinned core. Each nu
 
 **No, by the task's rule.** Every number is in [tools/retrieval-eval/results/x3.md](../../tools/retrieval-eval/results/x3.md). The code is [x3-prefix-signature.patch](../../tools/retrieval-eval/x3-prefix-signature.patch), which includes Part A. Nothing from Part B is in the repository's `crates/` or `python/`.
 
-**How it is built.** The filter data is a separate memory-mapped file beside the index, tied to it by checksum and length. `SMO_X3_FILTER=<tag>` selects it. Each index has its own, and without the variable matching uses CPMerge.
+**How it is built.** The filter data is a separate memory-mapped file beside the index, tied to it by checksum and length. `MANTIS_EXTRACTOR_X3_FILTER=<tag>` selects it. Each index has its own, and without the variable matching uses CPMerge.
 
 1. **Exactness: no difference found.** Oracle tests on synthetic vocabularies cover the four measures, floors 0.3, 0.7, 0.8 and 0.9, and every variant, with thresholds exactly at attainable scores and at the next representable value on each side. On UMLS, every timed comparison also gave the same digest as base.
 2. **Full check from term text: kept.** It is as fast as stored lists (within 3% in every cell) and the file is 1,369 MiB smaller.
@@ -129,7 +129,7 @@ X1's scaling sample (10,000 discharge summaries and 20,000 radiology reports) at
 
 ### C3: MedMentions accuracy
 
-M7's seven Speed Metal Oxide configurations at Jaccard 0.7, 0.8, 0.9 and 1.0, all 4,392 documents, with the filter build (28 runs, 21 min). `base` ran on the first 400 documents.
+M7's seven Mantis Extractor configurations at Jaccard 0.7, 0.8, 0.9 and 1.0, all 4,392 documents, with the filter build (28 runs, 21 min). `base` ran on the first 400 documents.
 
 - **Accuracy is unchanged.** Every match group in every document is the same as in the saved CPMerge runs: M7's for `--compat`, and M7a-B's (made with today's entry order) for the other configurations. So every score is the same too. The filter also equals `base` on the 400 documents in all 28 runs.
 - **M7's published table shows lower scores** for the default options at 0.7 to 0.9, because it predates `rank_by_similarity`. That isn't an effect of the filter.
@@ -205,7 +205,7 @@ All 2,653,149 notes at Jaccard 0.9 in medspaCy's pipeline, 24 workers, filter bu
 
 ## Deviations
 
-- **UMLS folder:** `SMO_UMLS_DIR` isn't set, so the folder named in `tools/retrieval-eval/README.md` was passed directly.
+- **UMLS folder:** `MANTIS_EXTRACTOR_UMLS_DIR` isn't set, so the folder named in `tools/retrieval-eval/README.md` was passed directly.
 - **Checking the build:** done by a start-up guard (`sitecustomize`) instead of a change to each tool.
 - **Two extra builds,** `lookupb` and `split`, as described in Setup. No reported speed uses `split`.
 - **MIMIC with several workers:** `run.py` runs X2's cells on a single worker only. The first runs used X1's probe sample, which contains them. Because the verdict depended on it, the exact cells were then run through a small script under `target/x3/`. The verdict uses the exact cells.

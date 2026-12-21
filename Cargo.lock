@@ -226,6 +226,42 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
+name = "mantis-extractor"
+version = "0.0.3"
+dependencies = [
+ "crc32fast",
+ "csv",
+ "deunicode",
+ "memmap2",
+ "serde",
+ "tempfile",
+ "thiserror",
+ "toml",
+ "unicode-normalization",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "mantis-extractor-cli"
+version = "0.0.3"
+dependencies = [
+ "clap",
+ "mantis-extractor",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
+name = "mantis-extractor-python"
+version = "0.0.3"
+dependencies = [
+ "mantis-extractor",
+ "pyo3",
+]
+
+[[package]]
 name = "memchr"
 version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -408,42 +444,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9c187e0a369471c550af028cba56d4f4fa2a489ad28151ae95a4d340a2a8b782"
 dependencies = [
  "serde_core",
-]
-
-[[package]]
-name = "speed-metal-oxide"
-version = "0.0.3"
-dependencies = [
- "crc32fast",
- "csv",
- "deunicode",
- "memmap2",
- "serde",
- "tempfile",
- "thiserror",
- "toml",
- "unicode-normalization",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "speed-metal-oxide-cli"
-version = "0.0.3"
-dependencies = [
- "clap",
- "serde",
- "serde_json",
- "speed-metal-oxide",
- "tempfile",
- "toml",
-]
-
-[[package]]
-name = "speed-metal-oxide-python"
-version = "0.0.3"
-dependencies = [
- "pyo3",
- "speed-metal-oxide",
 ]
 
 [[package]]

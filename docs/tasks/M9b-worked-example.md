@@ -48,7 +48,7 @@ All in `docs/examples/geonames/`, plus the two example tests.
    - `accepted_categories` keeps only places with the given categories. Show it twice: the CLI flag (`--accepted-categories code:PPLC` keeps capitals) and the config key (`accepted_categories = ["code:PPLC"]`, or a country such as `["FR"]`).
    - Mention a smaller file (`cities15000.txt`) or `keep_if` as the other ways to keep only some places.
 5. **What a match means.** Add a short section before "Your own files":
-   - A match means that the text contains a GeoNames name. Speed Metal Oxide doesn't decide whether the words refer to a place, or which of the places with that name is meant.
+   - A match means that the text contains a GeoNames name. Mantis Extractor doesn't decide whether the words refer to a place, or which of the places with that name is meant.
    - Many GeoNames names are also common words, personal names or parts of eponyms. In clinical text, "The", "Most" and "Data" match places. So do "Lund" (the Lund and Browder burn chart) and "Kawasaki" (mostly Kawasaki disease).
    - Filtering and disambiguation are up to the user: `accepted_categories`, a smaller file, a list of names to drop, or a later step in their own pipeline.
 

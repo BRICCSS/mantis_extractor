@@ -14,7 +14,7 @@
 
 ## Goal
 
-Score Speed Metal Oxide and QuickUMLS against MedMentions' gold annotations on the current UMLS release, with the same vocabulary, settings and tokens for both (R5.3, D6). Report accuracy three ways (D6) and the speed of the same runs. This gives the first release its MedMentions benchmark, run locally. Running it in GitHub Actions (R5.6) is a separate task once the maintainer decides how (see the end of this file).
+Score Mantis Extractor and QuickUMLS against MedMentions' gold annotations on the current UMLS release, with the same vocabulary, settings and tokens for both (R5.3, D6). Report accuracy three ways (D6) and the speed of the same runs. This gives the first release its MedMentions benchmark, run locally. Running it in GitHub Actions (R5.6) is a separate task once the maintainer decides how (see the end of this file).
 
 This is measurement only. It changes no library code.
 
@@ -22,9 +22,9 @@ This is measurement only. It changes no library code.
 
 - **UMLS stays on the maintainer's machine** (D5). Mapped gold files, match outputs, CUI lists and anything else holding UMLS strings or real CUIs go in git-ignored folders (`target/m7/` or `tools/accuracy/data/`). Nothing from UMLS is committed.
 - **Aggregate numbers only** in committed results and the notes file (R12): counts, percentages, times. No document text, matched strings, CUIs or TUIs. Refer to semantic types by name group ("the 21 st21pv types"), not by code, so `check_no_umls.py` passes unchanged.
-- **Use M10a's builds** (`target/m10a/smo/umls-2026AB.smo` and `target/m10a/quickumls-index/`) unless the questions below call for another build. Don't rebuild what is already there. Rebuild the Speed Metal Oxide wheel from the current `main` (after the retrieval tuning) and record the commit; the index format is unchanged.
-- `SMO_UMLS_DIR` names the UMLS folder (2026AB, `D:\temp_umls\2026AB\META`). If it isn't set, stop and write the question.
-- **Every long-running loop has a time limit and progress output from the start** (M10a's lesson). From M10a's per-abstract times, a full 4,392-document run at Jaccard 0.7 should take about 25 minutes for QuickUMLS and 10 for Speed Metal Oxide; stop and report if a step is heading past 4 hours.
+- **Use M10a's builds** (`target/m10a/mantis/umls-2026AB.mantis` and `target/m10a/quickumls-index/`) unless the questions below call for another build. Don't rebuild what is already there. Rebuild the Mantis Extractor wheel from the current `main` (after the retrieval tuning) and record the commit; the index format is unchanged.
+- `MANTIS_EXTRACTOR_UMLS_DIR` names the UMLS folder (2026AB, `D:\temp_umls\2026AB\META`). If it isn't set, stop and write the question.
+- **Every long-running loop has a time limit and progress output from the start** (M10a's lesson). From M10a's per-abstract times, a full 4,392-document run at Jaccard 0.7 should take about 25 minutes for QuickUMLS and 10 for Mantis Extractor; stop and report if a step is heading past 4 hours.
 
 ## Steps
 
@@ -41,9 +41,9 @@ Write the mapped gold under `tools/accuracy/data/` and report, for each annotati
 
 **2. Semantic-type filter.** The st21pv runs use `accepted_semtypes` with the 21 types and their descendants, computed as in step 1, for both engines. The `full` runs use no filter.
 
-**3. Run both engines** (`tools/accuracy/run.py`, in the `smo-compare` environment, one thread)
+**3. Run both engines** (`tools/accuracy/run.py`, in the `mantis-compare` environment, one thread)
 - **Text:** every document, title and abstract joined by one space as `pubtator.py` builds them. Scores are reported for the official test split and for all 4,392 documents.
-- **Tokens:** both engines match the same `en_core_web_sm` tokens, as `agreement_umls.py` does, so tokenization isn't a difference between them. Also run Speed Metal Oxide with its built-in tokenizer and its defaults, as the line a user gets out of the box.
+- **Tokens:** both engines match the same `en_core_web_sm` tokens, as `agreement_umls.py` does, so tokenization isn't a difference between them. Also run Mantis Extractor with its built-in tokenizer and its defaults, as the line a user gets out of the box.
 - **Settings:** Jaccard at 0.7, 0.8, 0.9 and 1.0; window 5; best match on; QuickUMLS's stopwords; overlap criteria `score`; QuickUMLS's defaults otherwise. Lowercase as built (on). Each engine runs in its own process and saves its matches under `target/m7/` (git-ignored).
 - **What counts as a prediction:** for each match group, the concepts its best entries name. Say in the notes exactly which entries are kept (the top entry only, or every entry tied for the best similarity) and use the same rule for both engines.
 - **Offsets:** check on `tools/medmentions/tests/sample_pubtator.txt` and a handful of real documents that predicted offsets and gold offsets use the same unit (Python string indices), before scoring.
@@ -74,7 +74,7 @@ Gold mentions that step 1 set aside are removed from the gold before scoring, an
 
 ## Allowed dependencies
 
-None new. The existing `smo-compare` environment, `tools/medmentions` and `tools/compare`. Scripts in `tools/accuracy/` use the Python standard library, plus spaCy and QuickUMLS where they run inside `smo-compare`.
+None new. The existing `mantis-compare` environment, `tools/medmentions` and `tools/compare`. Scripts in `tools/accuracy/` use the Python standard library, plus spaCy and QuickUMLS where they run inside `mantis-compare`.
 
 ## Boundaries with M9
 
@@ -130,7 +130,7 @@ M7's scripts should take every path from arguments or environment variables, so 
 
 ## Questions for the maintainer (before assigning)
 
-1. **Source vocabularies.** MedMentions' st21pv set was built from 18 source vocabularies; M10a's indexes hold every English source. Score st21pv against M10a's indexes only, or also against a second pair of builds limited to those 18 sources (a filtered MRCONSO for QuickUMLS's installer, about 17 more minutes and 4.6 GB, and a mapping with `keep_if` on `SAB` for Speed Metal Oxide)? Some of the 18 may have been renamed or retired since 2017 (NDFRT, for one); the agent would report which are missing. Suggested: both, since the 18-source build is how st21pv's concepts were defined, and the all-source build is what users run.
+1. **Source vocabularies.** MedMentions' st21pv set was built from 18 source vocabularies; M10a's indexes hold every English source. Score st21pv against M10a's indexes only, or also against a second pair of builds limited to those 18 sources (a filtered MRCONSO for QuickUMLS's installer, about 17 more minutes and 4.6 GB, and a mapping with `keep_if` on `SAB` for Mantis Extractor)? Some of the 18 may have been renamed or retired since 2017 (NDFRT, for one); the agent would report which are missing. Suggested: both, since the 18-source build is how st21pv's concepts were defined, and the all-source build is what users run.
 2. **Which entries count as predictions** (step 3): the top entry of each group only, or every entry tied for the best similarity? Suggested: the top entry only, as a user of either engine with best match would read it, with the tied-entries count reported.
 3. **Mapping loss limit** (step 1): what share of set-aside gold mentions should stop the run for review? Suggested: 5% of the st21pv mentions.
-4. **Thresholds:** Jaccard 0.7–1.0 only, or also Cosine and Dice at 0.7? M10a found them 4.3× (Speed Metal Oxide) and 5.5× (QuickUMLS) slower per abstract than Jaccard 0.7. On all 4,392 documents that is roughly 2 hours per measure for QuickUMLS and 40 minutes for Speed Metal Oxide, against about 25 and 10 minutes at Jaccard 0.7. Suggested: Jaccard only, with Cosine and Dice on the test split if wanted.
+4. **Thresholds:** Jaccard 0.7–1.0 only, or also Cosine and Dice at 0.7? M10a found them 4.3× (Mantis Extractor) and 5.5× (QuickUMLS) slower per abstract than Jaccard 0.7. On all 4,392 documents that is roughly 2 hours per measure for QuickUMLS and 40 minutes for Mantis Extractor, against about 25 and 10 minutes at Jaccard 0.7. Suggested: Jaccard only, with Cosine and Dice on the test split if wanted.

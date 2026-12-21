@@ -40,7 +40,7 @@ impl std::str::FromStr for OverlappingCriteria {
 /// The default retrieval threshold of [`MatchOptions`] and
 /// [`SourceOptions`](crate::SourceOptions), and of every interface built on them.
 ///
-/// QuickUMLS's default is 0.7. Speed Metal Oxide starts higher, because at 0.7 the most
+/// QuickUMLS's default is 0.7. Mantis Extractor starts higher, because at 0.7 the most
 /// frequent approximate matches in clinical notes are mostly false positives (D12 item 6).
 /// Pass 0.7 explicitly to reproduce QuickUMLS.
 pub const DEFAULT_THRESHOLD: f64 = 0.9;
@@ -347,7 +347,8 @@ mod tests {
 
     #[test]
     fn rank_by_similarity_is_on_by_default() {
-        // D12 item 5: SMO orders entries by similarity first unless the caller opts out.
+        // D12 item 5: Mantis Extractor orders entries by similarity first unless the
+        // caller opts out.
         assert!(MatchOptions::default().rank_by_similarity);
         assert!(crate::SourceOptions::default().rank_by_similarity);
     }

@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use speed_metal_oxide::{
+use mantis_extractor::{
     BuildOptions, CallOptions, ConceptStore, ConceptStoreBuilder, Extractor, IndexError,
     IndexOptions, MatchOptions, Matcher, Measure, OverlappingCriteria, RetrievalAlgorithm, Source,
     SpanRules, Vocabulary, build_index, build_index_with, check_source_name, collect_stopwords,
@@ -202,7 +202,7 @@ fn data_files(dir: &Path) -> Vec<String> {
     let mut names: Vec<String> = fs::read_dir(dir)
         .unwrap()
         .map(|e| e.unwrap().file_name().into_string().unwrap())
-        .filter(|name| name.ends_with(".smod"))
+        .filter(|name| name.ends_with(".mantisdata"))
         .collect();
     names.sort();
     names
@@ -235,7 +235,7 @@ fn opened_index_matches_in_memory_path() {
         },
     ];
     for (i, build) in builds.iter().enumerate() {
-        let pointer = dir.path().join(format!("fixture{i}.smo"));
+        let pointer = dir.path().join(format!("fixture{i}.mantis"));
         let info = build_index(&fixture(build.clone()), &pointer, Some("synthetic")).unwrap();
         assert_eq!(&info.build_options, build);
         let memory = Matcher::new(fixture(build.clone())).unwrap();
@@ -254,7 +254,7 @@ fn opened_index_matches_in_memory_path() {
             ..Default::default()
         };
         let (store, texts) = generated(seed, size, build.clone());
-        let pointer = dir.path().join(format!("generated{seed}.smo"));
+        let pointer = dir.path().join(format!("generated{seed}.mantis"));
         build_index(&store, &pointer, None).unwrap();
         let memory = Matcher::new(generated(seed, size, build).0).unwrap();
         let (c, g) = assert_same(&memory, &Matcher::open(&pointer, false).unwrap(), &texts);
@@ -277,9 +277,10 @@ fn filter_data_changes_no_results() {
             _ => generated(seed, size, BuildOptions::default()),
         };
         let (store, texts) = vocabulary();
-        let pointer = dir.path().join(format!("plain{seed}.smo"));
+        let pointer = dir.path().join(format!("plain{seed}.mantis"));
         let plain = build_index_with(&store, &pointer, None, &WITHOUT_FILTER).unwrap();
-        let filtered = build_index(&store, &dir.path().join(format!("{seed}.smo")), None).unwrap();
+        let filtered =
+            build_index(&store, &dir.path().join(format!("{seed}.mantis")), None).unwrap();
         assert!(filtered.prefix_filter && !plain.prefix_filter);
         assert!(filtered.file_size > plain.file_size);
         assert_eq!(read_index_info(&pointer).unwrap(), plain);
@@ -304,7 +305,7 @@ fn filtered_and_plain_indexes_mix_and_reload() {
     // M11: the choice belongs to each index. Sources of both kinds work in one extractor, and a
     // reload can go from one kind to the other.
     let dir = tempdir().unwrap();
-    let pointer = dir.path().join("vocab.smo");
+    let pointer = dir.path().join("vocab.mantis");
     let (store, texts) = generated(6, 2000, BuildOptions::default());
     let open = |options: &IndexOptions| {
         build_index_with(&store, &pointer, None, options).unwrap();
@@ -353,22 +354,22 @@ fn builds_are_deterministic_and_the_layout_is_pinned() {
     let dir = tempdir().unwrap();
     let first = build_index(
         &fixture(Default::default()),
-        &dir.path().join("a.smo"),
+        &dir.path().join("a.mantis"),
         None,
     )
     .unwrap()
     .data_file;
     let second = build_index(
         &fixture(Default::default()),
-        &dir.path().join("b.smo"),
+        &dir.path().join("b.mantis"),
         None,
     )
     .unwrap()
     .data_file;
     assert_eq!(fs::read(&first).unwrap(), fs::read(&second).unwrap());
     let (store, _) = generated(5, 2000, Default::default());
-    let third = build_index(&store, &dir.path().join("c.smo"), Some("x")).unwrap();
-    let fourth = build_index(&store, &dir.path().join("c.smo"), Some("x")).unwrap();
+    let third = build_index(&store, &dir.path().join("c.mantis"), Some("x")).unwrap();
+    let fourth = build_index(&store, &dir.path().join("c.mantis"), Some("x")).unwrap();
     assert_ne!(third.data_file, fourth.data_file);
     assert_eq!(
         fs::read(&third.data_file).unwrap(),
@@ -381,7 +382,7 @@ fn builds_are_deterministic_and_the_layout_is_pinned() {
     );
     let plain = build_index_with(
         &fixture(Default::default()),
-        &dir.path().join("d.smo"),
+        &dir.path().join("d.mantis"),
         None,
         &WITHOUT_FILTER,
     )
@@ -397,7 +398,7 @@ fn builds_are_deterministic_and_the_layout_is_pinned() {
 #[test]
 fn info_reads_the_header() {
     let dir = tempdir().unwrap();
-    let pointer = dir.path().join("vocab.smo");
+    let pointer = dir.path().join("vocab.mantis");
     let build = BuildOptions {
         lowercase: true,
         ..Default::default()
@@ -405,7 +406,7 @@ fn info_reads_the_header() {
     let built = build_index(&fixture(build.clone()), &pointer, Some("synthetic")).unwrap();
     let info = read_index_info(&pointer).unwrap();
     assert_eq!(info, built);
-    assert_eq!(info.version, speed_metal_oxide::VERSION);
+    assert_eq!(info.version, mantis_extractor::VERSION);
     assert_eq!(info.build_options, build);
     assert_eq!(info.source_name.as_deref(), Some("synthetic"));
     let store = fixture(build);
@@ -433,10 +434,10 @@ fn concept_found(matcher: &Matcher) -> String {
 fn rebuild_swaps_and_reload_picks_it_up() {
     // R2.11 and D4 policy 3: open readers keep the old build until they reload.
     let dir = tempdir().unwrap();
-    let pointer = dir.path().join("vocab.smo");
-    fs::write(dir.path().join("vocab.smo.notes.smod"), "not ours").unwrap();
+    let pointer = dir.path().join("vocab.mantis");
+    fs::write(dir.path().join("vocab.mantis.notes.mantisdata"), "not ours").unwrap();
     fs::write(
-        dir.path().join("other.smo.0000000000000001.smod"),
+        dir.path().join("other.mantis.0000000000000001.mantisdata"),
         "not ours",
     )
     .unwrap();
@@ -468,7 +469,7 @@ fn rebuild_swaps_and_reload_picks_it_up() {
     assert!(!first.reload().unwrap());
 
     // Both data files stay after the second build: v1 is the one v2 replaced.
-    let name = |info: &speed_metal_oxide::IndexInfo| {
+    let name = |info: &mantis_extractor::IndexInfo| {
         info.data_file
             .file_name()
             .unwrap()
@@ -479,8 +480,8 @@ fn rebuild_swaps_and_reload_picks_it_up() {
     let mut expected = vec![
         name(&v1),
         name(&v2),
-        "other.smo.0000000000000001.smod".to_owned(),
-        "vocab.smo.notes.smod".to_owned(),
+        "other.mantis.0000000000000001.mantisdata".to_owned(),
+        "vocab.mantis.notes.mantisdata".to_owned(),
     ];
     expected.sort();
     assert_eq!(data_files(dir.path()), expected);
@@ -492,8 +493,8 @@ fn rebuild_swaps_and_reload_picks_it_up() {
     let mut expected = vec![
         name(&v2),
         name(&v3),
-        "other.smo.0000000000000001.smod".to_owned(),
-        "vocab.smo.notes.smod".to_owned(),
+        "other.mantis.0000000000000001.mantisdata".to_owned(),
+        "vocab.mantis.notes.mantisdata".to_owned(),
     ];
     expected.sort();
     assert_eq!(data_files(dir.path()), expected);
@@ -517,7 +518,7 @@ fn builds_never_replace_other_files() {
     assert!(error.to_string().contains("MRCONSO.RRF"));
     assert_eq!(fs::read(&vocabulary).unwrap(), CONSO);
 
-    let pointer = dir.path().join("vocab.smo");
+    let pointer = dir.path().join("vocab.mantis");
     let info = build_index(&tiny("C9000001"), &pointer, None).unwrap();
     let error = build_index(&tiny("C9000002"), &info.data_file, None).unwrap_err();
     assert!(matches!(error, IndexError::NotPointer { .. }), "{error}");
@@ -526,7 +527,7 @@ fn builds_never_replace_other_files() {
     assert_eq!(data_files(dir.path()).len(), 1);
 
     // A malformed pointer file of ours may be replaced.
-    fs::write(&pointer, "speed-metal-oxide index pointer 1\ngarbage\n").unwrap();
+    fs::write(&pointer, "mantis-extractor index pointer 1\ngarbage\n").unwrap();
     build_index(&tiny("C9000002"), &pointer, None).unwrap();
     assert_eq!(
         concept_found(&Matcher::open(&pointer, false).unwrap()),
@@ -545,7 +546,7 @@ fn flip_body_byte(path: &Path) {
 fn validate_once_then_trust() {
     // D4 policy 1: a matching record means a trusted open; anything else is checked in full.
     let dir = tempdir().unwrap();
-    let pointer = dir.path().join("vocab.smo");
+    let pointer = dir.path().join("vocab.mantis");
     let built = build_index(&fixture(Default::default()), &pointer, Some("s")).unwrap();
     let pointer_text = fs::read_to_string(&pointer).unwrap();
     assert!(pointer_text.contains("\nsize ") && pointer_text.contains("\ncrc32 "));
@@ -555,15 +556,15 @@ fn validate_once_then_trust() {
     // A copied or downloaded data file: validate it once, with a pointer to record it.
     let copies = dir.path().join("copies");
     fs::create_dir(&copies).unwrap();
-    let copy = copies.join("downloaded.smod");
+    let copy = copies.join("downloaded.mantisdata");
     fs::copy(&built.data_file, &copy).unwrap();
-    let copy_pointer = copies.join("downloaded.smo");
+    let copy_pointer = copies.join("downloaded.mantis");
     let info = validate_index(&copy, Some(&copy_pointer)).unwrap();
     assert_eq!(info.data_file, copy);
     assert!(
         fs::read_to_string(&copy_pointer)
             .unwrap()
-            .contains("\ndata downloaded.smod\n")
+            .contains("\ndata downloaded.mantisdata\n")
     );
     let memory = Matcher::new(fixture(Default::default())).unwrap();
     assert_same(
@@ -573,7 +574,7 @@ fn validate_once_then_trust() {
     );
 
     // A pointer in another folder names the data file by absolute path.
-    let elsewhere = dir.path().join("elsewhere.smo");
+    let elsewhere = dir.path().join("elsewhere.mantis");
     validate_index(&copy, Some(&elsewhere)).unwrap();
     Matcher::open(&elsewhere, false).unwrap();
 
@@ -588,14 +589,17 @@ fn validate_once_then_trust() {
     ] {
         assert!(matches!(error, IndexError::Damaged { .. }), "{error}");
         assert!(!error.is_io());
-        assert!(error.to_string().contains("downloaded.smod"), "{error}");
+        assert!(
+            error.to_string().contains("downloaded.mantisdata"),
+            "{error}"
+        );
     }
 
     // A pointer without a record is checked in full on every open, until validated.
-    let hand_written = copies.join("hand.smo");
+    let hand_written = copies.join("hand.mantis");
     fs::write(
         &hand_written,
-        "speed-metal-oxide index pointer 1\ndata downloaded.smod\n",
+        "mantis-extractor index pointer 1\ndata downloaded.mantisdata\n",
     )
     .unwrap();
     assert!(Matcher::open(&hand_written, false).is_err());
@@ -612,21 +616,21 @@ fn validate_once_then_trust() {
 #[test]
 fn errors_name_files_and_never_vocabulary() {
     let dir = tempdir().unwrap();
-    let missing = dir.path().join("missing.smo");
+    let missing = dir.path().join("missing.mantis");
     let error = Matcher::open(&missing, false).err().unwrap();
-    assert!(error.is_io() && error.to_string().contains("missing.smo"));
+    assert!(error.is_io() && error.to_string().contains("missing.mantis"));
     let text = dir.path().join("notes.txt");
     fs::write(&text, "private vocabulary term").unwrap();
     let error = Matcher::open(&text, false).err().unwrap();
     assert!(matches!(error, IndexError::NotIndex { .. }), "{error}");
     // The whole planted text, not one word: macOS temp paths start with /private.
     assert!(!error.to_string().contains("private vocabulary term"));
-    let empty = dir.path().join("empty.smod");
+    let empty = dir.path().join("empty.mantisdata");
     fs::write(&empty, "").unwrap();
     assert!(Matcher::open(&empty, false).is_err());
 
     // A pointer whose data file is gone.
-    let pointer = dir.path().join("vocab.smo");
+    let pointer = dir.path().join("vocab.mantis");
     let info = build_index(&fixture(Default::default()), &pointer, None).unwrap();
     let error = validate_index(&pointer, Some(&text)).unwrap_err();
     assert!(matches!(error, IndexError::NotPointer { .. }), "{error}");
@@ -646,7 +650,7 @@ fn sources_and_paths_can_be_anywhere() {
     let dir = tempdir().unwrap();
     let nested: PathBuf = dir.path().join("a b").join("é");
     fs::create_dir_all(&nested).unwrap();
-    let pointer = nested.join("index with spaces.smo");
+    let pointer = nested.join("index with spaces.mantis");
     build_index(&tiny("C9000001"), &pointer, None).unwrap();
     let opened = Matcher::open(&pointer, false).unwrap();
     assert_eq!(concept_found(&opened), "C9000001");
@@ -657,7 +661,7 @@ fn builds_store_only_valid_source_names() {
     // Review of M5, finding 1: an index stores only a name an extractor accepts (A-Z, a-z,
     // 0-9, '_', '-', '.'), and a build with any other name writes nothing.
     let dir = tempfile::tempdir().unwrap();
-    let pointer = dir.path().join("vocab.smo");
+    let pointer = dir.path().join("vocab.mantis");
     for bad in ["", "UMLS 2025AA", "umls:2025", "é", "a/b"] {
         let error =
             build_index(&fixture(BuildOptions::default()), &pointer, Some(bad)).unwrap_err();

@@ -3,7 +3,7 @@ requires = ["maturin>=1.16,<2"]
 build-backend = "maturin"
 
 [project]
-name = "speed-metal-oxide"
+name = "mantis-extractor"
 description = "Fast concept extraction from text, inspired by QuickUMLS and SimString"
 readme = "README.md"
 license = "MIT"
@@ -25,9 +25,9 @@ classifiers = [
 [project.optional-dependencies]
 spacy = ["spacy>=3.8.13,<4"]
 
-# Lets nlp.add_pipe("speed_metal_oxide") find the component without an import.
+# Lets nlp.add_pipe("mantis_extractor") find the component without an import.
 [project.entry-points.spacy_factories]
-speed_metal_oxide = "speed_metal_oxide.spacy_component:make_component"
+mantis_extractor = "mantis_extractor.spacy_component:make_component"
 
 [dependency-groups]
 dev = [
@@ -42,7 +42,7 @@ dev = [
 [tool.maturin]
 manifest-path = "crates/python/Cargo.toml"
 python-source = "python"
-module-name = "speed_metal_oxide._core"
+module-name = "mantis_extractor._core"
 bindings = "pyo3"
 
 [tool.uv]

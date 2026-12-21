@@ -1,11 +1,11 @@
 # Published MedMentions results, as context for M7
 
-This file collects accuracy results that others have published on MedMentions. It shows where the M7 scores of Speed Metal Oxide and QuickUMLS sit ([medmentions-umls-2026AB.md](medmentions-umls-2026AB.md)). Every number below was checked against the paper itself on 2026-12-11. Numbers are quoted as printed: some papers give fractions (0.453), others percentages (45.3).
+This file collects accuracy results that others have published on MedMentions. It shows where the M7 scores of Mantis Extractor and QuickUMLS sit ([medmentions-umls-2026AB.md](medmentions-umls-2026AB.md)). Every number below was checked against the paper itself on 2026-12-11. Numbers are quoted as printed: some papers give fractions (0.453), others percentages (45.3).
 
 ## Read this first
 
-- **Trained systems score far higher.** Speed Metal Oxide and QuickUMLS are dictionary matchers with no training. Most systems below are trained on MedMentions' training split, build on pretrained BERT encoders, or both, and they score far above any dictionary matcher. Speed Metal Oxide doesn't compete with them on accuracy. The case for it is speed, no training, any vocabulary, and accuracy that matches QuickUMLS's. Only that last claim is something these results can speak to.
-- **Different UMLS releases.** MedMentions was annotated against UMLS 2017AA, and every published result here uses 2017AA or 2018AB, or doesn't say. M7 used 2026AB, with the gold CUIs mapped forward and the unmappable 0.34% (full) or 1.08% (st21pv) of mentions set aside. So M7's absolute scores aren't directly comparable with any number here. Only the comparison between the two engines within M7 is like for like. Using a current release is deliberate: users of Speed Metal Oxide will match against a current UMLS, so M7 measures that setting instead of reproducing the 2017AA one.
+- **Trained systems score far higher.** Mantis Extractor and QuickUMLS are dictionary matchers with no training. Most systems below are trained on MedMentions' training split, build on pretrained BERT encoders, or both, and they score far above any dictionary matcher. Mantis Extractor doesn't compete with them on accuracy. The case for it is speed, no training, any vocabulary, and accuracy that matches QuickUMLS's. Only that last claim is something these results can speak to.
+- **Different UMLS releases.** MedMentions was annotated against UMLS 2017AA, and every published result here uses 2017AA or 2018AB, or doesn't say. M7 used 2026AB, with the gold CUIs mapped forward and the unmappable 0.34% (full) or 1.08% (st21pv) of mentions set aside. So M7's absolute scores aren't directly comparable with any number here. Only the comparison between the two engines within M7 is like for like. Using a current release is deliberate: users of Mantis Extractor will match against a current UMLS, so M7 measures that setting instead of reproducing the 2017AA one.
 - **Different measurements.** Papers measure different things: detection and linking together, linking with the gold mention spans given, or detection alone. They also differ in match rule (exact span, overlap, document level), in averaging, in annotation set (`full` or `st21pv`) and in split. The tables below group results by what was measured, and numbers from different tables must not be ranked against each other. Even within one table, the systems weren't run in the same setup unless one paper ran them all.
 - **Settings matter for dictionary matchers.** The papers that ran QuickUMLS give no settings, or only "default" ones, and none says which UMLS sources it indexed. In M7, these settings move QuickUMLS's exact F1 on st21pv by more than 10 points (22.4 to 33.1 with the threshold alone). M7's own settings also differ from those runs, deliberately. It reports Jaccard 0.7 to 1.0, window 5 and QuickUMLS's stopwords. For st21pv it accepts the 21 st21pv types and their descendants, not QuickUMLS's built-in type list, and for `full` it uses no type filter. M7 doesn't try to reproduce any paper's setup.
 
@@ -30,16 +30,16 @@ A prediction counts only if its span and its CUI both match a gold mention. This
 | M7 run | Index | Jaccard | P | R | F1 |
 |---|---|---:|---:|---:|---:|
 | QuickUMLS | st21pv's sources | 0.7 | 17.5 | 31.0 | 22.4 |
-| Speed Metal Oxide, same tokens | st21pv's sources | 0.7 | 17.5 | 31.0 | 22.4 |
+| Mantis Extractor, same tokens | st21pv's sources | 0.7 | 17.5 | 31.0 | 22.4 |
 | QuickUMLS | st21pv's sources | 1.0 | 29.0 | 38.5 | 33.1 |
-| Speed Metal Oxide, same tokens | st21pv's sources | 1.0 | 29.0 | 38.5 | 33.1 |
+| Mantis Extractor, same tokens | st21pv's sources | 1.0 | 29.0 | 38.5 | 33.1 |
 | QuickUMLS | every English source | 1.0 | 22.8 | 35.7 | 27.8 |
-| Speed Metal Oxide, same tokens | every English source | 1.0 | 22.7 | 35.7 | 27.8 |
-| Speed Metal Oxide, own tokenizer | every English source | 1.0 | 16.9 | 35.8 | 23.0 |
+| Mantis Extractor, same tokens | every English source | 1.0 | 22.7 | 35.7 | 27.8 |
+| Mantis Extractor, own tokenizer | every English source | 1.0 | 16.9 | 35.8 | 23.0 |
 
 QuickUMLS's defaults, from its source (`QuickUMLS.__init__`), are threshold 0.7, Jaccard similarity, and a built-in list of accepted semantic types. The published QuickUMLS F1 (21.30) is close to M7's at 0.7 (22.4), but the paper doesn't state its settings, and the UMLS releases differ, so the closeness may be partly chance. At 1.0, M7's F1 (27.8 to 33.1, depending on the index) is a little below the published ScispaCy result (34.24) and well below TaggerOne (0.453) and every later trained system.
 
-The two engines score the same when Speed Metal Oxide matches spaCy's tokens, the same tokens QuickUMLS gets. With its own built-in Rust tokenizer (`Matcher.match` on plain text, the last row), Speed Metal Oxide's exact F1 is 2.5 to 4.8 points lower across M7's thresholds and annotation sets. It makes about 28% more predictions at similar recall, so precision drops.
+The two engines score the same when Mantis Extractor matches spaCy's tokens, the same tokens QuickUMLS gets. With its own built-in Rust tokenizer (`Matcher.match` on plain text, the last row), Mantis Extractor's exact F1 is 2.5 to 4.8 points lower across M7's thresholds and annotation sets. It makes about 28% more predictions at similar recall, so precision drops.
 
 ## 2. Detection and linking, document level, st21pv test split
 
@@ -51,7 +51,7 @@ The set of distinct CUIs predicted for each document is scored against the gold 
 | Mohan et al., threshold mode | yes | 0.682 | 0.633 | 0.657 | [Mohan et al. 2021](#mohan2021), Table 2 |
 | Mohan et al., greedy mode | yes | 0.693 | 0.621 | 0.655 | [Mohan et al. 2021](#mohan2021), Table 2 |
 
-**M7:** QuickUMLS and Speed Metal Oxide (same tokens), index limited to st21pv's sources, Jaccard 1.0: P 31.5, R 51.6, F1 39.1 for both.
+**M7:** QuickUMLS and Mantis Extractor (same tokens), index limited to st21pv's sources, Jaccard 1.0: P 31.5, R 51.6, F1 39.1 for both.
 
 ## 3. Detection and linking, exact span and CUI, `full` annotation set
 
@@ -85,10 +85,10 @@ The set of distinct CUIs predicted for each document is scored against the gold 
 | M7 run | Jaccard | P | R | F1 |
 |---|---:|---:|---:|---:|
 | QuickUMLS | 0.7 | 18.8 | 26.6 | 22.0 |
-| Speed Metal Oxide, same tokens | 0.7 | 18.7 | 26.5 | 21.9 |
+| Mantis Extractor, same tokens | 0.7 | 18.7 | 26.5 | 21.9 |
 | QuickUMLS | 1.0 | 27.8 | 35.1 | 31.0 |
-| Speed Metal Oxide, same tokens | 1.0 | 27.8 | 35.1 | 31.0 |
-| Speed Metal Oxide, own tokenizer | 1.0 | 22.0 | 35.6 | 27.2 |
+| Mantis Extractor, same tokens | 1.0 | 27.8 | 35.1 | 31.0 |
+| Mantis Extractor, own tokenizer | 1.0 | 22.0 | 35.6 | 27.2 |
 
 ## 4. Detection and linking, matching text and CUI, `full` annotation set
 

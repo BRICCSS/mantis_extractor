@@ -11,12 +11,12 @@
 - [notes/M5-several-sources.md](../notes/M5-several-sources.md): the `Vocabulary`, `Source` and `Extractor` API
 - [notes/performance-predictions.md](../notes/performance-predictions.md): P6, P7 and P9
 - [tools/compare/README.md](../../tools/compare/README.md): the comparison environment and how M3 ran
-- The core's `tokens.rs`, `spans.rs` and `extractor.rs`; `crates/python/src/lib.rs`; `python/speed_metal_oxide/_core.pyi`; `crates/cli/examples/match_tokens.rs`
+- The core's `tokens.rs`, `spans.rs` and `extractor.rs`; `crates/python/src/lib.rs`; `python/mantis_extractor/_core.pyi`; `crates/cli/examples/match_tokens.rs`
 - medspaCy's component, as the compatibility target: `quickumls/spacy_component.py` in `medspacy-quickumls` 3.2
 
 ## Goal
 
-A spaCy component, `"speed_metal_oxide"`, that runs one `Extractor` over the user's spaCy tokens and writes the results to the `Doc`, as the design proposal describes. Pipelines that use medspaCy's QuickUMLS component can switch with the changes listed in proposal §4 and nothing else. Measure P6, P7 and P9 against medspaCy's component.
+A spaCy component, `"mantis_extractor"`, that runs one `Extractor` over the user's spaCy tokens and writes the results to the `Doc`, as the design proposal describes. Pipelines that use medspaCy's QuickUMLS component can switch with the changes listed in proposal §4 and nothing else. Measure P6, P7 and P9 against medspaCy's component.
 
 `Matcher`, `Extractor.match` and the CLI keep their current behavior and output.
 
@@ -24,7 +24,7 @@ A spaCy component, `"speed_metal_oxide"`, that runs one `Extractor` over the use
 
 All in the proposal's Decisions table (2026-12-09). The ones that shape the code:
 
-1. **Names:** factory `"speed_metal_oxide"`, module `speed_metal_oxide.spacy_component` (Q1).
+1. **Names:** factory `"mantis_extractor"`, module `mantis_extractor.spacy_component` (Q1).
 2. **Handoff:** `doc.to_array(...)`, read in Rust through PyO3's buffer protocol (`PyBuffer`). The bindings never import spaCy; only `spacy_component.py` does (Q2).
 3. **Python API:** one private method on `Extractor` for the component, with a batch form. **No public token API** (Q5).
 4. **Stopwords:** `use_spacy_stopwords` (default `true`, from spaCy's `is_stop`) and `stopwords` (default empty, exact text), combined as a union. **The repo ships no stopword list** (Q4, R8.2).
@@ -36,7 +36,7 @@ All in the proposal's Decisions table (2026-12-09). The ones that shape the code
 10. **Config:** sources only under a `sources` table keyed by name; no flat form (Q12). Or a ready-made `Extractor` through a spaCy registry function (Q13). No setter.
 11. **Batches:** single-threaded batch call; threads inside a batch are not built (Q14).
 12. **`to_disk`:** settings and paths, plus an index identity check; never copy index files (Q15).
-13. **Packaging:** optional extra `speed-metal-oxide[spacy]` with `spacy>=3.8.13,<4`; spaCy (no models) in the dev group (Q16). The floor was 3.7 until M6 found that older spaCy releases sort config sections by name (Q22).
+13. **Packaging:** optional extra `mantis-extractor[spacy]` with `spacy>=3.8.13,<4`; spaCy (no models) in the dev group (Q16). The floor was 3.7 until M6 found that older spaCy releases sort config sections by name (Q22).
 14. **P8 isn't measured** (Q17).
 
 ## Consequences the proposal didn't spell out
@@ -60,7 +60,7 @@ All in the proposal's Decisions table (2026-12-09). The ones that shape the code
    - Errors name the token index or column, never text (R12.2).
 4. Stubs and docstrings for both private methods; stubtest passes.
 
-**spaCy component** (`python/speed_metal_oxide/spacy_component.py`)
+**spaCy component** (`python/mantis_extractor/spacy_component.py`)
 5. The factory, with `@Language.factory` and the settings in proposal §2: `sources` or `extractor` (exactly one), `result_type`, `span_group_name`, `cross_source`, `best_match`, `ignore_syntax`, `use_spacy_stopwords`, `stopwords`, `stop_at_invalid_middle`, `overwrite_ents`. Per-source keys: `Source`'s keyword arguments, plus `index` (and `validate`) or `mrconso` and `mrsty` (and `language`, `lowercase`, `normalize_unicode`). Unknown keys and invalid combinations are errors that name the key, never text.
 6. Build one `Extractor` from the config. Sources with the same `index` path share one `Vocabulary`. Source order is declaration order (no separate `source_order` setting, Q22).
 7. `__call__` and `pipe(docs, batch_size)`: read `to_array` for each `Doc` (with the GIL), call the private method once per `Doc` or once per batch, then write the results:
@@ -73,12 +73,12 @@ All in the proposal's Decisions table (2026-12-09). The ones that shape the code
 11. `reload()`: reloads each distinct `Vocabulary` once and returns the names of the sources that changed. Document that `n_process` workers don't see it.
 
 **Packaging and CI**
-12. `pyproject.toml`: the `spacy` optional extra (`spacy>=3.8.13,<4`), a `spacy_factories` entry point (`speed_metal_oxide = "speed_metal_oxide.spacy_component:make_component"`), and spaCy in the dev group. Importing `speed_metal_oxide` must not import spaCy; add a test.
+12. `pyproject.toml`: the `spacy` optional extra (`spacy>=3.8.13,<4`), a `spacy_factories` entry point (`mantis_extractor = "mantis_extractor.spacy_component:make_component"`), and spaCy in the dev group. Importing `mantis_extractor` must not import spaCy; add a test.
 13. `.github/workflows/ci.yml`: add one job that runs the component tests with the lowest spaCy the extra allows. The existing job covers the newest through `uv.lock`. Confirm that the lowest spaCy has Python 3.11 wheels for every platform in `wheel.yml`; if not, raise the floor and say so in the notes.
 
 **Comparison and measurements** (`tools/compare`)
-14. Install the locally built wheel into the `smo-compare` environment and document how in the README. Add medspaCy itself (for PyRuSH and context, P6) to `environment.yml` only if needed, pinned to a version that works with the pinned spaCy and `medspacy-quickumls` 3.2.
-15. A comparison script: the M3 fixtures through `medspacy_quickumls` and `speed_metal_oxide`, both in ents mode with identical settings, NLTK's stopword list plus `time`, `use_spacy_stopwords = false` and `stop_at_invalid_middle = false`. Every difference is explained by reference §8, D12 or proposal §4. Results in `tools/compare/results/`.
+14. Install the locally built wheel into the `mantis-compare` environment and document how in the README. Add medspaCy itself (for PyRuSH and context, P6) to `environment.yml` only if needed, pinned to a version that works with the pinned spaCy and `medspacy-quickumls` 3.2.
+15. A comparison script: the M3 fixtures through `medspacy_quickumls` and `mantis_extractor`, both in ents mode with identical settings, NLTK's stopword list plus `time`, `use_spacy_stopwords = false` and `stop_at_invalid_middle = false`. Every difference is explained by reference §8, D12 or proposal §4. Results in `tools/compare/results/`.
 16. A timing script for P6, P7 and P9 (see Measurements).
 
 **Docs**
@@ -96,7 +96,7 @@ Every behavior gets a test; say which section of the proposal or reference the e
 - **Config:** every setting; `sources` and `extractor` together rejected; unknown keys rejected; shared `index` paths share one vocabulary; a registry-function `extractor`.
 - **Pipeline:** `nlp.to_disk`/`spacy.load` round trip with source order kept; the identity warning; `nlp.pipe` with several batch sizes gives the same output as calling the component per `Doc`; `n_process=2` (skip with a reason where spawning is unavailable); `reload()`.
 - **Determinism:** the same `Doc`s give identical output across runs and threads (R8.6).
-- **Packaging:** the entry point resolves `"speed_metal_oxide"` without importing the module first; `import speed_metal_oxide` doesn't import spaCy.
+- **Packaging:** the entry point resolves `"mantis_extractor"` without importing the module first; `import mantis_extractor` doesn't import spaCy.
 - **Errors:** contain no input text (reuse the M4 recognizable-words approach).
 - **Ported medspaCy tests**, on synthetic vocabularies: a typo with threshold 1.0 gives no spans; a match gives a span with `similarity` and `concept_id` set; group mode output.
 

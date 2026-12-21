@@ -8,8 +8,8 @@
     "code_changes": false,
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "cli": {
-      "build": "cargo build --release -p speed-metal-oxide-cli",
-      "version": "speed-metal-oxide 0.0.1"
+      "build": "cargo build --release -p mantis-extractor-cli",
+      "version": "mantis-extractor 0.0.1"
     },
     "python": "3.14.5",
     "extension": {

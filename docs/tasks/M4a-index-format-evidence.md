@@ -32,7 +32,7 @@ If a crate has C dependencies or an unsuitable license, record that and skip it.
 ## Constraints
 
 - Everything lives in a standalone tool crate `tools/index-eval/` with its own `Cargo.toml` and `Cargo.lock`, not a workspace member, and not in wheels, the sdist or published crates. If keeping it out of the workspace needs a workspace `Cargo.toml` change (such as an `exclude`), make that single change and report it.
-- No changes to `crates/core`, `crates/python`, `crates/cli`, `python/` or the docs listed in AGENTS.md. You may depend on the `speed-metal-oxide` core crate by path to reuse its normalization and `InvertedIndex` for correctness checks.
+- No changes to `crates/core`, `crates/python`, `crates/cli`, `python/` or the docs listed in AGENTS.md. You may depend on the `mantis-extractor` core crate by path to reuse its normalization and `InvertedIndex` for correctness checks.
 - Dependencies are allowed in the tool crate only. Record each with version and license.
 - **Data (D5):** nothing from UMLS goes in the repo. Use a generated synthetic vocabulary at several sizes (for example 100 thousand, 1 million and 10 million terms), with realistic length and word-count distributions (document your generator and its distributions). The maintainer has a UMLS license and may run a local-only measurement on the real English Metathesaurus later; make the tool accept an RRF pair path for that, and write reports so they contain only aggregate numbers (sizes, timings), never terms. Don't commit data or indexes.
 - Network access is not needed.

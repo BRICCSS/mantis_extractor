@@ -1,7 +1,7 @@
 """Prepare the M3.5 inputs: a seeded MedMentions sample, spaCy tokens, gold
 mentions, a vocabulary with made-up concept IDs, and shared match options.
 
-Run in the ``smo-compare`` conda environment (tools/compare/environment.yml).
+Run in the ``mantis-compare`` conda environment (tools/compare/environment.yml).
 Everything is written to the output folder, which must not be tracked by git:
 it holds MedMentions annotations and the mapping from real CUIs to made-up IDs.
 """

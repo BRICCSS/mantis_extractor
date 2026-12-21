@@ -14,14 +14,14 @@
 
 ## Public API
 
-### Rust (`speed-metal-oxide`)
+### Rust (`mantis-extractor`)
 
 ```rust
-use speed_metal_oxide::{Mapping, Matcher, build_index, load_mapping};
+use mantis_extractor::{Mapping, Matcher, build_index, load_mapping};
 
 let mapping = Mapping::from_file(Path::new("geonames.toml"))?; // MappingError
 let store = load_mapping(&mapping, /* lowercase */ false, /* normalize_unicode */ false)?; // LoadError
-build_index(&store, Path::new("geonames.smo"), Some("geonames"))?;
+build_index(&store, Path::new("geonames.mantis"), Some("geonames"))?;
 ```
 
 - `Mapping::from_file(path)` and `Mapping::from_toml(text, path)`: parse and check a mapping. Paths in it resolve against the mapping's folder. Every check happens here, before any data file is opened; errors name the mapping file and key (`MappingError::Io`, `MappingError::Invalid`).
@@ -34,8 +34,8 @@ build_index(&store, Path::new("geonames.smo"), Some("geonames"))?;
 ### CLI
 
 ```
-speed-metal-oxide build --mapping geonames.toml --output geonames.smo --source-name geonames
-speed-metal-oxide match --mapping geonames.toml --input texts
+mantis-extractor build --mapping geonames.toml --output geonames.mantis --source-name geonames
+mantis-extractor match --mapping geonames.toml --input texts
 ```
 
 - `build`: exactly one of `--mapping` or `--mrconso` with `--mrsty`. `--language` conflicts with `--mapping`; `--lowercase`, `--normalize-unicode` and `--source-name` work with both. The source name is checked by the argument parser, before the mapping is read.
@@ -57,11 +57,11 @@ lowercase = false          # also normalize_unicode and every matching key
 ### Python
 
 ```python
-from speed_metal_oxide import Matcher, Vocabulary, build_index_from_mapping
+from mantis_extractor import Matcher, Vocabulary, build_index_from_mapping
 
 vocabulary = Vocabulary.from_mapping("geonames.toml")
 matcher = Matcher.from_mapping("geonames.toml", lowercase=False, normalize_unicode=False)
-build_index_from_mapping("geonames.toml", "geonames.smo", source_name="geonames")
+build_index_from_mapping("geonames.toml", "geonames.mantis", source_name="geonames")
 ```
 
 All three release the GIL. A file that can't be read raises `OSError`; a bad mapping, row or source name raises `ValueError`. `build_index_from_mapping` checks `source_name`, then parses the mapping, before reading any data file. Stubs and docstrings are in `_core.pyi`; stubtest passes.

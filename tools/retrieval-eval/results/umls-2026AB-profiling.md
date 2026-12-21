@@ -1,6 +1,6 @@
 # Profiling the matcher on UMLS 2026AB (M8b)
 
-UMLS release **2026AB**, the M10a indexes reused unchanged: every English (`LAT=ENG`) row of MRCONSO, every semantic type, lowercase on, Unicode normalization off. Text: the first 50 MedMentions abstracts (title and abstract), and for group mode the first 2,220. Options: window 5, minimum length 3, score overlap criteria, syntax rules, QuickUMLS's stopwords on both engines. Machine: Intel Core i9-12900K (8 performance and 8 efficiency cores, 24 threads), 128 GB RAM, Windows 11 Pro. Speed Metal Oxide at commit `9e7d152` (library unchanged by M8b), release build of `tools/retrieval-eval` with line tables, rustc 1.100.1. QuickUMLS: medspacy_quickumls 3.2 with pysimstring 1.3.0 in the `smo-compare` environment (Python 3.11.9, spaCy 3.8.7). Aggregate numbers only; how to reproduce is in the [README](../README.md#profiling-on-real-umls-m8b). Summary and ranked improvements: [docs/notes/M8b-umls-profiling.md](../../../docs/notes/M8b-umls-profiling.md).
+UMLS release **2026AB**, the M10a indexes reused unchanged: every English (`LAT=ENG`) row of MRCONSO, every semantic type, lowercase on, Unicode normalization off. Text: the first 50 MedMentions abstracts (title and abstract), and for group mode the first 2,220. Options: window 5, minimum length 3, score overlap criteria, syntax rules, QuickUMLS's stopwords on both engines. Machine: Intel Core i9-12900K (8 performance and 8 efficiency cores, 24 threads), 128 GB RAM, Windows 11 Pro. Mantis Extractor at commit `9e7d152` (library unchanged by M8b), release build of `tools/retrieval-eval` with line tables, rustc 1.100.1. QuickUMLS: medspacy_quickumls 3.2 with pysimstring 1.3.0 in the `mantis-compare` environment (Python 3.11.9, spaCy 3.8.7). Aggregate numbers only; how to reproduce is in the [README](../README.md#profiling-on-real-umls-m8b). Summary and ranked improvements: [docs/notes/M8b-umls-profiling.md](../../../docs/notes/M8b-umls-profiling.md).
 
 Unless a section says otherwise, every timed run here was pinned to one performance core (logical CPU 2), so no run landed on an efficiency core.
 
@@ -254,7 +254,7 @@ The CPMerge times above are the replay's, on an in-memory index; the matcher's o
 
 ### QuickUMLS's own steps
 
-`quickumls_profile.py`: QuickUMLS's `_match` on the same 50 abstracts, parsed by `en_core_web_sm`, with timers around its steps, after one untimed pass over all 50. QuickUMLS's spans come from spaCy's tokens, so there are fewer of them (28,840) than Speed Metal Oxide's (31,888).
+`quickumls_profile.py`: QuickUMLS's `_match` on the same 50 abstracts, parsed by `en_core_web_sm`, with timers around its steps, after one untimed pass over all 50. QuickUMLS's spans come from spaCy's tokens, so there are fewer of them (28,840) than Mantis Extractor's (31,888).
 
 
 #### QuickUMLS, Jaccard 0.7 (50 first MedMentions abstracts)
@@ -365,7 +365,7 @@ Per call (count, then median, p90, p99, max and mean, then the total per documen
 
 #### ents mode (200 MedMentions abstracts after the first 20, batch size 1000)
 
-speed_metal_oxide 0.0.1, spaCy 3.8.7, Python 3.11.9. 112.5 spans per document; 330 garbage collections during the run.
+mantis_extractor 0.0.1, spaCy 3.8.7, Python 3.11.9. 112.5 spans per document; 330 garbage collections during the run.
 
 | part | ms per document | share |
 |---|---:|---:|
@@ -376,7 +376,7 @@ speed_metal_oxide 0.0.1, spaCy 3.8.7, Python 3.11.9. 112.5 spans per document; 3
 
 #### group mode (200 MedMentions abstracts after the first 20, batch size 1000)
 
-speed_metal_oxide 0.0.1, spaCy 3.8.7, Python 3.11.9. 439.6 spans per document; 556 garbage collections during the run.
+mantis_extractor 0.0.1, spaCy 3.8.7, Python 3.11.9. 439.6 spans per document; 556 garbage collections during the run.
 
 | part | ms per document | share |
 |---|---:|---:|
@@ -393,7 +393,7 @@ The first run of step 4, before pinning; another measurement (a profile recordin
 
 #### ents mode (2000 MedMentions abstracts after the first 20, batch size 1000)
 
-speed_metal_oxide 0.0.1, spaCy 3.8.7, Python 3.11.9. 115.8 spans per document; 3485 garbage collections during the run.
+mantis_extractor 0.0.1, spaCy 3.8.7, Python 3.11.9. 115.8 spans per document; 3485 garbage collections during the run.
 
 | part | ms per document | share |
 |---|---:|---:|
@@ -429,7 +429,7 @@ ms per document in each block of 100 documents, total and Rust call:
 
 #### group mode (2000 MedMentions abstracts after the first 20, batch size 1000)
 
-speed_metal_oxide 0.0.1, spaCy 3.8.7, Python 3.11.9. 460.9 spans per document; 5833 garbage collections during the run.
+mantis_extractor 0.0.1, spaCy 3.8.7, Python 3.11.9. 460.9 spans per document; 5833 garbage collections during the run.
 
 | part | ms per document | share |
 |---|---:|---:|

@@ -1,5 +1,5 @@
 [package]
-name = "speed-metal-oxide"
+name = "mantis-extractor"
 description = "Fast concept extraction from text, inspired by QuickUMLS and SimString"
 version.workspace = true
 edition.workspace = true
@@ -7,7 +7,7 @@ license.workspace = true
 rust-version.workspace = true
 
 [lib]
-name = "speed_metal_oxide"
+name = "mantis_extractor"
 
 [dependencies]
 crc32fast = "1.5"

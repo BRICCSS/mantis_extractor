@@ -5,7 +5,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use speed_metal_oxide::{
+use mantis_extractor::{
     ConceptStore, LoadError, Mapping, MatchOptions, Matcher, Measure, build_index, load_mapping,
 };
 use tempfile::{TempDir, tempdir};
@@ -145,7 +145,7 @@ fn builds_are_deterministic_in_any_row_order() {
     for (i, order) in [&rows, &rows, &reversed, &rotated].iter().enumerate() {
         let (_dir, mapping) = folder(&order.join("\n"));
         let store = load(&mapping, false, false);
-        let info = build_index(&store, &out.path().join(format!("{i}.smo")), None).unwrap();
+        let info = build_index(&store, &out.path().join(format!("{i}.mantis")), None).unwrap();
         files.push(fs::read(&info.data_file).unwrap());
     }
     assert!(files.iter().all(|file| file == &files[0]));
@@ -198,7 +198,7 @@ fn index_file_matches_in_memory_vocabulary() {
         .into_iter()
         .enumerate()
     {
-        let pointer = out.path().join(format!("geo{i}.smo"));
+        let pointer = out.path().join(format!("geo{i}.mantis"));
         let info = build_index(
             &load(&mapping, lowercase, normalize),
             &pointer,

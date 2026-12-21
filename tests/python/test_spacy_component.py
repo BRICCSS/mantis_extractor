@@ -23,8 +23,8 @@ from spacy.language import Language
 from spacy.tokens import Doc, DocBin, Span
 from spacy.util import registry
 
-from speed_metal_oxide import ConceptMatch, Extractor, Source, Vocabulary, _core, build_index
-from speed_metal_oxide.spacy_component import SpeedMetalOxideComponent
+from mantis_extractor import ConceptMatch, Extractor, Source, Vocabulary, _core, build_index
+from mantis_extractor.spacy_component import MantisExtractorComponent
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "crates/core/tests/fixtures/synthetic"
@@ -95,14 +95,14 @@ def other(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
 
 @pytest.fixture(scope="module")
 def synthetic_index(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    pointer = tmp_path_factory.mktemp("index") / "synthetic.smo"
+    pointer = tmp_path_factory.mktemp("index") / "synthetic.mantis"
     build_index(CONSO, STY, pointer)
     return pointer
 
 
 @pytest.fixture(scope="module")
 def other_index(tmp_path_factory: pytest.TempPathFactory, other: tuple[Path, Path]) -> Path:
-    pointer = tmp_path_factory.mktemp("other-index") / "other.smo"
+    pointer = tmp_path_factory.mktemp("other-index") / "other.mantis"
     build_index(*other, pointer)
     return pointer
 
@@ -113,12 +113,12 @@ def rrf(conso: Path = CONSO, sty: Path = STY, **settings: object) -> dict[str, o
 
 def pipeline(config: dict[str, Any], nlp: Language | None = None) -> Language:
     nlp = nlp if nlp is not None else spacy.blank("en")
-    nlp.add_pipe("speed_metal_oxide", config=config)
+    nlp.add_pipe("mantis_extractor", config=config)
     return nlp
 
 
-def component(nlp: Language) -> SpeedMetalOxideComponent:
-    return cast(SpeedMetalOxideComponent, nlp.get_pipe("speed_metal_oxide"))
+def component(nlp: Language) -> MantisExtractorComponent:
+    return cast(MantisExtractorComponent, nlp.get_pipe("mantis_extractor"))
 
 
 def attributes(span: Span) -> tuple[object, ...]:
@@ -315,7 +315,7 @@ def run_example(
             "run",
             "-q",
             "-p",
-            "speed-metal-oxide-cli",
+            "mantis-extractor-cli",
             "--example",
             "match_tokens",
             "--",
@@ -495,7 +495,7 @@ def test_whitespace_tokens(plain_nlp: Language) -> None:
     # Reference §5: whitespace tokens are invalid span tokens; spans skip past them.
     doc = Doc(plain_nlp.vocab, words=["amber", "  ", "spindle"], spaces=[False, False, False])
     assert doc[1].is_space
-    plain_nlp.get_pipe("speed_metal_oxide")(doc)
+    plain_nlp.get_pipe("mantis_extractor")(doc)
     texts = [s.text for s in group(doc, "medspacy_spans")]
     assert "amber" in texts
     assert "spindle" in texts
@@ -522,14 +522,14 @@ def test_no_pos_and_no_lemmas(plain_nlp: Language) -> None:
     doc = Doc(plain_nlp.vocab, words=["no", "amber", "spindle"])
     assert doc[0].lemma_ == ""
     assert doc[0].pos == 0
-    plain_nlp.get_pipe("speed_metal_oxide")(doc)
+    plain_nlp.get_pipe("mantis_extractor")(doc)
     found = [s.label_ for s in group(doc, "medspacy_spans")]
     assert "C9000002" in found
 
 
 def test_pos_rules_use_spacy_tags(plain_nlp: Language) -> None:
     # Reference §5: a span can't end with ADP, DET or CONJ; CCONJ is not CONJ (§1, Q6).
-    pipe = plain_nlp.get_pipe("speed_metal_oxide")
+    pipe = plain_nlp.get_pipe("mantis_extractor")
     for tag, blocked in (("ADP", True), ("DET", True), ("CONJ", True), ("CCONJ", False)):
         doc = Doc(plain_nlp.vocab, words=["spindle", "of"], pos=["NOUN", tag])
         pipe(doc)
@@ -694,7 +694,7 @@ def test_existing_span_group_is_appended_to() -> None:
     nlp = pipeline({"sources": {"synthetic": rrf()}})
     doc = nlp.make_doc("amber spindle")
     cast(Any, doc).spans["medspacy_spans"] = [Span(doc, 0, 1, label="OTHER")]
-    nlp.get_pipe("speed_metal_oxide")(doc)
+    nlp.get_pipe("mantis_extractor")(doc)
     spans = group(doc, "medspacy_spans")
     assert spans[0].label_ == "OTHER"
     assert len(spans) > 1
@@ -756,7 +756,7 @@ def test_ents_mode_keeps_existing_entities_unless_overwrite() -> None:
         )
         doc = nlp.make_doc("zebra amber spindle and cinder whorl")
         doc.ents = [Span(doc, 0, 1, label="KEEP"), Span(doc, 1, 2, label="OLD")]
-        nlp.get_pipe("speed_metal_oxide")(doc)
+        nlp.get_pipe("mantis_extractor")(doc)
         labels = [(e.text, e.label_) for e in doc.ents]
         assert ("zebra", "KEEP") in labels
         assert ("cinder whorl", "C9000001") in labels
@@ -931,12 +931,12 @@ def expect_error(config: dict[str, Any], match: str) -> None:
 
 
 def test_invalid_configs_name_the_key(tmp_path: Path) -> None:
-    index = str(tmp_path / "missing.smo")
+    index = str(tmp_path / "missing.mantis")
     expect_error({}, "exactly one of")
     expect_error(
         {
             "sources": {"s": rrf()},
-            "extractor": {"@misc": "smo_test.make_extractor.v1", "threshold": 0.7},
+            "extractor": {"@misc": "mantis_test.make_extractor.v1", "threshold": 0.7},
         },
         "exactly one of",
     )
@@ -999,35 +999,35 @@ def test_sources_with_the_same_index_share_one_vocabulary(
     assert component(nlp).source_names == ("a", "b", "c")
 
 
-@registry.misc("smo_test.make_extractor.v1")
+@registry.misc("mantis_test.make_extractor.v1")
 def make_test_extractor(threshold: float) -> Extractor:
     return Extractor([Source(Vocabulary.from_rrf(CONSO, STY), "registered", threshold=threshold)])
 
 
 def test_registry_function_extractor() -> None:
     # Q13: a ready-made Extractor through a registered function.
-    nlp = pipeline({"extractor": {"@misc": "smo_test.make_extractor.v1", "threshold": 0.7}})
+    nlp = pipeline({"extractor": {"@misc": "mantis_test.make_extractor.v1", "threshold": 0.7}})
     doc = nlp("amber spindle")
     assert {ext(s).source for s in group(doc, "medspacy_spans")} == {"registered"}
     # Settings the Extractor already has can't be given again.
     for key, value in (("cross_source", "length"), ("stopwords", ["a"])):
         expect_error(
-            {"extractor": {"@misc": "smo_test.make_extractor.v1", "threshold": 0.7}, key: value},
+            {"extractor": {"@misc": "mantis_test.make_extractor.v1", "threshold": 0.7}, key: value},
             f"'{key}' can't be set",
         )
     with pytest.raises(ValueError, match="reload"):
         component(nlp).reload()
     # Pickles through the registry function.
-    copy = cast(SpeedMetalOxideComponent, pickle.loads(pickle.dumps(component(nlp))))
+    copy = cast(MantisExtractorComponent, pickle.loads(pickle.dumps(component(nlp))))
     assert copy.source_names == ("registered",)
 
 
 def test_registry_extractor_must_be_an_extractor() -> None:
-    @registry.misc("smo_test.not_an_extractor.v1")
+    @registry.misc("mantis_test.not_an_extractor.v1")
     def not_an_extractor() -> object:  # pyright: ignore[reportUnusedFunction]
         return "nothing"
 
-    expect_error({"extractor": {"@misc": "smo_test.not_an_extractor.v1"}}, "must resolve")
+    expect_error({"extractor": {"@misc": "mantis_test.not_an_extractor.v1"}}, "must resolve")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1072,13 +1072,13 @@ def test_to_disk_round_trip_keeps_source_order(
     assert component(nlp).source_names == ("zeta", "alpha", "mid")
     text = nlp.config.to_str()
     sections = [
-        f"[components.speed_metal_oxide.sources.{name}]" for name in ("zeta", "alpha", "mid")
+        f"[components.mantis_extractor.sources.{name}]" for name in ("zeta", "alpha", "mid")
     ]
     assert [text.index(section) for section in sections] == sorted(
         text.index(section) for section in sections
     )
     nlp.to_disk(tmp_path / "pipeline")
-    assert (tmp_path / "pipeline/speed_metal_oxide/component.json").exists()
+    assert (tmp_path / "pipeline/mantis_extractor/component.json").exists()
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         loaded = spacy.load(tmp_path / "pipeline")
@@ -1103,12 +1103,12 @@ def test_to_bytes_round_trip(synthetic_index: Path) -> None:
 
 def test_identity_warning_when_the_index_changed(tmp_path: Path, other: tuple[Path, Path]) -> None:
     # §7, Q15: from_disk warns if a path now holds a different index. Index files aren't copied.
-    pointer = tmp_path / "index/v.smo"
+    pointer = tmp_path / "index/v.mantis"
     pointer.parent.mkdir()
     build_index(CONSO, STY, pointer)
     nlp = pipeline({"sources": {"v": {"index": str(pointer)}}})
     nlp.to_disk(tmp_path / "pipeline")
-    assert not list((tmp_path / "pipeline").rglob("*.smo*"))
+    assert not list((tmp_path / "pipeline").rglob("*.mantis*"))
     build_index(*other, pointer)
     with pytest.warns(UserWarning, match="source 'v'"):
         spacy.load(tmp_path / "pipeline")
@@ -1138,7 +1138,7 @@ def test_n_process(synthetic_index: Path, other_index: Path) -> None:
 
 def test_pickle_round_trip(other: tuple[Path, Path]) -> None:
     nlp = pipeline(two_sources(other, result_type="ents"))
-    copy = cast(SpeedMetalOxideComponent, pickle.loads(pickle.dumps(component(nlp))))
+    copy = cast(MantisExtractorComponent, pickle.loads(pickle.dumps(component(nlp))))
     assert copy.source_names == component(nlp).source_names
     doc_a = nlp.make_doc(TEXT)
     doc_b = nlp.make_doc(TEXT)
@@ -1147,8 +1147,8 @@ def test_pickle_round_trip(other: tuple[Path, Path]) -> None:
 
 def test_reload(tmp_path: Path, other: tuple[Path, Path]) -> None:
     # §7: one reload per distinct vocabulary; returns the sources that changed.
-    first = tmp_path / "a/first.smo"
-    second = tmp_path / "b/second.smo"
+    first = tmp_path / "a/first.mantis"
+    second = tmp_path / "b/second.mantis"
     first.parent.mkdir()
     second.parent.mkdir()
     build_index(CONSO, STY, first)
@@ -1204,8 +1204,8 @@ def run_python(code: str) -> subprocess.CompletedProcess[str]:
 
 def test_importing_the_package_does_not_import_spacy() -> None:
     result = run_python(
-        "import sys, speed_metal_oxide; print('spacy' in sys.modules, "
-        "'speed_metal_oxide.spacy_component' in sys.modules)"
+        "import sys, mantis_extractor; print('spacy' in sys.modules, "
+        "'mantis_extractor.spacy_component' in sys.modules)"
     )
     assert result.stdout.split() == ["False", "False"]
 
@@ -1213,9 +1213,9 @@ def test_importing_the_package_does_not_import_spacy() -> None:
 def test_entry_point_finds_the_factory_without_an_import() -> None:
     code = (
         "import sys, spacy\n"
-        "assert 'speed_metal_oxide.spacy_component' not in sys.modules\n"
+        "assert 'mantis_extractor.spacy_component' not in sys.modules\n"
         "nlp = spacy.blank('en')\n"
-        f"nlp.add_pipe('speed_metal_oxide', config={{'sources': {{'s': {rrf()!r}}}}})\n"
+        f"nlp.add_pipe('mantis_extractor', config={{'sources': {{'s': {rrf()!r}}}}})\n"
         "doc = nlp('amber spindle')\n"
         "print(len(doc.spans['medspacy_spans']) > 0)\n"
     )
@@ -1252,7 +1252,7 @@ def test_ported_span_group_output() -> None:
 def test_error_messages_contain_no_text(synthetic_index: Path) -> None:
     # R12.2, as in M4: a recognizable word in the text never appears in errors or warnings.
     nlp = pipeline({"sources": {"s": {"index": str(synthetic_index)}}})
-    pipe = nlp.get_pipe("speed_metal_oxide")
+    pipe = nlp.get_pipe("mantis_extractor")
     doc = nlp.make_doc(f"{SECRET} amber spindle")
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")

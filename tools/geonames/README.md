@@ -25,7 +25,7 @@ At threshold 0.8, ordinary words also match place names that look like them: "sp
 | `exclude.txt` | Common words that are also place names, filtered out of the match counts. |
 | `tests/` | Offline tests on synthetic data. |
 
-Everything the scripts download or generate goes into `data/`, which git ignores. All scripts need Python 3.11 or later and only the standard library, apart from `bench.py`, which runs in the project's uv environment because it imports `speed_metal_oxide`.
+Everything the scripts download or generate goes into `data/`, which git ignores. All scripts need Python 3.11 or later and only the standard library, apart from `bench.py`, which runs in the project's uv environment because it imports `mantis_extractor`.
 
 ## Reproduce
 
@@ -77,7 +77,7 @@ The same file, seed and sizes give byte-identical output on every Python version
 uv run python tools/geonames/bench.py [--vocabularies cities15000,cities500] [--texts geovirus,medmentions] [--budget 600]
 ```
 
-1. Builds the release CLI (`cargo build --release -p speed-metal-oxide-cli`; `--no-cargo` skips it). The Python extension is the one `uv sync` installed, which maturin builds with the release profile.
+1. Builds the release CLI (`cargo build --release -p mantis-extractor-cli`; `--no-cargo` skips it). The Python extension is the one `uv sync` installed, which maturin builds with the release profile.
 2. **Builds** each vocabulary with `build --mapping mappings/<vocabulary>.toml --source-name geonames` into `data/indexes/`. [measure_command.py](../retrieval-eval/measure_command.py) records the wall time and peak memory (Windows; elsewhere only the time). The CLI's output goes to `data/logs/`. `info` gives the term and concept counts and the file size. `--skip-build` reuses built indexes.
 3. **Count check:** counts, in Python and independently of the core, the rows each mapping keeps: 19 fields, every `keep_if` test passed, at least one term that isn't blank. The result is reported next to the index's concept count. `--skip-count` skips it; on allCountries it takes about a minute.
 4. **Matching:** opens each index trusted (`Vocabulary.open`) and matches with a one-source `Extractor`, one document per call on one thread. Jaccard at thresholds 1.0 and 0.8, other options default. One untimed pass warms the cache, then a timed pass records each document's time. Every loop stops after `--budget` seconds (default 600) and prints progress every 10 s.

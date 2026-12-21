@@ -4,7 +4,7 @@ Run the comparison from the repository root in a dedicated conda environment. On
 
 ```console
 mamba env create -f tools/compare/environment.yml
-conda activate smo-compare
+conda activate mantis-compare
 python -c "from quickumls import QuickUMLS; import spacy; nlp = spacy.load('en_core_web_sm'); print(nlp.pipe_names)"
 python -m quickumls.install --help
 ```
@@ -20,7 +20,7 @@ $env:NLTK_DATA = Join-Path $env:CONDA_PREFIX 'nltk_data'
 python -m nltk.downloader -d $env:NLTK_DATA stopwords
 $env:PYTHONHASHSEED = '0'
 python tools/compare/run_quickumls.py target/compare-m3
-cargo run -p speed-metal-oxide-cli --example match_tokens -- --vocabulary crates/core/tests/fixtures/synthetic --tokens target/compare-m3/tokens.json --options target/compare-m3/options.json --output target/compare-m3/rust.json
+cargo run -p mantis-extractor-cli --example match_tokens -- --vocabulary crates/core/tests/fixtures/synthetic --tokens target/compare-m3/tokens.json --options target/compare-m3/options.json --output target/compare-m3/rust.json
 python tools/compare/compare.py target/compare-m3 tools/compare/results
 ```
 
@@ -53,18 +53,18 @@ The [report](results/report.md) gives the counts for each configuration. [summar
 
 Run `python -m pytest tools/compare/test_compare.py` in the comparison environment to check the metric calculations independently of either matcher.
 
-`tools/compare/test_simstring_threshold.py`, run the same way, shows QuickUMLS's SimString dropping a synthetic candidate whose Jaccard similarity is exactly the threshold (0.9), because of floating-point rounding in its overlap bound. Speed Metal Oxide keeps it (D12 item 4).
+`tools/compare/test_simstring_threshold.py`, run the same way, shows QuickUMLS's SimString dropping a synthetic candidate whose Jaccard similarity is exactly the threshold (0.9), because of floating-point rounding in its overlap bound. Mantis Extractor keeps it (D12 item 4).
 
 ## The spaCy component (M6)
 
 ### Install the locally built wheel
 
-From the repository root, build the wheel with the project's tools, then install it into the activated `smo-compare` environment without dependencies (spaCy is already there):
+From the repository root, build the wheel with the project's tools, then install it into the activated `mantis-compare` environment without dependencies (spaCy is already there):
 
 ```powershell
 uv run --no-sync maturin build --release --locked
-python -m pip install --no-deps --force-reinstall (Get-ChildItem target/wheels/speed_metal_oxide-*.whl)
-python -c "import spacy, speed_metal_oxide; print(speed_metal_oxide.__version__)"
+python -m pip install --no-deps --force-reinstall (Get-ChildItem target/wheels/mantis_extractor-*.whl)
+python -c "import spacy, mantis_extractor; print(mantis_extractor.__version__)"
 ```
 
 The wheel is `abi3` for Python 3.11 and later, so the same file installs into any environment here. Rebuild and reinstall it after changing the component.
@@ -77,7 +77,7 @@ $env:PYTHONHASHSEED = '0'
 python tools/compare/compare_spacy.py target/compare-m6 tools/compare/results
 ```
 
-[compare_spacy.py](compare_spacy.py) runs the M3 fixtures through `medspacy_quickumls` and `speed_metal_oxide` for every M3 configuration, both in ents mode with the same settings: QuickUMLS's stopwords as this component's `stopwords`, `use_spacy_stopwords = false`, and `stop_at_invalid_middle = false` except in the `comma-strict` probe. Each component runs in its own process, because this component's read-only span attributes replace medspaCy's `similarity` and `semtypes`. The script first checks that `en_core_web_sm` gives exactly M3's tokens. It then checks each component's entities against M3's saved groups in [raw.zip](results/raw.zip): a component keeps the first entry of each group and skips spans that overlap one already kept. Every document run where the two components differ must have differences already labeled in M3's [report](results/report.md). The results are in [spacy-component.md](results/spacy-component.md) and [spacy-component.json](results/spacy-component.json).
+[compare_spacy.py](compare_spacy.py) runs the M3 fixtures through `medspacy_quickumls` and `mantis_extractor` for every M3 configuration, both in ents mode with the same settings: QuickUMLS's stopwords as this component's `stopwords`, `use_spacy_stopwords = false`, and `stop_at_invalid_middle = false` except in the `comma-strict` probe. Each component runs in its own process, because this component's read-only span attributes replace medspaCy's `similarity` and `semtypes`. The script first checks that `en_core_web_sm` gives exactly M3's tokens. It then checks each component's entities against M3's saved groups in [raw.zip](results/raw.zip): a component keeps the first entry of each group and skips spans that overlap one already kept. Every document run where the two components differ must have differences already labeled in M3's [report](results/report.md). The results are in [spacy-component.md](results/spacy-component.md) and [spacy-component.json](results/spacy-component.json).
 
 ### Timing (P6, P7, P9)
 
@@ -102,15 +102,15 @@ python tools/compare/time_spacy.py memory --size 10000                  # n_proc
 
 and the same with `--size 100000`. The first run builds each engine's index under `target/time-m6` and later runs reuse it. Results from the maintainer's machine are in [spacy-timing.md](results/spacy-timing.md).
 
-**P6 needs medspaCy, which this environment can't hold.** medspaCy 1.3.1 depends on PyRuSH 1.0.13, which requires spaCy below 3.8 on Python 3.11, and `smo-compare` pins spaCy 3.8.7. P6 has its own environment on Python 3.12, where PyRuSH allows spaCy 3.8 (`medspacy-simstring` is built from source, as in `smo-compare`):
+**P6 needs medspaCy, which this environment can't hold.** medspaCy 1.3.1 depends on PyRuSH 1.0.13, which requires spaCy below 3.8 on Python 3.11, and `mantis-compare` pins spaCy 3.8.7. P6 has its own environment on Python 3.12, where PyRuSH allows spaCy 3.8 (`medspacy-simstring` is built from source, as in `mantis-compare`):
 
 ```powershell
 conda env create -f tools/compare/environment-p6.yml
-conda activate smo-compare-p6
+conda activate mantis-compare-p6
 python tools/compare/time_spacy.py pipeline --base rush-context --size 10000
 ```
 
-Install the wheel into it as above, and run with `--size 100000` too. It has no `en_core_web_sm`, so run P7 in `smo-compare`.
+Install the wheel into it as above, and run with `--size 100000` too. It has no `en_core_web_sm`, so run P7 in `mantis-compare`.
 
 ## Real UMLS (M10a)
 
@@ -119,9 +119,9 @@ Agreement and spaCy timing on UMLS 2026AB, with the indexes built as in [tools/r
 ```console
 W=target/m10a
 QI=$W/quickumls-index
-SI=$W/smo/umls-2026AB.smo
-PY=<path to the smo-compare python>
-PY6=<path to the smo-compare-p6 python>
+SI=$W/mantis/umls-2026AB.mantis
+PY=<path to the mantis-compare python>
+PY6=<path to the mantis-compare-p6 python>
 export PYTHONHASHSEED=0
 ```
 
@@ -129,19 +129,19 @@ export PYTHONHASHSEED=0
 
 ```console
 $PY tools/compare/agreement_umls.py run --engine quickumls --index $QI --work $W --count 1000 --budget 3600
-$PY tools/compare/agreement_umls.py run --engine smo --index $SI --work $W --count 1000
+$PY tools/compare/agreement_umls.py run --engine mantis --index $SI --work $W --count 1000
 $PY tools/compare/agreement_umls.py compare --work $W --out $W/out/agreement.md
 ```
 
-`--budget` stops QuickUMLS after the document that passes that many seconds; the Speed Metal Oxide run then matches the same documents. The 1,000 documents took QuickUMLS about 10 minutes.
+`--budget` stops QuickUMLS after the document that passes that many seconds; the Mantis Extractor run then matches the same documents. The 1,000 documents took QuickUMLS about 10 minutes.
 
-**Timing** (P7, P6, P9 and the batch sizes for the 32-note cap), on MedMentions instead of synthetic notes. `--size 0` only labels the runs; the indexes come from `--quickumls-index` and `--smo-index`.
+**Timing** (P7, P6, P9 and the batch sizes for the 32-note cap), on MedMentions instead of synthetic notes. `--size 0` only labels the runs; the indexes come from `--quickumls-index` and `--mantis-index`.
 
 ```console
-$PY tools/compare/time_spacy.py pipeline --base sm --text medmentions --count 500 --size 0 --work $W/spacy --quickumls-index $QI --smo-index $SI > $W/out/p7.jsonl
-$PY6 tools/compare/time_spacy.py pipeline --base rush-context --text medmentions --count 500 --size 0 --work $W/spacy --quickumls-index $QI --smo-index $SI > $W/out/p6.jsonl
-$PY tools/compare/time_spacy.py split --text medmentions --count 500 --size 0 --work $W/spacy --smo-index $SI > $W/out/p9.jsonl
-$PY tools/compare/time_spacy.py batches --text medmentions --count 2000 --size 0 --work $W/spacy --smo-index $SI > $W/out/batches.jsonl
+$PY tools/compare/time_spacy.py pipeline --base sm --text medmentions --count 500 --size 0 --work $W/spacy --quickumls-index $QI --mantis-index $SI > $W/out/p7.jsonl
+$PY6 tools/compare/time_spacy.py pipeline --base rush-context --text medmentions --count 500 --size 0 --work $W/spacy --quickumls-index $QI --mantis-index $SI > $W/out/p6.jsonl
+$PY tools/compare/time_spacy.py split --text medmentions --count 500 --size 0 --work $W/spacy --mantis-index $SI > $W/out/p9.jsonl
+$PY tools/compare/time_spacy.py batches --text medmentions --count 2000 --size 0 --work $W/spacy --mantis-index $SI > $W/out/batches.jsonl
 ```
 
 These take about 6, 8, 3 and 47 minutes. `batches` runs `nlp.pipe` at batch sizes 1, 32, 128 and 1,000 (`--batch-sizes`) in both result types, one process each, and reports time and peak memory.

@@ -6,7 +6,7 @@
 - **Where it is:** `MatchOptions` and `SourceOptions` in the core; `Matcher.match` and `Source` in Python; each source table of the spaCy component's config. It is not in the CLI or its config file (maintainer, 2026-12-11); they use the default.
 - **QuickUMLS reproductions turn it off, and their results are unchanged.** I checked this three ways, all identical:
   - M3's saved tokens through the `match_tokens` example, against M3's saved output: byte for byte;
-  - the M10a agreement run's Speed Metal Oxide side (1,000 MedMentions documents), against M10a's saved groups: byte for byte;
+  - the M10a agreement run's Mantis Extractor side (1,000 MedMentions documents), against M10a's saved groups: byte for byte;
   - an M7 `--compat` run (all index, st21pv, 0.7), against M7's: the same groups in all 4,392 documents.
 - **Measured on MedMentions.** Exact F1 at Jaccard 0.7 over all documents rose from 17.8 to 24.5 (all index, st21pv), 21.9 to 30.4 (no filter) and 22.1 to 29.3 (sources index). That is more than M7's offline estimate. Speed didn't change.
 - **D12 item 5** documents the deviation.
@@ -42,11 +42,11 @@
 **Reproduction tools** set it off:
 - `agreement_umls.py` and `compare_spacy.py`, on their Source or source table;
 - `run.py --compat`, which now means both of QuickUMLS's rules (D12 items 2 and 5). The run metadata records `rank_by_similarity`.
-- `compare.py`, `run_quickumls.py` and `grid.json` build no Speed Metal Oxide options themselves. Their runs go through the `match_tokens` example, which defaults to off.
+- `compare.py`, `run_quickumls.py` and `grid.json` build no Mantis Extractor options themselves. Their runs go through the `match_tokens` example, which defaults to off.
 
 ## Measurements
 
-UMLS 2026AB, `smo-compare` environment, with a wheel from `ee60e08` plus this change. The same saved spaCy parse as M7 (same token digest), pinned as in M7 (`--affinity 4`). The queue was `target/m7a-b/run_all.sh` (git-ignored) and took 45 minutes. Then:
+UMLS 2026AB, `mantis-compare` environment, with a wheel from `ee60e08` plus this change. The same saved spaCy parse as M7 (same token digest), pinned as in M7 (`--affinity 4`). The queue was `target/m7a-b/run_all.sh` (git-ignored) and took 45 minutes. Then:
 
 ```
 python tools/accuracy/score.py --runs target/m7a-b/runs --out target/m7a-b/out

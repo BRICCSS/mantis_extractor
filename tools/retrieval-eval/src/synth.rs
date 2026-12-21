@@ -4,7 +4,7 @@
 //! distributions), copied because both tools are standalone crates. Concept IDs are `SYN` plus
 //! a number, never UMLS identifiers.
 
-use speed_metal_oxide::{BuildOptions, ConceptStore, ConceptStoreBuilder};
+use mantis_extractor::{BuildOptions, ConceptStore, ConceptStoreBuilder};
 
 /// SplitMix64: small, fast, deterministic on every platform.
 pub struct Rng(u64);

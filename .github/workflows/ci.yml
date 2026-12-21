@@ -43,7 +43,7 @@ jobs:
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
       - name: Run Rust tests
-        run: cargo test --locked --workspace --exclude speed-metal-oxide-python
+        run: cargo test --locked --workspace --exclude mantis-extractor-python
 
       - name: Check Python formatting and lint
         run: |
@@ -57,7 +57,7 @@ jobs:
         run: uv run --locked pytest
 
       - name: Check extension type stubs
-        run: uv run --locked python -m mypy.stubtest speed_metal_oxide._core
+        run: uv run --locked python -m mypy.stubtest mantis_extractor._core
 
   spacy-lowest:
     # The spaCy component's tests with the lowest spaCy the "spacy" extra allows. The checks

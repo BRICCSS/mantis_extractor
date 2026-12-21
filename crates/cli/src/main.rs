@@ -10,19 +10,19 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand};
-use serde::Serialize;
-use speed_metal_oxide::{
+use mantis_extractor::{
     BuildOptions, CallOptions, CharOffsets, DEFAULT_PREFIX_FILTER, Extractor, IndexInfo,
     IndexOptions, Mapping, MatchGroup, MatchOptions, Matcher, Measure, OverlappingCriteria,
     SpanRules, build_index_with, check_source_name, collect_stopwords, load_mapping,
     load_rrf_files, read_index_info, validate_index,
 };
+use serde::Serialize;
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 /// Fast concept extraction from text.
 #[derive(Parser)]
-#[command(name = "speed-metal-oxide", version = speed_metal_oxide::VERSION, about)]
+#[command(name = "mantis-extractor", version = mantis_extractor::VERSION, about)]
 struct Cli {
     #[command(subcommand)]
     command: Option<Command>,
@@ -172,7 +172,7 @@ struct MatchArgs {
     output: Option<PathBuf>,
     #[command(flatten)]
     settings: BuildSettings,
-    #[arg(long, default_value_t = speed_metal_oxide::DEFAULT_THRESHOLD, value_parser = threshold)]
+    #[arg(long, default_value_t = mantis_extractor::DEFAULT_THRESHOLD, value_parser = threshold)]
     threshold: f64,
     #[arg(
         long,
@@ -498,7 +498,7 @@ impl MatchArgs {
 fn main() -> ExitCode {
     let result = match Cli::parse().command {
         None => {
-            println!("speed-metal-oxide {}", speed_metal_oxide::VERSION);
+            println!("mantis-extractor {}", mantis_extractor::VERSION);
             Ok(())
         }
         Some(Command::Match(args)) => args.run(),

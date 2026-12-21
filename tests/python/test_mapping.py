@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from speed_metal_oxide import (
+from mantis_extractor import (
     ConceptMatch,
     Extractor,
     Matcher,
@@ -74,7 +74,7 @@ def test_from_mapping_equals_a_built_index(tmp_path: Path) -> None:
     # Task, Tests "Python": from_mapping (both classes) against build_index_from_mapping plus open.
     mapping = write_mapping(tmp_path)
     for lowercase, normalize_unicode in ((False, False), (True, False), (True, True)):
-        output = tmp_path / f"geo{lowercase}{normalize_unicode}.smo"
+        output = tmp_path / f"geo{lowercase}{normalize_unicode}.mantis"
         build_index_from_mapping(
             mapping,
             output,
@@ -107,7 +107,7 @@ def test_prefix_filter_option_changes_no_matches(tmp_path: Path) -> None:
     expected = match_all(Matcher.from_mapping(mapping))
     assert any(expected)
     for prefix_filter in (True, False):
-        output = tmp_path / f"geo{prefix_filter}.smo"
+        output = tmp_path / f"geo{prefix_filter}.mantis"
         build_index_from_mapping(mapping, output, prefix_filter=prefix_filter)
         for vocabulary in (
             Vocabulary.open(output),
@@ -134,7 +134,7 @@ def test_ids_and_categories_come_from_the_mapping(tmp_path: Path) -> None:
 def test_errors_raise_oserror_and_valueerror(tmp_path: Path) -> None:
     # Task step 14: OSError for files, ValueError for mappings, rows and names (R12.2).
     mapping = write_mapping(tmp_path)
-    output = tmp_path / "geo.smo"
+    output = tmp_path / "geo.mantis"
     with pytest.raises(OSError, match=r"missing\.toml"):
         Matcher.from_mapping(tmp_path / "missing.toml")
     bad = tmp_path / "bad.toml"
@@ -155,5 +155,7 @@ def test_errors_raise_oserror_and_valueerror(tmp_path: Path) -> None:
 def test_source_name_is_checked_before_reading(tmp_path: Path) -> None:
     # Task step 14: the name is checked before the mapping or any data file is read.
     with pytest.raises(ValueError, match="source name"):
-        build_index_from_mapping(tmp_path / "missing.toml", tmp_path / "geo.smo", source_name="a b")
+        build_index_from_mapping(
+            tmp_path / "missing.toml", tmp_path / "geo.mantis", source_name="a b"
+        )
     assert list(tmp_path.iterdir()) == []

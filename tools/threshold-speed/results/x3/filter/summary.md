@@ -2,7 +2,7 @@
 
 Task: [docs/tasks/X3-prefix-signature.md](../../../../../docs/tasks/X3-prefix-signature.md). Notes: [docs/notes/X3-prefix-signature.md](../../../../../docs/notes/X3-prefix-signature.md). Every number here is an aggregate over the documents of a cell; `manifest.json` holds them all, with the setup.
 
-Speedup = total QuickUMLS time / total Speed Metal Oxide time over the same documents, one pinned core. Interval: 95% bootstrap over documents (2,000 resamples, pairs kept together, seed 20261212).
+Speedup = total QuickUMLS time / total Mantis Extractor time over the same documents, one pinned core. Interval: 95% bootstrap over documents (2,000 resamples, pairs kept together, seed 20261212).
 
 ![Speedup against threshold](speedup.svg)
 
@@ -14,7 +14,7 @@ Speedup = total QuickUMLS time / total Speed Metal Oxide time over the same docu
 
 ### A: MedMentions abstracts (400 documents)
 
-| Threshold | QuickUMLS ms/doc (mean, median) | Speed Metal Oxide ms/doc (mean, median) | Speedup | 95% interval | Median per-document speedup | Mentions (QuickUMLS, SMO) |
+| Threshold | QuickUMLS ms/doc (mean, median) | Mantis Extractor ms/doc (mean, median) | Speedup | 95% interval | Median per-document speedup | Mentions (QuickUMLS, Mantis Extractor) |
 |---:|---:|---:|---:|---:|---:|---:|
 | 0.70 | 299.3, 294.6 | 7.42, 6.88 | 40.34× | 38.04–42.52× | 43.18× | 45,211, 44,219 |
 | 0.75 | 192.2, 189.8 | 4.98, 4.70 | 38.60× | 36.59–40.26× | 40.08× | 44,348, 43,599 |
@@ -26,7 +26,7 @@ Speedup = total QuickUMLS time / total Speed Metal Oxide time over the same docu
 
 ### B: MIMIC-IV radiology reports (750 documents)
 
-| Threshold | QuickUMLS ms/doc (mean, median) | Speed Metal Oxide ms/doc (mean, median) | Speedup | 95% interval | Median per-document speedup | Mentions (QuickUMLS, SMO) |
+| Threshold | QuickUMLS ms/doc (mean, median) | Mantis Extractor ms/doc (mean, median) | Speedup | 95% interval | Median per-document speedup | Mentions (QuickUMLS, Mantis Extractor) |
 |---:|---:|---:|---:|---:|---:|---:|
 | 0.70 | 237.2, 145.4 | 5.16, 3.25 | 45.97× | 45.05–46.78× | 44.21× | 71,930, 70,290 |
 | 0.75 | 158.3, 93.6 | 3.55, 2.32 | 44.59× | 43.35–45.70× | 41.61× | 70,790, 69,613 |
@@ -38,7 +38,7 @@ Speedup = total QuickUMLS time / total Speed Metal Oxide time over the same docu
 
 ### C: MIMIC-IV discharge summaries (250 documents)
 
-| Threshold | QuickUMLS ms/doc (mean, median) | Speed Metal Oxide ms/doc (mean, median) | Speedup | 95% interval | Median per-document speedup | Mentions (QuickUMLS, SMO) |
+| Threshold | QuickUMLS ms/doc (mean, median) | Mantis Extractor ms/doc (mean, median) | Speedup | 95% interval | Median per-document speedup | Mentions (QuickUMLS, Mantis Extractor) |
 |---:|---:|---:|---:|---:|---:|---:|
 | 0.70 | 1902.3, 1687.4 | 31.66, 30.48 | 60.08× | 57.80–62.29× | 56.18× | 194,317, 188,262 |
 | 0.75 | 1439.0, 1265.1 | 23.71, 22.95 | 60.68× | 58.45–62.95× | 56.40× | 191,404, 186,984 |
@@ -85,7 +85,7 @@ Left out (under 10 documents): pooled, 5k and over at 0.70 (4 documents); cell B
 
 ## Repeats and same work
 
-| Cell | Threshold | QuickUMLS change | Speed Metal Oxide change | Speedup, first → repeat |
+| Cell | Threshold | QuickUMLS change | Mantis Extractor change | Speedup, first → repeat |
 |---|---:|---:|---:|---:|
 | A | 0.70 | -1.03% | -0.31% | 40.34× → 40.05× |
 | A | 0.85 | +1.44% | -0.17% | 26.81× → 27.24× |
@@ -101,29 +101,29 @@ Largest mention-count gap between the engines in any cell and threshold: 3.12% (
 
 **Over their limits** (written with `--force`; not yet accepted):
 
-- cell A at 0.7: mentions 45211 (QuickUMLS) and 44219 (SMO) differ by 2.19%
-- cell A at 0.75: mentions 44348 (QuickUMLS) and 43599 (SMO) differ by 1.69%
-- cell A at 0.8: mentions 43060 (QuickUMLS) and 42601 (SMO) differ by 1.07%
-- cell B at 0.7: mentions 71930 (QuickUMLS) and 70290 (SMO) differ by 2.28%
-- cell B at 0.75: mentions 70790 (QuickUMLS) and 69613 (SMO) differ by 1.66%
-- cell B at 0.8: mentions 67208 (QuickUMLS) and 66491 (SMO) differ by 1.07%
-- cell C at 0.7: mentions 194317 (QuickUMLS) and 188262 (SMO) differ by 3.12%
-- cell C at 0.75: mentions 191404 (QuickUMLS) and 186984 (SMO) differ by 2.31%
-- cell C at 0.8: mentions 185264 (QuickUMLS) and 182827 (SMO) differ by 1.32%
+- cell A at 0.7: mentions 45211 (QuickUMLS) and 44219 (Mantis Extractor) differ by 2.19%
+- cell A at 0.75: mentions 44348 (QuickUMLS) and 43599 (Mantis Extractor) differ by 1.69%
+- cell A at 0.8: mentions 43060 (QuickUMLS) and 42601 (Mantis Extractor) differ by 1.07%
+- cell B at 0.7: mentions 71930 (QuickUMLS) and 70290 (Mantis Extractor) differ by 2.28%
+- cell B at 0.75: mentions 70790 (QuickUMLS) and 69613 (Mantis Extractor) differ by 1.66%
+- cell B at 0.8: mentions 67208 (QuickUMLS) and 66491 (Mantis Extractor) differ by 1.07%
+- cell C at 0.7: mentions 194317 (QuickUMLS) and 188262 (Mantis Extractor) differ by 3.12%
+- cell C at 0.75: mentions 191404 (QuickUMLS) and 186984 (Mantis Extractor) differ by 2.31%
+- cell C at 0.8: mentions 185264 (QuickUMLS) and 182827 (Mantis Extractor) differ by 1.32%
 - repeat of cell A, quickumls at 1: total time differs by +2.23%
-- repeat of cell A, smo at 1: total time differs by -4.24%
+- repeat of cell A, mantis at 1: total time differs by -4.24%
 - repeat of cell B, quickumls at 0.7: total time differs by -3.40%
-- repeat of cell B, smo at 0.85: total time differs by -3.69%
+- repeat of cell B, mantis at 0.85: total time differs by -3.69%
 - repeat of cell B, quickumls at 1: total time differs by -2.66%
-- repeat of cell B, smo at 1: total time differs by +3.64%
+- repeat of cell B, mantis at 1: total time differs by +3.64%
 - repeat of cell C, quickumls at 0.7: total time differs by -4.79%
-- repeat of cell C, smo at 1: total time differs by -3.86%
+- repeat of cell C, mantis at 1: total time differs by -3.86%
 
 ## Setup
 
 - **machine:** `{"cores": 16, "cpu": "12th Gen Intel(R) Core(TM) i9-12900K", "logical_cpus": 24, "os": "Microsoft Windows 11 Pro (build 26300)", "processor": "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel", "ram_gib": 127.8}`
 - **commit:** `"87d6cc20caa601bc7e659062836622452975abe2"`
-- **environments:** `{"smo-compare": {"en_core_web_sm": "3.8.0", "medspacy": null, "medspacy_quickumls": "3.2", "nltk": "3.10.4", "pysimstring": "1.3.0", "python": "3.11.9", "spacy": "3.8.7"}, "smo-compare-p6": {"en_core_web_sm": null, "medspacy": "1.3.1", "medspacy_quickumls": "3.2", "nltk": "3.10.4", "pysimstring": "1.3.0", "python": "3.12.16", "spacy": "3.8.18"}}`
+- **environments:** `{"mantis-compare": {"en_core_web_sm": "3.8.0", "medspacy": null, "medspacy_quickumls": "3.2", "nltk": "3.10.4", "pysimstring": "1.3.0", "python": "3.11.9", "spacy": "3.8.7"}, "mantis-compare-p6": {"en_core_web_sm": null, "medspacy": "1.3.1", "medspacy_quickumls": "3.2", "nltk": "3.10.4", "pysimstring": "1.3.0", "python": "3.12.16", "spacy": "3.8.18"}}`
 
 ## Citations
 

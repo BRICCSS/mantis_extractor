@@ -16,7 +16,7 @@ two engines' mention counts in a cell differ by more than 1% (--force writes any
 report on what went wrong).
 
     uv run python tools/threshold-speed/collect.py
-    python tools/threshold-speed/collect.py tokens   # in smo-compare, once, before collecting
+    python tools/threshold-speed/collect.py tokens   # in mantis-compare, once, before collecting
 
 `builds` (task X3) reads a `measure.py run --series builds` work folder: one X2 report per build
 against the shared QuickUMLS runs, in <out>/<build>, and a comparison of the builds with each
@@ -57,7 +57,7 @@ DRAWS = 2_000
 REPEAT_LIMIT = 0.02
 MENTION_LIMIT = 0.01
 LENGTH_THRESHOLDS = (0.70, 0.85, 1.00)
-COMPAT = "smo-compat"  # run names of Speed Metal Oxide with --compat
+COMPAT = "mantis-compat"  # run names of Mantis Extractor with --compat
 X = "\u00d7"  # the multiplication sign
 DASH = "\u2013"
 SERIES = {cell: f"{cell}: {name}" for cell, name in common.CELL_NAMES.items()}
@@ -71,7 +71,7 @@ CSV_COLUMNS = (
     "threshold",
     "statistic",
     "quickumls_ms",
-    "smo_ms",
+    "mantis_ms",
     "documents",
     "source",
     "ci_low",
@@ -79,9 +79,9 @@ CSV_COLUMNS = (
     "speedup",
     "median_speedup",
     "quickumls_median_ms",
-    "smo_median_ms",
+    "mantis_median_ms",
     "quickumls_mentions",
-    "smo_mentions",
+    "mantis_mentions",
 )
 LENGTH_COLUMNS = (
     "threshold",
@@ -90,7 +90,7 @@ LENGTH_COLUMNS = (
     "documents",
     "speedup",
     "quickumls_ms",
-    "smo_ms",
+    "mantis_ms",
 )
 
 
@@ -107,24 +107,26 @@ def mimic_path(work: Path, cell: str, engine: str, threshold: float, repeat: int
     return work / "mimic/runs" / (name + (f"-r{repeat}" if repeat > 1 else ""))
 
 
-def load_cell(work: Path, cell: str, threshold: float, repeat: int = 1, smo: str = "smo") -> Pairs:
+def load_cell(
+    work: Path, cell: str, threshold: float, repeat: int = 1, mantis: str = "mantis"
+) -> Pairs:
     """Both engines' measurements of each document in one cell at one threshold, paired.
 
-    smo names Speed Metal Oxide's runs: "smo" (its defaults) or COMPAT (--compat).
+    mantis names Mantis Extractor's runs: "mantis" (its defaults) or COMPAT (--compat).
     """
-    engines = ("quickumls", smo)
+    engines = ("quickumls", mantis)
     if cell == "A":
         tokens = common.read_json(work / "medmentions-tokens.json")["tokens"]
         paths = [accuracy_path(work, e, threshold, repeat) for e in engines]
         if len({common.accuracy_pmid_digest(p) for p in paths}) != 1:
             raise SystemExit(f"cell A at {threshold}: the engines' runs hold different documents")
-        quickumls, smo = (common.accuracy_run(p, tokens) for p in paths)
+        quickumls, mantis = (common.accuracy_run(p, tokens) for p in paths)
     else:
         file = common.MIMIC_FILE[cell]
-        quickumls, smo = (
+        quickumls, mantis = (
             common.mimic_run(mimic_path(work, cell, e, threshold, repeat), file) for e in engines
         )
-    return common.pair(quickumls, smo)
+    return common.pair(quickumls, mantis)
 
 
 def compat_runs(work: Path) -> bool:
@@ -143,26 +145,26 @@ def compat_runs(work: Path) -> bool:
 def compat_series(
     work: Path, loaded: dict[str, dict[float, Pairs]], draws: int
 ) -> tuple[dict[str, Any], list[str]]:
-    """Speed Metal Oxide with --compat against the same QuickUMLS runs, per cell and threshold.
+    """Mantis Extractor with --compat against the same QuickUMLS runs, per cell and threshold.
 
-    Also each threshold's ratio of Speed Metal Oxide's total time with --compat to its total
+    Also each threshold's ratio of Mantis Extractor's total time with --compat to its total
     time with the defaults, over the same documents.
     """
     out: dict[str, Any] = {}
     problems = []
     for cell in common.CELLS:
-        by_t = {t: load_cell(work, cell, t, smo=COMPAT) for t in common.THRESHOLDS}
+        by_t = {t: load_cell(work, cell, t, mantis=COMPAT) for t in common.THRESHOLDS}
         rows = {}
         for t, pairs in by_t.items():
             row = point(pairs, f"compat-{cell}-{t:g}", draws)
             default = math.fsum(s.seconds for _, s in loaded[cell][t])
-            row["compat_over_default_time"] = row["smo_seconds"] / default
+            row["compat_over_default_time"] = row["mantis_seconds"] / default
             row["default_speedup"] = common.ratio(loaded[cell][t])
             rows[common.threshold_name(t)] = row
             if mention_gap(row) > MENTION_LIMIT:
                 problems.append(
                     f"compat, cell {cell} at {t:g}: mentions {row['quickumls_mentions']} "
-                    f"(QuickUMLS) and {row['smo_mentions']} (SMO) differ by "
+                    f"(QuickUMLS) and {row['mantis_mentions']} (Mantis Extractor) differ by "
                     f"{100 * mention_gap(row):.2f}%"
                 )
         out[cell] = {"thresholds": rows, "trend": trend(by_t, f"compat-{cell}", draws)}
@@ -196,17 +198,17 @@ def point(pairs: Pairs, label: str, draws: int = DRAWS) -> dict[str, Any]:
     return {
         "documents": n,
         "quickumls_seconds": math.fsum(q),
-        "smo_seconds": math.fsum(s),
+        "mantis_seconds": math.fsum(s),
         "quickumls_mean_ms": math.fsum(q) / n * 1000,
-        "smo_mean_ms": math.fsum(s) / n * 1000,
+        "mantis_mean_ms": math.fsum(s) / n * 1000,
         "quickumls_median_ms": common.median(q) * 1000,
-        "smo_median_ms": common.median(s) * 1000,
+        "mantis_median_ms": common.median(s) * 1000,
         "speedup": common.ratio(pairs),
         "ci_low": low,
         "ci_high": high,
         "median_speedup": common.median([a / b for a, b in zip(q, s, strict=True)]),
         "quickumls_mentions": sum(p[0].mentions for p in pairs),
-        "smo_mentions": sum(p[1].mentions for p in pairs),
+        "mantis_mentions": sum(p[1].mentions for p in pairs),
     }
 
 
@@ -272,7 +274,7 @@ def length_rows(
                 "documents": len(chosen),
                 "speedup": common.ratio(chosen),
                 "quickumls_ms": math.fsum(q.seconds for q, _ in chosen) / len(chosen) * 1000,
-                "smo_ms": math.fsum(s.seconds for _, s in chosen) / len(chosen) * 1000,
+                "mantis_ms": math.fsum(s.seconds for _, s in chosen) / len(chosen) * 1000,
             }
         )
     return rows, omitted
@@ -294,7 +296,7 @@ def repeat_row(first: Pairs, again: Pairs) -> dict[str, Any]:
 
 
 def mention_gap(row: dict[str, Any]) -> float:
-    q, s = row["quickumls_mentions"], row["smo_mentions"]
+    q, s = row["quickumls_mentions"], row["mantis_mentions"]
     return abs(q - s) / max(q, s, 1)
 
 
@@ -389,7 +391,7 @@ def summary_md(manifest: dict[str, Any], build: str | None = None) -> str:
         + "Every number here is an aggregate over the documents of a cell; `manifest.json` holds "
         "them all, with the setup.",
         "",
-        "Speedup = total QuickUMLS time / total Speed Metal Oxide time over the same documents, "
+        "Speedup = total QuickUMLS time / total Mantis Extractor time over the same documents, "
         "one pinned core. Interval: 95% bootstrap over documents (2,000 resamples, pairs kept "
         "together, seed 20261212).",
         "",
@@ -407,18 +409,18 @@ def summary_md(manifest: dict[str, Any], build: str | None = None) -> str:
             f"### {SERIES[cell]} ({info['documents']} documents)",
             "",
             "| Threshold | QuickUMLS ms/doc (mean, median) "
-            "| Speed Metal Oxide ms/doc (mean, median) | Speedup | 95% interval "
-            "| Median per-document speedup | Mentions (QuickUMLS, SMO) |",
+            "| Mantis Extractor ms/doc (mean, median) | Speedup | 95% interval "
+            "| Median per-document speedup | Mentions (QuickUMLS, Mantis Extractor) |",
             "|---:|---:|---:|---:|---:|---:|---:|",
         ]
         for t, row in info["thresholds"].items():
             lines.append(
                 f"| {float(t):.2f} | {fmt(row['quickumls_mean_ms'], 1)}, "
-                f"{fmt(row['quickumls_median_ms'], 1)} | {fmt(row['smo_mean_ms'], 2)}, "
-                f"{fmt(row['smo_median_ms'], 2)} | {fmt(row['speedup'])}{X} | "
+                f"{fmt(row['quickumls_median_ms'], 1)} | {fmt(row['mantis_mean_ms'], 2)}, "
+                f"{fmt(row['mantis_median_ms'], 2)} | {fmt(row['speedup'])}{X} | "
                 f"{fmt(row['ci_low'])}{DASH}{fmt(row['ci_high'])}{X} | "
                 f"{fmt(row['median_speedup'])}{X} | "
-                f"{row['quickumls_mentions']:,}, {row['smo_mentions']:,} |"
+                f"{row['quickumls_mentions']:,}, {row['mantis_mentions']:,} |"
             )
         lines.append("")
     lines += [
@@ -487,7 +489,7 @@ def summary_md(manifest: dict[str, Any], build: str | None = None) -> str:
         "",
         "## Repeats and same work",
         "",
-        "| Cell | Threshold | QuickUMLS change | Speed Metal Oxide change "
+        "| Cell | Threshold | QuickUMLS change | Mantis Extractor change "
         "| Speedup, first → repeat |",
         "|---|---:|---:|---:|---:|",
     ]
@@ -495,7 +497,7 @@ def summary_md(manifest: dict[str, Any], build: str | None = None) -> str:
         cell, t = key.split("@")
         lines.append(
             f"| {cell} | {float(t):.2f} | {100 * row['quickumls']['difference']:+.2f}% | "
-            f"{100 * row['smo']['difference']:+.2f}% | {fmt(row['speedup_first'])}{X} → "
+            f"{100 * row['mantis']['difference']:+.2f}% | {fmt(row['speedup_first'])}{X} → "
             f"{fmt(row['speedup_repeat'])}{X} |"
         )
     worst = max(
@@ -566,13 +568,13 @@ def summarize_indexes(indexes: dict[str, list[dict[str, Any]]]) -> dict[str, Any
 
 
 def compat_md(compat: dict[str, Any] | None) -> list[str]:
-    """The compat series: Speed Metal Oxide with --compat against the same QuickUMLS runs."""
+    """The compat series: Mantis Extractor with --compat against the same QuickUMLS runs."""
     if not compat:
         return []
     lines = [
         "## Compat series",
         "",
-        "Speed Metal Oxide again with `--compat` (`stop_at_invalid_middle` and "
+        "Mantis Extractor again with `--compat` (`stop_at_invalid_middle` and "
         "`rank_by_similarity` off, QuickUMLS's span and entry-order rules), on the same "
         "documents, paired with the same QuickUMLS runs. One run per cell and threshold, no "
         "repeats.",
@@ -587,7 +589,7 @@ def compat_md(compat: dict[str, Any] | None) -> list[str]:
             f"### {SERIES[cell]}",
             "",
             "| Threshold | Speedup, defaults | Speedup, compat | 95% interval "
-            "| SMO time, compat / defaults | Mentions (QuickUMLS, compat) | Gap |",
+            "| Mantis Extractor time, compat / defaults | Mentions (QuickUMLS, compat) | Gap |",
             "|---:|---:|---:|---:|---:|---:|---:|",
         ]
         for t, row in info["thresholds"].items():
@@ -595,7 +597,7 @@ def compat_md(compat: dict[str, Any] | None) -> list[str]:
                 f"| {float(t):.2f} | {fmt(row['default_speedup'])}{X} | "
                 f"{fmt(row['speedup'])}{X} | {fmt(row['ci_low'])}{DASH}{fmt(row['ci_high'])}{X} "
                 f"| {fmt(row['compat_over_default_time'], 3)} | "
-                f"{row['quickumls_mentions']:,}, {row['smo_mentions']:,} | "
+                f"{row['quickumls_mentions']:,}, {row['mantis_mentions']:,} | "
                 f"{100 * mention_gap(row):.2f}% |"
             )
         tr = info["trend"]
@@ -621,7 +623,7 @@ def csv_row(cell: str, threshold: str, row: dict[str, Any], task: str = "X2") ->
         "threshold": float(threshold),
         "statistic": "mean",
         "quickumls_ms": row["quickumls_mean_ms"],
-        "smo_ms": row["smo_mean_ms"],
+        "mantis_ms": row["mantis_mean_ms"],
         "documents": row["documents"],
         "source": SOURCES[cell].replace("X2", task, 1),
         "ci_low": row["ci_low"],
@@ -629,9 +631,9 @@ def csv_row(cell: str, threshold: str, row: dict[str, Any], task: str = "X2") ->
         "speedup": row["speedup"],
         "median_speedup": row["median_speedup"],
         "quickumls_median_ms": row["quickumls_median_ms"],
-        "smo_median_ms": row["smo_median_ms"],
+        "mantis_median_ms": row["mantis_median_ms"],
         "quickumls_mentions": row["quickumls_mentions"],
-        "smo_mentions": row["smo_mentions"],
+        "mantis_mentions": row["mantis_mentions"],
     }
 
 
@@ -657,7 +659,8 @@ def collect(  # noqa: PLR0912, PLR0913 - one collection, end to end
             if mention_gap(row) > MENTION_LIMIT:
                 problems.append(
                     f"cell {cell} at {t}: mentions {row['quickumls_mentions']} (QuickUMLS) and "
-                    f"{row['smo_mentions']} (SMO) differ by {100 * mention_gap(row):.2f}%"
+                    f"{row['mantis_mentions']} (Mantis Extractor) differ by "
+                    f"{100 * mention_gap(row):.2f}%"
                 )
         cells[cell] = {
             "name": common.CELL_NAMES[cell],
@@ -700,7 +703,7 @@ def collect(  # noqa: PLR0912, PLR0913 - one collection, end to end
     pilot = common.read_json(work / "pilot.json") if (work / "pilot.json").exists() else {}
     manifest = {
         "task": task,
-        "speedup": "total QuickUMLS time / total Speed Metal Oxide time, same documents",
+        "speedup": "total QuickUMLS time / total Mantis Extractor time, same documents",
         "timed_quantity": {
             "A": "match time per document recorded by tools/accuracy/run.py",
             "B": "component time per note (comp_ns), tools/mimic/run.py",
@@ -760,7 +763,7 @@ def collect(  # noqa: PLR0912, PLR0913 - one collection, end to end
         subprocess.run(
             [
                 sys.executable, str(HERE / "plot.py"), str(out / "speedup-compat.csv"),
-                "--out", str(out), "--title", "X2, Speed Metal Oxide with --compat",
+                "--out", str(out), "--title", "X2, Mantis Extractor with --compat",
                 "--suffix=-compat",
             ],
             check=True,
@@ -793,8 +796,9 @@ def collect(  # noqa: PLR0912, PLR0913 - one collection, end to end
 # ---------------------------------------------------------------- builds against each other (X3)
 
 BUILD_COLUMNS = (
-    "cell", "threshold", "build", "documents", "smo_ms", "quickumls_ms", "speedup_over_quickumls",
-    "speedup_over_first_build", "ci_low", "ci_high", "repeat_difference", "same_results",
+    "cell", "threshold", "build", "documents", "mantis_ms", "quickumls_ms",
+    "speedup_over_quickumls", "speedup_over_first_build", "ci_low", "ci_high",
+    "repeat_difference", "same_results",
 )  # fmt: skip
 
 
@@ -818,10 +822,10 @@ def results_digest(work: Path, cell: str, threshold: float) -> str:
 
     out = hashlib.sha256()
     if cell == "A":
-        for doc in common.read_json(accuracy_path(work, "smo", threshold))["documents"]:
+        for doc in common.read_json(accuracy_path(work, "mantis", threshold))["documents"]:
             out.update(json.dumps(doc["groups"]).encode())
     else:
-        folder = mimic_path(work, cell, "smo", threshold) / "shards"
+        folder = mimic_path(work, cell, "mantis", threshold) / "shards"
         for path in sorted(folder.glob("*.json.gz")):
             shard = common.read_json(path)
             out.update(json.dumps([shard["rows"], shard["digests"]]).encode())
@@ -832,7 +836,7 @@ def builds_md(manifest: dict[str, Any], rows: list[dict[str, Any]]) -> str:
     builds = manifest["builds"]
     first = builds[0]
     alone = len(builds) == 1  # nothing to compare with but QuickUMLS
-    names = ["Speed Metal Oxide"] if alone else builds  # column labels
+    names = ["Mantis Extractor"] if alone else builds  # column labels
     title, means = "one build against QuickUMLS", "Times are means per document."
     if not alone:
         title = "the builds against each other and QuickUMLS"
@@ -865,7 +869,7 @@ def builds_md(manifest: dict[str, Any], rows: list[dict[str, Any]]) -> str:
         for t in common.THRESHOLDS:
             at = {r["build"]: r for r in mine if r["threshold"] == t}
             cells = [f"{t:.2f}", fmt(at[first]["quickumls_ms"], 1)]
-            cells += [fmt(at[b]["smo_ms"], 2) for b in builds]
+            cells += [fmt(at[b]["mantis_ms"], 2) for b in builds]
             cells += [
                 f"{fmt(at[b]['speedup_over_first_build'])}{X} "
                 f"({fmt(at[b]['ci_low'])}{DASH}{fmt(at[b]['ci_high'])})"
@@ -940,7 +944,7 @@ def collect_builds(  # noqa: PLR0913 - the options of one command
                         "threshold": t,
                         "build": build,
                         "documents": len(mine),
-                        "smo_ms": total / len(mine) * 1000,
+                        "mantis_ms": total / len(mine) * 1000,
                         "quickumls_ms": math.fsum(q.seconds for q, _ in mine) / len(mine) * 1000,
                         "speedup_over_quickumls": common.ratio(mine),
                         "speedup_over_first_build": common.ratio(pairs),
@@ -963,7 +967,7 @@ def collect_builds(  # noqa: PLR0913 - the options of one command
 
 
 def tokens(work: Path) -> None:
-    """spaCy token counts of the saved MedMentions Docs, in saved order (smo-compare only)."""
+    """spaCy token counts of the saved MedMentions Docs, in saved order (mantis-compare only)."""
     import spacy  # noqa: PLC0415
     from spacy.tokens import DocBin  # noqa: PLC0415
 

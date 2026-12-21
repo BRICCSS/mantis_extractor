@@ -1,4 +1,4 @@
-use speed_metal_oxide::{
+use mantis_extractor::{
     BuildOptions, CandidateRetriever, DEFAULT_PREFIX_FILTER, DEFAULT_THRESHOLD, IndexOptions,
     InvertedIndex, MatchGroup, MatchOptions, Matcher, Measure, OverlappingCriteria,
     SimpleTokenizer, SourceOptions, Token, Tokenizer, Vocabulary, byte_to_char_offset, load_rrf,
@@ -113,7 +113,7 @@ fn retrieval_cutoff_and_reported_scores() {
 fn candidates_exactly_at_the_threshold_are_kept() {
     // D12 item 4: "amber (whorl) spindlx" shares 18 of 19 trigrams with "amber (whorl) spindle"
     // (union 20), Jaccard exactly 0.9. SimString's floating-point overlap bound drops such
-    // candidates in QuickUMLS; Speed Metal Oxide keeps them, as the threshold says.
+    // candidates in QuickUMLS; Mantis Extractor keeps them, as the threshold says.
     let m = matcher(Default::default());
     let text = "amber (whorl) spindlx";
     let found = |threshold: f64| {

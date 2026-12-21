@@ -6,7 +6,7 @@ In the text `é AMBER spindlx`, the matcher finds both an exact one-word match a
 
 ```pycon
 >>> from pathlib import Path
->>> from speed_metal_oxide import Matcher
+>>> from mantis_extractor import Matcher
 >>> fixture = Path("crates/core/tests/fixtures/synthetic")
 >>> matcher = Matcher.from_rrf(fixture / "MRCONSO.RRF", fixture / "MRSTY.RRF", lowercase=True)
 >>> text = "é AMBER spindlx"

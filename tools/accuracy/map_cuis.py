@@ -23,7 +23,7 @@ the st21pv mentions are set aside, so the run stops for review.
 
     python tools/accuracy/map_cuis.py --meta <folder with MRCONSO, MRCUI, MRSTY> [--out <dir>]
 
---meta defaults to $SMO_UMLS_DIR. Standard library only.
+--meta defaults to $MANTIS_EXTRACTOR_UMLS_DIR. Standard library only.
 """
 
 import argparse
@@ -237,13 +237,13 @@ def write_gz(path: Path, value: Any) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--meta", type=Path, default=os.environ.get("SMO_UMLS_DIR"))
+    parser.add_argument("--meta", type=Path, default=os.environ.get("MANTIS_EXTRACTOR_UMLS_DIR"))
     parser.add_argument("--medmentions", type=Path, default=MEDMENTIONS)
     parser.add_argument("--out", type=Path, default=HERE / "data")
     parser.add_argument("--limit", type=float, default=0.05, help="st21pv share to stop at")
     args = parser.parse_args()
     if args.meta is None:
-        parser.error("give --meta or set SMO_UMLS_DIR")
+        parser.error("give --meta or set MANTIS_EXTRACTOR_UMLS_DIR")
     args.out.mkdir(parents=True, exist_ok=True)
 
     roots, sources = st21pv_readme(args.medmentions / "st21pv/ReadMe.md")

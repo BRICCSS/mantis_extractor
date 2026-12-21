@@ -10,7 +10,7 @@ publish = false
 [workspace]
 
 [dependencies]
-speed-metal-oxide = { path = "../../crates/core" }
+mantis-extractor = { path = "../../crates/core" }
 # Pre-tokenizers only. No default features: they pull in C/C++ (onig, esaxx cpp).
 tokenizers = { version = "=0.23.2", default-features = false, features = ["fancy-regex"] }
 clap = { version = "4.6", features = ["derive"] }

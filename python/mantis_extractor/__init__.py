@@ -1,6 +1,6 @@
-"""Speed Metal Oxide: fast concept extraction from text."""
+"""Mantis Extractor: fast concept extraction from text."""
 
-from speed_metal_oxide._core import (
+from mantis_extractor._core import (
     ConceptMatch,
     Extractor,
     Matcher,

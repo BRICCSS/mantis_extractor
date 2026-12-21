@@ -6,8 +6,8 @@ A raw extraction pass, to measure speed and show the output. No place names are 
 
 - **Machine:** 13th Gen Intel(R) Core(TM) i7-13620H, 31.7 GiB RAM, Windows-11-10.0.26300-SP0
 - **Commit:** `84c241622694913ca1ffd68a814f81cf0ea173df`; rustc 1.100.1 (20ddd0171 2026-11-25)
-- **CLI:** `cargo build --release -p speed-metal-oxide-cli` (speed-metal-oxide 0.0.1)
-- **Python extension:** speed_metal_oxide 0.0.1, uv sync (maturin PEP 517 backend, release profile); Python 3.14.5
+- **CLI:** `cargo build --release -p mantis-extractor-cli` (mantis-extractor 0.0.1)
+- **Python extension:** mantis_extractor 0.0.1, uv sync (maturin PEP 517 backend, release profile); Python 3.14.5
 - **GeoNames:** downloaded (UTC) `allCountries.txt` 2026-12-11 (SHA-256 `9a080a73f023…`), `cities15000.txt` 2026-12-11 (SHA-256 `aaad4ac62ef7…`), `cities500.txt` 2026-12-11 (SHA-256 `8862b26f3df7…`)
 - **Synthetic text manifest:** SHA-256 `54a884a6a568a58f49ddb64df2e71d5793f4c8ee5c14b663f2c9358024948394`
 - **Exclude list:** 138 names

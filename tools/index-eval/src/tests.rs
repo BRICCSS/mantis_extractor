@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use speed_metal_oxide::{CandidateRetriever, InvertedIndex, Measure};
+use mantis_extractor::{CandidateRetriever, InvertedIndex, Measure};
 
 use crate::formats::Format;
 use crate::model::{self, IndexView, Model};

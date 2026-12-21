@@ -1,7 +1,7 @@
 """run.py's saved-output parser and prediction rule (M7 step 3), on synthetic data.
 
 Engine runs on UMLS aren't tested here. The offset test matches the hand-written PubTator sample
-with Speed Metal Oxide's own tokenizer against a made-up vocabulary, to check that predicted and
+with Mantis Extractor's own tokenizer against a made-up vocabulary, to check that predicted and
 gold offsets use the same unit (Python string indices) after non-ASCII text.
 """
 
@@ -69,12 +69,12 @@ def test_speed(tmp_path: Path) -> None:
 
 
 def test_run_name() -> None:
-    assert run_name("smo", True, "all", "st21pv", 0.7) == "smo-compat-all-st21pv-j0.7"
+    assert run_name("mantis", True, "all", "st21pv", 0.7) == "mantis-compat-all-st21pv-j0.7"
     assert run_name("quickumls", False, "sources", "none", 1.0) == "quickumls-sources-none-j1"
 
 
 def test_builtin_offsets_match_gold_units(tmp_path: Path) -> None:
-    smo = pytest.importorskip("speed_metal_oxide")
+    mantis = pytest.importorskip("mantis_extractor")
     conso = "".join(
         f"{cui}|ENG|P|L0|PF|S0|Y|A0||||SRC|PT|1|{term}|0|N||\n"
         for cui, term in [
@@ -86,7 +86,9 @@ def test_builtin_offsets_match_gold_units(tmp_path: Path) -> None:
     sty = "".join(f"{cui}|T900|A1|Made-up|AT{i}||\n" for i, cui in enumerate((A, C, "C9000004")))
     (tmp_path / "MRCONSO.RRF").write_text(conso, encoding="utf-8")
     (tmp_path / "MRSTY.RRF").write_text(sty, encoding="utf-8")
-    matcher = smo.Matcher.from_rrf(tmp_path / "MRCONSO.RRF", tmp_path / "MRSTY.RRF", lowercase=True)
+    matcher = mantis.Matcher.from_rrf(
+        tmp_path / "MRCONSO.RRF", tmp_path / "MRSTY.RRF", lowercase=True
+    )
     docs = read(SAMPLE)
     check = {"checked": 0, "mismatched": 0, "after_non_ascii": 0}
     pred = {}

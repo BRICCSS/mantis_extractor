@@ -4,13 +4,13 @@ The M10a runs in [umls-2026AB-spacy.md](umls-2026AB-spacy.md), repeated at Jacca
 
 Repeated with the prefix filter: [spacy-m11.md](spacy-m11.md).
 
-Produced by [time_spacy.py](../time_spacy.py) `--threshold 0.9` on 2026-12-13, Speed Metal Oxide built from the M10b Part B change on top of `44074be` (release wheel). Machine: Intel Core i9-12900K, 128 GB RAM, Windows 11 Pro; one thread. Aggregate numbers only.
+Produced by [time_spacy.py](../time_spacy.py) `--threshold 0.9` on 2026-12-13, Mantis Extractor built from the M10b Part B change on top of `44074be` (release wheel). Machine: Intel Core i9-12900K, 128 GB RAM, Windows 11 Pro; one thread. Aggregate numbers only.
 
 **Vocabulary, text and settings.** As in M10a: UMLS 2026AB, every English row of MRCONSO, every semantic type, lowercase on; the first 500 MedMentions documents after 20 untimed warm-up documents (2,000 for the batch sizes); window 5, minimum length 3, score overlap criteria, best match, syntax rules, every category, ents mode, QuickUMLS's stopwords. Both components ran at Jaccard 0.9.
 
 **Compare ratios with M10a, not times.** The code has changed since M10a (`ac615f9`): retrieval was tuned after M8b. Also, the steps that don't depend on the threshold took about 25% less time per document here than in M10a (P7's rest of pipeline 27 ms against 36 ms; PyRuSH 33 ms against 44 ms), so the machine ran faster on this day.
 
-## P7: `en_core_web_sm` (spaCy 3.8.7, `smo-compare` environment)
+## P7: `en_core_web_sm` (spaCy 3.8.7, `mantis-compare` environment)
 
 | Threshold | Rest of pipeline | medspaCy component | This component | Component speedup | medspaCy share p | This component's share | Pipeline speedup |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -19,7 +19,7 @@ Produced by [time_spacy.py](../time_spacy.py) `--threshold 0.9` on 2026-12-13, S
 
 Entities at 0.9: 54,033 with medspaCy's component, 54,014 with this one (59,691 and 59,671 at 0.7).
 
-## P6: blank pipeline with PyRuSH and context (Python 3.12, spaCy 3.8.18, `smo-compare-p6` environment)
+## P6: blank pipeline with PyRuSH and context (Python 3.12, spaCy 3.8.18, `mantis-compare-p6` environment)
 
 | Threshold | PyRuSH | Context | medspaCy component | This component | Component speedup | medspaCy share p | This component's share | Pipeline speedup |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|

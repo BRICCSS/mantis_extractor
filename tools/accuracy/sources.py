@@ -5,7 +5,7 @@ under --out (default target/m7/sources):
 
 - MRCONSO.RRF: the English rows of the current release whose SAB is one of those sources, and a
   copy of MRSTY.RRF, for QuickUMLS's installer, which reads both from one folder;
-- st21pv-sources.toml: a mapping for Speed Metal Oxide's `build --mapping` that reads the
+- st21pv-sources.toml: a mapping for Mantis Extractor's `build --mapping` that reads the
   release's own MRCONSO and MRSTY and keeps the same rows with keep_if on LAT and SAB;
 - counts.json: rows and distinct CUIs written, to check the two builds against each other.
 
@@ -74,12 +74,12 @@ def filter_mrconso(source: Path, target: Path, sources: set[str]) -> tuple[int, 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--meta", type=Path, default=os.environ.get("SMO_UMLS_DIR"))
+    parser.add_argument("--meta", type=Path, default=os.environ.get("MANTIS_EXTRACTOR_UMLS_DIR"))
     parser.add_argument("--data", type=Path, default=HERE / "data")
     parser.add_argument("--out", type=Path, default=ROOT / "target/m7/sources")
     args = parser.parse_args()
     if args.meta is None:
-        parser.error("give --meta or set SMO_UMLS_DIR")
+        parser.error("give --meta or set MANTIS_EXTRACTOR_UMLS_DIR")
     sources = json.loads((args.data / "st21pv-sources.json").read_text(encoding="utf-8"))
     current: list[str] = sources["current"]
     args.out.mkdir(parents=True, exist_ok=True)

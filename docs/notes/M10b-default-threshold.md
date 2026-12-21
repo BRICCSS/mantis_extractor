@@ -10,19 +10,19 @@ The hypothesis holds: at 0.7, the most frequent approximate matches in MIMIC-IV 
   - 16 of the 30 are clear false positives on the matched strings alone (16,162 mentions). 0.8 removes 71% of those mentions, 0.85 and 0.9 remove 97%, and 1.0 removes all.
   - 8 are inflections of the right word (3,466 mentions; for example a past tense matched to the verb's concept). 0.9 drops 96% of them.
   - 6 are unclear without context.
-- **MedMentions, from M7a's saved runs (public text, no new runs):** with Speed Metal Oxide's default options at 0.7 and no filter, exact precision is 5.8% for similarity [0.7, 0.8), 11.8% for [0.8, 0.9), 27.6% for [0.9, 1.0) and 27.7% for exact matches. Everything below 0.9 is mostly wrong. (Corrected in Part B: Part A first used M7's runs, which have QuickUMLS's entry order; see [Deviations](#deviations).)
+- **MedMentions, from M7a's saved runs (public text, no new runs):** with Mantis Extractor's default options at 0.7 and no filter, exact precision is 5.8% for similarity [0.7, 0.8), 11.8% for [0.8, 0.9), 27.6% for [0.9, 1.0) and 27.7% for exact matches. Everything below 0.9 is mostly wrong. (Corrected in Part B: Part A first used M7's runs, which have QuickUMLS's entry order; see [Deviations](#deviations).)
 - **Approximate matches are a small share:** at 0.7, 5.2% of matches in discharge summaries and 7.5% in radiology reports have similarity below 1.0. Raising the threshold changes few mentions, but most of the ones it removes are wrong.
 - **Recommendation: T = 0.9.** See [Recommendation](#recommendation).
 
 ### Setup
 
-- **Matches (A1):** [tools/mimic/matches.py](../../tools/mimic/matches.py) `collect`, in the `smo-compare-p6` environment, over the X1 probe sample (1,000 discharge summaries and 1,000 radiology reports, as copied to `target/x2/mimic/samples`). The pipeline and settings are X2's: `medspacy.load()` without PyRuSH, the target matcher or context; UMLS 2026AB (`target/m10a/smo/umls-2026AB.smo`); every semantic type; Jaccard; window 5; minimum length 3; score overlap criterion; QuickUMLS's stopwords; Speed Metal Oxide's default options. Thresholds 0.7, 0.8, 0.85, 0.9 and 1.0, one process each, one note at a time, no errors.
-- **Wheel:** the X2 release wheel (`speed_metal_oxide-0.0.1-cp311-abi3-win_amd64.whl`, built from `45b2751`). No library code changed between that commit and this branch's base (`ada2c70`).
+- **Matches (A1):** [tools/mimic/matches.py](../../tools/mimic/matches.py) `collect`, in the `mantis-compare-p6` environment, over the X1 probe sample (1,000 discharge summaries and 1,000 radiology reports, as copied to `target/x2/mimic/samples`). The pipeline and settings are X2's: `medspacy.load()` without PyRuSH, the target matcher or context; UMLS 2026AB (`target/m10a/mantis/umls-2026AB.mantis`); every semantic type; Jaccard; window 5; minimum length 3; score overlap criterion; QuickUMLS's stopwords; Mantis Extractor's default options. Thresholds 0.7, 0.8, 0.85, 0.9 and 1.0, one process each, one note at a time, no errors.
+- **Wheel:** the X2 release wheel (`mantis_extractor-0.0.1-cp311-abi3-win_amd64.whl`, built from `45b2751`). No library code changed between that commit and this branch's base (`ada2c70`).
 - **Time:** 6.1 min at 0.7, 2.7 at 0.8, 1.7 at 0.85, 1.2 at 0.9, 0.9 at 1.0. 13 minutes in all, within the 15–20 minute estimate.
-- **Ranking (A2):** `matches.py rank` counts the 0.7 matches below similarity 1.0 by (CUI, retrieved term) and keeps the top 30. For each, it counts how many of the same spans (same note, offsets and CUI) the higher thresholds still return. Preferred names come from `MRCONSO.RRF` in the 2026AB folder named in M10a's decision 1, passed as `--umls-dir` because `SMO_UMLS_DIR` wasn't set.
+- **Ranking (A2):** `matches.py rank` counts the 0.7 matches below similarity 1.0 by (CUI, retrieved term) and keeps the top 30. For each, it counts how many of the same spans (same note, offsets and CUI) the higher thresholds still return. Preferred names come from `MRCONSO.RRF` in the 2026AB folder named in M10a's decision 1, passed as `--umls-dir` because `MANTIS_EXTRACTOR_UMLS_DIR` wasn't set.
 - **Local files**, under `target/m10b/`, never committed: every match at each threshold (`matches-j*.json.gz`), the ranked candidates with their matched strings (`candidates.md`, `candidates.json`), the review sheet with contexts (`review.md`), and the aggregate shares (`shares.json`).
 - **Who read what (decision 1, as answered on 2026-12-13):** the agent read the matched strings in `candidates.md`, never any context, and never opened `review.md`.
-- **MedMentions bands:** [tools/accuracy/bands.py](../../tools/accuracy/bands.py) reads M7a Part B's saved runs `smo-all-none-j0.7` and `smo-all-st21pv-j0.7` in `target/m7a-b/runs` (Speed Metal Oxide, same tokens, all index, default options including similarity-first entry order). It splits each run's predictions by the top entry's similarity and scores exact matches as `score.py` does.
+- **MedMentions bands:** [tools/accuracy/bands.py](../../tools/accuracy/bands.py) reads M7a Part B's saved runs `mantis-all-none-j0.7` and `mantis-all-st21pv-j0.7` in `target/m7a-b/runs` (Mantis Extractor, same tokens, all index, default options including similarity-first entry order). It splits each run's predictions by the top entry's similarity and scores exact matches as `score.py` does.
 
 ### Candidates
 
@@ -69,7 +69,7 @@ Example 3 is also the reason 1.0 isn't the only safe choice to consider. But 1.0
 
 ### MedMentions by similarity band
 
-Exact precision of each run's predictions by the similarity of the group's top entry, over all 4,392 documents. These are M7a Part B's saved runs at 0.7, with Speed Metal Oxide's default options:
+Exact precision of each run's predictions by the similarity of the group's top entry, over all 4,392 documents. These are M7a Part B's saved runs at 0.7, with Mantis Extractor's default options:
 
 | Run | Similarity | Predictions | Share | Exact | Precision |
 |---|---|---:|---:|---:|---:|
@@ -92,7 +92,7 @@ Exact F1 on the test split with the default options (M7a Part B), by threshold: 
 
 **T = 0.9.**
 - **Accuracy:** on MIMIC, 0.85 and 0.9 remove the same 97% of the false-positive mentions among the top 30, against 71% at 0.8. On MedMentions with the default options, predictions below 0.9 have 1–12% exact precision, against 23–28% for exact matches, and exact F1 is highest (or tied) at 0.9 on every index and filter.
-- **Speed:** X2 measured 0.9 as 2.1–7.2× faster than 0.7 for QuickUMLS and 6.6–9.6× for Speed Metal Oxide. Here, 0.9 took a fifth of 0.7's time (1.2 against 6.1 minutes).
+- **Speed:** X2 measured 0.9 as 2.1–7.2× faster than 0.7 for QuickUMLS and 6.6–9.6× for Mantis Extractor. Here, 0.9 took a fifth of 0.7's time (1.2 against 6.1 minutes).
 - **Literature:** 0.9 is the value with the clearest support as a deliberately chosen stricter setting ([Literature review](#literature-review)).
 - **Against 0.9:** D12 item 4. At 0.9, QuickUMLS drops many candidates exactly at the threshold, so comparisons with QuickUMLS at 0.9 show more expected differences than at 0.8 or 0.85. That affects comparisons, not users, and comparisons set the threshold explicitly anyway.
 - **0.85 instead:** it removes the same false positives here and keeps a few more inflections (387 against 146 mentions). The data here don't separate 0.85 from 0.9 on accuracy; 0.9 is faster and better supported.
@@ -101,7 +101,7 @@ Exact F1 on the test split with the default options (M7a Part B), by threshold: 
 
 - **Decision 1 was answered the other way:** the agent read the matched strings (no context), as the maintainer chose. It made the first-pass verdicts and chose the three examples itself, for the maintainer to confirm.
 - **MedMentions runs corrected in Part B:** Part A first read M7's saved runs (`target/m7/runs`), which predate similarity-first entry order (D12 item 5), and described them as default options. Part B re-ran `bands.py` on M7a Part B's runs (`target/m7a-b/runs`), which have the default order, and replaced the numbers. The conclusion is the same; the gap is smaller (5.8% and 11.8% below 0.9 against 27.7% for exact matches, no filter). `bands.py` now reads `target/m7a-b/runs` by default.
-- **UMLS folder:** `SMO_UMLS_DIR` wasn't set, so the 2026AB folder from M10a's decision 1 was passed as `--umls-dir`, only for preferred names.
+- **UMLS folder:** `MANTIS_EXTRACTOR_UMLS_DIR` wasn't set, so the 2026AB folder from M10a's decision 1 was passed as `--umls-dir`, only for preferred names.
 
 ### Questions
 
@@ -214,23 +214,23 @@ Each run below repeats its original command with `--threshold 0.9` (or the `m8-0
 | 11–18 | M6 `spacy-timing.md`: P7, P9, `n_process=2` memory and P6, synthetic 10k and 100k | `time_spacy.py --threshold 0.9` | 25 min | 30 min each |
 | 19–21 | M10a agreement on 1,000 abstracts (QuickUMLS took 591 s at 0.7) | `agreement_umls.py --threshold 0.9`, same `--budget 3600` | 10 min | 70, 30 and 10 min |
 | 22–25 | M10a spaCy P7, P6, P9 and batch sizes on MedMentions (6, 8, 3 and 47 min at 0.7) | `time_spacy.py --text medmentions --threshold 0.9` | 60 min | 30, 40, 20 and 90 min |
-| 26–27 | M10a Cosine, Dice and Overlap at 0.7 (about 2 h for QuickUMLS and 70 min for Speed Metal Oxide with all seven option sets) | `quickumls_timing.py --grid m10b`, same 500 titles, 500 abstracts, 20 long documents and `--budget 600` per cell | 2 h | 150 and 100 min |
+| 26–27 | M10a Cosine, Dice and Overlap at 0.7 (about 2 h for QuickUMLS and 70 min for Mantis Extractor with all seven option sets) | `quickumls_timing.py --grid m10b`, same 500 titles, 500 abstracts, 20 long documents and `--budget 600` per cell | 2 h | 150 and 100 min |
 
 Total estimate: about 4 hours; the whole script also has an 8-hour limit. I'll alert the maintainer if a step passes 1.5× its estimate.
 
 **Before the runs:**
-- A release wheel built from the working tree (Part B, uncommitted, on `44074be`) is installed with `pip --no-deps --force-reinstall` in `smo-compare` and `smo-compare-p6`; both report `_DEFAULT_THRESHOLD` 0.9. The CLI and `retrieval-eval` are release builds from the same tree.
+- A release wheel built from the working tree (Part B, uncommitted, on `44074be`) is installed with `pip --no-deps --force-reinstall` in `mantis-compare` and `mantis-compare-p6`; both report `_DEFAULT_THRESHOLD` 0.9. The CLI and `retrieval-eval` are release builds from the same tree.
 - Each tool was probed at 0.9 on 3–5 documents.
 
 **Tool changes for Part C**, all defaulting to the committed results' 0.7:
 - `--threshold` on `time_spacy.py` (passed on to its worker processes), `agreement_umls.py` and the Rust `retrieval-eval` (`threads`, `processes`, `large` and their child processes; headers now show the threshold).
 - An optional threshold argument on `python_threads.py`.
 - Option grids `m8-0.9` and `m10b` in `quickumls_timing.py`.
-- **A new agreement label, `threshold` (D12 item 4).** The agreement probe at 0.9 found 10 unexplained differences in 3 abstracts. In every one, the only candidates that differed were Speed Metal Oxide entries at exactly 0.9, which QuickUMLS's SimString drops. `agreement_umls.py` now labels a difference `threshold` when that is all that differs around the span. The saved runs record their threshold, and the compare step refuses runs with different thresholds. Test: `test_compare.py`.
+- **A new agreement label, `threshold` (D12 item 4).** The agreement probe at 0.9 found 10 unexplained differences in 3 abstracts. In every one, the only candidates that differed were Mantis Extractor entries at exactly 0.9, which QuickUMLS's SimString drops. `agreement_umls.py` now labels a difference `threshold` when that is all that differs around the span. The saved runs record their threshold, and the compare step refuses runs with different thresholds. Test: `test_compare.py`.
 
 ### C3. Results
 
-All runs at Jaccard 0.9 finished within their limits. The whole series took 2 h 10 min against the 4-hour estimate (from 14:54 to 17:01, plus 3 minutes to repeat steps 9–10). The QuickUMLS grid took 61 minutes and the Speed Metal Oxide grid 44; every other step took under 5 minutes. New results files, each next to the 0.7 original it repeats:
+All runs at Jaccard 0.9 finished within their limits. The whole series took 2 h 10 min against the 4-hour estimate (from 14:54 to 17:01, plus 3 minutes to repeat steps 9–10). The QuickUMLS grid took 61 minutes and the Mantis Extractor grid 44; every other step took under 5 minutes. New results files, each next to the 0.7 original it repeats:
 
 | Original (0.7) | At 0.9 |
 |---|---|
@@ -254,10 +254,10 @@ All runs at Jaccard 0.9 finished within their limits. The whole series took 2 h 
 | Matcher, M8 synthetic 100k and 1M terms (abstracts and long documents) | 3.8–4.6× | 4.9–5.9× |
 
 - **The component's lead grows, the pipeline's shrinks.** At 0.9 the matcher is no longer most of the pipeline: this component is 27–28% of a document's time on UMLS, medspaCy's 64–67%. The rest of the pipeline is the same for both, so the whole pipeline gains less.
-- **Dice is the outlier:** QuickUMLS takes four times as long for Dice as for Cosine at 0.9, while Speed Metal Oxide takes the same time for both. Not investigated.
-- **Overlap at 0.9 is still too slow for full UMLS** on either engine: 1.2 s per title and 20 s per abstract for Speed Metal Oxide, about five and three times as fast as QuickUMLS. This bore on M10a Question 2 (warning against Overlap on full UMLS); the maintainer decided on 2026-12-14 that no warning is needed.
+- **Dice is the outlier:** QuickUMLS takes four times as long for Dice as for Cosine at 0.9, while Mantis Extractor takes the same time for both. Not investigated.
+- **Overlap at 0.9 is still too slow for full UMLS** on either engine: 1.2 s per title and 20 s per abstract for Mantis Extractor, about five and three times as fast as QuickUMLS. This bore on M10a Question 2 (warning against Overlap on full UMLS); the maintainer decided on 2026-12-14 that no warning is needed.
 
-**Agreement (R8.9).** No unexplained differences at 0.9, as at 0.7. The rounding in D12 item 4 accounts for 995 differences with best match and 1,197 without: Speed Metal Oxide keeps 377 spans and extra concepts at 820 shared spans that QuickUMLS's SimString drops, and QuickUMLS finds nothing Speed Metal Oxide misses. With best match, 44 spans found by QuickUMLS alone lost to one of those extra candidates in Speed Metal Oxide's selection. Re-labelling the saved 0.7 runs gives M10a's totals exactly.
+**Agreement (R8.9).** No unexplained differences at 0.9, as at 0.7. The rounding in D12 item 4 accounts for 995 differences with best match and 1,197 without: Mantis Extractor keeps 377 spans and extra concepts at 820 shared spans that QuickUMLS's SimString drops, and QuickUMLS finds nothing Mantis Extractor misses. With best match, 44 spans found by QuickUMLS alone lost to one of those extra candidates in Mantis Extractor's selection. Re-labelling the saved 0.7 runs gives M10a's totals exactly.
 
 **Single-engine numbers** (no 0.7 comparison, because the code changed too): on UMLS, a trusted open matched 52 abstracts per second on one thread (Rust API) and 869 per second on 24 threads (15.9×); 50 abstracts left 302 MiB of the index resident. On the synthetic 1M-term index, 228 abstracts per second on one thread, 9.7× on 24 threads and 13.1× in 24 processes; Python threads reach 10.9×.
 
@@ -267,12 +267,12 @@ All runs at Jaccard 0.9 finished within their limits. The whole series took 2 h 
 - **Repeated steps.**
   - Step 4 failed at once on the first attempt (the run script called a shell function through `timeout`), and every later Python step would have failed too. I stopped the script after step 5 and restarted it from step 4. Steps 1–3 and 5 had already produced their results; step 5 ran again.
   - Steps 9–10 (synthetic 1M terms) first ran at 0.7: with `--rrf`, `quickumls_timing.py` ignored `--grid` and used its built-in options. I fixed that (it now refuses a grid with more than one option set and prints the options) and repeated both steps after the series. The first outputs were replaced.
-- **The 100k-term QuickUMLS comparison used the indexes M8 built** (`--quickumls-index`, `--smo-index`) instead of building from RRF. Same indexes and options.
-- **`python_threads.py` ran in `smo-compare` with the release wheel**, not with `uv run` as in M8, so that every Python run used the same release build.
+- **The 100k-term QuickUMLS comparison used the indexes M8 built** (`--quickumls-index`, `--mantis-index`) instead of building from RRF. Same indexes and options.
+- **`python_threads.py` ran in `mantis-compare` with the release wheel**, not with `uv run` as in M8, so that every Python run used the same release build.
 - **The machine ran faster on this day.** Steps that don't depend on the threshold took about 25% less time per document than in M10a (P7's rest of pipeline 27 ms against 36 ms; PyRuSH 33 ms against 44 ms on UMLS, 115 ms against 151–160 ms on synthetic notes). Another reason to compare ratios only.
 - **QuickUMLS's Overlap long-document cell overran its limit:** it ended about 20 minutes after it started and counted no document, as at 0.7.
-- **The agreement label `threshold` is new** (described under C2). Once the full run was in, its first version left 47 differences unexplained. Each was a candidate at exactly 0.9 on SimString's retrieval score whose reported similarity, rescored on trigram sets, wasn't 0.9 (for example 1.0 when the term only repeats a trigram). One more needed the span's text without its determiner, as QuickUMLS and Speed Metal Oxide build it (reference §5a). The label now repeats SimString's own test: multiset trigrams without marks, its rounded overlap bound, and the span with and without common determiners. The saved runs hold no POS tags, so the determiners are a fixed list; a span it misses would stay unexplained. Tests: `test_compare.py`.
-- **UMLS folder:** `SMO_UMLS_DIR` isn't set on this machine. The runs used the M10a indexes. `check_no_umls.py` was given the UMLS folder directly.
+- **The agreement label `threshold` is new** (described under C2). Once the full run was in, its first version left 47 differences unexplained. Each was a candidate at exactly 0.9 on SimString's retrieval score whose reported similarity, rescored on trigram sets, wasn't 0.9 (for example 1.0 when the term only repeats a trigram). One more needed the span's text without its determiner, as QuickUMLS and Mantis Extractor build it (reference §5a). The label now repeats SimString's own test: multiset trigrams without marks, its rounded overlap bound, and the span with and without common determiners. The saved runs hold no POS tags, so the determiners are a fixed list; a span it misses would stay unexplained. Tests: `test_compare.py`.
+- **UMLS folder:** `MANTIS_EXTRACTOR_UMLS_DIR` isn't set on this machine. The runs used the M10a indexes. `check_no_umls.py` was given the UMLS folder directly.
 
 ### Checks
 

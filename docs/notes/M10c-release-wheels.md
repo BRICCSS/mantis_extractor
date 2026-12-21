@@ -70,27 +70,27 @@ The workflow hasn't run on GitHub yet, because agents can't push. The [first-run
 
 The wheel and sdist built locally pass. Their contents, as built on Windows with maturin 1.16.0:
 
-**`speed_metal_oxide-0.0.1-cp311-abi3-win_amd64.whl`** (838 KiB):
+**`mantis_extractor-0.0.1-cp311-abi3-win_amd64.whl`** (838 KiB):
 ```
-speed_metal_oxide/__init__.py
-speed_metal_oxide/_core.pyd
-speed_metal_oxide/_core.pyi
-speed_metal_oxide/py.typed
-speed_metal_oxide/spacy_component.py
-speed_metal_oxide-0.0.1.dist-info/METADATA
-speed_metal_oxide-0.0.1.dist-info/WHEEL
-speed_metal_oxide-0.0.1.dist-info/entry_points.txt
-speed_metal_oxide-0.0.1.dist-info/licenses/LICENSE
-speed_metal_oxide-0.0.1.dist-info/sboms/speed-metal-oxide-python.cyclonedx.json
-speed_metal_oxide-0.0.1.dist-info/RECORD
+mantis_extractor/__init__.py
+mantis_extractor/_core.pyd
+mantis_extractor/_core.pyi
+mantis_extractor/py.typed
+mantis_extractor/spacy_component.py
+mantis_extractor-0.0.1.dist-info/METADATA
+mantis_extractor-0.0.1.dist-info/WHEEL
+mantis_extractor-0.0.1.dist-info/entry_points.txt
+mantis_extractor-0.0.1.dist-info/licenses/LICENSE
+mantis_extractor-0.0.1.dist-info/sboms/mantis-extractor-python.cyclonedx.json
+mantis_extractor-0.0.1.dist-info/RECORD
 ```
 maturin 1.16 adds the CycloneDX SBOM (`sboms/`) by itself. It lists the Rust crates compiled into `_core`. D11 counts an SBOM as optional, so this file covers part of it for free. The check allows it because it sits under `.dist-info`.
 
-**`speed_metal_oxide-0.0.1.tar.gz`** (128 KiB):
+**`mantis_extractor-0.0.1.tar.gz`** (128 KiB):
 - `PKG-INFO`, `Cargo.toml`, `Cargo.lock`, `LICENSE`, `README.md`, `pyproject.toml`;
 - `crates/core/` (sources and tests, including the three synthetic fixtures `MRCONSO.RRF`, `MRSTY.RRF` and `geonames.txt`, all with made-up IDs);
 - `crates/python/`;
-- `python/speed_metal_oxide/`.
+- `python/mantis_extractor/`.
 
 There is no `target/`, `docs/`, `tools/` or CLI crate, and the largest file is 52 KiB. No `exclude` was needed, so `pyproject.toml` is unchanged.
 
@@ -120,7 +120,7 @@ On the maintainer's Windows machine:
    - install Python per user (or `uv python install 3.12`);
    - `python -m venv .venv`;
    - `pip install` the `win_amd64` wheel downloaded from the draft;
-   - `python -c "import speed_metal_oxide; print(speed_metal_oxide.__version__)"`.
+   - `python -c "import mantis_extractor; print(mantis_extractor.__version__)"`.
 
    Also on one Linux cluster node: `ldd --version` should show glibc 2.28 or later before installing.
 

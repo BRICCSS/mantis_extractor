@@ -1,15 +1,15 @@
-"""Run QuickUMLS and Speed Metal Oxide over MedMentions for accuracy and speed (M7 step 3, 5).
+"""Run QuickUMLS and Mantis Extractor over MedMentions for accuracy and speed (M7 step 3, 5).
 
 Every document is the title and abstract joined by one space, as tools/medmentions/pubtator.py
 builds it. Three engines:
 
 - quickumls: QuickUMLS._match over en_core_web_sm tokens, as tools/compare/agreement_umls.py
   runs it;
-- smo: Speed Metal Oxide over the same tokens, through the spaCy component's token-array path,
+- mantis: Mantis Extractor over the same tokens, through the spaCy component's token-array path,
   with QuickUMLS's stopwords. --compat sets stop_at_invalid_middle = false and
   rank_by_similarity = false, as QuickUMLS behaves (D12 items 2 and 5); without it the defaults
   (both true) are used;
-- smo-builtin: Speed Metal Oxide's own tokenizer and its defaults (Matcher.match), the line a
+- mantis-builtin: Mantis Extractor's own tokenizer and its defaults (Matcher.match), the line a
   user gets out of the box.
 
 Settings: Jaccard at each --thresholds value, window 5, minimum length 3, overlap criteria
@@ -23,7 +23,7 @@ once untimed, then times every document, and saves the match groups (concept, si
 preferred flag per entry) and each document's time under --work/runs. These files hold real
 concept IDs: keep them under target/ (git-ignored).
 
-    conda activate smo-compare
+    conda activate mantis-compare
     $env:PYTHONHASHSEED = '0'
     python tools/accuracy/run.py parse --work target/m7
     python tools/accuracy/run.py run --engine quickumls --index <folder> --label all \
@@ -57,7 +57,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 MEDMENTIONS = ROOT / "tools/medmentions/data/full/data/corpus_pubtator.txt"
-ENGINES = ("quickumls", "smo", "smo-builtin")
+ENGINES = ("quickumls", "mantis", "mantis-builtin")
 WARMUP = 50
 OPTIONS: dict[str, Any] = {
     "similarity_name": "jaccard",
@@ -94,7 +94,7 @@ def load_run(path: Path) -> dict[str, Any]:
 def rank(entry: Entry) -> float:
     """QuickUMLS's entry order key: similarity plus the preferred flag, descending.
 
-    Speed Metal Oxide uses it with rank_by_similarity off (--compat, and every M7 run). With it
+    Mantis Extractor uses it with rank_by_similarity off (--compat, and every M7 run). With it
     on, entries sort by similarity, then the preferred flag; two entries then have the same rank
     exactly when both keys are equal, so tied() still counts true ties.
     """
@@ -132,7 +132,7 @@ def speed(run: dict[str, Any]) -> dict[str, float]:
     }
 
 
-# ---- Running the engines (smo-compare environment) ---------------------------------------------
+# ---- Running the engines (mantis-compare environment) -------------------------------------------
 
 
 def texts() -> tuple[list[str], list[str]]:
@@ -219,7 +219,7 @@ def quickumls_engine(index: str, threshold: float, semtypes: list[str] | None) -
         **OPTIONS,
     )
     if sorted(matcher._stopwords) != quickumls_stopwords():
-        raise SystemExit("QuickUMLS's stopwords differ from the list given to Speed Metal Oxide")
+        raise SystemExit("QuickUMLS's stopwords differ from the list given to Mantis Extractor")
 
     def match(doc: Any) -> tuple[Any, Callable[[], list[Group]]]:
         found = matcher._match(doc, best_match=True, ignore_syntax=False)
@@ -239,9 +239,11 @@ def quickumls_engine(index: str, threshold: float, semtypes: list[str] | None) -
     return match
 
 
-def smo_engine(index: str, threshold: float, semtypes: list[str] | None, compat: bool) -> Matcher:
-    from speed_metal_oxide import Extractor, Source, Vocabulary  # noqa: PLC0415
-    from speed_metal_oxide import spacy_component as sc  # noqa: PLC0415
+def mantis_engine(
+    index: str, threshold: float, semtypes: list[str] | None, compat: bool
+) -> Matcher:
+    from mantis_extractor import Extractor, Source, Vocabulary  # noqa: PLC0415
+    from mantis_extractor import spacy_component as sc  # noqa: PLC0415
 
     extractor = Extractor(
         [
@@ -308,9 +310,9 @@ def builtin_groups(text: str, found: Any, check: dict[str, int]) -> list[Group]:
 
 
 def builtin_engine(index: str, threshold: float, semtypes: list[str] | None) -> Matcher:
-    from speed_metal_oxide import Matcher as SmoMatcher  # noqa: PLC0415
+    from mantis_extractor import Matcher as MantisMatcher  # noqa: PLC0415
 
-    matcher = SmoMatcher.open(index)
+    matcher = MantisMatcher.open(index)
 
     def match(text: Any) -> tuple[Any, Callable[[], list[Group]]]:
         found = matcher.match(text, threshold=threshold, accepted_semtypes=semtypes)
@@ -341,7 +343,7 @@ def versions() -> dict[str, str]:
         "en_core_web_sm",
         "medspacy_quickumls",
         "pysimstring",
-        "speed_metal_oxide",
+        "mantis_extractor",
     ):
         try:
             found[name] = metadata.version(name)
@@ -374,7 +376,7 @@ def one(args: argparse.Namespace) -> None:
         semtypes = json.loads((HERE / "data/st21pv-semtypes.json").read_text(encoding="utf-8"))
     pmids, all_text = texts()
     count = min(args.count or len(pmids), len(pmids))
-    if args.engine == "smo-builtin":
+    if args.engine == "mantis-builtin":
         inputs: list[Any] = all_text[:count]
         match = builtin_engine(args.index, args.threshold, semtypes)
         digest = None
@@ -383,7 +385,7 @@ def one(args: argparse.Namespace) -> None:
         if args.engine == "quickumls":
             match = quickumls_engine(args.index, args.threshold, semtypes)
         else:
-            match = smo_engine(args.index, args.threshold, semtypes, args.compat)
+            match = mantis_engine(args.index, args.threshold, semtypes, args.compat)
         digest = hashlib.sha256("".join(token_digest(d) for d in inputs).encode()).hexdigest()
     for item in inputs[:WARMUP]:
         match(item)
@@ -395,7 +397,7 @@ def one(args: argparse.Namespace) -> None:
         _, groups_of = match(item)
         seconds = time.perf_counter() - t0
         groups = groups_of()
-        if args.engine != "smo-builtin":
+        if args.engine != "mantis-builtin":
             check_token_offsets(item, groups)
         documents.append({"pmid": pmids[i], "seconds": seconds, "groups": groups})
         now = time.perf_counter()
@@ -422,7 +424,7 @@ def one(args: argparse.Namespace) -> None:
         "semtypes": len(semtypes) if semtypes is not None else None,
         "threshold": args.threshold,
         "options": OPTIONS,
-        "stopwords": "quickumls" if args.engine != "smo-builtin" else "default",
+        "stopwords": "quickumls" if args.engine != "mantis-builtin" else "default",
         "stop_at_invalid_middle": None if args.engine == "quickumls" else not args.compat,
         "rank_by_similarity": None if args.engine == "quickumls" else not args.compat,
         "count": count,
@@ -485,7 +487,7 @@ def main() -> None:
     parser.add_argument("--work", type=Path, default=ROOT / "target/m7")
     parser.add_argument("--engine", choices=ENGINES)
     parser.add_argument(
-        "--compat", action="store_true", help="smo: QuickUMLS's span and entry order rules"
+        "--compat", action="store_true", help="mantis: QuickUMLS's span and entry order rules"
     )
     parser.add_argument("--index")
     parser.add_argument("--label", default="all", help="names the index in run names")
@@ -508,8 +510,8 @@ def main() -> None:
         return
     if not args.engine or not args.index:
         parser.error("run needs --engine and --index")
-    if args.compat and args.engine != "smo":
-        parser.error("--compat applies to --engine smo only")
+    if args.compat and args.engine != "mantis":
+        parser.error("--compat applies to --engine mantis only")
     if args.command == "run":
         queue(args)
     else:

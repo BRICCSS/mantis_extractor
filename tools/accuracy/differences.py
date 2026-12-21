@@ -2,10 +2,10 @@
 
 For each index, filter and threshold with the runs saved:
 
-- D12 item 2 (invalid middle tokens): Speed Metal Oxide over spaCy tokens with its default
+- D12 item 2 (invalid middle tokens): Mantis Extractor over spaCy tokens with its default
   (stop_at_invalid_middle = true) against the same with QuickUMLS's behavior (--compat). Runs
   made after M7a also differ here in entry order (rank_by_similarity, D12 item 5).
-- QuickUMLS against Speed Metal Oxide with --compat, so only D12 items 1 and 3 remain. Each
+- QuickUMLS against Mantis Extractor with --compat, so only D12 items 1 and 3 remain. Each
   prediction found by one engine only is labeled:
   - tie (D12 item 1): the same span in both, and the other engine's concept is in this engine's
     group with the same rank as its top entry, so the two engines broke a tie differently;
@@ -14,7 +14,7 @@ For each index, filter and threshold with the runs saved:
     (M10a found these to be ties between overlapping candidates that best match broke
     differently);
   - other: anything else.
-- Tokenization: Speed Metal Oxide's own tokenizer and defaults against the same engine over
+- Tokenization: Mantis Extractor's own tokenizer and defaults against the same engine over
   spaCy tokens with QuickUMLS's stopwords.
 - The prediction rule: how often a group's top entry (ranked by similarity plus the preferred
   flag, as both engines sort) has a lower similarity than another entry of the same group, and
@@ -151,9 +151,9 @@ def main() -> None:
         for t in (0.7, 0.8, 0.9, 1.0):
             q, s, k, b = (
                 get("quickumls", False, label_, filter_, t),
-                get("smo", False, label_, filter_, t),
-                get("smo", True, label_, filter_, t),
-                get("smo-builtin", False, label_, filter_, t),
+                get("mantis", False, label_, filter_, t),
+                get("mantis", True, label_, filter_, t),
+                get("mantis-builtin", False, label_, filter_, t),
             )
             if q is None or s is None:
                 continue
@@ -161,18 +161,19 @@ def main() -> None:
             exact = {
                 n: score(g, {d["pmid"]: predictions(d["groups"]) for d in r["documents"]},
                          [d["pmid"] for d in r["documents"]])["exact"]
-                for n, r in (("quickumls", q), ("smo", s), ("smo-compat", k), ("smo-builtin", b))
+                for n, r in (("quickumls", q), ("mantis", s), ("mantis-compat", k),
+                             ("mantis-builtin", b))
                 if r is not None
             }  # fmt: skip
             row["exact"] = exact
             if k is not None:
                 row["d12_item2"] = pair(k, s, texts, labels=False)
                 row["quickumls_vs_compat"] = pair(q, k, texts, labels=True)
-            row["quickumls_vs_smo"] = pair(q, s, texts, labels=True)
+            row["quickumls_vs_mantis"] = pair(q, s, texts, labels=True)
             if b is not None:
                 row["tokenization"] = pair(s, b, texts, labels=False)
             row["rule_quickumls"] = rule(q, g)
-            row["rule_smo"] = rule(s, g)
+            row["rule_mantis"] = rule(s, g)
             results.append(row)
             print(f"compared {label_} {filter_} {t:g}", file=sys.stderr)
             lines.append(f"## {label_} index, filter {filter_}, Jaccard {t:g}\n")

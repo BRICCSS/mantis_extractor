@@ -12,7 +12,7 @@ fn fixtures() -> PathBuf {
 }
 
 fn cli() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_speed-metal-oxide"))
+    Command::new(env!("CARGO_BIN_EXE_mantis-extractor"))
 }
 
 fn stdout(output: Output) -> String {
@@ -63,7 +63,7 @@ fn documents(root: &Path) -> PathBuf {
 #[test]
 fn build_info_and_validate_print_the_header() {
     let dir = tempdir().unwrap();
-    let pointer = dir.path().join("vocab.smo");
+    let pointer = dir.path().join("vocab.mantis");
     let built = build(&pointer, &["--lowercase", "--source-name", "synthetic"]);
     let raw = stdout(cli().arg("info").arg(&pointer).output().unwrap());
     let positions: Vec<usize> = [
@@ -83,14 +83,14 @@ fn build_info_and_validate_print_the_header() {
     .collect();
     assert!(positions.is_sorted(), "{raw}");
     assert_eq!(built.as_object().unwrap().len(), positions.len());
-    assert_eq!(built["version"], speed_metal_oxide::VERSION);
+    assert_eq!(built["version"], mantis_extractor::VERSION);
     assert_eq!(built["language"], "ENG");
     assert_eq!(built["lowercase"], true);
     assert_eq!(built["normalize_unicode"], false);
     assert_eq!(built["source_name"], "synthetic");
     assert_eq!(
         built["prefix_filter"],
-        speed_metal_oxide::DEFAULT_PREFIX_FILTER
+        mantis_extractor::DEFAULT_PREFIX_FILTER
     );
     assert!(built["term_count"].as_u64().unwrap() > 10);
     let data_file = PathBuf::from(built["data_file"].as_str().unwrap());
@@ -105,9 +105,9 @@ fn build_info_and_validate_print_the_header() {
     assert_eq!(serde_json::from_str::<Value>(&validated).unwrap(), built);
 
     // A copied data file gets a pointer of its own.
-    let copy = dir.path().join("copy.smod");
+    let copy = dir.path().join("copy.mantisdata");
     fs::copy(&data_file, &copy).unwrap();
-    let copy_pointer = dir.path().join("copy.smo");
+    let copy_pointer = dir.path().join("copy.mantis");
     stdout(
         cli()
             .arg("validate")
@@ -120,12 +120,12 @@ fn build_info_and_validate_print_the_header() {
     assert!(
         fs::read_to_string(&copy_pointer)
             .unwrap()
-            .contains("data copy.smod")
+            .contains("data copy.mantisdata")
     );
 
-    let missing = dir.path().join("missing.smo");
+    let missing = dir.path().join("missing.mantis");
     let message = stderr(cli().arg("info").arg(&missing).output().unwrap());
-    assert!(message.contains("missing.smo"), "{message}");
+    assert!(message.contains("missing.mantis"), "{message}");
 }
 
 #[test]
@@ -133,7 +133,10 @@ fn no_prefix_filter_makes_a_smaller_index_with_the_same_matches() {
     // M11: an index option, not a matching setting. `match` takes it when it builds in memory.
     let dir = tempdir().unwrap();
     let input = documents(dir.path());
-    let (full, small) = (dir.path().join("full.smo"), dir.path().join("small.smo"));
+    let (full, small) = (
+        dir.path().join("full.mantis"),
+        dir.path().join("small.mantis"),
+    );
     let with = build(&full, &[]);
     let without = build(&small, &["--no-prefix-filter"]);
     assert_eq!(without["prefix_filter"], false);
@@ -190,7 +193,7 @@ fn match_from_an_index_equals_match_from_rrf() {
         ),
         (&["--language", "FRA"][..], &["--threshold", "0.5"][..]),
     ] {
-        let pointer = dir.path().join("vocab.smo");
+        let pointer = dir.path().join("vocab.mantis");
         build(&pointer, build_flags);
         let from_rrf = stdout(
             cli()
@@ -226,7 +229,7 @@ fn match_from_an_index_equals_match_from_rrf() {
 fn index_conflicts_with_rrf_and_build_settings() {
     let dir = tempdir().unwrap();
     let input = documents(dir.path());
-    let pointer = dir.path().join("vocab.smo");
+    let pointer = dir.path().join("vocab.mantis");
     build(&pointer, &[]);
     for extra in [
         &["--mrconso", "x"][..],
@@ -314,7 +317,7 @@ fn build_refuses_an_invalid_source_name_before_reading() {
     // Review of M5, finding 1: the name is checked by the argument parser, so a missing RRF
     // file is never reached and nothing is written.
     let dir = tempdir().unwrap();
-    let pointer = dir.path().join("vocab.smo");
+    let pointer = dir.path().join("vocab.mantis");
     let message = stderr(
         cli()
             .args([

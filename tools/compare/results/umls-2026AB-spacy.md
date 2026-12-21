@@ -1,14 +1,14 @@
 # spaCy pipelines on UMLS 2026AB (M10a)
 
-Produced by [time_spacy.py](../time_spacy.py) on 2026-12-10, Speed Metal Oxide at commit `ac615f9` (release wheel). Machine: Intel Core i9-12900K, 128 GB RAM, Windows 11 Pro; one thread. Aggregate numbers only. The M6 runs on synthetic notes are in [spacy-timing.md](spacy-timing.md).
+Produced by [time_spacy.py](../time_spacy.py) on 2026-12-10, Mantis Extractor at commit `ac615f9` (release wheel). Machine: Intel Core i9-12900K, 128 GB RAM, Windows 11 Pro; one thread. Aggregate numbers only. The M6 runs on synthetic notes are in [spacy-timing.md](spacy-timing.md).
 
-**Vocabulary.** UMLS release **2026AB**, every English row of MRCONSO, every semantic type, lowercase on, Unicode normalization off; the M10a indexes for both engines (`--quickumls-index`, `--smo-index`).
+**Vocabulary.** UMLS release **2026AB**, every English row of MRCONSO, every semantic type, lowercase on, Unicode normalization off; the M10a indexes for both engines (`--quickumls-index`, `--mantis-index`).
 
 **Text.** The first 500 MedMentions documents (title and abstract; median 274 spaCy tokens), after 20 untimed warm-up documents; 2,000 documents for the batch sizes.
 
 **Settings, both components.** As in M6: Jaccard 0.7, window 5, minimum length 3, score overlap criteria, best match, syntax rules, every category, ents mode, QuickUMLS's stopwords (spaCy's `is_stop` off for this component). Each pipeline runs in its own process and each step is timed separately. Times are per document.
 
-## P7: `en_core_web_sm` (spaCy 3.8.7, `smo-compare` environment)
+## P7: `en_core_web_sm` (spaCy 3.8.7, `mantis-compare` environment)
 
 | Rest of pipeline | medspaCy component | This component | Component speedup | medspaCy share p | This component's share | Pipeline speedup |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -16,7 +16,7 @@ Produced by [time_spacy.py](../time_spacy.py) on 2026-12-10, Speed Metal Oxide a
 
 "Rest of pipeline" is the tokenizer plus `en_core_web_sm`'s six components (NER included; it adds about 11 ms). Entities: 59,691 with medspaCy's component, 59,671 with this one.
 
-## P6: blank pipeline with PyRuSH and context (Python 3.12, spaCy 3.8.18, `smo-compare-p6` environment)
+## P6: blank pipeline with PyRuSH and context (Python 3.12, spaCy 3.8.18, `mantis-compare-p6` environment)
 
 | PyRuSH | Context | medspaCy component | This component | Component speedup | medspaCy share p | This component's share | Pipeline speedup |
 |---:|---:|---:|---:|---:|---:|---:|---:|

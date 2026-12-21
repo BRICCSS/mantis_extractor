@@ -1,4 +1,4 @@
-"""Time the speed_metal_oxide spaCy component against medspaCy's QuickUMLS component (M6).
+"""Time the mantis_extractor spaCy component against medspaCy's QuickUMLS component (M6).
 
 P6 and P7 time each component inside a pipeline, P9 splits this component's time per note,
 and memory measures nlp.pipe(..., n_process=2) workers. Vocabularies are synthetic RRF files
@@ -16,7 +16,7 @@ runs in its own process (proposal Q21). Only aggregate numbers are printed.
 memory measures this component only: medspaCy's can't be pickled for n_process workers.
 
 M10a runs the same commands on indexes built beforehand from real UMLS and on MedMentions
-abstracts: add --quickumls-index <folder> --smo-index <pointer> --text medmentions (--size is
+abstracts: add --quickumls-index <folder> --mantis-index <pointer> --text medmentions (--size is
 then only a label). batches (this component only) times nlp.pipe at one batch size in its own
 process and reports that process's peak memory, for the cap on Docs per Rust call.
 """
@@ -44,7 +44,7 @@ OPTIONS: dict[str, Any] = {
     "keep_uppercase": False,
 }
 WARMUP = 20
-COMPONENTS = ("medspacy", "smo")
+COMPONENTS = ("medspacy", "mantis")
 MEDMENTIONS = ROOT / "tools/medmentions/data/full/data/corpus_pubtator.txt"
 # Set from the command line in each process: indexes built beforehand, and the text source.
 PREBUILT: dict[str, str] = {}
@@ -82,11 +82,11 @@ def index(kind: str, size: int, work: Path) -> str:
             command = [sys.executable, "-m", "quickumls.install", "--lowercase", str(rrf)]
             subprocess.run([*command, str(folder)], check=True, stdout=subprocess.DEVNULL)
         return str(folder)
-    import speed_metal_oxide  # noqa: PLC0415
+    import mantis_extractor  # noqa: PLC0415
 
-    pointer = work / f"smo-{size}.smo"
+    pointer = work / f"mantis-{size}.mantis"
     if not pointer.exists():
-        speed_metal_oxide.build_index(
+        mantis_extractor.build_index(
             rrf / "MRCONSO.RRF", rrf / "MRSTY.RRF", pointer, lowercase=True
         )
     return str(pointer)
@@ -108,7 +108,7 @@ def add_component(nlp: Any, kind: str, size: int, work: Path, result_type: str =
         "use_spacy_stopwords": False,
         "stopwords": quickumls_stopwords(),
     }
-    return nlp.add_pipe("speed_metal_oxide", config=config)
+    return nlp.add_pipe("mantis_extractor", config=config)
 
 
 def base_pipeline(base: str) -> Any:
@@ -151,11 +151,11 @@ def split_worker(size: int, work: Path, count: int, result_type: str) -> dict[st
     """P9: this component's time per note in three parts, from its private methods."""
     import spacy  # noqa: PLC0415
 
-    from speed_metal_oxide import Extractor  # noqa: PLC0415
-    from speed_metal_oxide import spacy_component as sc  # noqa: PLC0415
+    from mantis_extractor import Extractor  # noqa: PLC0415
+    from mantis_extractor import spacy_component as sc  # noqa: PLC0415
 
     nlp = spacy.blank("en")
-    component = add_component(nlp, "smo", size, work, result_type)
+    component = add_component(nlp, "mantis", size, work, result_type)
     settings = component._settings
     empty = Extractor([], stopwords=settings.stopwords)
 
@@ -300,7 +300,7 @@ def batches_worker(
     import spacy  # noqa: PLC0415
 
     nlp = spacy.blank("en")
-    add_component(nlp, "smo", size, work, result_type)
+    add_component(nlp, "mantis", size, work, result_type)
     docs = texts(size, count)
     for _ in nlp.pipe(docs[:WARMUP]):
         pass
@@ -352,10 +352,10 @@ def main() -> None:
     parser.add_argument("--size", type=int, default=10000)
     parser.add_argument("--work", type=Path, default=ROOT / "target/time-m6")
     parser.add_argument("--count", type=int, default=200)
-    parser.add_argument("--kind", choices=COMPONENTS, default="smo")
+    parser.add_argument("--kind", choices=COMPONENTS, default="mantis")
     parser.add_argument("--result-type", choices=("ents", "group"), default="ents")
     parser.add_argument("--quickumls-index", help="QuickUMLS index folder built beforehand")
-    parser.add_argument("--smo-index", help="speed_metal_oxide pointer built beforehand")
+    parser.add_argument("--mantis-index", help="mantis_extractor pointer built beforehand")
     parser.add_argument("--text", choices=("synthetic", "medmentions"), default="synthetic")
     parser.add_argument("--batch-sizes", default="1,32,128,1000", help="for batches")
     parser.add_argument("--batch-size", type=int, default=1000, help=argparse.SUPPRESS)
@@ -372,12 +372,12 @@ def main() -> None:
     TEXT_SOURCE[0] = args.text
     if args.quickumls_index:
         PREBUILT["medspacy"] = args.quickumls_index
-    if args.smo_index:
-        PREBUILT["smo"] = args.smo_index
+    if args.mantis_index:
+        PREBUILT["mantis"] = args.mantis_index
     common = ["--size", str(args.size), "--work", str(args.work), "--count", str(args.count)]
     common += ["--text", args.text, "--threshold", str(args.threshold)]
     common += ["--quickumls-index", args.quickumls_index] if args.quickumls_index else []
-    common += ["--smo-index", args.smo_index] if args.smo_index else []
+    common += ["--mantis-index", args.mantis_index] if args.mantis_index else []
     if args.worker:
         print(json.dumps(worker(args)))
         return
@@ -395,7 +395,7 @@ def main() -> None:
         return
     # medspaCy's component can't be pickled (it holds a SWIG SimString object), so
     # nlp.pipe(..., n_process=2) can't start its workers where they are spawned (Windows).
-    kinds = ("smo",) if args.command == "memory" else COMPONENTS
+    kinds = ("mantis",) if args.command == "memory" else COMPONENTS
     for kind in kinds:
         argv = [args.command, *common, "--kind", kind, "--base", args.base]
         print(json.dumps({"kind": kind, "base": args.base, "size": args.size} | run_worker(argv)))

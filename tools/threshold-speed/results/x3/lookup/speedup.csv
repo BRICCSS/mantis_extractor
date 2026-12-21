@@ -1,4 +1,4 @@
-series,threshold,statistic,quickumls_ms,smo_ms,documents,source,ci_low,ci_high,speedup,median_speedup,quickumls_median_ms,smo_median_ms,quickumls_mentions,smo_mentions
+series,threshold,statistic,quickumls_ms,mantis_ms,documents,source,ci_low,ci_high,speedup,median_speedup,quickumls_median_ms,mantis_median_ms,quickumls_mentions,mantis_mentions
 A: MedMentions abstracts,0.7,mean,299.323,90.2861,400,"X3; tools/accuracy/run.py, matcher only, en_core_web_sm tokens; match time",3.28253,3.34973,3.31527,3.32828,294.618,88.9455,45211,44219
 A: MedMentions abstracts,0.75,mean,192.175,54.796,400,"X3; tools/accuracy/run.py, matcher only, en_core_web_sm tokens; match time",3.47637,3.53598,3.50709,3.50702,189.846,53.004,44348,43599
 A: MedMentions abstracts,0.8,mean,117.89,30.6622,400,"X3; tools/accuracy/run.py, matcher only, en_core_web_sm tokens; match time",3.79634,3.88878,3.84479,3.85369,117.273,29.8791,43060,42601

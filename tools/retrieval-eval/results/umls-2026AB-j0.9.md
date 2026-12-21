@@ -4,13 +4,13 @@ The M10a runs in [umls-2026AB.md](umls-2026AB.md) that used 0.7 because it was t
 
 Repeated with the prefix filter: [m11.md](m11.md).
 
-Same vocabulary, indexes, text, machine and settings as M10a; only the threshold changed. Produced on 2026-12-13 with `retrieval-eval large` and `threads` (`--threshold 0.9`) and `quickumls_timing.py --grid m10b` (both halves, same `--titles 500 --docs 500 --long 20 --budget 600`), Speed Metal Oxide built from the M10b Part B change on top of `44074be` (release builds). QuickUMLS: medspacy_quickumls 3.2 in `smo-compare`. Aggregate numbers only.
+Same vocabulary, indexes, text, machine and settings as M10a; only the threshold changed. Produced on 2026-12-13 with `retrieval-eval large` and `threads` (`--threshold 0.9`) and `quickumls_timing.py --grid m10b` (both halves, same `--titles 500 --docs 500 --long 20 --budget 600`), Mantis Extractor built from the M10b Part B change on top of `44074be` (release builds). QuickUMLS: medspacy_quickumls 3.2 in `mantis-compare`. Aggregate numbers only.
 
 **Compare ratios with M10a, not times.** The code has changed since M10a (`ac615f9`), including the retrieval tuning after M8b, so a single engine's gain from 0.7 to 0.9 here is partly the code's. The speedups against QuickUMLS compare two engines in the same run.
 
 ## Open and memory
 
-Speed Metal Oxide, from `retrieval-eval large` (Rust API):
+Mantis Extractor, from `retrieval-eval large` (Rust API):
 
 #### Open and memory, UMLS 2026AB English
 
@@ -25,11 +25,11 @@ At 0.7 (M10a): 4.64 documents/s (trusted) and 575.5 MiB resident after matching.
 
 ## Matcher against QuickUMLS
 
-One thread, Python API for both, as in M10a: Speed Metal Oxide `Matcher.match(text, ...)` against QuickUMLS's `_match(doc, best_match=True, ignore_syntax=False)`. Each (option set, length) cell had a limit of 600 s. Where the two engines finished different numbers of documents (Overlap), the speedup compares medians over different document sets and is approximate.
+One thread, Python API for both, as in M10a: Mantis Extractor `Matcher.match(text, ...)` against QuickUMLS's `_match(doc, best_match=True, ignore_syntax=False)`. Each (option set, length) cell had a limit of 600 s. Where the two engines finished different numbers of documents (Overlap), the speedup compares medians over different document sets and is approximate.
 
 ### Speedup
 
-| Measure and threshold | Length | QuickUMLS docs | QuickUMLS p50 ms | Speed Metal Oxide docs | Speed Metal Oxide p50 ms | Speedup (p50) | Speedup (documents/s) |
+| Measure and threshold | Length | QuickUMLS docs | QuickUMLS p50 ms | Mantis Extractor docs | Mantis Extractor p50 ms | Speedup (p50) | Speedup (documents/s) |
 |---|---|---:|---:|---:|---:|---:|---:|
 | Cosine 0.9 | title | 500 | 12.1 | 500 | 4.0 | 3.0× | 2.9× |
 | Cosine 0.9 | abstract | 500 | 132.7 | 500 | 43.9 | 3.0× | 2.9× |
@@ -41,9 +41,9 @@ One thread, Python API for both, as in M10a: Speed Metal Oxide `Matcher.match(te
 | Overlap 0.9 | abstract | 7 | 71780.2 | 26 | 20085.4 | 3.6× | 3.6× |
 | Overlap 0.9 | long | 0 | - | 1 | 315360.4 | - | - |
 
-At 0.7 (M10a) the speedups were 2.7–3.2× (Cosine), 3.3–3.7× (Dice) and 3.0–4.9× (Overlap). At 0.9, Dice takes QuickUMLS about four times as long as Cosine, while Speed Metal Oxide takes the same time for both.
+At 0.7 (M10a) the speedups were 2.7–3.2× (Cosine), 3.3–3.7× (Dice) and 3.0–4.9× (Overlap). At 0.9, Dice takes QuickUMLS about four times as long as Cosine, while Mantis Extractor takes the same time for both.
 
-For Cosine and Dice, Speed Metal Oxide finds slightly more groups per document than QuickUMLS (for abstracts, 107.6 against 105.3). This wasn't investigated: the agreement check ([umls-2026AB-agreement-j0.9.md](../../compare/results/umls-2026AB-agreement-j0.9.md)) covers Jaccard only. Floating-point rounding in SimString's bounds for these measures, as in D12 item 4, is the likely cause.
+For Cosine and Dice, Mantis Extractor finds slightly more groups per document than QuickUMLS (for abstracts, 107.6 against 105.3). This wasn't investigated: the agreement check ([umls-2026AB-agreement-j0.9.md](../../compare/results/umls-2026AB-agreement-j0.9.md)) covers Jaccard only. Floating-point rounding in SimString's bounds for these measures, as in D12 item 4, is the likely cause.
 
 ### QuickUMLS
 
@@ -77,49 +77,49 @@ Stopped at the 600 s limit per cell: overlap 0.9 title: 72 of 500; overlap 0.9 a
 
 QuickUMLS after matching: resident 11733 MiB, private 11099 MiB
 
-### Speed Metal Oxide
+### Mantis Extractor
 
-Speed Metal Oxide open: 0.2 ms, resident +0 MiB, private +4 MiB
+Mantis Extractor open: 0.2 ms, resident +0 MiB, private +4 MiB
 
 Options: cosine 0.9
 
 | Engine | Length | Docs | p50 ms | p99 ms | Documents/s | Groups per doc |
 |---|---|---:|---:|---:|---:|---:|
-| Speed Metal Oxide match | title | 500 | 4.0 | 13.4 | 217.15 | 7.9 |
-| Speed Metal Oxide match | abstract | 500 | 43.9 | 103.8 | 21.85 | 107.6 |
-| Speed Metal Oxide match | long | 20 | 711.6 | 865.4 | 1.39 | 1646.2 |
+| Mantis Extractor match | title | 500 | 4.0 | 13.4 | 217.15 | 7.9 |
+| Mantis Extractor match | abstract | 500 | 43.9 | 103.8 | 21.85 | 107.6 |
+| Mantis Extractor match | long | 20 | 711.6 | 865.4 | 1.39 | 1646.2 |
 
 Options: dice 0.9
 
 | Engine | Length | Docs | p50 ms | p99 ms | Documents/s | Groups per doc |
 |---|---|---:|---:|---:|---:|---:|
-| Speed Metal Oxide match | title | 500 | 3.9 | 12.4 | 233.53 | 7.9 |
-| Speed Metal Oxide match | abstract | 500 | 45.2 | 101.0 | 21.44 | 107.6 |
-| Speed Metal Oxide match | long | 20 | 727.2 | 834.6 | 1.39 | 1646.1 |
+| Mantis Extractor match | title | 500 | 3.9 | 12.4 | 233.53 | 7.9 |
+| Mantis Extractor match | abstract | 500 | 45.2 | 101.0 | 21.44 | 107.6 |
+| Mantis Extractor match | long | 20 | 727.2 | 834.6 | 1.39 | 1646.1 |
 
 Options: overlap 0.9
 
 | Engine | Length | Docs | p50 ms | p99 ms | Documents/s | Groups per doc |
 |---|---|---:|---:|---:|---:|---:|
-| Speed Metal Oxide match | title | 356 | 1169.0 | 6134.3 | 0.59 | 5.6 |
-| Speed Metal Oxide match | abstract | 26 | 20085.4 | 44162.9 | 0.05 | 90.3 |
-| Speed Metal Oxide match | long | 1 | 315360.4 | 315360.4 | 0.00 | 1438.0 |
+| Mantis Extractor match | title | 356 | 1169.0 | 6134.3 | 0.59 | 5.6 |
+| Mantis Extractor match | abstract | 26 | 20085.4 | 44162.9 | 0.05 | 90.3 |
+| Mantis Extractor match | long | 1 | 315360.4 | 315360.4 | 0.00 | 1438.0 |
 
 Stopped at the 600 s limit per cell: overlap 0.9 title: 356 of 500; overlap 0.9 abstract: 26 of 500; overlap 0.9 long: 1 of 20
 
-Speed Metal Oxide after matching: resident 1993 MiB, private 176 MiB
+Mantis Extractor after matching: resident 1993 MiB, private 176 MiB
 
 ### Jaccard 0.9 on the current code
 
-The matcher-only comparison at the default, repeated because M10a's Jaccard 0.9 cell (2.6–3.3×) predates the retrieval tuning after M8b. Run on 2026-12-13 after the series above, with `quickumls_timing.py --grid m8-0.9` (Jaccard 0.9 alone) and otherwise the same indexes, text, options and `--titles 500 --docs 500 --long 20 --budget 600`. Speed Metal Oxide: the same release wheel as above, whose core code matches `5574303`. Both halves took 76 s in all, and every cell finished.
+The matcher-only comparison at the default, repeated because M10a's Jaccard 0.9 cell (2.6–3.3×) predates the retrieval tuning after M8b. Run on 2026-12-13 after the series above, with `quickumls_timing.py --grid m8-0.9` (Jaccard 0.9 alone) and otherwise the same indexes, text, options and `--titles 500 --docs 500 --long 20 --budget 600`. Mantis Extractor: the same release wheel as above, whose core code matches `5574303`. Both halves took 76 s in all, and every cell finished.
 
-| Length | QuickUMLS p50 ms | Speed Metal Oxide p50 ms | Speedup (p50) | Speedup (documents/s) | At `ac615f9` (M10a, p50) |
+| Length | QuickUMLS p50 ms | Mantis Extractor p50 ms | Speedup (p50) | Speedup (documents/s) | At `ac615f9` (M10a, p50) |
 |---|---:|---:|---:|---:|---:|
 | title | 3.8 | 1.3 | **2.9×** | 3.0× | 3.0× |
 | abstract | 41.0 | 11.9 | **3.4×** | 3.4× | 2.6× |
 | long | 760.6 | 178.5 | **4.3×** | 4.2× | 3.3× |
 
-QuickUMLS's times equal M10a's (40.9 ms per abstract then), so here the change is Speed Metal Oxide's alone: 25% less time per abstract and 24% less per long document than at `ac615f9`. Groups per document: 7.7, 104.1 and 1,595.5 for Speed Metal Oxide against 7.5, 100.7 and 1,538.5 for QuickUMLS, the extra candidates of D12 item 4 ([agreement at 0.9](../../compare/results/umls-2026AB-agreement-j0.9.md)). QuickUMLS's spaCy parse (21.8 ms per abstract) is not counted.
+QuickUMLS's times equal M10a's (40.9 ms per abstract then), so here the change is Mantis Extractor's alone: 25% less time per abstract and 24% less per long document than at `ac615f9`. Groups per document: 7.7, 104.1 and 1,595.5 for Mantis Extractor against 7.5, 100.7 and 1,538.5 for QuickUMLS, the extra candidates of D12 item 4 ([agreement at 0.9](../../compare/results/umls-2026AB-agreement-j0.9.md)). QuickUMLS's spaCy parse (21.8 ms per abstract) is not counted.
 
 The spaCy component comparison at 0.9 ([umls-2026AB-spacy-j0.9.md](../../compare/results/umls-2026AB-spacy-j0.9.md)) gives about 5× on similar documents. The gap between the two ratios lies in medspaCy's component itself: about 30% of its time goes to rewriting `doc.ents` once for every entity it adds, outside `_match` ([profile](../../compare/results/umls-2026AB-spacy-j0.9.md#where-medspacys-component-spends-its-time)).
 
@@ -133,15 +133,15 @@ QuickUMLS load: 0.60 s, resident +711 MiB, private +713 MiB
 
 QuickUMLS after matching: resident 2547 MiB, private 2615 MiB
 
-Speed Metal Oxide open: 0.2 ms, resident +0 MiB, private +4 MiB
+Mantis Extractor open: 0.2 ms, resident +0 MiB, private +4 MiB
 
 | Engine | Length | Docs | p50 ms | p99 ms | Documents/s | Groups per doc |
 |---|---|---:|---:|---:|---:|---:|
-| Speed Metal Oxide match | title | 500 | 1.3 | 3.6 | 727.56 | 7.7 |
-| Speed Metal Oxide match | abstract | 500 | 11.9 | 24.7 | 82.38 | 104.1 |
-| Speed Metal Oxide match | long | 20 | 178.5 | 203.2 | 5.50 | 1595.5 |
+| Mantis Extractor match | title | 500 | 1.3 | 3.6 | 727.56 | 7.7 |
+| Mantis Extractor match | abstract | 500 | 11.9 | 24.7 | 82.38 | 104.1 |
+| Mantis Extractor match | long | 20 | 178.5 | 203.2 | 5.50 | 1595.5 |
 
-Speed Metal Oxide after matching: resident 724 MiB, private 45 MiB
+Mantis Extractor after matching: resident 724 MiB, private 45 MiB
 
 ## Threads
 

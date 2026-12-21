@@ -25,7 +25,7 @@ import zipfile
 from collections.abc import Sequence
 from pathlib import Path
 
-PACKAGE = "speed_metal_oxide"
+PACKAGE = "mantis_extractor"
 ROOT = Path(__file__).resolve().parents[2]
 
 # The compiled extension: `_core.pyd` on Windows, `_core.abi3.so` on Linux and macOS.

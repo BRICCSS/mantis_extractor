@@ -22,10 +22,10 @@ One `Extractor` now holds several named sources. Each source is a shared `Vocabu
 
 ```rust
 use std::sync::Arc;
-use speed_metal_oxide::*;
+use mantis_extractor::*;
 
 let umls = Arc::new(Vocabulary::new(load_rrf_files(&conso, &sty, BuildOptions::default())?)?);
-let geo = Arc::new(Vocabulary::open("geo.smo", false)?);   // name "geo" stored in the index
+let geo = Arc::new(Vocabulary::open("geo.mantis", false)?);   // name "geo" stored in the index
 let extractor = Extractor::builder()
     .span_rules(SpanRules { stopwords, ..Default::default() })
     .source(Source::new(Arc::clone(&umls)).named("umls").with_options(SourceOptions {
@@ -72,10 +72,10 @@ A group's first entry is the highest by similarity plus one for a preferred term
 ### Python
 
 ```python
-from speed_metal_oxide import Extractor, Source, Vocabulary
+from mantis_extractor import Extractor, Source, Vocabulary
 
 umls = Vocabulary.from_rrf("MRCONSO.RRF", "MRSTY.RRF", lowercase=True)
-geo = Vocabulary.open("geo.smo")                      # geo.source_name == "geo"
+geo = Vocabulary.open("geo.mantis")                      # geo.source_name == "geo"
 extractor = Extractor(
     [Source(umls, "umls", threshold=0.7, accepted_semtypes=["T920"]),
      Source(geo, threshold=0.9, window=3)],           # name from the index
@@ -103,7 +103,7 @@ extractor = Extractor(
 ### CLI
 
 ```toml
-# speed-metal-oxide match --config extractor.toml --input DIR [--output FILE] [--no-best-match] [--ignore-syntax]
+# mantis-extractor match --config extractor.toml --input DIR [--output FILE] [--no-best-match] [--ignore-syntax]
 stopwords = "stop.txt"            # optional; relative paths are resolved against this file's folder
 cross_source = "source_order"     # optional: score, length, source_order
 
@@ -117,7 +117,7 @@ accepted_semtypes = ["T047"]      # overlapping_criteria, keep_uppercase; accept
 
 [[source]]
 type = "index"
-path = "geo.smo"
+path = "geo.mantis"
 validate = false
 ```
 
@@ -160,7 +160,7 @@ Every existing M1–M4 and M8a test passes. The only change to an existing test 
 - **Errors:** every build error and its `ValueError`.
 - **Names and reloads:** the stored name and a shared reload.
 - **Threads:** the GIL is released, and 8 threads get the same output.
-- **CLI against Python:** a two-source CLI config against the same Python `Extractor`, with and without `--no-best-match` (the done-when check). It runs the CLI that `cargo test` builds (`target/debug`), or `SMO_CLI`. If the CLI is missing, it skips with a message.
+- **CLI against Python:** a two-source CLI config against the same Python `Extractor`, with and without `--no-best-match` (the done-when check). It runs the CLI that `cargo test` builds (`target/debug`), or `MANTIS_EXTRACTOR_CLI`. If the CLI is missing, it skips with a message.
 
 **CLI** ([crates/cli/tests/config.rs](../../crates/cli/tests/config.rs), 6 tests):
 - **Two sources (one RRF fixture copied for relative paths, one index built by `build`):** config output equals the old-flag output of each source alone, with `group` renumbered and the two keys added, for default, `--no-best-match` and `--ignore-syntax`. Key order is checked.
@@ -207,7 +207,7 @@ Setup:
 - **The larger saving is under spaCy** (one read of the `Doc` instead of N, proposal §8). That is M6's to measure.
 
 To reproduce:
-- Rust: `cargo test --release -p speed-metal-oxide --lib -- --ignored --nocapture timing_sources`.
+- Rust: `cargo test --release -p mantis-extractor --lib -- --ignored --nocapture timing_sources`.
 - Python: `uv run python tests/python/bench_sources.py`. The file name keeps pytest from collecting it.
 
 ## Deviations

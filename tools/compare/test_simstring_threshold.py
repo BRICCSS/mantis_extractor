@@ -6,7 +6,7 @@ Run in the comparison environment (it needs pysimstring):
 
 SimString bounds the trigram overlap a candidate needs as ceil(a * (|X| + |Y|) / (1 + a)).
 In floating point, a = 0.9 with 19 and 19 trigrams gives 18.000000000000004, which rounds up to
-19, though 18 shared trigrams give Jaccard 18 / 20 = 0.9 exactly. Speed Metal Oxide keeps such
+19, though 18 shared trigrams give Jaccard 18 / 20 = 0.9 exactly. Mantis Extractor keeps such
 candidates; the matching test is in tests/python/test_matcher.py.
 """
 

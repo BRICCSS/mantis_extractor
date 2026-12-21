@@ -21,7 +21,7 @@ from typing import Any
 
 import pytest
 
-import speed_metal_oxide
+import mantis_extractor
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -72,8 +72,8 @@ def setup(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     notes.mkdir()
     write_csv(notes / "discharge.csv", DISCHARGE_ROWS, 1)
     write_csv(notes / "radiology.csv", RADIOLOGY_ROWS, 2)
-    index = folder / "synthetic.smo"
-    speed_metal_oxide.build_index(
+    index = folder / "synthetic.mantis"
+    mantis_extractor.build_index(
         FIXTURES / "MRCONSO.RRF", FIXTURES / "MRSTY.RRF", index, lowercase=True
     )
     work = folder / "work"
@@ -83,7 +83,7 @@ def setup(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     }
     run.prepare(notes, work, sizes)
     config = {
-        "engine": "smo",
+        "engine": "mantis",
         "base": "blank",
         "index": str(index),
         "threshold": 0.7,
@@ -290,23 +290,23 @@ def test_index_copies_must_cover_every_worker(setup: dict[str, Any], tmp_path: P
 
 
 def test_run_names_carry_the_threshold_except_x1s_default() -> None:
-    config = {"engine": "smo", "base": "medspacy", "threshold": 0.9}
-    assert run.tag(config) == "smo"  # X1's names (probe-smo, scaling-smo-w08) are kept
-    assert run.tag(config | {"base": "blank"}) == "smo-blank"
-    assert run.tag(config | {"threshold": 0.7}) == "smo-j0.7"
-    assert run.tag(config | {"compat": True}, always_threshold=True) == "smo-compat-j0.9"
-    assert run.tag(config, always_threshold=True) == "smo-j0.9"
+    config = {"engine": "mantis", "base": "medspacy", "threshold": 0.9}
+    assert run.tag(config) == "mantis"  # X1's names (probe-mantis, scaling-mantis-w08) are kept
+    assert run.tag(config | {"base": "blank"}) == "mantis-blank"
+    assert run.tag(config | {"threshold": 0.7}) == "mantis-j0.7"
+    assert run.tag(config | {"compat": True}, always_threshold=True) == "mantis-compat-j0.9"
+    assert run.tag(config, always_threshold=True) == "mantis-j0.9"
     names = {
         run.threshold_run_name(config | {"engine": e, "threshold": t})
-        for e in ("smo", "quickumls")
+        for e in ("mantis", "quickumls")
         for t in X2_THRESHOLDS
     }
     assert len(names) == 2 * len(X2_THRESHOLDS)
-    assert run.threshold_run_name(config | {"threshold": 0.85}) == "threshold-smo-j0.85"
-    assert run.threshold_run_name(config | {"threshold": 1.0}, 2) == "threshold-smo-j1-r2"
+    assert run.threshold_run_name(config | {"threshold": 0.85}) == "threshold-mantis-j0.85"
+    assert run.threshold_run_name(config | {"threshold": 1.0}, 2) == "threshold-mantis-j1-r2"
     assert (
         run.threshold_run_name(config | {"threshold": 0.7}, 1, "discharge")
-        == "threshold-discharge-smo-j0.7"
+        == "threshold-discharge-mantis-j0.7"
     )
 
 
@@ -345,20 +345,20 @@ def test_threshold_runs_pinned_at_any_threshold_without_overwriting(
     work = copy_work_without_csv(setup, tmp_path)
     common = ["--work", str(work), "--base", "blank", "--stopwords", "none"]
     run.main(["threshold-sample", *common, "--sizes", *map(str, X2_SIZES)])
-    index = ["--smo-index", setup["config"]["index"]]
+    index = ["--mantis-index", setup["config"]["index"]]
     for value in ("0.7", "1.0"):
         run.main(["threshold", *common, *index, "--threshold", value])
     run.main(["threshold", *common, *index, "--threshold", "0.7", "--repeat", "2"])
     run.main(["threshold", *common, *index, "--threshold", "0.7", "--file", "radiology"])
-    one_file = run.summarize_run(work / "runs" / "threshold-radiology-smo-blank-j0.7")
+    one_file = run.summarize_run(work / "runs" / "threshold-radiology-mantis-blank-j0.7")
     assert sorted(one_file["scopes"]) == ["all", "radiology"]
     assert one_file["scopes"]["all"]["notes"] == X2_SIZES[1]
-    (work / "runs" / "threshold-radiology-smo-blank-j0.7").rename(tmp_path / "moved")
+    (work / "runs" / "threshold-radiology-mantis-blank-j0.7").rename(tmp_path / "moved")
     names = sorted(p.name for p in (work / "runs").iterdir())
     assert names == [
-        "threshold-smo-blank-j0.7",
-        "threshold-smo-blank-j0.7-r2",
-        "threshold-smo-blank-j1",
+        "threshold-mantis-blank-j0.7",
+        "threshold-mantis-blank-j0.7-r2",
+        "threshold-mantis-blank-j1",
     ]
     low, again, high = (run.summarize_run(work / "runs" / n) for n in names)
     for summary in (low, again, high):
@@ -376,14 +376,14 @@ def test_compat_turns_off_both_options_and_names_the_run(
     work = copy_work_without_csv(setup, tmp_path)
     common = ["--work", str(work), "--base", "blank", "--stopwords", "none"]
     run.main(["threshold-sample", *common, "--sizes", *map(str, X2_SIZES)])
-    index = ["--smo-index", setup["config"]["index"], "--threshold", "0.7"]
+    index = ["--mantis-index", setup["config"]["index"], "--threshold", "0.7"]
     run.main(["threshold", *common, *index, "--compat"])
-    folder = work / "runs" / "threshold-smo-compat-blank-j0.7"
+    folder = work / "runs" / "threshold-mantis-compat-blank-j0.7"
     assert run.read_json(folder / "config.json")["compat"] is True
     nlp = run.build_pipeline(setup["config"] | {"compat": True})
-    component = nlp.get_pipe("speed_metal_oxide")
+    component = nlp.get_pipe("mantis_extractor")
     settings = component._settings  # what the factory received, after validation
     assert settings.stop_at_invalid_middle is False
     assert settings.sources["umls"]["rank_by_similarity"] is False
-    with pytest.raises(SystemExit, match="--compat applies to --engine smo only"):
+    with pytest.raises(SystemExit, match="--compat applies to --engine mantis only"):
         run.main(["threshold", *common, "--engine", "quickumls", "--compat"])

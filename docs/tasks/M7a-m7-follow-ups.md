@@ -20,7 +20,7 @@ This milestone holds **four independent parts**. Each one is its own assignment 
 - AGENTS.md applies in full: no commits, pushes or branch changes; no agent attribution anywhere.
 - **Shared edits to D12.** Parts A and B both add an item to D12 in [decisions.md](../decisions.md). The maintainer asks for those edits here.
   - Part A adds **item 4** and Part B adds **item 5**, whichever lands first.
-  - Both change D12's second paragraph in exactly the same way, so the two edits merge cleanly. Replace "The M3 comparison found three behaviors where Speed Metal Oxide deliberately differs." with "The M3 comparison found three behaviors where Speed Metal Oxide deliberately differs (items 1–3), and the M7 benchmark found two more (items 4 and 5)."
+  - Both change D12's second paragraph in exactly the same way, so the two edits merge cleanly. Replace "The M3 comparison found three behaviors where Mantis Extractor deliberately differs." with "The M3 comparison found three behaviors where Mantis Extractor deliberately differs (items 1–3), and the M7 benchmark found two more (items 4 and 5)."
   - Change nothing else in D12 outside your own item.
 - **No UMLS content** in anything committed (D5, R12): synthetic fixtures only, with made-up concept IDs `C9000001`–`C9999999` and types `T900`–`T999`. Numbers from the M7 notes may be quoted, since they are aggregate.
 - **Before saying a part is done:** run the nine AGENTS.md commands from the repo root, and also `uv run pytest tools/accuracy`. All must pass.
@@ -29,14 +29,14 @@ This milestone holds **four independent parts**. Each one is its own assignment 
 
 ## Part A: Document exact-threshold candidates
 
-**Goal.** Record as a known deviation that QuickUMLS, through pysimstring, appears to drop candidates whose similarity is exactly the threshold, while Speed Metal Oxide keeps them. The maintainer decided: **document it; don't copy it.**
+**Goal.** Record as a known deviation that QuickUMLS, through pysimstring, appears to drop candidates whose similarity is exactly the threshold, while Mantis Extractor keeps them. The maintainer decided: **document it; don't copy it.**
 
 **Background** (M7 notes, "Differences between the engines"):
-- At Jaccard 0.9 on MedMentions, QuickUMLS returned 1 group whose top entry was exactly 0.9; Speed Metal Oxide returned 953. On the 18-source index it was 1 against 1,419.
+- At Jaccard 0.9 on MedMentions, QuickUMLS returned 1 group whose top entry was exactly 0.9; Mantis Extractor returned 953. On the 18-source index it was 1 against 1,419.
 - At 0.7 and 0.8 the counts agreed closely, so the effect depends on the threshold value. The likely cause is floating-point rounding in SimString's overlap bound. M7 didn't confirm it.
 
 **Steps**
-1. **Confirm the cause** in the `smo-compare` environment with synthetic strings only:
+1. **Confirm the cause** in the `mantis-compare` environment with synthetic strings only:
    - Build a small pysimstring database holding strings whose Jaccard similarity to a query is exactly 0.7, 0.8, 0.9 and 1.0 under QuickUMLS's settings (character trigrams as QuickUMLS builds them).
    - Query each at exactly that threshold and record which are returned.
    - If it helps, read SimString's source for the overlap bound, but don't add dependencies.
@@ -44,7 +44,7 @@ This milestone holds **four independent parts**. Each one is its own assignment 
 2. **Add a comparison-harness case** in `tools/compare/` that shows the difference on synthetic data, so the deviation is covered by a test (D12's rule). Use the harness's existing fixture format. If the harness can't express it without changes to its code, stop and write the question.
 3. **Add D12 item 4** in about the length of items 1–3:
    - what QuickUMLS does and why;
-   - what Speed Metal Oxide does: it keeps candidates at the threshold, which is what the threshold means;
+   - what Mantis Extractor does: it keeps candidates at the threshold, which is what the threshold means;
    - that there is no option to copy QuickUMLS here;
    - the M7 figures, as aggregate numbers.
    - Make the shared second-paragraph edit described above.
@@ -82,11 +82,11 @@ This milestone holds **four independent parts**. Each one is its own assignment 
    - Python and the spaCy component: the option is passed through and the default is on.
    - Existing tests that assert QuickUMLS's order must set the option off explicitly, or be updated with a comment that says why. Don't weaken any test to make it pass.
 6. **Measure on the UMLS machine.** This step needs the maintainer's machine, UMLS 2026AB and M7's saved inputs under `target/m7/`; skip it elsewhere and say so in the notes.
-   - Using M7's scripts as they are, run Speed Metal Oxide on the same spaCy tokens with the new default, on the all-source index with the st21pv filter and with none, at Jaccard 0.7, 0.8, 0.9 and 1.0. That is about 1 hour, pinned as in M7.
+   - Using M7's scripts as they are, run Mantis Extractor on the same spaCy tokens with the new default, on the all-source index with the st21pv filter and with none, at Jaccard 0.7, 0.8, 0.9 and 1.0. That is about 1 hour, pinned as in M7.
    - Score with `score.py`, and add a section to `tools/accuracy/results/medmentions-umls-2026AB.md` comparing the new default with M7's numbers. Aggregate only, and run `check_no_umls.py` on it.
 7. **D12 item 5**:
    - what QuickUMLS does;
-   - what Speed Metal Oxide does by default, and how to turn it off;
+   - what Mantis Extractor does by default, and how to turn it off;
    - the effect on best match;
    - the measured MedMentions effect from step 6, or the M7 offline estimate, marked as an estimate, if step 6 was skipped.
    - Make the shared second-paragraph edit.
@@ -105,7 +105,7 @@ This milestone holds **four independent parts**. Each one is its own assignment 
 **Goal.** Fix the bug where a span that begins with an invisible formatting character after a space reports a start offset one character too early. After the fix, `text[start:end]` must always equal the entry's `text`.
 
 **Background** (M7 notes, "Offset bug"):
-- In 11.3 million entries from Speed Metal Oxide's built-in tokenizer on MedMentions, one entry failed this check. Its span began with U+200E after a space; `start` pointed at the space, while `text` and `end` were right.
+- In 11.3 million entries from Mantis Extractor's built-in tokenizer on MedMentions, one entry failed this check. Its span began with U+200E after a space; `start` pointed at the space, while `text` and `end` were right.
 - Synthetic reproduction:
   - Build `Matcher.from_rrf` with the single term `using` (`C9000001`, type `T900`).
   - Match `"a ‎using b"` with `threshold=0.7` and `best_match=False`.
@@ -134,7 +134,7 @@ This milestone holds **four independent parts**. Each one is its own assignment 
 
 ## Part D: Published MedMentions results, as context
 
-**Goal.** Collect accuracy results that others have published on MedMentions, so readers can see where Speed Metal Oxide's and QuickUMLS's M7 scores sit. Some published results may include QuickUMLS itself. This is context for the project's README and results, written honestly enough to stand up to a skeptical reader.
+**Goal.** Collect accuracy results that others have published on MedMentions, so readers can see where Mantis Extractor's and QuickUMLS's M7 scores sit. Some published results may include QuickUMLS itself. This is context for the project's README and results, written honestly enough to stand up to a skeptical reader.
 
 **Background.**
 - M7 scored both engines on UMLS 2026AB with the gold CUIs mapped forward from 2017AA. M7 used no published numbers.
@@ -161,7 +161,7 @@ For each result, record:
 1. **Every number must be checked against the paper itself**: the PDF, or the publisher's or arXiv's page. Secondary sources, summaries, leaderboards and search-result snippets are only leads. If you can't open the paper, list the result under "not verified" with what you found, or leave it out.
 2. **Don't mix results that measure different things** in one ranking. Group them by what was measured. Where M7 has a matching score (exact span and CUI, detection and linking together, on the st21pv test split), put it next to them with the caveats; where it doesn't, say so.
 3. **Be fair to both sides.**
-   - Trained systems will score far higher than any dictionary matcher. Say so plainly, and don't present Speed Metal Oxide as competing with them on accuracy.
+   - Trained systems will score far higher than any dictionary matcher. Say so plainly, and don't present Mantis Extractor as competing with them on accuracy.
    - The case for this project is speed, no training, any vocabulary, and accuracy matching QuickUMLS's. Write the context to support that case only where the evidence does.
 4. **Quote numbers, not tables.** Cite each number with its source; don't copy whole tables or long passages (copyright).
 5. **No UMLS content**, as in every part: no CUIs, concept names or document text.

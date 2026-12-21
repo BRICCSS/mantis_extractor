@@ -4,7 +4,7 @@ Used for the M10a full-UMLS builds, where the builder is a separate program (the
 QuickUMLS's installer). The command's own output goes to the files given, never to this
 script's output, so nothing the builder prints (which may hold vocabulary text) is echoed.
 
-    python tools/retrieval-eval/measure_command.py --label smo-build --out <json> \
+    python tools/retrieval-eval/measure_command.py --label mantis-build --out <json> \
         --stdout <log> -- <command> [args...]
 
 Peaks come from the process's own counters (PeakWorkingSetSize and PeakPagefileUsage, which

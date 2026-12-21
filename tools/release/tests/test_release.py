@@ -22,15 +22,15 @@ from release import (
 )
 
 GOOD_WHEEL = [
-    "speed_metal_oxide/__init__.py",
-    "speed_metal_oxide/_core.pyd",
-    "speed_metal_oxide/_core.pyi",
-    "speed_metal_oxide/py.typed",
-    "speed_metal_oxide/spacy_component.py",
-    "speed_metal_oxide-0.0.1.dist-info/METADATA",
-    "speed_metal_oxide-0.0.1.dist-info/licenses/LICENSE",
-    "speed_metal_oxide-0.0.1.dist-info/sboms/speed-metal-oxide-python.cyclonedx.json",
-    "speed_metal_oxide-0.0.1.dist-info/RECORD",
+    "mantis_extractor/__init__.py",
+    "mantis_extractor/_core.pyd",
+    "mantis_extractor/_core.pyi",
+    "mantis_extractor/py.typed",
+    "mantis_extractor/spacy_component.py",
+    "mantis_extractor-0.0.1.dist-info/METADATA",
+    "mantis_extractor-0.0.1.dist-info/licenses/LICENSE",
+    "mantis_extractor-0.0.1.dist-info/sboms/mantis-extractor-python.cyclonedx.json",
+    "mantis_extractor-0.0.1.dist-info/RECORD",
 ]
 
 
@@ -44,12 +44,12 @@ def test_the_linux_and_macos_extension_name_passes() -> None:
 
 
 def test_unexpected_wheel_files_fail() -> None:
-    for extra in ("speed_metal_oxide/index.smo", "MRCONSO.RRF", "speed_metal_oxide/data/x.txt"):
+    for extra in ("mantis_extractor/index.mantis", "MRCONSO.RRF", "mantis_extractor/data/x.txt"):
         assert wheel_problems("w", [*GOOD_WHEEL, extra]) == [f"w: unexpected file {extra}"]
 
 
 def test_missing_wheel_files_fail() -> None:
-    for required in ("speed_metal_oxide/_core.pyi", "speed_metal_oxide/py.typed"):
+    for required in ("mantis_extractor/_core.pyi", "mantis_extractor/py.typed"):
         files = [f for f in GOOD_WHEEL if f != required]
         assert wheel_problems("w", files) == [f"w: missing {required}"]
     no_core = [f for f in GOOD_WHEEL if not f.endswith(".pyd")]
@@ -59,7 +59,7 @@ def test_missing_wheel_files_fail() -> None:
 
 
 def test_sdist_forbidden_paths_and_large_files_fail() -> None:
-    top = "speed_metal_oxide-0.0.1"
+    top = "mantis_extractor-0.0.1"
     good = [(f"{top}/crates/core/src/lib.rs", 100), (f"{top}/crates/core/tests/fixtures/x", 10)]
     assert sdist_problems("s", good) == []
     for bad in ("target/release/x", ".venv/x", "docs/plan.md", "data/x", "tools/m/results/r"):
@@ -81,9 +81,9 @@ def test_workspace_version_reads_cargo_toml(tmp_path: Path) -> None:
 
 
 def test_file_names_must_carry_the_version() -> None:
-    assert version_problem("speed_metal_oxide-0.0.1-cp311-abi3-win_amd64.whl", "0.0.1") is None
-    assert version_problem("speed_metal_oxide-0.0.1.tar.gz", "0.0.1") is None
-    assert version_problem("speed_metal_oxide-0.0.10-cp311-abi3-win_amd64.whl", "0.0.1")
+    assert version_problem("mantis_extractor-0.0.1-cp311-abi3-win_amd64.whl", "0.0.1") is None
+    assert version_problem("mantis_extractor-0.0.1.tar.gz", "0.0.1") is None
+    assert version_problem("mantis_extractor-0.0.10-cp311-abi3-win_amd64.whl", "0.0.1")
 
 
 def write_wheel(path: Path, files: list[str]) -> None:
@@ -101,12 +101,12 @@ def write_sdist(path: Path, files: list[str]) -> None:
 
 
 def test_check_counts_wheels_and_sdists(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    write_wheel(tmp_path / "speed_metal_oxide-0.0.1-cp311-abi3-win_amd64.whl", GOOD_WHEEL)
-    write_sdist(tmp_path / "speed_metal_oxide-0.0.1.tar.gz", ["speed_metal_oxide-0.0.1/README.md"])
+    write_wheel(tmp_path / "mantis_extractor-0.0.1-cp311-abi3-win_amd64.whl", GOOD_WHEEL)
+    write_sdist(tmp_path / "mantis_extractor-0.0.1.tar.gz", ["mantis_extractor-0.0.1/README.md"])
     assert check(tmp_path, "0.0.1", 1) == []
     assert check(tmp_path, "0.0.1", 4) == ["expected 4 wheels, found 1"]
     assert check(tmp_path, "0.0.2", None) != []
-    assert "speed_metal_oxide/_core.pyd" in capsys.readouterr().out
+    assert "mantis_extractor/_core.pyd" in capsys.readouterr().out
 
 
 def test_check_fails_on_an_empty_folder(tmp_path: Path) -> None:
@@ -130,11 +130,11 @@ def test_newest_python_skips_prereleases_and_free_threaded_builds() -> None:
 def test_release_notes_give_one_install_command_per_platform() -> None:
     names = [
         "SHA256SUMS",
-        "speed_metal_oxide-0.0.1-cp311-abi3-macosx_11_0_arm64.whl",
-        "speed_metal_oxide-0.0.1-cp311-abi3-manylinux_2_28_aarch64.whl",
-        "speed_metal_oxide-0.0.1-cp311-abi3-manylinux_2_28_x86_64.whl",
-        "speed_metal_oxide-0.0.1-cp311-abi3-win_amd64.whl",
-        "speed_metal_oxide-0.0.1.tar.gz",
+        "mantis_extractor-0.0.1-cp311-abi3-macosx_11_0_arm64.whl",
+        "mantis_extractor-0.0.1-cp311-abi3-manylinux_2_28_aarch64.whl",
+        "mantis_extractor-0.0.1-cp311-abi3-manylinux_2_28_x86_64.whl",
+        "mantis_extractor-0.0.1-cp311-abi3-win_amd64.whl",
+        "mantis_extractor-0.0.1.tar.gz",
     ]
     notes = release_notes(names, "v0.0.1", "owner/repo")
     base = "pip install https://github.com/owner/repo/releases/download/v0.0.1/"

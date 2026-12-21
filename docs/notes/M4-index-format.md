@@ -21,7 +21,7 @@ The full reference is the module doc in [crates/core/src/index/layout.rs](../../
 
 | Offset | Bytes | Field |
 |---:|---:|---|
-| 0 | 8 | magic `89 53 4D 4F 0D 0A 1A 0A` (`\x89SMO\r\n\x1a\n`, PNG-style: catches text-mode and truncation damage) |
+| 0 | 8 | magic `89 4D 41 4E 54 49 53 0A` (`\x89MANTIS\n`, PNG-style: the first byte marks a binary file, and the final newline catches text-mode conversion to CRLF) |
 | 8 | 4 | header length (`u32`, multiple of 8, at least 64) |
 | 12 | 4 | length of the library version string |
 | 16 | 4 | length of the language code |
@@ -57,11 +57,11 @@ Sections 12–17 are the M8a retriever's postings and size runs, flattened. Gram
 
 ## Pointer file and swap
 
-The path a user gives (`umls.smo`, say) is a small UTF-8 **pointer file**:
+The path a user gives (`umls.mantis`, say) is a small UTF-8 **pointer file**:
 
 ```text
-speed-metal-oxide index pointer 1
-data umls.smo.0188d1c2a3b4c5d6.smod
+mantis-extractor index pointer 1
+data umls.mantis.0188d1c2a3b4c5d6.mantisdata
 size 123456789
 crc32 1a2b3c4d
 ```
@@ -70,7 +70,7 @@ crc32 1a2b3c4d
 - **`size` and `crc32`** are the record of the last full check (see Validation and trust). They appear together or not at all; a pointer written by hand may leave them out.
 - **Parsing is strict:** exact first line, then `data`, `size` and `crc32` lines, each at most once, and nothing else; at most 4,096 bytes.
 
-**Data files** are named `<pointer file name>.<build ID>.smod` and written beside the pointer. The build ID is 16 lowercase hex digits from the system clock in nanoseconds, so names sort by build time. Data files are created with `create_new`, retrying with the next ID if a name exists, so an existing file is never written over.
+**Data files** are named `<pointer file name>.<build ID>.mantisdata` and written beside the pointer. The build ID is 16 lowercase hex digits from the system clock in nanoseconds, so names sort by build time. Data files are created with `create_new`, retrying with the next ID if a name exists, so an existing file is never written over.
 
 **Build sequence**, in [storage.rs](../../crates/core/src/index/storage.rs):
 
@@ -78,7 +78,7 @@ crc32 1a2b3c4d
 2. Map the written file and fully validate it (CRC and structure).
 3. Write the new pointer to `<pointer name>.<build ID>.tmp` and `sync_all` it.
 4. `std::fs::rename` the temporary file over the pointer.
-5. Delete older data files of the same pointer: names `<pointer name>.<16 hex>.smod` with a smaller build ID, except the file the old pointer named. A failed delete is ignored. On Windows a data file still mapped by another process can't be deleted; a later build removes it.
+5. Delete older data files of the same pointer: names `<pointer name>.<16 hex>.mantisdata` with a smaller build ID, except the file the old pointer named. A failed delete is ignored. On Windows a data file still mapped by another process can't be deleted; a later build removes it.
 
 If any step before the rename fails, the new data file and temporary pointer are removed, and the old pointer and data file are untouched. `build` refuses to replace a file at the output path that isn't a pointer file, so a typo can't destroy an unrelated file. A pointer file that is malformed but recognizably ours (first line matches) may be replaced.
 

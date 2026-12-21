@@ -1,4 +1,4 @@
-name: smo-compare-p6
+name: mantis-compare-p6
 channels:
   - conda-forge
   - nodefaults

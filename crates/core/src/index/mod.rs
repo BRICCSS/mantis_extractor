@@ -1,9 +1,10 @@
 //! Index files: build a vocabulary once, then open it in any number of processes (D4).
 //!
 //! The byte layout is described in the `layout` module and in
-//! `docs/notes/M4-index-format.md`. The path a user gives (for example `umls.smo`) is a small
+//! `docs/notes/M4-index-format.md`. The path a user gives (for example `umls.mantis`) is a small
 //! **pointer file**. Each build writes a new **data file** beside it, named
-//! `<pointer file name>.<build ID>.smod`, where the build ID is 16 lowercase hexadecimal digits.
+//! `<pointer file name>.<build ID>.mantisdata`, where the build ID is 16 lowercase
+//! hexadecimal digits.
 //! A build then replaces the pointer with [`std::fs::rename`], so processes that already have the
 //! old data file open keep using it until they call [`Matcher::reload`](crate::Matcher::reload).
 //!
@@ -88,7 +89,7 @@ pub enum IndexError {
     },
     /// The index was built by a different library version.
     #[error(
-        "{}: the index was built by speed-metal-oxide {found}, but this is version {expected}; \
+        "{}: the index was built by mantis-extractor {found}, but this is version {expected}; \
          rebuild the index with this version",
         path.display()
     )]

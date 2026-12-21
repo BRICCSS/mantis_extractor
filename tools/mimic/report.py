@@ -23,7 +23,7 @@ from typing import Any
 
 import run
 
-ENGINES = ("smo", "quickumls")
+ENGINES = ("mantis", "quickumls")
 SCALING_NUMBERS = ("notes", "tokens", "chars")
 
 
@@ -65,13 +65,13 @@ def versions() -> dict[str, str]:
     from importlib.metadata import PackageNotFoundError, version  # noqa: PLC0415
 
     found = {"python": platform.python_version()}
-    for name in ("spacy", "medspacy", "medspacy_quickumls", "pysimstring", "speed-metal-oxide"):
+    for name in ("spacy", "medspacy", "medspacy_quickumls", "pysimstring", "mantis-extractor"):
         with contextlib.suppress(PackageNotFoundError):
             found[name] = version(name)
     with contextlib.suppress(ImportError):
-        import speed_metal_oxide  # noqa: PLC0415
+        import mantis_extractor  # noqa: PLC0415
 
-        found["speed_metal_oxide.version()"] = speed_metal_oxide.version()
+        found["mantis_extractor.version()"] = mantis_extractor.version()
     return found
 
 
@@ -82,7 +82,7 @@ def git(*args: str) -> str:
 
 
 def index_files(pointer: Path) -> dict[str, Any]:
-    """Size and SHA-256 of a Speed Metal Oxide index: the pointer and its data files."""
+    """Size and SHA-256 of a Mantis Extractor index: the pointer and its data files."""
     files = sorted(p for p in pointer.parent.iterdir() if p.name.startswith(pointer.name))
     return {p.name: {"bytes": p.stat().st_size, "sha256": run.sha256_file(p)} for p in files}
 
@@ -105,7 +105,7 @@ def environment(args: argparse.Namespace) -> dict[str, Any]:
             git("status", "--porcelain", "--", "crates", "python", "pyproject.toml", "Cargo.lock")
         ),
         "umls_release": "2026AB",
-        "smo_index": index_files(args.smo_index) if args.smo_index else None,
+        "mantis_index": index_files(args.mantis_index) if args.mantis_index else None,
         "quickumls_index_bytes": (
             folder_bytes(args.quickumls_index) if args.quickumls_index else None
         ),
@@ -331,7 +331,7 @@ def format_cell(value: Any) -> str:
 
 
 def concept_tables(work: Path, umls: Path, results: Path) -> dict[str, Any]:
-    folder = work / "runs" / "full-smo"
+    folder = work / "runs" / "full-mantis"
     records = run.load_shards(folder)
     summary = run.summarize_run(folder)
     rows, _ = concept_rows(records)
@@ -377,11 +377,11 @@ def concept_tables(work: Path, umls: Path, results: Path) -> dict[str, Any]:
 
 def agreement(work: Path, kind: str = "full") -> dict[str, Any] | None:
     """Notes whose (start, end, CUI) digests are identical between the two engines' runs."""
-    smo = work / "runs" / f"{kind}-smo"
+    mantis = work / "runs" / f"{kind}-mantis"
     quickumls = work / "runs" / f"{kind}-quickumls"
-    if not (smo / "sessions.json").exists() or not (quickumls / "sessions.json").exists():
+    if not (mantis / "sessions.json").exists() or not (quickumls / "sessions.json").exists():
         return None
-    a = run.load_shards(smo)
+    a = run.load_shards(mantis)
     b = run.load_shards(quickumls)
     result: dict[str, Any] = {}
     for file in run.FILES:
@@ -393,16 +393,16 @@ def agreement(work: Path, kind: str = "full") -> dict[str, Any] | None:
             "notes_compared": len(shared),
             "identical": same,
             "share_identical": same / len(shared) if shared else None,
-            "mentions": {"smo": sum(a[file]["mentions"]), "quickumls": sum(b[file]["mentions"])},
+            "mentions": {"mantis": sum(a[file]["mentions"]), "quickumls": sum(b[file]["mentions"])},
             "distinct_cuis": {
-                "smo": len(a[file]["cui_mentions"]),
+                "mantis": len(a[file]["cui_mentions"]),
                 "quickumls": len(b[file]["cui_mentions"]),
             },
         }
     return result
 
 
-def quickumls_extras(work: Path, smo: dict[str, Any], quickumls: dict[str, Any]) -> None:
+def quickumls_extras(work: Path, mantis: dict[str, Any], quickumls: dict[str, Any]) -> None:
     """The cold first probe, the projection of a full run, and the runs set aside."""
     cold = work / "runs" / "probe-quickumls-cold"
     if (cold / "sessions.json").exists():
@@ -414,11 +414,15 @@ def quickumls_extras(work: Path, smo: dict[str, Any], quickumls: dict[str, Any])
             "digest": summary["scopes"]["all"]["digest"],
         }
     rows = quickumls.get("probe_sample_scaling", {}).get("by_workers", [])
-    smo_rows = {r["workers"]: r for r in smo.get("probe_sample_scaling", {}).get("by_workers", [])}
+    mantis_rows = {
+        r["workers"]: r for r in mantis.get("probe_sample_scaling", {}).get("by_workers", [])
+    }
     for row in rows:
-        other = smo_rows.get(row["workers"])
-        row["smo_wall_seconds"] = other["wall_seconds"] if other else None
-        row["quickumls_over_smo"] = row["wall_seconds"] / other["wall_seconds"] if other else None
+        other = mantis_rows.get(row["workers"])
+        row["mantis_wall_seconds"] = other["wall_seconds"] if other else None
+        row["quickumls_over_mantis"] = (
+            row["wall_seconds"] / other["wall_seconds"] if other else None
+        )
     estimate = quickumls.get("probe", {}).get("estimate")
     if estimate and rows:
         speedup = {r["workers"]: rows[0]["wall_seconds"] / r["wall_seconds"] for r in rows}
@@ -465,15 +469,15 @@ def write(args: argparse.Namespace) -> None:
             "stopwords": "QuickUMLS's (nltk English plus QuickUMLS's domain stopwords), 180 words",
             "batch_limits": {"notes": run.MAX_BATCH_NOTES, "chars": run.MAX_BATCH_CHARS},
         },
-        "smo": engine_results(work, "smo"),
+        "mantis": engine_results(work, "mantis"),
     }
-    if args.umls_dir and (work / "runs" / "full-smo" / "sessions.json").exists():
+    if args.umls_dir and (work / "runs" / "full-mantis" / "sessions.json").exists():
         manifest["concept_tables"] = concept_tables(work, Path(args.umls_dir), results)
     run.write_json(results / "manifest.json", manifest)
     quickumls = engine_results(work, "quickumls")
     if quickumls:
-        quickumls_extras(work, manifest["smo"], quickumls)
-        quickumls["agreement_with_smo"] = {
+        quickumls_extras(work, manifest["mantis"], quickumls)
+        quickumls["agreement_with_mantis"] = {
             "full": agreement(work),
             "probe_sample": agreement(work, "probe"),
         }

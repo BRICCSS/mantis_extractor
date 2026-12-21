@@ -1,6 +1,6 @@
 [package]
-name = "speed-metal-oxide-cli"
-description = "Command-line tool for Speed Metal Oxide"
+name = "mantis-extractor-cli"
+description = "Command-line tool for Mantis Extractor"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,11 +8,11 @@ rust-version.workspace = true
 publish = false
 
 [[bin]]
-name = "speed-metal-oxide"
+name = "mantis-extractor"
 path = "src/main.rs"
 
 [dependencies]
-speed-metal-oxide.workspace = true
+mantis-extractor.workspace = true
 clap.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

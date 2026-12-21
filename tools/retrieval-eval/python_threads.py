@@ -2,7 +2,8 @@
 
 Usage, from the repository root after ``uv sync``:
 
-    uv run python tools/retrieval-eval/python_threads.py target/retrieval-eval/synthetic-1000000.smo
+    uv run python tools/retrieval-eval/python_threads.py \
+        target/retrieval-eval/synthetic-1000000.mantis
     uv run python tools/retrieval-eval/python_threads.py <index> 0.9     # another threshold
 
 Matches the first 50 MedMentions abstracts (fetched by tools/medmentions/fetch.py) at Jaccard 0.7
@@ -24,7 +25,7 @@ sys.path.insert(0, str(ROOT / "tools/medmentions"))
 
 from pubtator import read  # noqa: E402
 
-from speed_metal_oxide import Matcher  # noqa: E402
+from mantis_extractor import Matcher  # noqa: E402
 
 CORPUS = ROOT / "tools/medmentions/data/full/data/corpus_pubtator.txt"
 DOCUMENTS = 50

@@ -2,7 +2,7 @@
 
 Run in the M3 environment (tools/compare/environment.yml), which has QuickUMLS:
 
-    conda activate smo-compare
+    conda activate mantis-compare
     for t in 0.7 0.8 0.9 1.0; do
       python tools/retrieval-eval/quickumls_profile.py \
           --quickumls-index target/m10a/quickumls-index --docs 50 --threshold $t --budget 900

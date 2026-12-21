@@ -10,7 +10,7 @@ publish = false
 [workspace]
 
 [dependencies]
-speed-metal-oxide = { path = "../../crates/core" }
+mantis-extractor = { path = "../../crates/core" }
 
 [profile.release]
 debug = "line-tables-only"

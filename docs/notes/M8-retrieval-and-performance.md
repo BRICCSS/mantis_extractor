@@ -16,7 +16,7 @@ pub trait CandidateRetriever {
 ```
 
 - The result is term IDs in ascending order without repeats. The query is already normalized. All implementations must be exact (D13), so they return the same IDs.
-- `Damaged` was `pub(crate)`. It is now a public unit error type (`speed_metal_oxide::Damaged`, with `Display` and `std::error::Error`), so a public trait can name it. Its message matches `MatchError::DamagedIndex`, and the existing `From<Damaged> for MatchError` is unchanged.
+- `Damaged` was `pub(crate)`. It is now a public unit error type (`mantis_extractor::Damaged`, with `Display` and `std::error::Error`), so a public trait can name it. Its message matches `MatchError::DamagedIndex`, and the existing `From<Damaged> for MatchError` is unchanged.
 - CPMerge is one implementation: `CpMerge<'a>(&'a Index)` (crate-private) wraps `retrieve_ids`, which is otherwise unchanged. The public `InvertedIndex` delegates to `CpMerge`, so it now returns `Result<Vec<u32>, Damaged>` too (always `Ok` for an index built in memory).
 - No per-document entry point yet. Step 2 decides whether Faerie needs one.
 
@@ -112,7 +112,7 @@ Where the gap is smallest and largest:
 
 **Not completed.** The 1M-term benchmark and the 10M-term synthetic-text run stopped partway (the process ended overnight) and wrote no report; their logs and the 1M and 10M indexes were deleted. They are not needed for the decision: the 100k and 10M results point the same way, with Faerie further behind at 10M. Rebuild with the README's commands if wanted.
 
-**QuickUMLS (step 5)**, with the default retriever: [tools/retrieval-eval/results/quickumls.md](../../tools/retrieval-eval/results/quickumls.md). On synthetic 100k and 1M vocabularies, Speed Metal Oxide matched abstracts 3.8–4.2 times as fast and long documents 4.3–4.6 times as fast as QuickUMLS's `_match`, with a smaller index on disk.
+**QuickUMLS (step 5)**, with the default retriever: [tools/retrieval-eval/results/quickumls.md](../../tools/retrieval-eval/results/quickumls.md). On synthetic 100k and 1M vocabularies, Mantis Extractor matched abstracts 3.8–4.2 times as fast and long documents 4.3–4.6 times as fast as QuickUMLS's `_match`, with a smaller index on disk.
 
 ### Recommendation
 
@@ -134,7 +134,7 @@ After commit `3477f16` (the last commit with Faerie):
 
 ## Steps 6–7: parallel, long-running and large-index measurements
 
-Measured on 2026-12-09 after Faerie was removed, so every number is CPMerge. Same machine as above (i9-12900K, 16 cores and 24 threads, 128 GB RAM, Windows 11 Pro, rustc 1.100.1, release build). Text: 50 MedMentions abstracts, Jaccard 0.7, default options, warm page cache. Real UMLS wasn't used (`SMO_UMLS_DIR` isn't set on this machine), so step 7 uses the synthetic 10M-term vocabulary, as the task allows. Full tables: [build.md](../../tools/retrieval-eval/results/build.md), [parallel.md](../../tools/retrieval-eval/results/parallel.md), [python-threads.md](../../tools/retrieval-eval/results/python-threads.md) and [large.md](../../tools/retrieval-eval/results/large.md).
+Measured on 2026-12-09 after Faerie was removed, so every number is CPMerge. Same machine as above (i9-12900K, 16 cores and 24 threads, 128 GB RAM, Windows 11 Pro, rustc 1.100.1, release build). Text: 50 MedMentions abstracts, Jaccard 0.7, default options, warm page cache. Real UMLS wasn't used (`MANTIS_EXTRACTOR_UMLS_DIR` isn't set on this machine), so step 7 uses the synthetic 10M-term vocabulary, as the task allows. Full tables: [build.md](../../tools/retrieval-eval/results/build.md), [parallel.md](../../tools/retrieval-eval/results/parallel.md), [python-threads.md](../../tools/retrieval-eval/results/python-threads.md) and [large.md](../../tools/retrieval-eval/results/large.md).
 
 ### Builds (R7.2)
 

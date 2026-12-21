@@ -86,7 +86,7 @@ Add the filter data to the index data file. Keep one file per index, so the poin
 - Add the filter as a retriever behind `CandidateRetriever` (D13). It is used automatically when the data is present and the query is at or above the floor. Otherwise CPMerge runs.
 - **The choice is made per query and is exact.** Keep X3's check, which compares the minimum overlap of every reachable term size with the stored floor. Don't replace it with a comparison of thresholds.
 - Keep a way to force CPMerge, through the existing `with_retrieval`, for tests and benchmarks.
-- **No environment variable.** `SMO_X3_FILTER` and the separate `.x3f` file don't go into the library.
+- **No environment variable.** `MANTIS_EXTRACTOR_X3_FILTER` and the separate `.x3f` file don't go into the library.
 - The setting isn't a normalization setting. Sources with and without the filter must work together in one extractor, and still share normalized queries (`extractor.rs`).
 
 ### B3. Damaged files

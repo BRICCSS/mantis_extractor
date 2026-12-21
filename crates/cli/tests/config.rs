@@ -12,7 +12,7 @@ fn fixtures() -> PathBuf {
 }
 
 fn cli() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_speed-metal-oxide"))
+    Command::new(env!("CARGO_BIN_EXE_mantis-extractor"))
 }
 
 fn stdout(output: Output) -> String {
@@ -95,7 +95,7 @@ fn setup() -> Setup {
     stdout(
         cli()
             .args(["build", "--lowercase", "--source-name", "geo", "--output"])
-            .arg(root.join("geo.smo"))
+            .arg(root.join("geo.mantis"))
             .arg("--mrconso")
             .arg(&geo_rrf.0)
             .arg("--mrsty")
@@ -126,7 +126,7 @@ accepted_semtypes = ["T920", "T903", "T915"]
 
 [[source]]
 type = "index"
-path = "geo.smo"
+path = "geo.mantis"
 threshold = 0.6
 similarity = "dice"
 window = 2
@@ -186,7 +186,7 @@ fn two_sources_equal_each_source_alone_with_source_keys() {
             cli()
                 .arg("match")
                 .arg("--index")
-                .arg(setup.root.join("geo.smo"))
+                .arg(setup.root.join("geo.mantis"))
                 .args([
                     "--threshold",
                     "0.6",
@@ -279,7 +279,7 @@ cross_source = "source_order"
 
 [[source]]
 type = "index"
-path = "geo.smo"
+path = "geo.mantis"
 
 [[source]]
 name = "umls"
@@ -329,7 +329,7 @@ fn bad_configs_name_the_file_and_key() {
     let setup = setup();
     let cases: &[(&str, &[&str])] = &[
         (
-            "[[source]]\ntype = \"index\"\npath = \"geo.smo\"\nthresold = 0.5\n",
+            "[[source]]\ntype = \"index\"\npath = \"geo.mantis\"\nthresold = 0.5\n",
             &["extractor.toml", "thresold"],
         ),
         ("colour = 1\n", &["extractor.toml", "colour"]),
@@ -338,7 +338,7 @@ fn bad_configs_name_the_file_and_key() {
             &["extractor.toml", "source 1 has no name"],
         ),
         (
-            "[[source]]\ntype = \"index\"\npath = \"geo.smo\"\n[[source]]\nname = \"GEO\"\ntype = \"index\"\npath = \"geo.smo\"\n",
+            "[[source]]\ntype = \"index\"\npath = \"geo.mantis\"\n[[source]]\nname = \"GEO\"\ntype = \"index\"\npath = \"geo.mantis\"\n",
             &["extractor.toml", "source 2", "GEO", "already used"],
         ),
         (
@@ -346,11 +346,11 @@ fn bad_configs_name_the_file_and_key() {
             &["extractor.toml", "source 1", "`mrconso` is required"],
         ),
         (
-            "[[source]]\ntype = \"index\"\npath = \"geo.smo\"\nlowercase = true\n",
+            "[[source]]\ntype = \"index\"\npath = \"geo.mantis\"\nlowercase = true\n",
             &["extractor.toml", "source 1", "`lowercase` is not allowed"],
         ),
         (
-            "[[source]]\ntype = \"index\"\npath = \"geo.smo\"\nprefix_filter = false\n",
+            "[[source]]\ntype = \"index\"\npath = \"geo.mantis\"\nprefix_filter = false\n",
             &[
                 "extractor.toml",
                 "source 1",
@@ -358,27 +358,27 @@ fn bad_configs_name_the_file_and_key() {
             ],
         ),
         (
-            "[[source]]\nname = \"a:b\"\ntype = \"index\"\npath = \"geo.smo\"\n",
+            "[[source]]\nname = \"a:b\"\ntype = \"index\"\npath = \"geo.mantis\"\n",
             &["extractor.toml", "invalid"],
         ),
         (
-            "[[source]]\ntype = \"index\"\npath = \"geo.smo\"\nsimilarity = \"levenshtein\"\n",
+            "[[source]]\ntype = \"index\"\npath = \"geo.mantis\"\nsimilarity = \"levenshtein\"\n",
             &["extractor.toml", "source 1", "similarity"],
         ),
         (
-            "cross_source = \"sources\"\n[[source]]\ntype = \"index\"\npath = \"geo.smo\"\n",
+            "cross_source = \"sources\"\n[[source]]\ntype = \"index\"\npath = \"geo.mantis\"\n",
             &["extractor.toml", "cross_source"],
         ),
         (
-            "[[source]]\ntype = \"index\"\npath = \"geo.smo\"\nthreshold = 2.0\n",
+            "[[source]]\ntype = \"index\"\npath = \"geo.mantis\"\nthreshold = 2.0\n",
             &["extractor.toml", "source geo", "threshold"],
         ),
         (
-            "[[source]]\ntype = \"index\"\npath = \"missing.smo\"\n",
-            &["extractor.toml", "source 1", "missing.smo"],
+            "[[source]]\ntype = \"index\"\npath = \"missing.mantis\"\n",
+            &["extractor.toml", "source 1", "missing.mantis"],
         ),
         (
-            "[[source]]\ntype = \"index\"\npath = \"geo.smo\"\n[[source]]\nname = \"b\"\ntype = \"rrf\"\nmrconso = \"vocab/NONE.RRF\"\nmrsty = \"vocab/MRSTY.RRF\"\n",
+            "[[source]]\ntype = \"index\"\npath = \"geo.mantis\"\n[[source]]\nname = \"b\"\ntype = \"rrf\"\nmrconso = \"vocab/NONE.RRF\"\nmrsty = \"vocab/MRSTY.RRF\"\n",
             &["extractor.toml", "source 2", "NONE.RRF"],
         ),
     ];
@@ -391,7 +391,7 @@ fn bad_configs_name_the_file_and_key() {
     }
     for flag in [
         &["--threshold", "0.5"][..],
-        &["--index", "geo.smo"],
+        &["--index", "geo.mantis"],
         &["--stopwords", "stop.txt"],
         &["--lowercase"],
         &["--no-prefix-filter"],
@@ -425,7 +425,12 @@ cross_source = \"score\"
 fn output_may_not_replace_a_config_input() {
     // The M2 rule that output can't be an input also covers the config and its files.
     let setup = setup();
-    for target in ["extractor.toml", "stop.txt", "vocab/MRSTY.RRF", "geo.smo"] {
+    for target in [
+        "extractor.toml",
+        "stop.txt",
+        "vocab/MRSTY.RRF",
+        "geo.mantis",
+    ] {
         let file = setup.root.join("extractor.toml");
         fs::write(&file, TWO_SOURCES).unwrap();
         let before = fs::read(setup.root.join(target)).unwrap();

@@ -1,6 +1,6 @@
 [package]
-name = "speed-metal-oxide-python"
-description = "Python bindings for Speed Metal Oxide"
+name = "mantis-extractor-python"
+description = "Python bindings for Mantis Extractor"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,5 +12,5 @@ name = "_core"
 crate-type = ["cdylib"]
 
 [dependencies]
-speed-metal-oxide.workspace = true
+mantis-extractor.workspace = true
 pyo3 = { workspace = true, features = ["abi3-py311"] }

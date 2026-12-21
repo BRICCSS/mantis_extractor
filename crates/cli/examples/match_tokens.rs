@@ -7,10 +7,10 @@ use std::io::{BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
 
 use clap::Parser;
-use serde::{Deserialize, Serialize};
-use speed_metal_oxide::{
+use mantis_extractor::{
     BuildOptions, CharOffsets, MatchOptions, Matcher, SpanRules, Token, load_rrf_files,
 };
+use serde::{Deserialize, Serialize};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 

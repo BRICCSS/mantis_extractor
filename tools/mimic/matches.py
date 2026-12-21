@@ -1,6 +1,6 @@
 """Every match on the X1 probe sample, and the candidates for false positives (task M10b, Part A).
 
-    collect   A1: Speed Metal Oxide over the probe sample at one --threshold; saves each match
+    collect   A1: Mantis Extractor over the probe sample at one --threshold; saves each match
     rank      A2-A4: the most frequent matches below similarity 1.0 at the lowest threshold,
               with how many of them the higher thresholds keep, and the shares by similarity
 
@@ -56,12 +56,12 @@ def matches_path(out: Path, threshold: float) -> Path:
 
 
 def config_for(args: argparse.Namespace) -> dict[str, Any]:
-    if not args.smo_index:
-        raise SystemExit("give the Speed Metal Oxide index (--smo-index)")
+    if not args.mantis_index:
+        raise SystemExit("give the Mantis Extractor index (--mantis-index)")
     return {
-        "engine": "smo",
+        "engine": "mantis",
         "base": args.base,
-        "index": str(args.smo_index),
+        "index": str(args.mantis_index),
         "threshold": args.threshold,
         "stopwords": run.quickumls_stopwords() if args.stopwords == "quickumls" else [],
         "affinity": None,
@@ -330,7 +330,7 @@ def main(argv: list[str] | None = None) -> None:
     sub = parser.add_subparsers(dest="command", required=True)
     one = sub.add_parser("collect", help="A1: every match at one threshold")
     one.add_argument("--threshold", type=float, required=True)
-    one.add_argument("--smo-index", type=Path)
+    one.add_argument("--mantis-index", type=Path)
     one.add_argument("--base", choices=("medspacy", "blank"), default="medspacy")
     one.add_argument("--stopwords", choices=("quickumls", "none"), default="quickumls")
     one.add_argument("--time-limit", type=float, default=TIME_LIMIT)

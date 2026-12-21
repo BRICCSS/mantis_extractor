@@ -63,7 +63,7 @@ All of these tests live in `crates/core/src/retrieve.rs`:
 
 ## Timing
 
-Command: `cargo test --release -p speed-metal-oxide --lib -- --ignored --nocapture timing` (Windows x64, release build, one thread).
+Command: `cargo test --release -p mantis-extractor --lib -- --ignored --nocapture timing` (Windows x64, release build, one thread).
 
 **Workload:**
 

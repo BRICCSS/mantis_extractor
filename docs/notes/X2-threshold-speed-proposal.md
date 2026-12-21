@@ -2,7 +2,7 @@
 
 Status: proposal, 2026-12-12. Nothing run yet. No library code changed. The maintainer kept thresholds 0.70–1.00 and dropped the mechanism part; the runs are now task [X2](../tasks/X2-threshold-speed.md).
 
-Question from the maintainer: Speed Metal Oxide's lead over QuickUMLS looked like 3–5× at Jaccard 0.7 and about 10× at 0.9. Is there a trend with the threshold? If so, measure speed at five or more thresholds, with the smallest set of documents that still gives a strong analysis, and draw the relationship.
+Question from the maintainer: Mantis Extractor's lead over QuickUMLS looked like 3–5× at Jaccard 0.7 and about 10× at 0.9. Is there a trend with the threshold? If so, measure speed at five or more thresholds, with the smallest set of documents that still gives a strong analysis, and draw the relationship.
 
 ## What the existing numbers already show
 
@@ -22,16 +22,16 @@ Everything here comes from results already committed. The data is in [tools/thre
 
 **Yes, there is a trend, but it's smaller than it looked.** Two separate effects were mixed together:
 
-1. **The threshold effect is real but moderate.** Every series measured at several thresholds rises steadily: on MedMentions abstracts, 3.2× at 0.7 up to 5.1× at 1.0, about 1.6× more advantage across that range. Both engines get faster as the threshold rises, and Speed Metal Oxide gains more: from 0.7 to 1.0, QuickUMLS gets 14× faster and Speed Metal Oxide 22× faster.
+1. **The threshold effect is real but moderate.** Every series measured at several thresholds rises steadily: on MedMentions abstracts, 3.2× at 0.7 up to 5.1× at 1.0, about 1.6× more advantage across that range. Both engines get faster as the threshold rises, and Mantis Extractor gains more: from 0.7 to 1.0, QuickUMLS gets 14× faster and Mantis Extractor 22× faster.
 2. **The 10× figure comes from a different corpus, not the higher threshold.** At 0.9 the gap is 4.2× on MedMentions but 13× on MIMIC. MIMIC was only ever run at 0.9, so the "0.7 vs 0.9" comparison set MedMentions at 0.7 against MIMIC at 0.9.
 
 **Document length is the likely hidden variable.** Radiology reports (about 250 spaCy tokens) are close to MedMentions abstracts in length, and their 4.6× at 0.9 is close to the abstracts' 4.2×. Discharge summaries (about 2,600 tokens) give 14.9×. On long MedMentions documents the gap also widens fastest at high thresholds (3.3× → 6.9× from 0.9 to 1.0). That fits a cost model where each engine's time per document is a fixed floor plus a part that shrinks as the threshold rises:
 
   time(t) = F + V(t)
 
-  speedup(t) = (F_QuickUMLS + V_QuickUMLS(t)) / (F_SMO + V_SMO(t))
+  speedup(t) = (F_QuickUMLS + V_QuickUMLS(t)) / (F_Mantis Extractor + V_Mantis Extractor(t))
 
-At low thresholds, candidate retrieval (V) dominates and the speedup tends to the ratio of retrieval costs (about 2–3×). At high thresholds V shrinks, the fixed costs dominate, and the speedup tends to F_QuickUMLS / F_SMO. QuickUMLS's floor is large and grows with length: on long documents its time barely falls from 0.9 to 1.0 (771 → 623 ms) while Speed Metal Oxide's drops 2.6× (235 → 91 ms). This is a hypothesis built from four-point curves. The experiment below tests it.
+At low thresholds, candidate retrieval (V) dominates and the speedup tends to the ratio of retrieval costs (about 2–3×). At high thresholds V shrinks, the fixed costs dominate, and the speedup tends to F_QuickUMLS / F_Mantis Extractor. QuickUMLS's floor is large and grows with length: on long documents its time barely falls from 0.9 to 1.0 (771 → 623 ms) while Mantis Extractor's drops 2.6× (235 → 91 ms). This is a hypothesis built from four-point curves. The experiment below tests it.
 
 ## Hypotheses
 
@@ -53,13 +53,13 @@ At low thresholds, candidate retrieval (V) dominates and the speedup tends to th
   | C | MIMIC-IV discharge summaries | about 2,600 | as B |
 
   A and B have the same length but different corpus and harness; B and C have the same corpus and harness but different length. If H2 holds, B tracks A and C stands apart.
-- **Engine:** QuickUMLS and Speed Metal Oxide on the **same documents** (a paired design). Pairing removes most document-to-document variation from the ratio, which is why a small sample suffices.
+- **Engine:** QuickUMLS and Mantis Extractor on the **same documents** (a paired design). Pairing removes most document-to-document variation from the ratio, which is why a small sample suffices.
 
 Everything else is fixed as in M7 and X1: UMLS 2026AB, every semantic type, the M10a indexes, window 5, minimum length 3, overlap criterion `score`, best match, QuickUMLS's stopwords, lowercase, one wheel built from one commit, `PYTHONHASHSEED=0`, untimed warm-up, one process per (engine, threshold), pinned to logical CPU 2 (a P-core), machine idle.
 
 ### Sample size: the smallest set that gives a strong answer
 
-The quantity reported is the **ratio of total times** at each threshold, Σ QuickUMLS / Σ Speed Metal Oxide over the same documents, with a 95% bootstrap interval (resampling documents, keeping pairs together).
+The quantity reported is the **ratio of total times** at each threshold, Σ QuickUMLS / Σ Mantis Extractor over the same documents, with a 95% bootstrap interval (resampling documents, keeping pairs together).
 
 **Target:** a half-width of at most ±5% of the ratio at each threshold. Adjacent levels 0.05 apart differ by roughly 5–10% on abstracts, and the trend test pools all levels, so ±5% resolves the slope with room to spare.
 
@@ -90,7 +90,7 @@ For H3, count the candidates SimString returns at each threshold for the same qu
 
 Estimates for one pinned core on the benchmark machine. QuickUMLS's time at each threshold is scaled from its M7 MedMentions times, relative to 0.9: 0.7 is 7.4×, 0.8 2.9×, 1.0 0.54×. Levels in between are interpolated, and 0.6 is guessed at 20×.
 
-| Cell | n | QuickUMLS, core 7 levels | QuickUMLS, all 9 | Speed Metal Oxide, all 9 |
+| Cell | n | QuickUMLS, core 7 levels | QuickUMLS, all 9 | Mantis Extractor, all 9 |
 |---|---:|---:|---:|---:|
 | A abstracts | 400 | 6 min | 15 min | 4 min |
 | B radiology | 300 | 4 min | 11 min | 2 min |

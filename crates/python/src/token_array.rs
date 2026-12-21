@@ -4,7 +4,7 @@
 //! knows only the column layout below, not spaCy: POS and lemma values are opaque integers that
 //! the caller identifies through [`Codes`].
 
-use speed_metal_oxide::Token;
+use mantis_extractor::Token;
 
 /// Number of columns, in this order: character offset (`IDX`), length in characters (`LENGTH`),
 /// `IS_PUNCT`, `IS_SPACE`, `IS_BRACKET`, `LIKE_NUM`, `IS_STOP`, `POS`, `LEMMA`.

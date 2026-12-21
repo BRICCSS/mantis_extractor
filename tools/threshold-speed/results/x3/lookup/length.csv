@@ -1,4 +1,4 @@
-threshold,bucket_index,bucket,documents,speedup,quickumls_ms,smo_ms
+threshold,bucket_index,bucket,documents,speedup,quickumls_ms,mantis_ms
 0.7,0,under 250,665,3.53611,140.906,39.8477
 0.7,1,250-1k,478,3.63066,394.827,108.748
 0.7,2,1k-2.5k,136,6.164,1188.49,192.811

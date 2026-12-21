@@ -222,7 +222,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Speed Metal Oxide
+# Mantis Extractor
 #   Compiled Python extensions on Windows
 *.pyd
 #   Benchmark and evaluation data fetched by download steps (never commit)

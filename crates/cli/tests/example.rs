@@ -27,7 +27,7 @@ fn example() -> PathBuf {
 }
 
 fn cli() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_speed-metal-oxide"))
+    Command::new(env!("CARGO_BIN_EXE_mantis-extractor"))
 }
 
 fn stdout(output: Output) -> String {
@@ -79,7 +79,7 @@ fn the_readme_commands_agree() {
                 "--mapping",
                 "geonames.toml",
                 "--output",
-                "geonames.smo",
+                "geonames.mantis",
             ])
             .args(["--source-name", "geonames"])
             .output()
@@ -90,7 +90,7 @@ fn the_readme_commands_agree() {
     let from_index = rows(&stdout(
         cli()
             .current_dir(root)
-            .args(["match", "--index", "geonames.smo", "--input"])
+            .args(["match", "--index", "geonames.mantis", "--input"])
             .arg(&texts)
             .args(["--threshold", "1.0"])
             .output()
@@ -152,14 +152,14 @@ fn accepted_categories_keeps_only_the_given_places() {
         cli()
             .current_dir(root)
             .args(["build", "--mapping", "geonames.toml"])
-            .args(["--output", "geonames.smo", "--source-name", "geonames"])
+            .args(["--output", "geonames.mantis", "--source-name", "geonames"])
             .output()
             .unwrap(),
     );
     let from_flag = rows(&stdout(
         cli()
             .current_dir(root)
-            .args(["match", "--index", "geonames.smo", "--input"])
+            .args(["match", "--index", "geonames.mantis", "--input"])
             .arg(&texts)
             .args(["--threshold", "1.0", "--accepted-categories", "code:PPLC"])
             .output()

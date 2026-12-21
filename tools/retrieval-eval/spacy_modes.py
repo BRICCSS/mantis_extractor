@@ -4,9 +4,10 @@ Run in the M3 environment (tools/compare/environment.yml), which has spaCy and t
 an index built beforehand (M10a). One mode per process, so neither inherits the other's
 interned strings or heap:
 
-    conda activate smo-compare
+    conda activate mantis-compare
     for mode in ents group; do
-      python tools/retrieval-eval/spacy_modes.py --smo-index target/m10a/smo/umls-2026AB.smo \
+      python tools/retrieval-eval/spacy_modes.py \
+          --mantis-index target/m10a/mantis/umls-2026AB.mantis \
           --stopwords target/m10a/stopwords.json --docs 200 --result-type $mode
     done
 
@@ -38,7 +39,7 @@ SEGMENT = 100
 
 def main() -> None:  # noqa: PLR0915 - one report, step by step
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--smo-index", type=Path, required=True)
+    parser.add_argument("--mantis-index", type=Path, required=True)
     parser.add_argument("--stopwords", type=Path, required=True)
     parser.add_argument("--docs", type=int, default=200)
     parser.add_argument("--result-type", choices=("ents", "group"), required=True)
@@ -50,18 +51,18 @@ def main() -> None:  # noqa: PLR0915 - one report, step by step
 
     import spacy  # noqa: PLC0415
 
-    import speed_metal_oxide  # noqa: PLC0415
+    import mantis_extractor  # noqa: PLC0415
 
     texts = documents(WARMUP + args.docs, 0)["abstract"]
     warmup, timed_texts = texts[:WARMUP], texts[WARMUP:]
     nlp = spacy.blank("en")
     config = {
-        "sources": {"umls": OPTIONS | {"index": str(args.smo_index)}},
+        "sources": {"umls": OPTIONS | {"index": str(args.mantis_index)}},
         "result_type": args.result_type,
         "use_spacy_stopwords": False,
         "stopwords": json.loads(args.stopwords.read_text()),
     }
-    component: Any = nlp.add_pipe("speed_metal_oxide", config=config)
+    component: Any = nlp.add_pipe("mantis_extractor", config=config)
     for _ in nlp.pipe(warmup):
         pass
 
@@ -119,7 +120,7 @@ def main() -> None:  # noqa: PLR0915 - one report, step by step
         f"batch size {args.batch_size}{', garbage collector off' if args.no_gc else ''})\n"
     )
     print(
-        f"speed_metal_oxide {speed_metal_oxide.__version__}, spaCy {spacy.__version__}, "
+        f"mantis_extractor {mantis_extractor.__version__}, spaCy {spacy.__version__}, "
         f"Python {sys.version.split()[0]}. {spans / n:.1f} spans per document; "
         f"{collections} garbage collections during the run.\n"
     )

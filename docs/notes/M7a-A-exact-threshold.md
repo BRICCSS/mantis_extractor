@@ -2,10 +2,10 @@
 
 ## Summary
 
-- **Confirmed.** QuickUMLS's SimString (pysimstring 1.3.0) drops candidates whose Jaccard similarity equals the threshold, because of floating-point rounding in its overlap bound. Speed Metal Oxide keeps them.
+- **Confirmed.** QuickUMLS's SimString (pysimstring 1.3.0) drops candidates whose Jaccard similarity equals the threshold, because of floating-point rounding in its overlap bound. Mantis Extractor keeps them.
 - **Documented** as D12 item 4, as the maintainer decided: document it, don't copy it. No library code changed.
 - **Covered by tests instead of a comparison-harness case**, which the maintainer chose (see Deviations):
-  - a Rust test and a Python test that Speed Metal Oxide keeps the candidate;
+  - a Rust test and a Python test that Mantis Extractor keeps the candidate;
   - a pysimstring test in `tools/compare` that SimString drops it.
 
 ## What was confirmed
@@ -16,7 +16,7 @@
 
 A candidate exactly at the threshold has exactly the true bound in overlap, so it is never retrieved.
 
-**Experiment** (`smo-compare` environment, synthetic strings only):
+**Experiment** (`mantis-compare` environment, synthetic strings only):
 - I built a SimString database as QuickUMLS builds its own: trigrams, no begin or end marks, unicode. It held 1,503 random strings with no repeated trigram, so their sets and multisets are equal.
 - I queried every string at each threshold and compared the result with exact similarities computed with fractions.
 
@@ -35,11 +35,11 @@ All 24 dropped pairs had 9 and 10 trigrams with 9 shared.
 - **0.7:** none.
 - **1.0:** none. The bound `(|X| + |Y|) / 2` is exact in floating point.
 
-This matches M7. At Jaccard 0.9, QuickUMLS returned 1 MedMentions group whose top entry was exactly 0.9 and Speed Metal Oxide returned 953. At 0.7 and 0.8 the counts agreed within 1.5%.
+This matches M7. At Jaccard 0.9, QuickUMLS returned 1 MedMentions group whose top entry was exactly 0.9 and Mantis Extractor returned 953. At 0.7 and 0.8 the counts agreed within 1.5%.
 
 **The synthetic case in the tests.** The query `amber (whorl) spindlx` against the fixture term `amber (whorl) spindle` (C9000018): 19 trigrams each, 18 shared, union 20, Jaccard exactly 0.9.
 - pysimstring returns nothing at 0.9 and the term at 0.89999.
-- Speed Metal Oxide returns C9000018 at similarity 0.9 with the threshold at 0.9, and nothing at 0.9 + 1e-9.
+- Mantis Extractor returns C9000018 at similarity 0.9 with the threshold at 0.9, and nothing at 0.9 + 1e-9.
 - The test uses `best_match = false` and the term's category. With best match on, `amber` at similarity 1.0 wins the overlap.
 
 ## Changes

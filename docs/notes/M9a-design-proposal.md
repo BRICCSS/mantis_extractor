@@ -157,9 +157,9 @@ pub fn load_mapping_from(mapping: &Mapping, readers: Vec<Box<dyn BufRead + '_>>,
 ## 4. CLI and config
 
 ```console
-speed-metal-oxide build --mapping geonames.toml --output geonames.smo --source-name geonames
-speed-metal-oxide match --mapping geonames.toml --threshold 1.0 --input docs/
-speed-metal-oxide build --mrconso MRCONSO.RRF --mrsty MRSTY.RRF --output umls.smo   # shorthand
+mantis-extractor build --mapping geonames.toml --output geonames.mantis --source-name geonames
+mantis-extractor match --mapping geonames.toml --threshold 1.0 --input docs/
+mantis-extractor build --mrconso MRCONSO.RRF --mrsty MRSTY.RRF --output umls.mantis   # shorthand
 ```
 
 - **`build`:** the input is exactly one of `--mapping` or `--mrconso` with `--mrsty`.
@@ -186,10 +186,10 @@ speed-metal-oxide build --mrconso MRCONSO.RRF --mrsty MRSTY.RRF --output umls.sm
 ## 5. Python
 
 ```python
-from speed_metal_oxide import Matcher, Vocabulary, build_index_from_mapping
+from mantis_extractor import Matcher, Vocabulary, build_index_from_mapping
 
 geo = Vocabulary.from_mapping("geonames.toml")  # in memory
-build_index_from_mapping("geonames.toml", "geonames.smo", source_name="geonames")
+build_index_from_mapping("geonames.toml", "geonames.mantis", source_name="geonames")
 matcher = Matcher.from_mapping("geonames.toml", lowercase=False)
 ```
 

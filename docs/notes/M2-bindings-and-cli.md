@@ -22,7 +22,7 @@ Build `CharOffsets::new(text)` once per document. Its `get(byte)` method returns
 ### Python
 
 ```python
-from speed_metal_oxide import Matcher
+from mantis_extractor import Matcher
 
 matcher = Matcher.from_rrf("MRCONSO.RRF", "MRSTY.RRF", lowercase=True)
 text = "é猫😀 amber spindle"
@@ -38,7 +38,7 @@ for group in matcher.match(text, accepted_categories={"T920"}):
 ### CLI
 
 ```text
-speed-metal-oxide match --mrconso MRCONSO.RRF --mrsty MRSTY.RRF --input documents --output matches.jsonl
+mantis-extractor match --mrconso MRCONSO.RRF --mrsty MRSTY.RRF --input documents --output matches.jsonl
 ```
 
 Omit `--output` to stream JSONL to stdout. Each record has `file`, `group`, `start`, `end`, `text`, `term`, `concept_id`, `similarity`, `preferred`, and `categories`, in that order. Group indices start at zero for each file. A named regular output file is replaced after a successful run. When streaming to stdout, earlier records may already have been written if a later input fails.

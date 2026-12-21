@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use speed_metal_oxide::Measure;
+use mantis_extractor::Measure;
 
 use crate::formats::{Format, db, header};
 use crate::model::{self, IndexView, Model};

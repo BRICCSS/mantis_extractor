@@ -40,7 +40,7 @@ All timings use default options apart from measure and threshold (`window` 5, `b
 ### Memory per open
 
 ```console
-target/release/retrieval-eval memory-report --index $W/synthetic-1000000.smo --sample $W/synthetic-1000000.sample.txt --medmentions $MM --label "synthetic 1000000 terms" --out results/benchmark.md
+target/release/retrieval-eval memory-report --index $W/synthetic-1000000.mantis --sample $W/synthetic-1000000.sample.txt --medmentions $MM --label "synthetic 1000000 terms" --out results/benchmark.md
 ```
 
 A new process measures the memory added by a trusted open, and by matching every text set (Jaccard 0.7, and MedMentions also at Overlap 0.7). Nothing is built at open time.
@@ -48,7 +48,7 @@ A new process measures the memory added by a trusted open, and by matching every
 ### Cold cache (first open and first match)
 
 ```console
-target/release/retrieval-eval cold --index $W/synthetic-1000000.smo --medmentions $MM --label "synthetic 1000000 terms" --out results/benchmark.md
+target/release/retrieval-eval cold --index $W/synthetic-1000000.mantis --medmentions $MM --label "synthetic 1000000 terms" --out results/benchmark.md
 ```
 
 On Windows, each cold run copies the pointer and data file to a new folder, writing the data file with `FILE_FLAG_NO_BUFFERING | FILE_FLAG_WRITE_THROUGH`. Unbuffered writes bypass the system file cache and purge any cached pages of that file, so a new process that maps the copy reads from disk. The warm rows run on the original, cached files. On other platforms the copy is an ordinary copy and the tool says the cold rows are warm.
@@ -56,8 +56,8 @@ On Windows, each cold run copies the pointer and data file to a new folder, writ
 ### Parallel scaling (step 6)
 
 ```console
-target/release/retrieval-eval threads --index $W/synthetic-1000000.smo --medmentions $MM --label "synthetic 1000000 terms" --out results/parallel.md
-target/release/retrieval-eval processes --index $W/synthetic-1000000.smo --medmentions $MM --label "synthetic 1000000 terms" --out results/parallel.md
+target/release/retrieval-eval threads --index $W/synthetic-1000000.mantis --medmentions $MM --label "synthetic 1000000 terms" --out results/parallel.md
+target/release/retrieval-eval processes --index $W/synthetic-1000000.mantis --medmentions $MM --label "synthetic 1000000 terms" --out results/parallel.md
 ```
 
 `threads` shares one `Matcher` among 1, 2, 4, 8, 16 and 24 threads (up to the core count; `--max` lowers it). `processes` starts that many processes that open the same index file, warm up and then start together at a fixed time. Every thread and process must return the single-thread results (compared by digest).
@@ -65,7 +65,7 @@ target/release/retrieval-eval processes --index $W/synthetic-1000000.smo --medme
 Python thread scaling, from the repository root after `uv sync`:
 
 ```console
-uv run python tools/retrieval-eval/python_threads.py target/retrieval-eval/synthetic-1000000.smo
+uv run python tools/retrieval-eval/python_threads.py target/retrieval-eval/synthetic-1000000.mantis
 ```
 
 ### Long-running tests (step 6)
@@ -73,7 +73,7 @@ uv run python tools/retrieval-eval/python_threads.py target/retrieval-eval/synth
 These don't run on every push. From the repository root:
 
 ```console
-cargo test -p speed-metal-oxide --release --test parallel -- --ignored --nocapture
+cargo test -p mantis-extractor --release --test parallel -- --ignored --nocapture
 uv run pytest tests/python/test_parallel.py --run-slow -s
 ```
 
@@ -85,23 +85,23 @@ uv run pytest tests/python/test_parallel.py --run-slow -s
 ### Large index (step 7)
 
 ```console
-target/release/retrieval-eval large --index $W/synthetic-10000000.smo --medmentions $MM --label "synthetic 10000000 terms" --out results/large.md
+target/release/retrieval-eval large --index $W/synthetic-10000000.mantis --medmentions $MM --label "synthetic 10000000 terms" --out results/large.md
 ```
 
 New processes open the index validated (checksum and full structure check) and trusted, then match 50 MedMentions abstracts. Reports open time, memory added by the open, matching speed and memory after matching (median of 3 processes). The build row comes from `build` above. With real UMLS, build its index first and pass that pointer instead.
 
 ## Real UMLS (M10a)
 
-[results/umls-2026AB.md](results/umls-2026AB.md) compares both engines on UMLS 2026AB: build, open, the matcher over a grid of measures and thresholds, and threads. It needs a UMLS release on the machine, the `smo-compare` environment from [tools/compare](../compare/README.md) (QuickUMLS and the locally built wheel), and MedMentions. Everything it writes goes under `target/m10a`, which git ignores; the two indexes there are reused by M7. Nothing from UMLS is printed except aggregate numbers.
+[results/umls-2026AB.md](results/umls-2026AB.md) compares both engines on UMLS 2026AB: build, open, the matcher over a grid of measures and thresholds, and threads. It needs a UMLS release on the machine, the `mantis-compare` environment from [tools/compare](../compare/README.md) (QuickUMLS and the locally built wheel), and MedMentions. Everything it writes goes under `target/m10a`, which git ignores; the two indexes there are reused by M7. Nothing from UMLS is printed except aggregate numbers.
 
-From the repository root, in bash, with the CLI built (`cargo build --release -p speed-metal-oxide-cli`) and this tool built (`cargo build --release` in this folder):
+From the repository root, in bash, with the CLI built (`cargo build --release -p mantis-extractor-cli`) and this tool built (`cargo build --release` in this folder):
 
 ```console
-META='D:\temp_umls\2026AB\META'          # the folder holding MRCONSO.RRF and MRSTY.RRF ($SMO_UMLS_DIR)
+META='D:\temp_umls\2026AB\META'          # the folder holding MRCONSO.RRF and MRSTY.RRF ($MANTIS_EXTRACTOR_UMLS_DIR)
 W=target/m10a
-PY=<path to the smo-compare python>
+PY=<path to the mantis-compare python>
 MM=tools/medmentions/data/full/data/corpus_pubtator.txt
-mkdir -p $W/smo $W/quickumls-index $W/logs $W/out
+mkdir -p $W/mantis $W/quickumls-index $W/logs $W/out
 ```
 
 **Build both indexes**, one after the other so they don't share the machine. [measure_command.py](measure_command.py) runs a command and records its time and peak memory (Windows); the builders' own output goes to the log files. Give the executable an absolute path.
@@ -109,17 +109,17 @@ mkdir -p $W/smo $W/quickumls-index $W/logs $W/out
 ```console
 $PY tools/retrieval-eval/measure_command.py --label quickumls-install --out $W/quickumls-install-measured.json --stdout $W/logs/quickumls-install.log -- \
   $PY -m quickumls.install --lowercase "$META" $W/quickumls-index
-$PY tools/retrieval-eval/measure_command.py --label smo-build --out $W/smo-build.json --stdout $W/logs/smo-build.log -- \
-  'C:\path\to\repo\target\release\speed-metal-oxide.exe' build --mrconso "$META\MRCONSO.RRF" --mrsty "$META\MRSTY.RRF" \
-  --output 'C:\path\to\repo\target\m10a\smo\umls-2026AB.smo' --lowercase --source-name umls
+$PY tools/retrieval-eval/measure_command.py --label mantis-build --out $W/mantis-build.json --stdout $W/logs/mantis-build.log -- \
+  'C:\path\to\repo\target\release\mantis-extractor.exe' build --mrconso "$META\MRCONSO.RRF" --mrsty "$META\MRSTY.RRF" \
+  --output 'C:\path\to\repo\target\m10a\mantis\umls-2026AB.mantis' --lowercase --source-name umls
 ```
 
-QuickUMLS's installer asks before creating a missing folder, so create it first (as above). It took 17 minutes and 15.6 GB of peak memory; the Speed Metal Oxide build took 100 s and 9.7 GB.
+QuickUMLS's installer asks before creating a missing folder, so create it first (as above). It took 17 minutes and 15.6 GB of peak memory; the Mantis Extractor build took 100 s and 9.7 GB.
 
 **Open and memory, and threads** (Rust API):
 
 ```console
-SI=$W/smo/umls-2026AB.smo
+SI=$W/mantis/umls-2026AB.mantis
 tools/retrieval-eval/target/release/retrieval-eval large --index "$SI" --medmentions $MM --label "UMLS 2026AB English" --out $W/out/large.md
 tools/retrieval-eval/target/release/retrieval-eval threads --index "$SI" --medmentions $MM --label "UMLS 2026AB English" --out $W/out/parallel.md
 ```
@@ -128,10 +128,10 @@ tools/retrieval-eval/target/release/retrieval-eval threads --index "$SI" --medme
 
 ```console
 $PY tools/retrieval-eval/quickumls_timing.py quickumls --quickumls-index $W/quickumls-index --work $W --grid m10a --titles 500 --docs 500 --long 20 --budget 600 > $W/out/quickumls-timing.md
-$PY tools/retrieval-eval/quickumls_timing.py smo --smo-index "$SI" --work $W --grid m10a --titles 500 --docs 500 --long 20 --budget 600 > $W/out/smo-timing.md
+$PY tools/retrieval-eval/quickumls_timing.py mantis --mantis-index "$SI" --work $W --grid m10a --titles 500 --docs 500 --long 20 --budget 600 > $W/out/mantis-timing.md
 ```
 
-`--grid m10a` runs Jaccard 0.7, 0.8, 0.9 and 1.0, then Cosine, Dice and Overlap at 0.7. `--budget 600` stops each (option set, length) cell after 600 s and the output lists the cells it stopped; progress goes to stderr. A QuickUMLS document still running at the limit is interrupted and not counted; a Speed Metal Oxide call can't be interrupted, so its cell ends when that document finishes, and that document isn't counted either. Keep the limit: without it, Overlap 0.7 on full UMLS runs for more than a day (QuickUMLS needs about 2 minutes per abstract, Speed Metal Oxide about 30 s). With the limit, the QuickUMLS half takes about 2 hours and the Speed Metal Oxide half about 70 minutes.
+`--grid m10a` runs Jaccard 0.7, 0.8, 0.9 and 1.0, then Cosine, Dice and Overlap at 0.7. `--budget 600` stops each (option set, length) cell after 600 s and the output lists the cells it stopped; progress goes to stderr. A QuickUMLS document still running at the limit is interrupted and not counted; a Mantis Extractor call can't be interrupted, so its cell ends when that document finishes, and that document isn't counted either. Keep the limit: without it, Overlap 0.7 on full UMLS runs for more than a day (QuickUMLS needs about 2 minutes per abstract, Mantis Extractor about 30 s). With the limit, the QuickUMLS half takes about 2 hours and the Mantis Extractor half about 70 minutes.
 
 The results file joins these outputs with the build JSON files and a speedup table computed from the two timing tables.
 
@@ -143,7 +143,7 @@ M10b raised the default Jaccard threshold to 0.9 and repeated the runs above tha
 - `python_threads.py` takes the threshold as a second argument: `python_threads.py <index> 0.9`.
 - `quickumls_timing.py` has two more grids: `m8-0.9` (M8's option set at 0.9) and `m10b` (Cosine, Dice and Overlap at 0.9). When it builds its indexes from `--rrf`, the grid must hold one option set (`m8` or `m8-0.9`), and the output states the options.
 
-Results: [synthetic-j0.9.md](results/synthetic-j0.9.md) (M8: threads, processes, Python threads, the 10M-term index, the QuickUMLS comparison) and [umls-2026AB-j0.9.md](results/umls-2026AB-j0.9.md) (M10a: open and memory, the other measures against QuickUMLS, threads). With the `m10b` grid and `--budget 600`, the QuickUMLS half took 61 minutes and the Speed Metal Oxide half 44 minutes.
+Results: [synthetic-j0.9.md](results/synthetic-j0.9.md) (M8: threads, processes, Python threads, the 10M-term index, the QuickUMLS comparison) and [umls-2026AB-j0.9.md](results/umls-2026AB-j0.9.md) (M10a: open and memory, the other measures against QuickUMLS, threads). With the `m10b` grid and `--budget 600`, the QuickUMLS half took 61 minutes and the Mantis Extractor half 44 minutes.
 
 ## Profiling on real UMLS (M8b)
 
@@ -152,7 +152,7 @@ Results: [synthetic-j0.9.md](results/synthetic-j0.9.md) (M8: threads, processes,
 From the repository root, with this tool built (`cargo build --release` in this folder; the release profile keeps line tables) and the variables from the M10a section:
 
 ```console
-SI=target/m10a/smo/umls-2026AB.smo
+SI=target/m10a/mantis/umls-2026AB.mantis
 SW=target/m10a/stopwords.json                # QuickUMLS's stopwords, saved by quickumls_timing.py
 X=tools/retrieval-eval/target/release/retrieval-eval
 ```
@@ -166,7 +166,7 @@ $X profile-loop --index $SI --medmentions $MM --stopwords $SW --docs 50 --thresh
 **Where the time goes** (step 1). In an administrator PowerShell, record the same loop, then split the profile into stages. Don't rebuild the tool between the two steps: the script reads the executable's PDB, which must match the recording.
 
 ```console
-samply record --save-only -o target\m8b\profile-jaccard-0.7.json.gz -- tools\retrieval-eval\target\release\retrieval-eval.exe profile-loop --index target\m10a\smo\umls-2026AB.smo --medmentions tools\medmentions\data\full\data\corpus_pubtator.txt --stopwords target\m10a\stopwords.json --docs 50 --threshold 0.7 --seconds 60
+samply record --save-only -o target\m8b\profile-jaccard-0.7.json.gz -- tools\retrieval-eval\target\release\retrieval-eval.exe profile-loop --index target\m10a\mantis\umls-2026AB.mantis --medmentions tools\medmentions\data\full\data\corpus_pubtator.txt --stopwords target\m10a\stopwords.json --docs 50 --threshold 0.7 --seconds 60
 python tools/retrieval-eval/profile_stages.py target/m8b/profile-jaccard-0.7.json.gz tools/retrieval-eval/target/release/retrieval-eval.exe
 ```
 
@@ -177,17 +177,17 @@ $X candidates --conso "$META\MRCONSO.RRF" --sty "$META\MRSTY.RRF" --index $SI --
   --docs 50 --thresholds 0.7,0.8,0.9,1.0 --budget 900 --dump target/m8b/dump > target/m8b/candidates.md
 ```
 
-**Against QuickUMLS** (step 3), in the `smo-compare` environment: SimString on exactly the same queries, then QuickUMLS's own steps, one threshold per process.
+**Against QuickUMLS** (step 3), in the `mantis-compare` environment: SimString on exactly the same queries, then QuickUMLS's own steps, one threshold per process.
 
 ```console
 $PY tools/retrieval-eval/simstring_same_queries.py --dump target/m8b/dump --quickumls-index target/m10a/quickumls-index
 for t in 0.7 0.8 0.9 1.0; do $PY tools/retrieval-eval/quickumls_profile.py --quickumls-index target/m10a/quickumls-index --docs 50 --threshold $t; done
 ```
 
-**Group mode** (step 4), in the `smo-compare` environment, one mode per process:
+**Group mode** (step 4), in the `mantis-compare` environment, one mode per process:
 
 ```console
-for mode in ents group; do $PY tools/retrieval-eval/spacy_modes.py --smo-index $SI --stopwords $SW --docs 200 --result-type $mode; done
+for mode in ents group; do $PY tools/retrieval-eval/spacy_modes.py --mantis-index $SI --stopwords $SW --docs 200 --result-type $mode; done
 ```
 
 To pin a run to one core, start it with `cmd /c "start /b /wait /affinity 4 <command>"` (logical CPU 2).

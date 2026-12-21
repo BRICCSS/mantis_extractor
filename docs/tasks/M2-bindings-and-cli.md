@@ -6,7 +6,7 @@
 ## Goal
 
 Make the M1 core matcher usable from Python and from the command line:
-- a typed Python API in `speed_metal_oxide` that loads RRF files and matches text, returning character offsets;
+- a typed Python API in `mantis_extractor` that loads RRF files and matches text, returning character offsets;
 - a Rust CLI that matches a directory of `.txt` files and writes JSONL;
 - a small public core API for building a concept store from any vocabulary, which the RRF loader then uses.
 
@@ -78,7 +78,7 @@ Do them in order. After each step, run the checks under "Done when" and fix fail
 
 ### Step 3: Python bindings (`crates/python`)
 
-Expose in `speed_metal_oxide._core`, re-export from `speed_metal_oxide`, and add to `_core.pyi`:
+Expose in `mantis_extractor._core`, re-export from `mantis_extractor`, and add to `_core.pyi`:
 
 ```python
 class ConceptMatch:  # frozen
@@ -149,7 +149,7 @@ Use the M1 fixtures in `crates/core/tests/fixtures/synthetic/` by path; don't co
 Add a `match` subcommand:
 
 ```
-speed-metal-oxide match --mrconso PATH --mrsty PATH --input DIR [--output FILE]
+mantis-extractor match --mrconso PATH --mrsty PATH --input DIR [--output FILE]
     [--language ENG] [--lowercase] [--normalize-unicode]
     [--threshold 0.7] [--similarity jaccard|dice|cosine|overlap] [--window 5]
     [--min-match-length 3] [--overlapping-criteria score|length]
@@ -162,7 +162,7 @@ speed-metal-oxide match --mrconso PATH --mrsty PATH --input DIR [--output FILE]
 - Writes JSONL to `--output` or stdout: one line per match entry, with `file` (file name), `group` (group index within that file, from 0), `start`, `end` (character offsets), `text`, `term`, `concept_id`, `similarity`, `preferred`, `categories`. Key order is fixed.
 - Defaults match the Python API and QuickUMLS.
 - A file that isn't valid UTF-8, or can't be read, stops the run with a message naming the file (not its contents) and a nonzero exit code. Same for RRF errors.
-- `speed-metal-oxide --version` keeps working as today.
+- `mantis-extractor --version` keeps working as today.
 - Tests in `crates/cli/tests/`: run the binary on a temporary directory with two small text files and the M1 fixtures; check the JSONL lines exactly, including character offsets on non-ASCII text, file order, and an error case.
 
 ## Done when
@@ -171,13 +171,13 @@ All of these pass from the repo root:
 ```
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace --exclude speed-metal-oxide-python
+cargo test --workspace --exclude mantis-extractor-python
 uv sync
 uv run ruff format --check
 uv run ruff check
 uv run pyright
 uv run pytest
-uv run python -m mypy.stubtest speed_metal_oxide._core
+uv run python -m mypy.stubtest mantis_extractor._core
 ```
 
 Run `uv sync` again after every change to Rust code the Python package uses.

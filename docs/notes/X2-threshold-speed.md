@@ -2,7 +2,7 @@
 
 Task: [docs/tasks/X2-threshold-speed.md](../tasks/X2-threshold-speed.md). Proposal: [X2-threshold-speed-proposal.md](X2-threshold-speed-proposal.md). Results: [tools/threshold-speed/results/x2/summary.md](../../tools/threshold-speed/results/x2/summary.md), with every number in `manifest.json` beside it.
 
-Steps 1–4 are done. Step 3 hit two of the task's stop rules: a mention-count gap over 1% at 0.70–0.80, and two short repeats over 2%. The maintainer accepted both on 2026-12-13 (see **Repeats and same work**), and the results were then written with `collect.py --force`, which lists both in `summary.md`. At the maintainer's request, a second Speed Metal Oxide series with `--compat` was then run (see **Compat series**); it agrees with QuickUMLS's mention counts within 0.21% everywhere.
+Steps 1–4 are done. Step 3 hit two of the task's stop rules: a mention-count gap over 1% at 0.70–0.80, and two short repeats over 2%. The maintainer accepted both on 2026-12-13 (see **Repeats and same work**), and the results were then written with `collect.py --force`, which lists both in `summary.md`. At the maintainer's request, a second Mantis Extractor series with `--compat` was then run (see **Compat series**); it agrees with QuickUMLS's mention counts within 0.21% everywhere.
 
 ## Summary
 
@@ -16,7 +16,7 @@ Steps 1–4 are done. Step 3 hit two of the task's stop rules: a mention-count g
 | B: MIMIC-IV radiology reports, 750 | 3.68× | 4.96× | 9.30× | 2.5× | 1.18 (1.17–1.19) |
 | C: MIMIC-IV discharge summaries, 250 | 6.77× | 14.82× | 34.17× | 5.0× | 1.34 (1.33–1.34) |
 
-The rise is steady on abstracts (5–13% per step) and steepest on discharge summaries (22–43% per step up to 0.95). The curves flatten from 0.95 to 1.00 in B and C (×1.12 and ×1.14, after ×1.35 and ×1.43), as the proposal's fixed-cost model predicts. QuickUMLS barely speeds up past 0.9 on discharge summaries (838 → 774 ms per note), while Speed Metal Oxide keeps halving (40 → 23 ms).
+The rise is steady on abstracts (5–13% per step) and steepest on discharge summaries (22–43% per step up to 0.95). The curves flatten from 0.95 to 1.00 in B and C (×1.12 and ×1.14, after ×1.35 and ×1.43), as the proposal's fixed-cost model predicts. QuickUMLS barely speeds up past 0.9 on discharge summaries (838 → 774 ms per note), while Mantis Extractor keeps halving (40 → 23 ms).
 
 **Length explains most of the MIMIC gap, and its share depends on the threshold.** B and C share a corpus and harness and differ mainly in length; A and B are about the same length but differ in corpus and harness. Splitting the log of the gap between discharge summaries and abstracts (C / A) into C / B and B / A:
 
@@ -31,15 +31,15 @@ So length accounts for roughly 70–80% of it, and the rest grows with the thres
 
 These speedups are larger than X1's at 0.9 (B 6.16× against 4.6×, C 20.95× against 14.9×) because X2 times the component only (`comp_ns`), as the task says, while X1's figures were wall time, including the tokenizer, which both engines share.
 
-**With `--compat` the shape is the same, and the speedups are 4–24% lower.** Speed Metal Oxide with QuickUMLS's span and entry-order rules does the same work as QuickUMLS (mentions within 0.21%) and is 5–32% slower than with its defaults, most on discharge summaries. The speedup still rises with the threshold in every cell: 2.88× → 4.50× on abstracts, 3.17× → 7.73× on radiology reports, 5.43× → 25.92× on discharge summaries. When quoting a like-for-like figure, use these; the default-options numbers are what users get.
+**With `--compat` the shape is the same, and the speedups are 4–24% lower.** Mantis Extractor with QuickUMLS's span and entry-order rules does the same work as QuickUMLS (mentions within 0.21%) and is 5–32% slower than with its defaults, most on discharge summaries. The speedup still rises with the threshold in every cell: 2.88× → 4.50× on abstracts, 3.17× → 7.73× on radiology reports, 5.43× → 25.92× on discharge summaries. When quoting a like-for-like figure, use these; the default-options numbers are what users get.
 
 ## Setup
 
 - **Machine:** 12th Gen Intel Core i9-12900K (16 cores, 24 logical CPUs), 127.8 GiB RAM, Windows 11 Pro build 26300. Every run used one worker pinned to logical CPU 2 (a P-core), on an otherwise idle machine (load 0% before starting, no other heavy process).
-- **Build:** commit `45b2751` (the working tree differed only in `tools/` and `docs/notes/`). The release wheel `speed_metal_oxide-0.0.1-cp311-abi3-win_amd64.whl` (SHA-256 `56b1b476…3dc8`) was rebuilt (cargo found nothing to recompile) and installed into both environments with `pip install --no-deps --force-reinstall`.
-- **Environments:** `smo-compare` (cell A): Python 3.11.9, spaCy 3.8.7, en_core_web_sm 3.8.0, QuickUMLS 3.2 (the `medspacy_quickumls` distribution), pysimstring 1.3.0, nltk 3.10.4. `smo-compare-p6` (cells B and C): Python 3.12.16, spaCy 3.8.18, medspaCy 1.3.1, QuickUMLS 3.2, pysimstring 1.3.0, nltk 3.10.4.
-- **Indexes:** M10a's `target/m10a/smo/umls-2026AB.smo` and `target/m10a/quickumls-index`, UMLS 2026AB. Sizes and hashes per file are in `target/x2/setup.json`; the manifest has a summary per index.
-- **Settings:** as the task: every semantic type, window 5, minimum length 3, overlap criterion `score`, best match, syntax rules, lowercase index, `keep_uppercase` off, QuickUMLS's 180 stopwords, Speed Metal Oxide's defaults (no `--compat`, decision 3), `PYTHONHASHSEED=0`, an untimed warm-up in every process.
+- **Build:** commit `45b2751` (the working tree differed only in `tools/` and `docs/notes/`). The release wheel `mantis_extractor-0.0.1-cp311-abi3-win_amd64.whl` (SHA-256 `56b1b476…3dc8`) was rebuilt (cargo found nothing to recompile) and installed into both environments with `pip install --no-deps --force-reinstall`.
+- **Environments:** `mantis-compare` (cell A): Python 3.11.9, spaCy 3.8.7, en_core_web_sm 3.8.0, QuickUMLS 3.2 (the `medspacy_quickumls` distribution), pysimstring 1.3.0, nltk 3.10.4. `mantis-compare-p6` (cells B and C): Python 3.12.16, spaCy 3.8.18, medspaCy 1.3.1, QuickUMLS 3.2, pysimstring 1.3.0, nltk 3.10.4.
+- **Indexes:** M10a's `target/m10a/mantis/umls-2026AB.mantis` and `target/m10a/quickumls-index`, UMLS 2026AB. Sizes and hashes per file are in `target/x2/setup.json`; the manifest has a summary per index.
+- **Settings:** as the task: every semantic type, window 5, minimum length 3, overlap criterion `score`, best match, syntax rules, lowercase index, `keep_uppercase` off, QuickUMLS's 180 stopwords, Mantis Extractor's defaults (no `--compat`, decision 3), `PYTHONHASHSEED=0`, an untimed warm-up in every process.
 - **Timed quantity:** cell A, the match time `tools/accuracy/run.py` records per document; cells B and C, the component time per note (`comp_ns`).
 - **Session:** 2026-12-13 04:19–05:46 UTC, 1.46 hours of runs (the pilot estimated 2.74). No run passed 1.5× its estimate (the largest ratio was 1.42×), and none came near the time limit.
 
@@ -58,7 +58,7 @@ From the saved M7 runs (4,392 abstracts, at 0.7 and 0.9) and X1's probe runs (1,
 - **Order check, cell A:** the first 400 abstracts give 3.27× at 0.7 (random range 3.17–3.28) and 4.32× at 0.9 (3.95–4.37), both inside, so `--count` needed no seeded sample.
 - **Finite-population correction:** subsets of n from only N = 1,000 saved notes vary less than a new sample of n would, by sqrt((N − n) / (N − 1)). Corrected, B never reaches 5% below n = 1,000 and the sizes would be A 600, B 1,000, C 400, with an estimate of 4.05 hours. `pilot.py` reports both; the choice follows the task's rule (maintainer's decision).
 - **Estimate:** 2.74 hours with the chosen sizes, under the 3-hour limit. It used M7's per-threshold cost factors for both engines, which turned out much too high for QuickUMLS on discharge summaries: 7.8 minutes at 0.70 against an estimate of 27.8.
-- **Achieved precision:** the bootstrap half-width is at most 5% at every threshold in C and up to 0.90 in A and B. It is wider at the highest thresholds, where Speed Metal Oxide's times are a few milliseconds: A 4.4% at 0.95 and 5.5% at 1.00; B 6.0% at 0.95 and 6.5% at 1.00. The pilot only measured 0.7 and 0.9, so it couldn't see this.
+- **Achieved precision:** the bootstrap half-width is at most 5% at every threshold in C and up to 0.90 in A and B. It is wider at the highest thresholds, where Mantis Extractor's times are a few milliseconds: A 4.4% at 0.95 and 5.5% at 1.00; B 6.0% at 0.95 and 6.5% at 1.00. The pilot only measured 0.7 and 0.9, so it couldn't see this.
 
 ## Measurements
 
@@ -107,9 +107,9 @@ Left out for having fewer than 10 documents: the pooled 5k-and-over bucket (4 di
 
 ## Repeats and same work
 
-**Repeats.** 0.70, 0.85 and 1.00 were run again for every cell and engine after the 42 runs (18 runs). Mention counts were identical in every repeat. Total time changed by less than 1% in 16 of the 18 repeats, and by 1.32% in a third (Speed Metal Oxide, cell A at 1.00, 1.7 s in total). Two QuickUMLS repeats went over the task's 2% rule: cell A at 1.00, +3.06% (8.8 s total), and cell B at 1.00, +3.59% (23.3 s total). They are the two shortest QuickUMLS runs, so the change is 0.3–0.8 s; the speedups move from 5.22× to 5.31× and from 9.30× to 9.72×, inside those points' bootstrap intervals. The maintainer accepted single runs on 2026-12-13. The results use the first runs; the repeats are in the manifest.
+**Repeats.** 0.70, 0.85 and 1.00 were run again for every cell and engine after the 42 runs (18 runs). Mention counts were identical in every repeat. Total time changed by less than 1% in 16 of the 18 repeats, and by 1.32% in a third (Mantis Extractor, cell A at 1.00, 1.7 s in total). Two QuickUMLS repeats went over the task's 2% rule: cell A at 1.00, +3.06% (8.8 s total), and cell B at 1.00, +3.59% (23.3 s total). They are the two shortest QuickUMLS runs, so the change is 0.3–0.8 s; the speedups move from 5.22× to 5.31× and from 9.30× to 9.72×, inside those points' bootstrap intervals. The maintainer accepted single runs on 2026-12-13. The results use the first runs; the repeats are in the manifest.
 
-**Same work.** At 0.85 and above, the engines' mention counts agree within 0.5% in every cell (cell C at 0.85: 0.50%). At 0.70–0.80 Speed Metal Oxide finds fewer mentions than QuickUMLS, by more than the task's 1%: 1.07–2.19% in A, 1.07–2.28% in B, and 1.32–3.12% in C (largest at 0.70).
+**Same work.** At 0.85 and above, the engines' mention counts agree within 0.5% in every cell (cell C at 0.85: 0.50%). At 0.70–0.80 Mantis Extractor finds fewer mentions than QuickUMLS, by more than the task's 1%: 1.07–2.19% in A, 1.07–2.28% in B, and 1.32–3.12% in C (largest at 0.70).
 
 - **Cause, checked with an untimed diagnostic:** today's wheel with `--compat` (QuickUMLS's span and entry-order rules) on the same 400 abstracts finds 45,215 mentions at 0.70 against QuickUMLS's 45,211 (+0.01%), and exactly 40,379 at 1.00. So the gap comes from the default options of decision 3, not lost matches. M7's saved default-options runs, made before `rank_by_similarity` became the default (commit `bbda69c`), were within 0.04% at 0.7 on the same documents. With similarity-first ranking, the `score` overlap criterion prefers different spans among overlapping candidates; at low thresholds there are more such candidates.
 - **It changes the speed too:** the diagnostic gave 2.81× instead of 3.22× on cell A at 0.70. The compat series below measures this in every cell.
@@ -119,7 +119,7 @@ Left out for having fewer than 10 documents: the pooled 5k-and-over bucket (4 di
 
 ![Speedup with --compat](../../tools/threshold-speed/results/x2/speedup-compat.svg)
 
-Speed Metal Oxide again with `--compat` (`stop_at_invalid_middle` and `rank_by_similarity` off) in every cell at every threshold: 21 runs, shuffled with seed `20261212-compat`, on the same documents with the same pinned setup and build, paired with the same QuickUMLS runs. 2026-12-13 16:13–16:24 UTC, 10.8 minutes of runs (estimated 19), no alerts. One run per point, no repeats. Mention counts agree with QuickUMLS within 0.21% at every point (largest at 0.90 in each cell), so the 1% rule passes.
+Mantis Extractor again with `--compat` (`stop_at_invalid_middle` and `rank_by_similarity` off) in every cell at every threshold: 21 runs, shuffled with seed `20261212-compat`, on the same documents with the same pinned setup and build, paired with the same QuickUMLS runs. 2026-12-13 16:13–16:24 UTC, 10.8 minutes of runs (estimated 19), no alerts. One run per point, no repeats. Mention counts agree with QuickUMLS within 0.21% at every point (largest at 0.90 in each cell), so the 1% rule passes.
 
 | Threshold | A: defaults | A: compat (95%) | B: defaults | B: compat (95%) | C: defaults | C: compat (95%) |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -131,7 +131,7 @@ Speed Metal Oxide again with `--compat` (`stop_at_invalid_middle` and `rank_by_s
 | 0.95 | 4.61× | 4.41× (4.25–4.54) | 8.29× | 6.91× (6.56–7.31) | 29.92× | 23.48× (22.42–24.48) |
 | 1.00 | 5.22× | 4.50× (4.28–4.68) | 9.30× | 7.73× (7.28–8.26) | 34.17× | 25.92× (24.76–27.15) |
 
-- **Cost of the compat rules:** Speed Metal Oxide's total time with `--compat` over its time with the defaults is 1.05–1.16 in A, 1.12–1.20 in B and 1.22–1.32 in C, so the defaults save more on long notes. Most of this is likely `stop_at_invalid_middle`, which stops extending a window at a token that can't be inside a match; it wasn't measured apart from `rank_by_similarity`.
+- **Cost of the compat rules:** Mantis Extractor's total time with `--compat` over its time with the defaults is 1.05–1.16 in A, 1.12–1.20 in B and 1.22–1.32 in C, so the defaults save more on long notes. Most of this is likely `stop_at_invalid_middle`, which stops extending a window at a token that can't be inside a match; it wasn't measured apart from `rank_by_similarity`.
 - **Trend:** slopes of log(speedup) are 1.58 (95% 1.43–1.70) in A, 3.15 (2.98–3.35) in B and 5.62 (5.53–5.72) in C, a factor of 1.08, 1.17 and 1.33 per 0.05. These are close to the default-options slopes, so H1 and the ordering by length hold either way.
 - **The compat series and the diagnostic:** cell A at 0.70 gave 2.88× in the series against 2.81× in the earlier diagnostic run. Both are single runs; the 2.5% difference is larger than the main repeats showed at 0.70 (under 0.4%), and wasn't explained. The series is the one to use.
 
@@ -143,10 +143,10 @@ From `git diff` against the task file (which this work didn't change):
 2. **Sizes by the task's rule; B is 750.** When asking the maintainer to choose, I quoted B as 500 by misreading the pilot table; the rule the maintainer chose gives 750 (n = 600 at 0.9, ×1.25). The total estimate was 2.74 hours rather than the 2.6 quoted. `pilot.py` also reports the finite-population-corrected half-width, which the task didn't ask for.
 3. **Stop rules overridden with the maintainer's agreement:** the mention gap at 0.70–0.80 and two repeats over 2% (above). `collect.py` refuses to write results when a rule fails; the results were written with `--force --accepted "..."`, and `summary.md` and `manifest.json` list what failed and who accepted it.
 4. **Tools the task didn't name:** `tools/threshold-speed/measure.py` (step 3's runner: work folders, setup record, shuffled runs, time limits, overrun alerts, resume) and `common.py` (code shared by the three scripts). `collect.py tokens` counts cell A's spaCy tokens from the saved parse, because accuracy runs don't record them.
-5. **`threshold --file`:** `tools/mimic/run.py threshold` takes `--file`, so that cells B and C each run in their own process, as the task's one process per (cell, engine, threshold) requires. Run names then include the file: `threshold-discharge-smo-j0.85`.
+5. **`threshold --file`:** `tools/mimic/run.py threshold` takes `--file`, so that cells B and C each run in their own process, as the task's one process per (cell, engine, threshold) requires. Run names then include the file: `threshold-discharge-mantis-j0.85`.
 6. **Work folders:** the probe samples were copied to `target/x2/mimic/samples`, so the threshold sample and its runs live under `target/x2` rather than `target/mimic`.
-7. **A compat series beyond the task**, at the maintainer's request after the first results: 21 Speed Metal Oxide runs with `--compat`. This added `--compat` to `tools/mimic/run.py` (run names `...-smo-compat-...`), `--series compat` to `measure.py`, a compat section, `speedup-compat.csv` and two charts to `collect.py`, and `--suffix` to `plot.py`. No repeats for this series.
-8. **One diagnostic run beyond the plan:** Speed Metal Oxide with `--compat` on cell A at 0.70 and 1.00, in `target/x2/diagnose`, to find the mention gap's cause. It was run after the timed session and is not part of the results.
+7. **A compat series beyond the task**, at the maintainer's request after the first results: 21 Mantis Extractor runs with `--compat`. This added `--compat` to `tools/mimic/run.py` (run names `...-mantis-compat-...`), `--series compat` to `measure.py`, a compat section, `speedup-compat.csv` and two charts to `collect.py`, and `--suffix` to `plot.py`. No repeats for this series.
+8. **One diagnostic run beyond the plan:** Mantis Extractor with `--compat` on cell A at 0.70 and 1.00, in `target/x2/diagnose`, to find the mention gap's cause. It was run after the timed session and is not part of the results.
 9. **Manifest:** the QuickUMLS index has thousands of files, so the manifest gives each index's file count, total bytes, SHA-256 over all file hashes, and its three largest files. `target/x2/setup.json` keeps each file's size and SHA-256.
 10. **Fixed during the work:** `measure.py` first recorded `ools/mimic/run.py` as an uncommitted change outside `tools/` (it trimmed the first status column of `git status --porcelain`). Fixed, and the field in `setup.json` corrected; it is empty.
 
@@ -162,7 +162,7 @@ Results check: `collect.py` runs `tools/mimic/check_results.py`'s checks plus CS
 
 - If the radiology-versus-abstract gap at high thresholds matters, time cell B's matcher alone (as cell A does) to separate harness from corpus.
 - Update the proposal's charts, or link this result from the README's performance section, once the maintainer has reviewed it.
-- QuickUMLS's floor on long notes (774 ms per discharge summary at 1.00, where Speed Metal Oxide takes 23) is the main source of the large ratios. Explaining it was out of scope here (decision 2).
+- QuickUMLS's floor on long notes (774 ms per discharge summary at 1.00, where Mantis Extractor takes 23) is the main source of the large ratios. Explaining it was out of scope here (decision 2).
 
 ## Citations
 

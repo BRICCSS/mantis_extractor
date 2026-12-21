@@ -1,9 +1,9 @@
-"""Charts of matching speed against the Jaccard threshold, for QuickUMLS and Speed Metal Oxide.
+"""Charts of matching speed against the Jaccard threshold, for QuickUMLS and Mantis Extractor.
 
 Reads a CSV with one row per (series, threshold): the per-document time of each engine and
 which statistic it is (mean or median). Writes two SVG files, using only the standard library:
 
-- speedup.svg: QuickUMLS time divided by Speed Metal Oxide time, against the threshold;
+- speedup.svg: QuickUMLS time divided by Mantis Extractor time, against the threshold;
 - times.svg: each engine's time per document (log scale), against the threshold.
 
 Optional columns ci_low and ci_high (the speedup's interval) are drawn as whiskers on
@@ -11,7 +11,7 @@ speedup.svg. With --length, a second CSV (columns threshold, bucket, bucket_inde
 documents) gives length.svg: the speedup against document length bucket, one line per threshold.
 
 Color identifies the series (the corpus and harness) in both charts; in times.svg a solid line
-is Speed Metal Oxide and a dashed line is QuickUMLS. Only aggregate numbers are read or drawn.
+is Mantis Extractor and a dashed line is QuickUMLS. Only aggregate numbers are read or drawn.
 
     python tools/threshold-speed/plot.py tools/threshold-speed/existing.csv \
         --out tools/threshold-speed/results --title "Existing measurements"
@@ -43,14 +43,14 @@ SMALL_SPEEDUP = 16  # up to this, y ticks every 2; above, every 5
 class Point:
     threshold: float
     quickumls_ms: float
-    smo_ms: float
+    mantis_ms: float
     statistic: str
     ci_low: float | None = None
     ci_high: float | None = None
 
     @property
     def speedup(self) -> float:
-        return self.quickumls_ms / self.smo_ms
+        return self.quickumls_ms / self.mantis_ms
 
 
 def optional(row: dict[str, str], name: str) -> float | None:
@@ -66,7 +66,7 @@ def read(path: Path) -> dict[str, list[Point]]:
             point = Point(
                 float(row["threshold"]),
                 float(row["quickumls_ms"]),
-                float(row["smo_ms"]),
+                float(row["mantis_ms"]),
                 row["statistic"],
                 optional(row, "ci_low"),
                 optional(row, "ci_high"),
@@ -247,8 +247,8 @@ def speedup_chart(series: dict[str, list[Point]], title: str) -> str:
     chart = Chart(x_range(series), (0, y_top), log=False)
     intervals = any(p.ci_low is not None for points in series.values() for p in points)
     chart.frame(
-        f"{title}: QuickUMLS time ÷ Speed Metal Oxide time",
-        "Higher is a larger Speed Metal Oxide advantage. One core."
+        f"{title}: QuickUMLS time ÷ Mantis Extractor time",
+        "Higher is a larger Mantis Extractor advantage. One core."
         + (" Whiskers: 95% bootstrap interval." if intervals else ""),
         f"Speedup ({TIMES})",
         [float(v) for v in range(0, int(y_top) + 1, step)],
@@ -285,7 +285,9 @@ def speedup_chart(series: dict[str, list[Point]], title: str) -> str:
 
 
 def times_chart(series: dict[str, list[Point]], title: str) -> str:
-    values = [v for points in series.values() for p in points for v in (p.quickumls_ms, p.smo_ms)]
+    values = [
+        v for points in series.values() for p in points for v in (p.quickumls_ms, p.mantis_ms)
+    ]
     lo = 10 ** math.floor(math.log10(min(values)))
     hi = 10 ** math.ceil(math.log10(max(values)))
     chart = Chart(x_range(series), (lo, hi), log=True)
@@ -297,7 +299,7 @@ def times_chart(series: dict[str, list[Point]], title: str) -> str:
     ]
     chart.frame(
         f"{title}: time per document",
-        "Solid: Speed Metal Oxide. Dashed: QuickUMLS. Log scale. One core.",
+        "Solid: Mantis Extractor. Dashed: QuickUMLS. Log scale. One core.",
         "Milliseconds per document",
         ticks,
         "{:g}",
@@ -305,9 +307,9 @@ def times_chart(series: dict[str, list[Point]], title: str) -> str:
     ends: list[tuple[int, str, float]] = []
     for i, (name, points) in enumerate(series.items()):
         cls = f"s{i}"
-        for engine, dashed in (("smo_ms", False), ("quickumls_ms", True)):
+        for engine, dashed in (("mantis_ms", False), ("quickumls_ms", True)):
             chart.line(cls, [(p.threshold, getattr(p, engine)) for p in points], dashed=dashed)
-            label = "QuickUMLS" if dashed else "Speed Metal Oxide"
+            label = "QuickUMLS" if dashed else "Mantis Extractor"
             for p in points:
                 chart.marker(
                     cls,
@@ -317,7 +319,7 @@ def times_chart(series: dict[str, list[Point]], title: str) -> str:
                     f"({p.statistic})",
                     hollow=dashed,
                 )
-        ends.append((i, name, chart.y(points[-1].smo_ms)))
+        ends.append((i, name, chart.y(points[-1].mantis_ms)))
     for (i, label, _), y in zip(ends, spread([e[2] for e in ends]), strict=True):
         x = WIDTH - RIGHT + 16
         chart.parts.append(
@@ -365,7 +367,7 @@ def length_chart(series: dict[str, list[LengthPoint]], title: str) -> str:
     chart = Chart((first - 0.5, last + 0.5), (0, y_top), log=False)
     chart.frame(
         f"{title}: speedup by document length",
-        "QuickUMLS time ÷ Speed Metal Oxide time, all three cells pooled. One core.",
+        "QuickUMLS time ÷ Mantis Extractor time, all three cells pooled. One core.",
         f"Speedup ({TIMES})",
         [float(v) for v in range(0, int(y_top) + 1, step)],
         "{:g}" + TIMES,

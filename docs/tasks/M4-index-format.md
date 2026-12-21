@@ -65,7 +65,7 @@ Build timestamps don't belong in the header or body. **Builds are deterministic:
 **Hostile files (D4 policy 2).** No open or read may panic or read out of bounds, whatever the file contains. Wrong results from a crafted file that passes the checksum are accepted.
 
 **Build and swap (D4 policy 3, R2.11).**
-- **Paths:** the path a user gives (for example `umls.smo`) is a small **pointer file**. Each build writes a new **data file** beside it, with a unique build ID in its name. You choose the extension and naming, and document them.
+- **Paths:** the path a user gives (for example `umls.mantis`) is a small **pointer file**. Each build writes a new **data file** beside it, with a unique build ID in its name. You choose the extension and naming, and document them.
 - **Sequence:**
   1. Write the data file.
   2. Flush it to disk.

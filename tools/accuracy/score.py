@@ -135,13 +135,13 @@ def pct(x: float) -> str:
 def engine_label(meta: dict[str, Any]) -> str:
     names = {
         "quickumls": "QuickUMLS",
-        "smo": "SMO, same tokens",
-        "smo-builtin": "SMO, own tokenizer",
+        "mantis": "Mantis Extractor, same tokens",
+        "mantis-builtin": "Mantis Extractor, own tokenizer",
     }
     return names[meta["engine"]] + (", QuickUMLS middle tokens" if meta["compat"] else "")
 
 
-ORDER = {"quickumls": 0, "smo": 1, "smo-builtin": 3}
+ORDER = {"quickumls": 0, "mantis": 1, "mantis-builtin": 3}
 
 
 def sort_key(r: dict[str, Any]) -> tuple[Any, ...]:

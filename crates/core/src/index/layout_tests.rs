@@ -508,7 +508,7 @@ fn wrong_version_names_both_versions() {
         Problem::Version("9.9.9-other".into())
     );
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("old.smod");
+    let path = dir.path().join("old.mantisdata");
     std::fs::write(&path, &bytes).unwrap();
     let message = crate::index::open_index(&path, false)
         .err()

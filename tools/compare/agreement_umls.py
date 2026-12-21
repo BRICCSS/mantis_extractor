@@ -1,4 +1,4 @@
-"""Agreement between QuickUMLS and Speed Metal Oxide on a full vocabulary (M10a step 4, R8.9).
+"""Agreement between QuickUMLS and Mantis Extractor on a full vocabulary (M10a step 4, R8.9).
 
 Both engines match the same MedMentions documents over the same en_core_web_sm tokens, with
 Jaccard 0.7 (--threshold), window 5, minimum length 3, score overlap criteria, syntax rules,
@@ -15,24 +15,24 @@ Differences get labels that don't depend on the M3 fixtures:
   best match, in which overlapping span wins although both engines found exactly the same
   candidates (concept IDs and similarities) around it.
 - normalization (D12 item 3): the matched text changes under Unicode NFKD.
-- threshold (D12 item 4): every candidate that differs around the span is one Speed Metal
-  Oxide keeps and QuickUMLS's SimString drops: its retrieval Jaccard (trigrams without marks,
+- threshold (D12 item 4): every candidate that differs around the span is one Mantis
+  Extractor keeps and QuickUMLS's SimString drops: its retrieval Jaccard (trigrams without marks,
   repeats counted) is exactly the threshold, and SimString's rounded bound asks for one more
   shared trigram. Common at 0.9. The reported similarity is rescored on trigram sets, so it can
   differ from the threshold (for example 1.0 when the term only repeats a trigram).
-- duplicate: with best match off, QuickUMLS returns the same group twice at a span where Speed
-  Metal Oxide returns it once (the last-token shortcut in the reference's §5a; see
+- duplicate: with best match off, QuickUMLS returns the same group twice at a span where Mantis
+  Extractor returns it once (the last-token shortcut in the reference's §5a; see
   docs/notes/M1-core-matcher.md).
 - unexplained: anything else. Counted, and listed with offsets (no text) under --work.
 
-    conda activate smo-compare
+    conda activate mantis-compare
     $env:PYTHONHASHSEED = '0'
     python tools/compare/agreement_umls.py run --engine quickumls --index <folder> --work <dir> \
         [--budget <seconds>]
-    python tools/compare/agreement_umls.py run --engine smo --index <pointer> --work <dir>
+    python tools/compare/agreement_umls.py run --engine mantis --index <pointer> --work <dir>
 
 With --budget, QuickUMLS stops after the document that passes that many seconds, and the
-Speed Metal Oxide run then matches the same documents.
+Mantis Extractor run then matches the same documents.
     python tools/compare/agreement_umls.py compare --work <dir> --out <markdown>
 """
 
@@ -104,9 +104,9 @@ def quickumls_groups(index: str, stopwords_out: Path) -> Any:
     return match
 
 
-def smo_groups(index: str, stopwords: list[str]) -> Any:
-    from speed_metal_oxide import Extractor, Source, Vocabulary  # noqa: PLC0415
-    from speed_metal_oxide import spacy_component as sc  # noqa: PLC0415
+def mantis_groups(index: str, stopwords: list[str]) -> Any:
+    from mantis_extractor import Extractor, Source, Vocabulary  # noqa: PLC0415
+    from mantis_extractor import spacy_component as sc  # noqa: PLC0415
 
     extractor = Extractor(
         # QuickUMLS's entry order (D12 item 5), so ordering isn't a difference.
@@ -148,14 +148,14 @@ def smo_groups(index: str, stopwords: list[str]) -> Any:
 
 def run(engine: str, index: str, work: Path, count: int, budget: float) -> None:
     """Match up to count documents. QuickUMLS stops after the document that passes budget
-    seconds (if given); Speed Metal Oxide then matches the same documents QuickUMLS did."""
+    seconds (if given); Mantis Extractor then matches the same documents QuickUMLS did."""
     import spacy  # noqa: PLC0415
 
     if os.environ.get("PYTHONHASHSEED") != "0":
         raise SystemExit("set PYTHONHASHSEED=0 before starting Python, as M3 does")
     stopwords_file = work / "agreement-stopwords.json"
     quickumls_file = work / "agreement-quickumls.json.gz"
-    if engine == "smo" and quickumls_file.exists():
+    if engine == "mantis" and quickumls_file.exists():
         with gzip.open(quickumls_file, "rt", encoding="utf-8") as f:
             count = len(json.load(f)["tokens"])
     nlp = spacy.load("en_core_web_sm", exclude=["ner"])
@@ -163,7 +163,7 @@ def run(engine: str, index: str, work: Path, count: int, budget: float) -> None:
     if engine == "quickumls":
         match = quickumls_groups(index, stopwords_file)
     else:
-        match = smo_groups(index, json.loads(stopwords_file.read_text(encoding="utf-8")))
+        match = mantis_groups(index, json.loads(stopwords_file.read_text(encoding="utf-8")))
     groups: dict[str, list[list[Group]]] = {mode: [] for mode in MODES}
     started = time.perf_counter()
     done = 0
@@ -212,8 +212,8 @@ def simstring_drops(text: str, term: str, threshold: float) -> bool:
     return exact and math.ceil(threshold * (size_x + size_y) / (1 + threshold)) > overlap
 
 
-# QuickUMLS leaves DET tokens out of a span's text (reference §5a), and so does Speed Metal
-# Oxide. The saved runs hold no POS tags, so the threshold label also tries the span without
+# QuickUMLS leaves DET tokens out of a span's text (reference §5a), and so does Mantis
+# Extractor. The saved runs hold no POS tags, so the threshold label also tries the span without
 # these common determiners; a span this misses stays unexplained.
 DETERMINERS = frozenset(
     {
@@ -245,7 +245,7 @@ def span_texts(text: str) -> list[str]:
 def at_threshold_only(
     text: str, all_q: list[Group], all_r: list[Group], span: tuple[int, int], *, threshold: float
 ) -> bool:
-    """Whether the candidates around [start, end) differ only by Speed Metal Oxide entries that
+    """Whether the candidates around [start, end) differ only by Mantis Extractor entries that
     QuickUMLS's SimString drops at exactly the threshold (D12 item 4)."""
     start, end = span
     q, r = candidates_around(all_q, start, end), candidates_around(all_r, start, end)
@@ -315,7 +315,7 @@ def compare(work: Path, out: Path) -> None:
         with gzip.open(work / f"agreement-{engine}.json.gz", "rt", encoding="utf-8") as f:
             return json.load(f)
 
-    quick, rust = load("quickumls"), load("smo")
+    quick, rust = load("quickumls"), load("mantis")
     if quick["tokens"] != rust["tokens"]:
         raise SystemExit("the two runs saw different tokens")
     # Runs saved before M10b hold no threshold; they used 0.7.
@@ -352,11 +352,11 @@ def compare(work: Path, out: Path) -> None:
             f"- Documents: {len(texts)}; identical output: {identical} "
             f"({identical / len(texts):.1%}); same spans and concepts: {same_concepts} "
             f"({same_concepts / len(texts):.1%})",
-            f"- Groups: QuickUMLS {report['quick_groups']}, Speed Metal Oxide "
+            f"- Groups: QuickUMLS {report['quick_groups']}, Mantis Extractor "
             f"{report['rust_groups']}; with the same concept set at the same span: "
             f"{report['equal_groups']}",
             f"- Spans found by both: {report['shared_spans']}; QuickUMLS only: "
-            f"{report['quick_only_spans']}; Speed Metal Oxide only: {report['rust_only_spans']}; "
+            f"{report['quick_only_spans']}; Mantis Extractor only: {report['rust_only_spans']}; "
             f"shared spans with different concept sets: {report['different_cui_sets']}",
             f"- Concept pairs compared: {report['common_pairs']}; similarity difference mean "
             f"{report['absolute_error_mean']}, max {report['absolute_error_max']}",
@@ -376,7 +376,7 @@ def compare(work: Path, out: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("run", "compare"))
-    parser.add_argument("--engine", choices=("quickumls", "smo"))
+    parser.add_argument("--engine", choices=("quickumls", "mantis"))
     parser.add_argument("--index")
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--out", type=Path)

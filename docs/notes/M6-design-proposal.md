@@ -4,13 +4,13 @@ Answers [tasks/M6-design-brief.md](../tasks/M6-design-brief.md). The maintainer 
 
 ## Summary
 
-- **One spaCy component**, factory `"speed_metal_oxide"` in module `speed_metal_oxide.spacy_component`, wrapping one `Extractor`. Sources are declared in the spaCy config under `sources`, by name, each with an index path (or RRF paths) and its own settings. A ready-made `Extractor` can come in through a spaCy registry function instead.
+- **One spaCy component**, factory `"mantis_extractor"` in module `mantis_extractor.spacy_component`, wrapping one `Extractor`. Sources are declared in the spaCy config under `sources`, by name, each with an index path (or RRF paths) and its own settings. A ready-made `Extractor` can come in through a spaCy registry function instead.
 - **Tokens cross as a packed integer array** from `doc.to_array(...)`, read in Rust through the buffer protocol by a private method. The PyO3 bindings never import spaCy; only the pure-Python component module does. The public Python API doesn't grow.
 - **Results go to span groups by default** (`doc.spans["medspacy_spans"]`), not `doc.ents`. This is the maintainer's decision: users are advised not to use `doc.ents`, because one entity per piece of text forces overlap choices. `result_type = "ents"` remains available.
 - **Labels are always the bare concept ID**, whatever the number of sources. `span._.source` says where a span came from.
 - **Extension attributes:** `similarity`, `concept_id`, `source`, `qualified_id`, `categories`, `semtypes`, `term`, `preferred`. medspaCy's `umls_matches` is dropped.
 - **Stopwords come from spaCy** (`is_stop`) or from the user. The project ships no stopword list of its own.
-- **Packaging:** an optional extra, `speed-metal-oxide[spacy]`, `spacy>=3.8.13,<4` (Q22), with the factory registered through a `spacy_factories` entry point. medspaCy isn't needed.
+- **Packaging:** an optional extra, `mantis-extractor[spacy]`, `spacy>=3.8.13,<4` (Q22), with the factory registered through a `spacy_factories` entry point. medspaCy isn't needed.
 - **One small core change:** a caller-set stopword flag on `Token`. Nothing in the core knows about spaCy.
 - **Every difference from medspaCy** is listed in section 4, split the way the M6.5 migration guide will be: replaces 1:1, breaking changes, and deviations to be aware of.
 
@@ -20,7 +20,7 @@ Maintainer answers, 2026-12-09.
 
 | # | Question | Decision |
 |---|---|---|
-| Q1 | Names | Factory `"speed_metal_oxide"`, module `speed_metal_oxide.spacy_component` |
+| Q1 | Names | Factory `"mantis_extractor"`, module `mantis_extractor.spacy_component` |
 | Q2 | Token handoff | `doc.to_array` read through PyO3's buffer protocol; the bindings never import spaCy |
 | Q3 | Core change | Add `Token.is_stop`, set by the caller |
 | Q4 | Stopwords | spaCy's `is_stop` on by default; extra word list empty by default. The repo ships no stopword list of its own: stopwords come from spaCy or the user, which keeps the project vocabulary-agnostic |
@@ -55,7 +55,7 @@ Maintainer answers, 2026-12-09.
 | B | One `numpy` array from `doc.to_array([...])`, read in Rust with PyO3's `PyBuffer` | 0.02–0.1 ms | No |
 | C | Bindings read spaCy's internal C structs | Lowest | Yes, and tied to spaCy's binary layout |
 
-**Decided: B** (Q2). `to_array` is spaCy's own fast path. `PyBuffer` is part of PyO3 and works under `abi3-py311`, so no new crate is needed (no `numpy` crate). The bindings see only integers and a few lookup values. Only `python/speed_metal_oxide/spacy_component.py` imports spaCy.
+**Decided: B** (Q2). `to_array` is spaCy's own fast path. `PyBuffer` is part of PyO3 and works under `abi3-py311`, so no new crate is needed (no `numpy` crate). The bindings see only integers and a few lookup values. Only `python/mantis_extractor/spacy_component.py` imports spaCy.
 
 How B maps onto the core `Token`:
 
@@ -86,11 +86,11 @@ import spacy
 
 nlp = spacy.load("en_core_web_sm")
 nlp.add_pipe(
-    "speed_metal_oxide",
+    "mantis_extractor",
     config={
         "sources": {
-            "findings": {"index": "data/findings.smo", "threshold": 0.7},
-            "devices": {"index": "data/devices.smo", "threshold": 0.8, "window": 4},
+            "findings": {"index": "data/findings.mantis", "threshold": 0.7},
+            "devices": {"index": "data/devices.mantis", "threshold": 0.8, "window": 4},
         },
     },
 )
@@ -99,8 +99,8 @@ nlp.add_pipe(
 The `config` dict is spaCy's, not a medspaCy format. spaCy saves it in the pipeline's `config.cfg`:
 
 ```ini
-[components.speed_metal_oxide]
-factory = "speed_metal_oxide"
+[components.mantis_extractor]
+factory = "mantis_extractor"
 result_type = "group"
 span_group_name = "medspacy_spans"
 cross_source = null
@@ -111,7 +111,7 @@ stopwords = []
 stop_at_invalid_middle = true
 overwrite_ents = false
 
-[components.speed_metal_oxide.sources.findings]
+[components.mantis_extractor.sources.findings]
 index = "${paths.findings_index}"
 threshold = 0.7
 similarity_name = "jaccard"
@@ -119,7 +119,7 @@ window = 5
 min_match_length = 3
 accepted_categories = ["T901"]
 
-[components.speed_metal_oxide.sources.devices]
+[components.mantis_extractor.sources.devices]
 index = "${paths.devices_index}"
 threshold = 0.8
 window = 4
@@ -198,8 +198,8 @@ Code or config must change:
 
 | Change | What to do |
 |---|---|
-| Factory `"medspacy_quickumls"` is `"speed_metal_oxide"`, and per-vocabulary settings sit under `sources.<name>` | Rewrite the `add_pipe` call (example below) |
-| `quickumls_fp` is `sources.<name>.index`, a different index format | Build an index once from MRCONSO/MRSTY (CLI or `speed_metal_oxide.build_index`). QuickUMLS index folders can't be read. |
+| Factory `"medspacy_quickumls"` is `"mantis_extractor"`, and per-vocabulary settings sit under `sources.<name>` | Rewrite the `add_pipe` call (example below) |
+| `quickumls_fp` is `sources.<name>.index`, a different index format | Build an index once from MRCONSO/MRSTY (CLI or `mantis_extractor.build_index`). QuickUMLS index folders can't be read. |
 | No bundled sample vocabulary (`quickumls_fp = None`) (D5) | Always give a source |
 | **Default `result_type` is `"group"`, not `"ents"`** (maintainer's decision, burgersmoke) | Read `doc.spans["medspacy_spans"]`, or set `result_type = "ents"` |
 | `_.umls_matches` is removed | Read the span's own attributes. All concepts for one piece of text: the spans in the group with the same offsets (snippet below) |
@@ -223,13 +223,13 @@ nlp.add_pipe(
     },
 )
 
-# After: build the index once (CLI or speed_metal_oxide.build_index), then
+# After: build the index once (CLI or mantis_extractor.build_index), then
 nlp.add_pipe(
-    "speed_metal_oxide",
+    "mantis_extractor",
     config={
         "sources": {
             "umls": {
-                "index": "/data/umls.smo",
+                "index": "/data/umls.mantis",
                 "threshold": 0.8,
                 "accepted_semtypes": ["T901"],
             }
@@ -269,7 +269,7 @@ Additions, with no effect on an existing single-source pipeline: several sources
 
 **Measuring P6, P7 and P9** (a script under `tools/compare`, in its pinned environment; not in the package):
 
-- The same text through the same pipeline twice, once with `medspacy_quickumls` and once with `speed_metal_oxide`, on the same synthetic vocabulary (QuickUMLS's index built from the same RRF files, as in M3).
+- The same text through the same pipeline twice, once with `medspacy_quickumls` and once with `mantis_extractor`, on the same synthetic vocabulary (QuickUMLS's index built from the same RRF files, as in M3).
 - Time each component separately (iterate `nlp.pipeline` with `perf_counter_ns`), and report QuickUMLS's share p, the component's share, and total speedup.
 - P6: `spacy.blank("en")` with medspaCy's PyRuSH sentence splitter and context. P7: `en_core_web_sm`. P8 (transformer pipelines) isn't measured (Q17).
 - P9: the three-part split from section 1, per 500-token note.
@@ -277,15 +277,15 @@ Additions, with no effect on an existing single-source pipeline: several sources
 
 ## 6. Packaging and versions
 
-| | Optional extra `speed-metal-oxide[spacy]` | Separate package |
+| | Optional extra `mantis-extractor[spacy]` | Separate package |
 |---|---|---|
-| Install | `pip install speed-metal-oxide[spacy]` | Two packages |
+| Install | `pip install mantis-extractor[spacy]` | Two packages |
 | Releases | One | Two, version-matched |
 | Isolation from spaCy versions | Module imports spaCy only when used | Full |
 
 **Decided: the optional extra** (Q16). The component is a thin pure-Python module, and the main product (R3.6) shouldn't need a second package.
 
-- **Registration:** a `spacy_factories` entry point (`speed_metal_oxide = "speed_metal_oxide.spacy_component:make_component"`), so `nlp.add_pipe("speed_metal_oxide")` works without an import, plus the usual `@Language.factory` decorator in the module. Importing `speed_metal_oxide` itself never imports spaCy.
+- **Registration:** a `spacy_factories` entry point (`mantis_extractor = "mantis_extractor.spacy_component:make_component"`), so `nlp.add_pipe("mantis_extractor")` works without an import, plus the usual `@Language.factory` decorator in the module. Importing `mantis_extractor` itself never imports spaCy.
 - **medspaCy** isn't a dependency. It's only needed in `tools/compare`.
 - **spaCy versions:** `spacy>=3.8.13,<4` (Q22). CI tests the lowest and the newest. 3.8.13 has Python 3.11 wheels for every platform we build for.
 - **Python 3.11** stays the floor (R1.8). The bindings stay `abi3-py311`.
@@ -330,7 +330,7 @@ Not part of M6. Recorded here so they aren't lost; the maintainer decides when e
 **Steps:**
 1. Core: `Token.is_stop` and its check, with tests.
 2. Bindings: the private `_match_token_array` method on `Extractor`, with its batch form; updated stubs; R12.2-safe errors. No public token API.
-3. `python/speed_metal_oxide/spacy_component.py`: factory, config handling, extension registration, group and ents output, `pipe`, pickling, `to_disk`/`from_disk`, `reload()`.
+3. `python/mantis_extractor/spacy_component.py`: factory, config handling, extension registration, group and ents output, `pipe`, pickling, `to_disk`/`from_disk`, `reload()`.
 4. `pyproject.toml`: the `spacy` extra, the `spacy_factories` entry point, spaCy in the dev group.
 5. Tests (section 8).
 6. `tools/compare`: the medspaCy comparison and the P6, P7 and P9 timing script; results in `tools/compare/results/`.

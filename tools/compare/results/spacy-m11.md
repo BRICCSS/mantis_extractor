@@ -2,7 +2,7 @@
 
 The M10b runs in [umls-2026AB-spacy-j0.9.md](umls-2026AB-spacy-j0.9.md) and [spacy-timing-j0.9.md](spacy-timing-j0.9.md), repeated with the filter in the library on 2026-12-20. Same documents, vocabularies, settings and tool ([time_spacy.py](../time_spacy.py) `--threshold 0.9`), one thread. Task: [M11](../../../docs/tasks/M11-prefix-filter.md). Notes: [M11-prefix-filter.md](../../../docs/notes/M11-prefix-filter.md#part-d-measurements). Aggregate numbers only.
 
-Speed Metal Oxide 0.0.3: commit `dcd29df` plus M11 Part C's changes, which were not committed yet (SHA-256 of their diff: `4fcb56ebbf2e285e…`; they add the build option and don't touch matching). Release wheel, index built with the default settings, so with the prefix filter. QuickUMLS: medspacy_quickumls 3.2. Machine: Intel Core i9-12900K, 128 GB RAM, Windows 11 Pro.
+Mantis Extractor 0.0.3: commit `dcd29df` plus M11 Part C's changes, which were not committed yet (SHA-256 of their diff: `4fcb56ebbf2e285e…`; they add the build option and don't touch matching). Release wheel, index built with the default settings, so with the prefix filter. QuickUMLS: medspacy_quickumls 3.2. Machine: Intel Core i9-12900K, 128 GB RAM, Windows 11 Pro.
 
 **Compare ratios with M10b, not times:** the steps that don't depend on matching were 25–45% slower on this night.
 

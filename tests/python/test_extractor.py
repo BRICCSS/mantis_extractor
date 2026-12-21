@@ -15,7 +15,7 @@ from typing import Literal
 
 import pytest
 
-from speed_metal_oxide import (
+from mantis_extractor import (
     ConceptMatch,
     Extractor,
     Matcher,
@@ -285,7 +285,7 @@ def test_an_extractor_without_sources_warns_and_matches_nothing() -> None:
 def test_stored_names_and_shared_reload(tmp_path: Path, other: tuple[Path, Path]) -> None:
     # Task: a source takes the index's stored name; one reload updates every extractor that
     # shares the vocabulary.
-    pointer = tmp_path / "geo.smo"
+    pointer = tmp_path / "geo.mantis"
     build_index(*other, pointer, source_name="geo")
     vocabulary = Vocabulary.open(pointer)
     assert vocabulary.source_name == "geo"
@@ -364,10 +364,10 @@ def test_threads_share_one_extractor(synthetic: Vocabulary, other: tuple[Path, P
 
 
 def cli_binary() -> Path | None:
-    """The CLI that `cargo test` builds, or SMO_CLI if set."""
-    if override := os.environ.get("SMO_CLI"):
+    """The CLI that `cargo test` builds, or MANTIS_EXTRACTOR_CLI if set."""
+    if override := os.environ.get("MANTIS_EXTRACTOR_CLI"):
         return Path(override)
-    name = "speed-metal-oxide.exe" if sys.platform == "win32" else "speed-metal-oxide"
+    name = "mantis-extractor.exe" if sys.platform == "win32" else "mantis-extractor"
     target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
     for profile in ("debug", "release"):
         if (target / profile / name).is_file():
@@ -380,8 +380,8 @@ def test_cli_config_equals_python_extractor(tmp_path: Path, other: tuple[Path, P
     # sources built as a Python Extractor give the same matches.
     cli = cli_binary()
     if cli is None:
-        pytest.skip("build the CLI first (cargo test or cargo build), or set SMO_CLI")
-    pointer = tmp_path / "geo.smo"
+        pytest.skip("build the CLI first (cargo test or cargo build), or set MANTIS_EXTRACTOR_CLI")
+    pointer = tmp_path / "geo.mantis"
     build_index(*other, pointer, lowercase=True, source_name="geo")
     (tmp_path / "stop.txt").write_text("the\nof\n", encoding="utf-8")
     docs = tmp_path / "docs"
@@ -404,7 +404,7 @@ accepted_categories = ["T920", "T903"]
 
 [[source]]
 type = "index"
-path = "geo.smo"
+path = "geo.mantis"
 threshold = 0.6
 window = 2
 """,

@@ -26,7 +26,7 @@ CELL_NAMES = {
     "C": "MIMIC-IV discharge summaries",
 }
 MIMIC_FILE = {"B": "radiology", "C": "discharge"}
-ENGINES = ("quickumls", "smo")
+ENGINES = ("quickumls", "mantis")
 BUCKETS = (250, 1_000, 2_500, 5_000)  # spaCy tokens, as X1
 MIN_BUCKET = 10
 
@@ -105,16 +105,16 @@ def mimic_run(folder: Path, file: str) -> list[Doc]:
     return docs
 
 
-def pair(quickumls: list[Doc], smo: list[Doc]) -> list[tuple[Doc, Doc]]:
+def pair(quickumls: list[Doc], mantis: list[Doc]) -> list[tuple[Doc, Doc]]:
     """Each document's two measurements, in QuickUMLS's order; both runs must hold the same keys."""
-    by_key = {d.key: d for d in smo}
-    if len(by_key) != len(smo) or sorted(by_key) != sorted(d.key for d in quickumls):
+    by_key = {d.key: d for d in mantis}
+    if len(by_key) != len(mantis) or sorted(by_key) != sorted(d.key for d in quickumls):
         raise SystemExit("the two engines' runs don't hold the same documents")
     return [(q, by_key[q.key]) for q in quickumls]
 
 
 def ratio(pairs: Sequence[tuple[Doc, Doc]]) -> float:
-    """The speedup: total QuickUMLS time over total Speed Metal Oxide time."""
+    """The speedup: total QuickUMLS time over total Mantis Extractor time."""
     return math.fsum(q.seconds for q, _ in pairs) / math.fsum(s.seconds for _, s in pairs)
 
 

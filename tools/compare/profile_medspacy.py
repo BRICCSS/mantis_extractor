@@ -11,7 +11,7 @@ It checks that both passes give the same entities, then runs cProfile on the com
 for the first --profile-count documents. Prints aggregates only: a JSON summary of mean
 ms per document and counts, then the cProfile table.
 
-Run in the comparison environment (smo-compare for P7, smo-compare-p6 for P6) from the
+Run in the comparison environment (mantis-compare for P7, mantis-compare-p6 for P6) from the
 repository root:
 
     python tools/compare/profile_medspacy.py --quickumls-index <folder> --base sm

@@ -1,21 +1,21 @@
-"""Time QuickUMLS and Speed Metal Oxide on the same vocabulary, text and options (R5.1).
+"""Time QuickUMLS and Mantis Extractor on the same vocabulary, text and options (R5.1).
 
 Run the QuickUMLS half first, in the M3 environment (tools/compare/environment.yml), then the
-Speed Metal Oxide half in the project's uv environment. Both read the same RRF files (written by
+Mantis Extractor half in the project's uv environment. Both read the same RRF files (written by
 ``retrieval-eval rrf``) and the first MedMentions documents, and use the same options: Jaccard
 0.7, window 5, minimum length 3, score overlap criteria, best match, syntax rules, QuickUMLS's
 stopword list (saved by the first half) and a lowercase index. Only aggregate numbers are printed.
 
-    conda activate smo-compare
+    conda activate mantis-compare
     python tools/retrieval-eval/quickumls_timing.py quickumls --rrf <dir> --work <dir>
-    uv run python tools/retrieval-eval/quickumls_timing.py smo --rrf <dir> --work <dir>
+    uv run python tools/retrieval-eval/quickumls_timing.py mantis --rrf <dir> --work <dir>
 
 With indexes built beforehand (M10a, full UMLS), pass them instead of building, and choose the
 option grid and text set:
 
     python tools/retrieval-eval/quickumls_timing.py quickumls --quickumls-index <dir> \
         --work <dir> --grid m10a --titles 200 --docs 200 --long 10
-    uv run python tools/retrieval-eval/quickumls_timing.py smo --smo-index <pointer> \
+    uv run python tools/retrieval-eval/quickumls_timing.py mantis --mantis-index <pointer> \
         --work <dir> --grid m10a --titles 200 --docs 200 --long 10
 
 The QuickUMLS half saves QuickUMLS's stopword list in --work for the second half. With
@@ -293,17 +293,17 @@ def run_quickumls_prebuilt(
     print(f"\nQuickUMLS after matching: resident {resident:.0f} MiB, private {private:.0f} MiB")
 
 
-def run_smo_prebuilt(
+def run_mantis_prebuilt(
     pointer: Path, work: Path, docs: dict[str, list[str]], grid: str, budget: float = 0
 ) -> None:
     """Time an index built beforehand (M10a) over an option grid."""
-    from speed_metal_oxide import Matcher  # noqa: PLC0415
+    from mantis_extractor import Matcher  # noqa: PLC0415
 
     stopwords = json.loads((work / "stopwords.json").read_text())
-    build = measured(work, "smo-build.json")
+    build = measured(work, "mantis-build.json")
     if build is not None:
         print(
-            f"Speed Metal Oxide build: {build['seconds']:.0f} s, peak working set "
+            f"Mantis Extractor build: {build['seconds']:.0f} s, peak working set "
             f"{build['peak_working_set_mib']} MiB, peak private {build['peak_private_mib']} MiB, "
             f"index {directory_mib(pointer.parent):.0f} MiB on disk"
         )
@@ -313,7 +313,7 @@ def run_smo_prebuilt(
     load = time.perf_counter() - started
     after_load = memory_mib()
     print(
-        f"Speed Metal Oxide open: {load * 1e3:.1f} ms, resident +{after_load[0] - before[0]:.0f} "
+        f"Mantis Extractor open: {load * 1e3:.1f} ms, resident +{after_load[0] - before[0]:.0f} "
         f"MiB, private +{after_load[1] - before[1]:.0f} MiB"
     )
     stopped: list[str] = []
@@ -328,7 +328,7 @@ def run_smo_prebuilt(
 
             timed(match, texts[:2], budget)  # warm up
             times, groups = timed(match, texts, budget)
-            print(row("Speed Metal Oxide match", length, times, groups))
+            print(row("Mantis Extractor match", length, times, groups))
             label = f"{option_label(options)} {length}"
             if len(times) < len(texts):
                 stopped.append(f"{label}: {len(times)} of {len(texts)}")
@@ -338,16 +338,15 @@ def run_smo_prebuilt(
         print(f"\nStopped at the {budget:.0f} s limit per cell: " + "; ".join(stopped))
     resident, private = memory_mib()
     print(
-        f"\nSpeed Metal Oxide after matching: resident {resident:.0f} MiB, "
-        f"private {private:.0f} MiB"
+        f"\nMantis Extractor after matching: resident {resident:.0f} MiB, private {private:.0f} MiB"
     )
 
 
-def run_smo(rrf: Path, work: Path, docs: dict[str, list[str]]) -> None:
-    from speed_metal_oxide import Matcher, build_index  # noqa: PLC0415
+def run_mantis(rrf: Path, work: Path, docs: dict[str, list[str]]) -> None:
+    from mantis_extractor import Matcher, build_index  # noqa: PLC0415
 
     stopwords = json.loads((work / "stopwords.json").read_text())
-    pointer = work / "smo" / "index.smo"
+    pointer = work / "mantis" / "index.mantis"
     pointer.parent.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
     build_index(rrf / "MRCONSO.RRF", rrf / "MRSTY.RRF", pointer, lowercase=True)
@@ -358,7 +357,7 @@ def run_smo(rrf: Path, work: Path, docs: dict[str, list[str]]) -> None:
     load = time.perf_counter() - started
     after_load = memory_mib()
     print(
-        f"Speed Metal Oxide: build {build:.1f} s, index {directory_mib(pointer.parent):.0f} MiB "
+        f"Mantis Extractor: build {build:.1f} s, index {directory_mib(pointer.parent):.0f} MiB "
         f"on disk, open {load * 1e3:.1f} ms, resident +{after_load[0] - before[0]:.0f} MiB, "
         f"private +{after_load[1] - before[1]:.0f} MiB"
     )
@@ -371,19 +370,21 @@ def run_smo(rrf: Path, work: Path, docs: dict[str, list[str]]) -> None:
 
         timed(match, texts[:2])  # warm up
         times, groups = timed(match, texts)
-        print(row("Speed Metal Oxide match", length, times, groups))
+        print(row("Mantis Extractor match", length, times, groups))
     resident, private = memory_mib()
     print(
-        f"Speed Metal Oxide after matching: resident {resident:.0f} MiB, private {private:.0f} MiB"
+        f"Mantis Extractor after matching: resident {resident:.0f} MiB, private {private:.0f} MiB"
     )
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("engine", choices=["quickumls", "smo"])
+    parser.add_argument("engine", choices=["quickumls", "mantis"])
     parser.add_argument("--rrf", type=Path, help="RRF folder to build both indexes from")
     parser.add_argument("--quickumls-index", type=Path, help="QuickUMLS index built beforehand")
-    parser.add_argument("--smo-index", type=Path, help="Speed Metal Oxide pointer built beforehand")
+    parser.add_argument(
+        "--mantis-index", type=Path, help="Mantis Extractor pointer built beforehand"
+    )
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--docs", type=int, default=50)
     parser.add_argument("--long", type=int, default=4)
@@ -391,7 +392,7 @@ def main() -> None:
     parser.add_argument("--grid", choices=sorted(GRIDS), default="m8")
     parser.add_argument("--budget", type=float, default=0, help="seconds per option set and length")
     args = parser.parse_args()
-    prebuilt = args.quickumls_index if args.engine == "quickumls" else args.smo_index
+    prebuilt = args.quickumls_index if args.engine == "quickumls" else args.mantis_index
     if prebuilt is None:
         # Building from --rrf times one option set: the grid's only one.
         sets = option_sets(args.grid)
@@ -403,12 +404,12 @@ def main() -> None:
     docs = documents(args.docs, args.long, args.titles)
     if args.engine == "quickumls":
         run_quickumls(args.rrf, args.work, docs, args.grid, args.quickumls_index, args.budget)
-    elif args.smo_index is not None:
-        run_smo_prebuilt(args.smo_index, args.work, docs, args.grid, args.budget)
+    elif args.mantis_index is not None:
+        run_mantis_prebuilt(args.mantis_index, args.work, docs, args.grid, args.budget)
     elif args.rrf is not None:
-        run_smo(args.rrf, args.work, docs)
+        run_mantis(args.rrf, args.work, docs)
     else:
-        parser.error("give --rrf, or --smo-index for an index built beforehand")
+        parser.error("give --rrf, or --mantis-index for an index built beforehand")
 
 
 if __name__ == "__main__":

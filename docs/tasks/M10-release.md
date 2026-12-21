@@ -12,7 +12,7 @@
 
 ## Goal
 
-Publish Speed Metal Oxide to PyPI so that `pip install speed-metal-oxide` works on the four R1.2 platforms, with the supply-chain practice R1.7 and D11 ask for. M10c already builds, tests and checks the wheels and the sdist on every version tag, and attaches them to a draft GitHub Release. This task adds the rest:
+Publish Mantis Extractor to PyPI so that `pip install mantis-extractor` works on the four R1.2 platforms, with the supply-chain practice R1.7 and D11 ask for. M10c already builds, tests and checks the wheels and the sdist on every version tag, and attaches them to a draft GitHub Release. This task adds the rest:
 
 1. a PyPI publish job, by trusted publishing, in the same `release.yml`;
 2. build attestations;
@@ -85,10 +85,10 @@ The maintainer authorizes these `pyproject.toml` and Cargo manifest changes, and
 - **`[project.urls]`** in `pyproject.toml`: Homepage, Source, Issues, Documentation (the README's anchor or the docs folder on GitHub) and Changelog, for the owner in decision 1.
 - **Classifiers:** add the operating systems (Windows, macOS, POSIX :: Linux) and the supported Python versions from 3.11 up. Keep "Development Status :: 2 - Pre-Alpha" unless the maintainer says otherwise.
 - **The README on PyPI.** PyPI renders `README.md`, but relative links (`docs/...`, `tools/...`) and relative images break there. Make every link in the README absolute, to `https://github.com/<owner>/<repo>/blob/main/...`, or to the release tag if the maintainer prefers. Check that nothing in the README depends on GitHub-only rendering, such as Mermaid. If a diagram does, link to it instead of embedding it.
-- **Install section.** Replace "Installing before the PyPI release" with "Installing": `pip install speed-metal-oxide` and `pip install "speed-metal-oxide[spacy]"`, the four supported platforms, and that the sdist needs a Rust toolchain. Keep a shorter note that each GitHub release also has the wheels.
+- **Install section.** Replace "Installing before the PyPI release" with "Installing": `pip install mantis-extractor` and `pip install "mantis-extractor[spacy]"`, the four supported platforms, and that the sdist needs a Rust toolchain. Keep a shorter note that each GitHub release also has the wheels.
 - **CLI (decision 7):** a short "Command-line tool" install line, `cargo install --path crates/cli` from a clone, with the Rust version from `rust-toolchain.toml`.
 - **`CHANGELOG.md`:** a new file with a 0.1.0 entry (or decision 2's version). Write it for users: what the package does, the four platforms, the default threshold and other deviations from QuickUMLS (link to D12, or better to the migration guide), and the spaCy component. Leave out internal milestones.
-- **crates.io metadata (only if decision 8 says so):** add `repository`, `readme` and `keywords` or `categories` to `crates/core/Cargo.toml`, as `cargo package` asks. Run `cargo package -p speed-metal-oxide --list` and record the list in the notes. Never run `cargo publish`.
+- **crates.io metadata (only if decision 8 says so):** add `repository`, `readme` and `keywords` or `categories` to `crates/core/Cargo.toml`, as `cargo package` asks. Run `cargo package -p mantis-extractor --list` and record the list in the notes. Never run `cargo publish`.
 - **`docs/notes/release-setup.md`:** update the PyPI section (environment, TestPyPI, attestations), the "To cut a release" steps (including the approval step and checking PyPI afterwards), and crates.io (decision 8).
 - **Other user docs** (`docs/guides/`, the GeoNames example's README): wherever they explain installing, point to the PyPI install. Leave milestone notes and task files as they are.
 
@@ -99,9 +99,9 @@ Write this as a checklist in the notes. The agent runs none of it.
 1. Merge this task's changes and confirm `ci.yml` and `release.yml` are green on `main`.
 2. Make the repository public and move it if decision 1 says so. Then update or replace the pending publishers on PyPI and TestPyPI: owner, repository, `release.yml` and environments `pypi` and `testpypi`.
 3. Create the `pypi` and `testpypi` environments in GitHub, with the maintainer as required reviewer.
-4. Run `release.yml` by hand with `publish-to: testpypi` and approve it. Then, in a fresh per-user venv on Windows, install from TestPyPI with `pip install --index-url https://test.pypi.org/simple/ --no-deps speed-metal-oxide` and run `import speed_metal_oxide`.
+4. Run `release.yml` by hand with `publish-to: testpypi` and approve it. Then, in a fresh per-user venv on Windows, install from TestPyPI with `pip install --index-url https://test.pypi.org/simple/ --no-deps mantis-extractor` and run `import mantis_extractor`.
 5. Set the version (decision 2), cut the release as the release-setup note says, and check the draft GitHub release.
-6. Approve the `pypi` job. When it's done, check the project page on PyPI: README, links, metadata and attestations. In fresh venvs, run `pip install speed-metal-oxide` on at least Windows and one Linux machine, and `pip install "speed-metal-oxide[spacy]"` once with the component in a pipeline.
+6. Approve the `pypi` job. When it's done, check the project page on PyPI: README, links, metadata and attestations. In fresh venvs, run `pip install mantis-extractor` on at least Windows and one Linux machine, and `pip install "mantis-extractor[spacy]"` once with the component in a pipeline.
 7. Publish the draft GitHub release.
 8. If decision 8 says so, publish the core crate to crates.io by hand, then set up trusted publishing on crates.io.
 

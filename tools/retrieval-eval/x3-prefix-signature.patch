@@ -10,7 +10,7 @@ index 7872299..db5b39a 100644
 +use crate::ngrams::{parse_gram, retrieval_grams};
  use crate::{BuildOptions, ConceptStore, VERSION};
  
- pub(crate) const MAGIC: [u8; 8] = *b"\x89SMO\r\n\x1a\n";
+ pub(crate) const MAGIC: [u8; 8] = *b"\x89MANTIS\n";
 @@ -221,6 +221,10 @@ pub struct Damaged;
  pub(crate) struct U32s<'a>(&'a [u8]);
  
@@ -281,7 +281,7 @@ index 0000000..52062c1
 +//! Experimental (task X3): a two-sided prefix filter with 64-bit signatures, read from its own
 +//! memory-mapped file beside the index. Not part of the library.
 +//!
-+//! **Choosing it.** With `SMO_X3_FILTER=<tag>` set, opening an index through its pointer file also
++//! **Choosing it.** With `MANTIS_EXTRACTOR_X3_FILTER=<tag>` set, opening an index through its pointer file also
 +//! opens `<data file>.<tag>.x3f`, and fails if that file is missing or belongs to another index.
 +//! Without the variable, matching uses CPMerge. Results are the same either way.
 +//!
@@ -312,9 +312,9 @@ index 0000000..52062c1
 +use crate::retrieve::{CandidateRetriever, CpMerge, min_overlap, reachable_sizes};
 +
 +/// Names the filter file to use; see the module documentation.
-+pub const FILTER_VARIABLE: &str = "SMO_X3_FILTER";
++pub const FILTER_VARIABLE: &str = "MANTIS_EXTRACTOR_X3_FILTER";
 +
-+const MAGIC: [u8; 8] = *b"SMOX3F02";
++const MAGIC: [u8; 8] = *b"MANTX3F2";
 +/// Magic, body CRC and flags of the index, its data length, and the file's floor.
 +const HEADER: usize = 32;
 +const PER_TERM_SIGNATURE: u32 = 1;
@@ -1369,7 +1369,7 @@ index cafdb8d..5100d4a 100644
 @@ -165,7 +165,7 @@ dependencies = [
  
  [[package]]
- name = "speed-metal-oxide"
+ name = "mantis-extractor"
 -version = "0.0.1"
 +version = "0.0.2"
  dependencies = [
@@ -1379,7 +1379,7 @@ diff --git a/tools/retrieval-eval/Cargo.toml b/tools/retrieval-eval/Cargo.toml
 index cfde894..af2e95c 100644
 --- a/tools/retrieval-eval/Cargo.toml
 +++ b/tools/retrieval-eval/Cargo.toml
-@@ -14,3 +14,5 @@ speed-metal-oxide = { path = "../../crates/core" }
+@@ -14,3 +14,5 @@ mantis-extractor = { path = "../../crates/core" }
  
  [profile.release]
  debug = "line-tables-only"
@@ -1419,7 +1419,7 @@ index fe987b2..55a924a 100644
                      really_cold &= copy_uncached(&info.data_file, &dir.join(data_name))
                          .map_err(|e| e.to_string())?;
 +                    // X3: the filter data beside the index, when one is selected.
-+                    if let Ok(tag) = std::env::var("SMO_X3_FILTER") {
++                    if let Ok(tag) = std::env::var("MANTIS_EXTRACTOR_X3_FILTER") {
 +                        let mut name = data_name.to_os_string();
 +                        name.push(format!(".{tag}.x3f"));
 +                        really_cold &= copy_uncached(
@@ -1466,7 +1466,7 @@ index 0000000..4114e74
 +use std::sync::Barrier;
 +use std::time::{Duration, Instant};
 +
-+use speed_metal_oxide::{MatchOptions, Matcher, SpanRules, collect_stopwords};
++use mantis_extractor::{MatchOptions, Matcher, SpanRules, collect_stopwords};
 +
 +use crate::mem::{delta, memory, mib};
 +use crate::texts::{self, Counts};
@@ -1553,14 +1553,14 @@ index 0000000..4114e74
 +/// Write `<data file>.<tag>.x3f`: `x3-build --index P --tag T --floor 0.7 [--signature term]
 +/// [--check lists]`. One JSON line with its size, the time it took and its peak memory.
 +pub fn cmd_build(args: &Args) -> Result<(), String> {
-+    let options = speed_metal_oxide::FilterOptions {
++    let options = mantis_extractor::FilterOptions {
 +        floor: args.req("--floor")?.parse().map_err(|_| "bad --floor")?,
 +        per_term_signature: args.get("--signature") == Some("term"),
 +        forward_lists: args.get("--check") == Some("lists"),
 +    };
 +    let tag = args.req("--tag")?;
 +    let started = Instant::now();
-+    let size = speed_metal_oxide::build_filter(&args.path("--index")?, tag, options)
++    let size = mantis_extractor::build_filter(&args.path("--index")?, tag, options)
 +        .map_err(|e| e.to_string())?;
 +    println!(
 +        "{{\"tag\": \"{tag}\", \"floor\": {}, \"file_mib\": {:.1}, \"seconds\": {:.1}, \"peak_resident_mib\": {:.0}}}",

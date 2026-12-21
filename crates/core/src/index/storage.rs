@@ -5,8 +5,8 @@
 //! A small UTF-8 text file at the path the user gives:
 //!
 //! ```text
-//! speed-metal-oxide index pointer 1
-//! data umls.smo.0188d1c2a3b4c5d6.smod
+//! mantis-extractor index pointer 1
+//! data umls.mantis.0188d1c2a3b4c5d6.mantisdata
 //! size 123456789
 //! crc32 1a2b3c4d
 //! ```
@@ -20,7 +20,7 @@
 //!
 //! # Data files
 //!
-//! A build writes `<pointer file name>.<build ID>.smod` beside the pointer. The build ID is 16
+//! A build writes `<pointer file name>.<build ID>.mantisdata` beside the pointer. The build ID is 16
 //! lowercase hexadecimal digits from the system clock in nanoseconds, so IDs sort by build time.
 //! Files are created with `create_new`, so an existing file is never written over.
 
@@ -38,9 +38,9 @@ use super::layout::{read_version, write_index};
 use super::{IndexError, IndexInfo, IndexOptions};
 use crate::{ConceptStore, VERSION};
 
-const POINTER_MAGIC: &str = "speed-metal-oxide index pointer 1";
+const POINTER_MAGIC: &str = "mantis-extractor index pointer 1";
 const MAX_POINTER: usize = 4096;
-const DATA_SUFFIX: &str = ".smod";
+const DATA_SUFFIX: &str = ".mantisdata";
 const TEMP_SUFFIX: &str = ".tmp";
 const BUILD_ID_LEN: usize = 16;
 
@@ -606,11 +606,11 @@ mod tests {
     #[test]
     fn swap_errors_name_the_file_and_the_likely_cause() {
         // R2.11: never a raw OS error alone.
-        let path = Path::new("folder/umls.smo");
+        let path = Path::new("folder/umls.mantis");
         let denied = io::Error::from(io::ErrorKind::PermissionDenied);
         let message = swap_error(path, &denied).to_string();
         assert!(message.starts_with("could not replace folder"), "{message}");
-        assert!(message.contains("umls.smo"));
+        assert!(message.contains("umls.mantis"));
         assert!(message.contains("another program may have it open"));
         assert!(message.contains("you may not have permission"));
         let missing = io::Error::from(io::ErrorKind::NotFound);
@@ -621,7 +621,7 @@ mod tests {
         );
         let other = io::Error::other("raw detail");
         let message = swap_error(path, &other).to_string();
-        assert!(message.contains("umls.smo") && message.contains("refused to replace it"));
+        assert!(message.contains("umls.mantis") && message.contains("refused to replace it"));
         assert!(swap_error(path, &other).is_io());
         #[cfg(windows)]
         for code in [5, 32, 1224] {
@@ -637,7 +637,7 @@ mod tests {
     #[test]
     fn pointer_files_parse_strictly() {
         let pointer = Pointer {
-            data: "umls.smo.0123456789abcdef.smod".into(),
+            data: "umls.mantis.0123456789abcdef.mantisdata".into(),
             record: Some(Record {
                 size: 42,
                 crc: 0xDEAD_BEEF,
@@ -646,7 +646,7 @@ mod tests {
         let text = pointer.render();
         assert_eq!(
             text,
-            "speed-metal-oxide index pointer 1\ndata umls.smo.0123456789abcdef.smod\n\
+            "mantis-extractor index pointer 1\ndata umls.mantis.0123456789abcdef.mantisdata\n\
              size 42\ncrc32 deadbeef\n"
         );
         assert_eq!(Pointer::parse(text.as_bytes()), Ok(pointer.clone()));
@@ -654,30 +654,30 @@ mod tests {
             Pointer::parse(text.replace('\n', "\r\n").as_bytes()),
             Ok(pointer)
         );
-        let bare = "speed-metal-oxide index pointer 1\ndata a b.smod\n";
+        let bare = "mantis-extractor index pointer 1\ndata a b.mantisdata\n";
         assert_eq!(
             Pointer::parse(bare.as_bytes()).unwrap(),
             Pointer {
-                data: "a b.smod".into(),
+                data: "a b.mantisdata".into(),
                 record: None
             }
         );
         for bad in [
-            "speed-metal-oxide index pointer 2\ndata x\n",
-            "speed-metal-oxide index pointer 1\n",
-            "speed-metal-oxide index pointer 1\ndata x\ndata y\n",
-            "speed-metal-oxide index pointer 1\ndata x\nsize 1\n",
-            "speed-metal-oxide index pointer 1\ndata x\nsize -1\ncrc32 0\n",
-            "speed-metal-oxide index pointer 1\ndata x\nsize 1\ncrc32 zz\n",
-            "speed-metal-oxide index pointer 1\ndata x\nextra 1\n",
-            "speed-metal-oxide index pointer 1\ndata ../x\n",
-            "speed-metal-oxide index pointer 1\ndata sub/x\n",
-            "speed-metal-oxide index pointer 1\ndata ..\n",
-            "speed-metal-oxide index pointer 1\ndatax\n",
+            "mantis-extractor index pointer 2\ndata x\n",
+            "mantis-extractor index pointer 1\n",
+            "mantis-extractor index pointer 1\ndata x\ndata y\n",
+            "mantis-extractor index pointer 1\ndata x\nsize 1\n",
+            "mantis-extractor index pointer 1\ndata x\nsize -1\ncrc32 0\n",
+            "mantis-extractor index pointer 1\ndata x\nsize 1\ncrc32 zz\n",
+            "mantis-extractor index pointer 1\ndata x\nextra 1\n",
+            "mantis-extractor index pointer 1\ndata ../x\n",
+            "mantis-extractor index pointer 1\ndata sub/x\n",
+            "mantis-extractor index pointer 1\ndata ..\n",
+            "mantis-extractor index pointer 1\ndatax\n",
         ] {
             assert!(Pointer::parse(bad.as_bytes()).is_err(), "{bad:?}");
         }
-        assert!(Pointer::parse(b"speed-metal-oxide index pointer 1\ndata \xff\n").is_err());
+        assert!(Pointer::parse(b"mantis-extractor index pointer 1\ndata \xff\n").is_err());
     }
 
     #[test]

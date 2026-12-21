@@ -4,13 +4,15 @@ A running note of account and registry setup done outside the repo for publishin
 
 ## PyPI
 
-Set up 2026-12-10 as a **pending trusted publisher** (nothing published yet):
+**To do (maintainer, 2026-12-21):** the pending trusted publisher set up on 2026-12-10 uses the project's earlier name and repository, so PyPI would reject an upload. Remove it and add one with these settings. Nothing is published yet.
+
+Settings for the new **pending trusted publisher**:
 
 | Setting | Value |
 |---|---|
-| Project name | `speed-metal-oxide` |
+| Project name | `mantis-extractor` |
 | Publisher | GitHub |
-| Repository | `burgersmoke/speed_metal_oxide` |
+| Repository | `BRICCSS/mantis_extractor` |
 | Workflow | `release.yml` |
 | Environment | none (shown as "Any") |
 
@@ -18,7 +20,7 @@ What this means for M10:
 
 - The publishing workflow must be `.github/workflows/release.yml` in that repository, or PyPI rejects the upload.
 - With no environment set, any job in `release.yml` can publish. A named environment (for example `pypi`, with required reviewers in GitHub) is tighter and fits D11. Changing it means updating the publisher on PyPI too.
-- A pending publisher doesn't fully reserve the name: if someone else uploads `speed-metal-oxide` first, it stops working.
+- A pending publisher doesn't fully reserve the name: if someone else uploads `mantis-extractor` first, it stops working.
 - If the public repo moves to another GitHub org, remove this pending publisher and add one for the new owner, repository, workflow and environment before the first release.
 
 ## crates.io
@@ -27,7 +29,7 @@ Not done on purpose. Publishing the core crate makes its source public and can't
 
 When it's time:
 
-- `cargo publish -p speed-metal-oxide` publishes only `crates/core`. The CLI and Python crates have `publish = false`.
+- `cargo publish -p mantis-extractor` publishes only `crates/core`. The CLI and Python crates have `publish = false`.
 - `crates/core/Cargo.toml` still needs `repository` (or `homepage`/`documentation`) and `readme` metadata; `cargo package` warns about this.
 - The first publish is manual with an API token. Trusted publishing on crates.io can only be set up after the crate exists.
 
@@ -37,7 +39,7 @@ Added in M10c ([task](../tasks/M10c-release-wheels.md), [notes](M10c-release-whe
 
 To cut a release:
 
-1. Set the new version in the root `Cargo.toml`, in both `[workspace.package] version` and the `speed-metal-oxide` entry under `[workspace.dependencies]`. Run `cargo check` so `Cargo.lock` follows, then `uv sync` so `uv.lock` does.
+1. Set the new version in the root `Cargo.toml`, in both `[workspace.package] version` and the `mantis-extractor` entry under `[workspace.dependencies]`. Run `cargo check` so `Cargo.lock` follows, then `uv sync` so `uv.lock` does.
 2. Commit and push to `main`.
 3. Tag that commit `vX.Y.Z` (the same version) and push the tag. The workflow fails before building if the tag and the version disagree.
 4. When the workflow finishes, open the draft release on GitHub. Check that it has the four wheels, the `.tar.gz` and `SHA256SUMS`, edit the notes, and publish.

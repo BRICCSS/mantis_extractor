@@ -1,6 +1,6 @@
 # index-eval: evidence for the index format decision (D4)
 
-This standalone crate measures candidate on-disk formats for a Speed Metal Oxide index. It is an analysis tool, not part of the product: it is not a member of the repository's Cargo workspace (its `Cargo.toml` has its own empty `[workspace]` table), and it is not included in wheels, the sdist or published crates. Task: [docs/tasks/M4a-index-format-evidence.md](../../docs/tasks/M4a-index-format-evidence.md). Findings: [docs/notes/M4a-index-format-evidence.md](../../docs/notes/M4a-index-format-evidence.md). The reports from that run are in [results/](results/); they contain aggregate numbers only.
+This standalone crate measures candidate on-disk formats for a Mantis Extractor index. It is an analysis tool, not part of the product: it is not a member of the repository's Cargo workspace (its `Cargo.toml` has its own empty `[workspace]` table), and it is not included in wheels, the sdist or published crates. Task: [docs/tasks/M4a-index-format-evidence.md](../../docs/tasks/M4a-index-format-evidence.md). Findings: [docs/notes/M4a-index-format-evidence.md](../../docs/notes/M4a-index-format-evidence.md). The reports from that run are in [results/](results/); they contain aggregate numbers only.
 
 ## What is compared
 

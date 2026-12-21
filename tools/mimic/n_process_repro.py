@@ -1,7 +1,7 @@
 """Reproduce the `nlp.pipe(n_process > 1)` failure with medspaCy (task X1a).
 
-Synthetic text only: no MIMIC, no UMLS, no Speed Metal Oxide. Run it in an environment with
-spaCy and medspaCy (for example `smo-compare-p6`):
+Synthetic text only: no MIMIC, no UMLS, no Mantis Extractor. Run it in an environment with
+spaCy and medspaCy (for example `mantis-compare-p6`):
 
     python tools/mimic/n_process_repro.py --all            # every case, each in its own process
     python tools/mimic/n_process_repro.py --case lambda    # one case

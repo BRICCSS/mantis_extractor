@@ -133,7 +133,7 @@ The medspaCy component converts every entry of every returned group into a spaCy
 
 ## 8. Known QuickUMLS bugs
 
-Speed Metal Oxide implements the intended behavior, not these bugs, and documents any effect on comparisons. The exception is item 3: by maintainer decision (2026-12-06, see D3 in [decisions.md](../decisions.md)), the reported overlap score keeps QuickUMLS's raw count.
+Mantis Extractor implements the intended behavior, not these bugs, and documents any effect on comparisons. The exception is item 3: by maintainer decision (2026-12-06, see D3 in [decisions.md](../decisions.md)), the reported overlap score keeps QuickUMLS's raw count.
 
 1. `QuickUMLS.match(text, best_match, ignore_syntax)` ignores both arguments and always uses the defaults. The spaCy component passes them correctly.
 2. The check on `similarity_name` is a no-op (`assert not(valid_similarities in valid_similarities)`), so invalid names aren't caught at construction.
@@ -142,4 +142,4 @@ Speed Metal Oxide implements the intended behavior, not these bugs, and document
 5. The MRSTY header list has a missing comma (`'hier' 'desc'`); harmless, since only columns 0 and 1 are used.
 6. Rescoring compares the query before NFKD with a candidate stored after NFKD (section 4), so some matches that SimString retrieves are dropped, for example composed accented text against a non-ASCII-folded index.
 
-[D12](../decisions.md) records where Speed Metal Oxide deliberately differs from items 4 and 6.
+[D12](../decisions.md) records where Mantis Extractor deliberately differs from items 4 and 6.

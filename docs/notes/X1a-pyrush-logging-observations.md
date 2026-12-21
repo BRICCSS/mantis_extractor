@@ -64,15 +64,15 @@ Line 188 alone builds a list of every token and turns it into one string, for ev
 
 ## What still needs measuring (not done here)
 
-- **Speed:** time `medspacy_pyrush` per document with and without the change, on short and long documents. Compare three settings: the default handler, `logger.remove()`, and the fixed build. The only PyRuSH timing on hand is from Speed Metal Oxide's M10a benchmark: about **43 ms per document** for PyRuSH in a `spacy.blank("en")` + PyRuSH + context pipeline, Python 3.12, spaCy 3.8.18 (`docs/notes/M10a-umls-benchmarks.md`, P6). That run didn't remove loguru's handler (`tools/compare/time_spacy.py` doesn't), so it includes the logging cost. How much of the 43 ms is logging is unknown.
+- **Speed:** time `medspacy_pyrush` per document with and without the change, on short and long documents. Compare three settings: the default handler, `logger.remove()`, and the fixed build. The only PyRuSH timing on hand is from Mantis Extractor's M10a benchmark: about **43 ms per document** for PyRuSH in a `spacy.blank("en")` + PyRuSH + context pipeline, Python 3.12, spaCy 3.8.18 (`docs/notes/M10a-umls-benchmarks.md`, P6). That run didn't remove loguru's handler (`tools/compare/time_spacy.py` doesn't), so it includes the logging cost. How much of the 43 ms is logging is unknown.
 - **Output:** check that sentence boundaries are identical before and after the change, on the same documents.
 - **Upstream state:** fixed on main in commit 5e12ff1 (checked 2026-12-12). Check for the 1.0.14 release.
 - **Other loguru users** in the medspaCy stack. Only PyRuSH was seen logging.
 
 ## Release order
 
-The maintainer plans a medspaCy release that replaces the QuickUMLS component with Speed Metal Oxide, and Speed Metal Oxide's release waits for it. So the order is:
+The maintainer plans a medspaCy release that replaces the QuickUMLS component with Mantis Extractor, and Mantis Extractor's release waits for it. So the order is:
 
 1. A PyRuSH release with this fix (merged on main; 1.0.14 not yet released).
 2. A medspaCy release that requires it (`pyrush>=` the fixed version) and includes the lambda fix in [X1a-medspacy-issue-draft.md](X1a-medspacy-issue-draft.md).
-3. Then Speed Metal Oxide's release.
+3. Then Mantis Extractor's release.

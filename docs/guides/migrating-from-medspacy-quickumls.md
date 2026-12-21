@@ -1,16 +1,16 @@
-# Migrating a medspaCy QuickUMLS pipeline to Speed Metal Oxide
+# Migrating a medspaCy QuickUMLS pipeline to Mantis Extractor
 
-Speed Metal Oxide matches vocabulary terms in a spaCy pipeline. The plain-spaCy example below uses place names. If you already use QuickUMLS, the rest of the guide shows how to rebuild your UMLS index, switch components and interpret changes in the matches.
+Mantis Extractor matches vocabulary terms in a spaCy pipeline. The plain-spaCy example below uses place names. If you already use QuickUMLS, the rest of the guide shows how to rebuild your UMLS index, switch components and interpret changes in the matches.
 
-If your next pipeline component reads `doc.ents`, set `result_type="ents"` when you switch. Speed Metal Oxide defaults to `"group"` and writes to `doc.spans["medspacy_spans"]`. A second choice determines which concept appears first: Speed Metal Oxide favors the highest similarity. Set `rank_by_similarity=False` on the vocabulary to retain QuickUMLS's preference-based ordering.
+If your next pipeline component reads `doc.ents`, set `result_type="ents"` when you switch. Mantis Extractor defaults to `"group"` and writes to `doc.spans["medspacy_spans"]`. A second choice determines which concept appears first: Mantis Extractor favors the highest similarity. Set `rank_by_similarity=False` on the vocabulary to retain QuickUMLS's preference-based ordering.
 
-The default threshold also differs: Speed Metal Oxide uses Jaccard **0.9**, QuickUMLS 0.7. If your pipeline never set `threshold`, it ran at 0.7. Set `"threshold": 0.7` on the source to keep that, or keep the new default and expect fewer, mostly more precise matches. [Why the default is 0.9](choosing-a-threshold.md)
+The default threshold also differs: Mantis Extractor uses Jaccard **0.9**, QuickUMLS 0.7. If your pipeline never set `threshold`, it ran at 0.7. Set `"threshold": 0.7` on the source to keep that, or keep the new default and expect fewer, mostly more precise matches. [Why the default is 0.9](choosing-a-threshold.md)
 
 ## Before you start
 
 The old configuration and examples below use the `medspacy_quickumls` factory from `medspacy-quickumls` 3.2.
 
-Use Python 3.11 or later and spaCy 3.8.13 or later within the 3.x series. Install the spaCy extra from your Speed Metal Oxide distribution (`pip install "speed-metal-oxide[spacy]"`, or `pip install ".[spacy]"` from the source tree). If you keep medspaCy 1.3.1 components such as PyRuSH or ConText, use Python 3.12 for the tested combination. On Python 3.11, that version's PyRuSH dependency requires spaCy below 3.8.
+Use Python 3.11 or later and spaCy 3.8.13 or later within the 3.x series. Install the spaCy extra from your Mantis Extractor distribution (`pip install "mantis-extractor[spacy]"`, or `pip install ".[spacy]"` from the source tree). If you keep medspaCy 1.3.1 components such as PyRuSH or ConText, use Python 3.12 for the tested combination. On Python 3.11, that version's PyRuSH dependency requires spaCy below 3.8.
 
 Keep the tokenizer and upstream tagger in their current positions. The new component reads the tokens, offsets, POS tags and lemmas already on each `Doc`. To compare old and new output, run the two pipelines in separate processes. Both components register span extensions named `similarity` and `semtypes`, and the new component installs read-only getters for them.
 
@@ -22,7 +22,7 @@ With the spaCy extra installed, run this example in an empty directory. It creat
 from pathlib import Path
 
 import spacy
-from speed_metal_oxide import build_index_from_mapping
+from mantis_extractor import build_index_from_mapping
 
 Path("places.csv").write_text("C9000001,Copperwick\nC9000002,Fernhaven\n", encoding="utf-8")
 Path("places.toml").write_text(
@@ -37,13 +37,13 @@ terms = [{ column = 1, preferred = true }]
 """,
     encoding="utf-8",
 )
-build_index_from_mapping("places.toml", "places.smo", lowercase=True)
+build_index_from_mapping("places.toml", "places.mantis", lowercase=True)
 
 nlp = spacy.blank("en")
 nlp.add_pipe(
-    "speed_metal_oxide",
+    "mantis_extractor",
     config={
-        "sources": {"places": {"index": "places.smo", "threshold": 1.0}},
+        "sources": {"places": {"index": "places.mantis", "threshold": 1.0}},
         "span_group_name": "places",
     },
 )
@@ -63,32 +63,32 @@ Copperwick C9000001
 If your QuickUMLS vocabulary comes from UMLS, rebuild it once from your own `MRCONSO.RRF` and `MRSTY.RRF` files. The first supplies terms and concept IDs (CUIs), and the second assigns semantic types, the UMLS categories used for filtering. The QuickUMLS index directory uses a different format. Match the original index's language, lowercasing and Unicode normalization choices. The example uses a lowercased English index. To reproduce the sample output at the end, copy the two RRF files from the [synthetic fixture](../../crates/core/tests/fixtures/synthetic) into your working directory.
 
 ```python
-from speed_metal_oxide import build_index
+from mantis_extractor import build_index
 
 build_index(
     "MRCONSO.RRF",
     "MRSTY.RRF",
-    "terms.smo",
+    "terms.mantis",
     language="ENG",
     lowercase=True,
     normalize_unicode=False,
 )
 ```
 
-Give the component the `terms.smo` pointer file and keep its generated data file beside it. Relative paths resolve from the process's working directory, including when reloading a saved pipeline. For deployment, ship the index separately and use a path available to every worker. Set `validate=True` on the source to check the index checksum when opening it. Each source needs an index or its own pair of RRF files. Supplying the RRF files builds the vocabulary in memory at pipeline load.
+Give the component the `terms.mantis` pointer file and keep its generated data file beside it. Relative paths resolve from the process's working directory, including when reloading a saved pipeline. For deployment, ship the index separately and use a path available to every worker. Set `validate=True` on the source to check the index checksum when opening it. Each source needs an index or its own pair of RRF files. Supplying the RRF files builds the vocabulary in memory at pipeline load.
 
 By default the index includes data that speeds up matching at high thresholds. To get a smaller file with the same matches, pass `prefix_filter=False` to `build_index`, or set it on a source given as RRF files. [What it costs and saves](index-lifecycle.md#choose-between-speed-and-size)
 
 ### Use one index on Windows, Linux and macOS
 
-You don't need a separate index for each operating system. The format is designed so that an index built on Windows, Linux or macOS opens on the others, as long as both machines use the same Speed Metal Oxide version. Two guarantees in the Rust documentation support this:
+You don't need a separate index for each operating system. The format is designed so that an index built on Windows, Linux or macOS opens on the others, as long as both machines use the same Mantis Extractor version. Two guarantees in the Rust documentation support this:
 
 - **Text:** terms and concept IDs are stored as UTF-8, the encoding Rust's [`str`](https://doc.rust-lang.org/std/primitive.str.html) always uses. The size of a character doesn't depend on the operating system.
 - **Numbers:** integers have fixed widths and are stored in little-endian byte order. They are read with [`from_le_bytes`](https://doc.rust-lang.org/std/primitive.u32.html#method.from_le_bytes), which gives the same value on every platform.
 
 QuickUMLS indexes can differ between systems because SimString's Unicode mode [writes C++ wide characters](https://raw.githubusercontent.com/chokkan/simstring/master/include/simstring/simstring.h) (`wchar_t`) to disk. These are typically 2 bytes on Windows and 4 bytes on Linux and macOS.
 
-To move an index, copy both the `.smo` pointer file and the `.smod` data file it names into the same folder. Then run `speed-metal-oxide validate terms.smo` to check the copy.
+To move an index, copy both the `.mantis` pointer file and the `.mantisdata` data file it names into the same folder. Then run `mantis-extractor validate terms.mantis` to check the copy.
 
 ## Change the pipeline
 
@@ -105,16 +105,16 @@ nlp = spacy.blank("en")
 nlp.add_pipe("medspacy_quickumls", config={"quickumls_fp": "quickumls-index", "threshold": 0.8})
 ```
 
-**After**, in the Speed Metal Oxide environment:
+**After**, in the Mantis Extractor environment:
 
 ```python
 import spacy
 
 nlp = spacy.blank("en")
 nlp.add_pipe(
-    "speed_metal_oxide",
+    "mantis_extractor",
     config={
-        "sources": {"terms": {"index": "terms.smo", "threshold": 0.8}},
+        "sources": {"terms": {"index": "terms.mantis", "threshold": 0.8}},
         "result_type": "ents",
     },
 )
@@ -138,16 +138,16 @@ threshold = 0.8
 ```ini
 [nlp]
 lang = "en"
-pipeline = ["speed_metal_oxide"]
+pipeline = ["mantis_extractor"]
 
 [components]
-[components.speed_metal_oxide]
-factory = "speed_metal_oxide"
+[components.mantis_extractor]
+factory = "mantis_extractor"
 result_type = "ents"
 
-[components.speed_metal_oxide.sources]
-[components.speed_metal_oxide.sources.terms]
-index = "terms.smo"
+[components.mantis_extractor.sources]
+[components.mantis_extractor.sources.terms]
+index = "terms.mantis"
 threshold = 0.8
 ```
 
@@ -163,7 +163,7 @@ threshold = 0.8
 
 ## Breaking changes
 
-- **Pipeline construction.** Replace the `medspacy_quickumls` factory with `speed_metal_oxide` using `nlp.add_pipe`, including in pipelines previously assembled with `medspacy.load`. Move the vocabulary settings under a named source, replace `quickumls_fp` with the rebuilt index path, and remove `verbose`. Supply your own vocabulary even for a smoke test. There is no bundled sample index.
+- **Pipeline construction.** Replace the `medspacy_quickumls` factory with `mantis_extractor` using `nlp.add_pipe`, including in pipelines previously assembled with `medspacy.load`. Move the vocabulary settings under a named source, replace `quickumls_fp` with the rebuilt index path, and remove `verbose`. Supply your own vocabulary even for a smoke test. There is no bundled sample index.
 - **Downstream readers.** Choose `"ents"` to preserve entity consumers. Choose `"group"` to keep multiple concepts for a span. To get every overlapping candidate span as well, set `best_match=False`. In ents mode spaCy still requires nonoverlapping entities.
 - **Match metadata.** Remove reads of `span._.umls_matches`. In group mode, collect spans with the same start and end to retrieve the concepts at that location. Each span exposes its own match attributes. `span._.semtypes` is now a tuple and aliases `span._.categories`. For set operations use, for example, `set(span._.semtypes) & allowed_types` on a matched span.
 - **Writing annotations.** Assignments such as `span._.similarity = adjusted_score` now raise `AttributeError`. Keep your own score separately, for example in a dictionary keyed by `(span.start, span.end, span.id_, span.label_)`. The source and concept ID distinguish matches sharing offsets.
@@ -176,10 +176,10 @@ threshold = 0.8
 | A stronger match leads a group, or a different overlapping span survives | The default sorts by similarity descending, then preferred status, concept ID and term. QuickUMLS adds one to the score used for ordering a preferred entry. Set `rank_by_similarity=False` per source for that order. Best match uses the first entry's similarity to prioritize overlapping groups, so reordering can also change the winning span. Reported similarity on an entry is independent of this setting. |
 | Fewer spans across commas or other disallowed middle tokens | The default stops a candidate at that token when syntax rules are active. Set `stop_at_invalid_middle=False` at component level to allow the QuickUMLS behavior. |
 | Different boundaries near common words | The component uses spaCy's `Token.is_stop` by default. To use QuickUMLS's English rules, disable `use_spacy_stopwords` and supply the NLTK English list from the old environment plus `time`. |
-| More concepts pass the semantic-type filter | Speed Metal Oxide accepts every category by default. Carry over your effective `accepted_semtypes` list, including QuickUMLS's built-in list if you relied on it. |
-| A different synonym for a tied concept | At equal similarity Speed Metal Oxide prefers a preferred synonym, then the lexically first term. QuickUMLS keeps the first synonym retrieved. Neither ranking mode reproduces its unspecified tie order. |
-| Additional matches on accented text | Speed Metal Oxide rescores normalized forms on both sides. QuickUMLS can drop a match when only one side is normalized. This difference applies in both ranking modes. |
-| Additional candidates exactly at some thresholds | Speed Metal Oxide includes a candidate at the threshold. Rounding in QuickUMLS's SimString retrieval can exclude it, particularly at Jaccard 0.9. There is no compatibility switch for that rounding. |
+| More concepts pass the semantic-type filter | Mantis Extractor accepts every category by default. Carry over your effective `accepted_semtypes` list, including QuickUMLS's built-in list if you relied on it. |
+| A different synonym for a tied concept | At equal similarity Mantis Extractor prefers a preferred synonym, then the lexically first term. QuickUMLS keeps the first synonym retrieved. Neither ranking mode reproduces its unspecified tie order. |
+| Additional matches on accented text | Mantis Extractor rescores normalized forms on both sides. QuickUMLS can drop a match when only one side is normalized. This difference applies in both ranking modes. |
+| Additional candidates exactly at some thresholds | Mantis Extractor includes a candidate at the threshold. Rounding in QuickUMLS's SimString retrieval can exclude it, particularly at Jaccard 0.9. There is no compatibility switch for that rounding. |
 | Same-offset spans show different scores or types | In the old component, extension values could be shared by distinct concepts with the same offsets, even in different groups. The new getters read the match for that source, label and location. |
 
 The fixture comparison records observed differences on identical tokens. The matching decisions and QuickUMLS behavior reference explain individual cases. [Component comparison](../../tools/compare/results/spacy-component.md) · [Matching decisions](../decisions.md#d12-intentional-deviations-from-quickumls) · [QuickUMLS behavior](../reference/quickumls-behavior.md#8-known-quickumls-bugs)
@@ -213,13 +213,13 @@ import spacy
 old = json.loads(Path("quickumls-settings.json").read_text(encoding="utf-8"))
 nlp = spacy.blank("en")
 nlp.add_pipe(
-    "speed_metal_oxide",
+    "mantis_extractor",
     config={
         "sources": {
             "terms": {
-                "index": "terms.smo",
+                "index": "terms.mantis",
                 "accepted_semtypes": old["accepted_semtypes"],
-                "threshold": 0.7,  # QuickUMLS's default; Speed Metal Oxide's is 0.9
+                "threshold": 0.7,  # QuickUMLS's default; Mantis Extractor's is 0.9
                 "similarity_name": "jaccard",
                 "window": 5,
                 "min_match_length": 3,
@@ -244,18 +244,18 @@ Even with this configuration, tied synonyms, normalized rescoring and candidates
 
 - **Several vocabularies.** Add a named table per source, each with its own index and matching settings. The label remains the bare concept ID. Read `span._.source` (also `span.id_`) or `span._.qualified_id` for a source-qualified identifier. In ents mode, competing sources default to declaration order. Group mode keeps each source's results by default. A group name such as `"concepts_{source}"` organizes the spans by vocabulary.
 - **Existing entities.** Set `overwrite_ents=True` in ents mode if new matches should replace the existing entities they overlap. Other existing entities stay in place.
-- **Pipeline operation.** `nlp.pipe(..., n_process=2)` supports multiple workers, including on Windows, where the old component's matcher could not be pickled. Calling `nlp.get_pipe("speed_metal_oxide").reload()` after an index rebuild returns the affected source names in that process. Restart active workers to pick up the new index. If you construct an `Extractor` through a spaCy registry function, supply its registry config under `extractor` in place of `sources` and reload its `Vocabulary` objects directly.
-- **Performance.** For a pipeline with PyRuSH and context, see the matching workload in the [spaCy pipeline benchmark](../../tools/compare/results/umls-2026AB-spacy.md#p6-blank-pipeline-with-pyrush-and-context-python-312-spacy-3818-smo-compare-p6-environment).
+- **Pipeline operation.** `nlp.pipe(..., n_process=2)` supports multiple workers, including on Windows, where the old component's matcher could not be pickled. Calling `nlp.get_pipe("mantis_extractor").reload()` after an index rebuild returns the affected source names in that process. Restart active workers to pick up the new index. If you construct an `Extractor` through a spaCy registry function, supply its registry config under `extractor` in place of `sources` and reload its `Vocabulary` objects directly.
+- **Performance.** For a pipeline with PyRuSH and context, see the matching workload in the [spaCy pipeline benchmark](../../tools/compare/results/umls-2026AB-spacy.md#p6-blank-pipeline-with-pyrush-and-context-python-312-spacy-3818-mantis-compare-p6-environment).
 
 ## Working with the output
 
-In group mode each matching concept gets its own span. To inspect an ambiguous phrase, select its offsets from `doc.spans`. Filtering by the string alone would combine repeated mentions at different locations. The example below uses the repository's synthetic RRF fixture built as `terms.smo` above.
+In group mode each matching concept gets its own span. To inspect an ambiguous phrase, select its offsets from `doc.spans`. Filtering by the string alone would combine repeated mentions at different locations. The example below uses the repository's synthetic RRF fixture built as `terms.mantis` above.
 
 ```python
 import spacy
 
 nlp = spacy.blank("en")
-nlp.add_pipe("speed_metal_oxide", config={"sources": {"terms": {"index": "terms.smo"}}})
+nlp.add_pipe("mantis_extractor", config={"sources": {"terms": {"index": "terms.mantis"}}})
 doc = nlp("amber spindle")
 spans = doc.spans["medspacy_spans"]
 for span in spans:
@@ -270,7 +270,7 @@ terms:C9000001 1.0 ('T901', 'T920') False
 
 `span._.concept_id` repeats the label and `span._.term` gives the matched vocabulary term. Source-specific group names are optional. Each span retains its own values even in a single shared group.
 
-To save these attributes with the document, include user data in the `DocBin`. In a fresh process, first load or create the Speed Metal Oxide component so its span getters are registered. This example continues with the `nlp` and `doc` above.
+To save these attributes with the document, include user data in the `DocBin`. In a fresh process, first load or create the Mantis Extractor component so its span getters are registered. This example continues with the `nlp` and `doc` above.
 
 ```python
 from spacy.tokens import DocBin

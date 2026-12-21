@@ -17,10 +17,10 @@ Results: [tools/mimic/results/summary.md](../../tools/mimic/results/summary.md),
 ## Setup
 
 - **Machine:** Intel Core i9-12900K (8 performance and 8 efficiency cores, 24 threads), 128 GB RAM, Windows 11 Pro (10.0.26300). Kept idle by the maintainer during the runs.
-- **Software:** `smo-compare-p6` environment: Python 3.12.16, spaCy 3.8.18, medspaCy 1.3.1, medspacy_quickumls 3.2, pysimstring 1.3.0. Speed Metal Oxide 0.0.1, release wheel built at commit `74a21f0` (no library changes since; the wheel was built after the last change to `crates/` and `python/`).
-- **Vocabulary:** UMLS 2026AB, every English MRCONSO row and every semantic type: the M10a indexes (`target/m10a/smo/umls-2026AB.smo`, 2.09 GB data file, SHA-256 in the manifest; `target/m10a/quickumls-index`, 4.9 GB).
+- **Software:** `mantis-compare-p6` environment: Python 3.12.16, spaCy 3.8.18, medspaCy 1.3.1, medspacy_quickumls 3.2, pysimstring 1.3.0. Mantis Extractor 0.0.1, release wheel built at commit `74a21f0` (no library changes since; the wheel was built after the last change to `crates/` and `python/`).
+- **Vocabulary:** UMLS 2026AB, every English MRCONSO row and every semantic type: the M10a indexes (`target/m10a/mantis/umls-2026AB.mantis`, 2.09 GB data file, SHA-256 in the manifest; `target/m10a/quickumls-index`, 4.9 GB).
 - **Input:** MIMIC-IV-Note 2.2 `discharge.csv` (3.53 GB) and `radiology.csv` (2.87 GB); sizes, row counts and SHA-256 in the manifest. Row counts match PhysioNet's.
-- **Pipeline and settings:** as the task: `medspacy.load(medspacy_disable=["medspacy_pyrush", "medspacy_target_matcher", "medspacy_context"])` plus the component; Jaccard 0.9, window 5, minimum length 3, score overlap criteria, best match, syntax rules, lowercase, `result_type = "ents"`. Stopwords: the 180 words medspaCy's QuickUMLS component itself uses in this environment (nltk English plus QuickUMLS's domain stopwords), the same list as `time_spacy.py`. M10a's `target/m10a/stopwords.json` has 199 words (from QuickUMLS's matcher in the `smo-compare` environment), so it wasn't used.
+- **Pipeline and settings:** as the task: `medspacy.load(medspacy_disable=["medspacy_pyrush", "medspacy_target_matcher", "medspacy_context"])` plus the component; Jaccard 0.9, window 5, minimum length 3, score overlap criteria, best match, syntax rules, lowercase, `result_type = "ents"`. Stopwords: the 180 words medspaCy's QuickUMLS component itself uses in this environment (nltk English plus QuickUMLS's domain stopwords), the same list as `time_spacy.py`. M10a's `target/m10a/stopwords.json` has 199 words (from QuickUMLS's matcher in the `mantis-compare` environment), so it wasn't used.
 - **Parallelism:** a spawn pool, one pipeline and one memory-mapped index per worker; the main process reads the CSV and sends batches of at most 64 notes or 100,000 characters, with at most 4 batches per worker waiting. Full run in shards of 25,000 rows.
 - **Samples** (seed 20261211): smoke 200 + 200 notes, probe 1,000 + 1,000, scaling 10,000 discharge + 20,000 radiology.
 - **The tool:** `tools/mimic/run.py` (steps), `report.py` (results), `check_results.py` (the pre-commit check), `tests/test_run.py` (36 offline tests on a made-up CSV and the synthetic RRF fixture, run with `uv run pytest tools/mimic/tests`).
@@ -94,16 +94,16 @@ One worker pinned to logical CPU 2 (a P-core), 1,000 notes of each type, warm.
 
 | Probe sample, 2,000 notes | 1 worker (pinned) | 4 | 8 | 24 |
 |---|---:|---:|---:|---:|
-| Speed Metal Oxide | 72 s | 22.3 s | 15.0 s | 11.2 s |
+| Mantis Extractor | 72 s | 22.3 s | 15.0 s | 11.2 s |
 | QuickUMLS | 947 s | 291 s | 202 s | 121 s |
-| QuickUMLS / Speed Metal Oxide | 13.1× | 13.1× | 13.4× | 10.8× |
+| QuickUMLS / Mantis Extractor | 13.1× | 13.1× | 13.4× | 10.8× |
 
 - **Per note on one core:** discharge 60 ms against 895 ms (14.9×), radiology 9.7 against 44 ms (4.6×). Component p50 / p99 per discharge summary: 44 / 118 ms against 704 / 3,393 ms.
 - **Much larger than M10a's gap** (2.6× on abstracts and 3.3× on long documents at Jaccard 0.9, matcher only). Clinical notes in a spaCy pipeline are a harder case for QuickUMLS; I didn't profile why.
 - **Memory:** 3.0 GiB private per QuickUMLS worker against 0.84 GiB; 46.9 GiB private over 24 QuickUMLS workers.
 - **Same work:** mentions 731,750 against 731,343 (discharge) and 86,088 against 85,968 (radiology); distinct CUIs 21,895 against 21,764 and 6,266 against 6,272. Notes with identical output: 686 of 1,000 radiology reports, 0 of 1,000 discharge summaries. With about 730 mentions per discharge summary, nearly every one differs somewhere; the task's measure (whole-note digests) can't show how small the differences are, and a mention-level comparison would.
 - **Cold or warm:** the first QuickUMLS probe, with its database not yet cached, took 996 s; warm, 947 s. Both gave the same hash. The warm run is the one reported.
-- **Full-run projection:** 111 core-hours, divided by QuickUMLS's measured speedup at 24 workers (7.8×): about 14.2 hours, against Speed Metal Oxide's measured 0.85.
+- **Full-run projection:** 111 core-hours, divided by QuickUMLS's measured speedup at 24 workers (7.8×): about 14.2 hours, against Mantis Extractor's measured 0.85.
 - **QuickUMLS can't share one install between processes.** The first runs at 4, 8 and 24 workers used one install and found only 10–35% of the mentions of a single worker, with no error and a different hash at each worker count; 24 workers even looked slower than 8. pysimstring returns no candidates when another process has the same database files open (seen within one process in M8b; it happens across processes too). With one copy of the install per worker (`--index-copies`, 24 copies of 4.5 GiB, deleted afterwards), every worker count gave the 1-worker hash exactly. The set-aside runs are in `target/mimic/runs/invalid-shared-index-*` and aren't reported.
 
 ## Deviations
@@ -111,12 +111,12 @@ One worker pinned to logical CPU 2 (a P-core), 1,000 notes of each type, warm.
 Checked against the task file:
 
 - **Preferred names come from MRCONSO, not the index.** The bindings have no lookup from a CUI to its preferred name, and the index's `preferred` flag is per term (`ISPREF = Y`), so a CUI has several. `report.py` reads the UMLS preferred name: the first English MRCONSO row with `TS = P`, `STT = PF`, `ISPREF = Y`. Semantic-type names come from MRSTY.
-- **The UMLS folder:** `SMO_UMLS_DIR` wasn't set. `report` used the 2026AB folder named in M10a's decision 1, passed as `--umls-dir`, only for names.
+- **The UMLS folder:** `MANTIS_EXTRACTOR_UMLS_DIR` wasn't set. `report` used the 2026AB folder named in M10a's decision 1, passed as `--umls-dir`, only for names.
 - **`nlp.pipe` check on a blank pipeline**, with a matching 24-worker pool run on the same pipeline, because `medspacy.load()` pipelines can't use `n_process > 1` on Windows (above).
 - **Step 6 reduced** by the maintainer's decision: the probe sample at 1, 4, 8 and 24 workers for both engines, no QuickUMLS full run or scaling-sample sweep, so `quickumls-manifest.json` has a projection instead of full-run numbers and no full-run agreement. The 1-worker row is the pinned probe for both engines.
 - **QuickUMLS needed one copy of its install per worker**, which the task didn't foresee (`--index-copies`).
 - **Throughput by file** is reported as worker time per note and tokens per second per core, not as wall time per file: both files ran in one job, so there is no separate wall time for each.
-- **The tool changed after the Speed Metal Oxide runs:** `--sample`, `--index-copies` and run names that include the base pipeline were added for step 6. The measured code paths (reading, batching, matching, aggregation) didn't change, and `report` was rerun on all runs with the final code.
+- **The tool changed after the Mantis Extractor runs:** `--sample`, `--index-copies` and run names that include the base pipeline were added for step 6. The measured code paths (reading, batching, matching, aggregation) didn't change, and `report` was rerun on all runs with the final code.
 - **No `--estimate` warning fired:** each step finished under its estimate, except the QuickUMLS probe (996 s against my guess of 6–7 minutes from M10a's ratio) and the first `nlp.pipe` check (hung). I reported both to the maintainer as they happened.
 
 ## Questions

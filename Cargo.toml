@@ -9,7 +9,7 @@ license = "MIT"
 rust-version = "1.85"
 
 [workspace.dependencies]
-speed-metal-oxide = { path = "crates/core", version = "0.0.3" }
+mantis-extractor = { path = "crates/core", version = "0.0.3" }
 pyo3 = "0.30"
 clap = { version = "4.6", features = ["derive"] }
 

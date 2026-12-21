@@ -10,7 +10,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from speed_metal_oxide import Extractor, Matcher, Source, Vocabulary
+from mantis_extractor import Extractor, Matcher, Source, Vocabulary
 
 TERMS = 50_000
 DOCUMENTS = 300

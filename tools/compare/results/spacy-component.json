@@ -1,1 +1,1 @@
-{"totals":{"medspacy_ents":5260,"smo_ents":5442,"shared_ents":4706,"documents":4632,"equal_documents":4110},"differences_by_m3_label":{"normalization":150,"normalization + ordering":32,"ordering":340},"max_shared_score_difference":0.0,"unexplained":[]}
+{"totals":{"medspacy_ents":5260,"mantis_ents":5442,"shared_ents":4706,"documents":4632,"equal_documents":4110},"differences_by_m3_label":{"normalization":150,"normalization + ordering":32,"ordering":340},"max_shared_score_difference":0.0,"unexplained":[]}

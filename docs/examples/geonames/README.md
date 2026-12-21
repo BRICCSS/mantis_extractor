@@ -1,6 +1,6 @@
 # Worked example: GeoNames place names
 
-This example builds a vocabulary of place names from [GeoNames](https://www.geonames.org) and matches it in text from the command line, from a config file and from Python. It shows the one way Speed Metal Oxide reads any vocabulary: you describe your delimited text files in a **mapping file**, and the same reader handles every source. Nothing here is specific to GeoNames, so use it as a template for your own files.
+This example builds a vocabulary of place names from [GeoNames](https://www.geonames.org) and matches it in text from the command line, from a config file and from Python. It shows the one way Mantis Extractor reads any vocabulary: you describe your delimited text files in a **mapping file**, and the same reader handles every source. Nothing here is specific to GeoNames, so use it as a template for your own files.
 
 The files in this folder:
 
@@ -15,7 +15,7 @@ The files in this folder:
 
 Download `cities500.zip` from <https://download.geonames.org/export/dump/> and unzip it into this folder. It holds `cities500.txt`: every place with a population of 500 or more, about 240,000 rows. The same mapping reads the larger tables, such as `allCountries.txt`, if you change `path`. Step 5 says what building each one costs.
 
-Speed Metal Oxide never downloads anything itself.
+Mantis Extractor never downloads anything itself.
 
 ## 2. Look at the columns
 
@@ -129,8 +129,8 @@ Then change `path` in `geonames.toml` to `"cities1000.txt"`. The rest of this wa
 Create a folder named `texts` and put a UTF-8 file named `trip.txt` in it with the sentence `The train arrived in Paris.`
 
 ```
-speed-metal-oxide build --mapping geonames.toml --output geonames.smo --source-name geonames
-speed-metal-oxide match --index geonames.smo --input texts --threshold 1.0
+mantis-extractor build --mapping geonames.toml --output geonames.mantis --source-name geonames
+mantis-extractor match --index geonames.mantis --input texts --threshold 1.0
 ```
 
 `match` writes one JSON line per match, with the GeoNames ID as `concept_id` and the categories, such as `["FR", "P", "code:PPLC"]`.
@@ -156,7 +156,7 @@ speed-metal-oxide match --index geonames.smo --input texts --threshold 1.0
 `extractor.toml`:
 
 ```toml
-# Match text against GeoNames places with `speed-metal-oxide match --config extractor.toml`.
+# Match text against GeoNames places with `mantis-extractor match --config extractor.toml`.
 # The vocabulary is built from the mapping each time the command runs.
 
 [[source]]
@@ -167,7 +167,7 @@ threshold = 1.0
 ```
 
 ```
-speed-metal-oxide match --config extractor.toml --input texts
+mantis-extractor match --config extractor.toml --input texts
 ```
 
 Each JSON line also has `"source": "geonames"` and a `qualified_id` such as `geonames:2988507`. A config can list other sources next to this one, such as a UMLS index, and match them all in one pass.
@@ -175,7 +175,7 @@ Each JSON line also has `"source": "geonames"` and a `qualified_id` such as `geo
 **Keeping groups small:** a name matches every place that has it, and all of those places go into one group. A common name can put thousands of places in a group: with `allCountries.txt`, "San Jose" matched 3,173 places in one group. `accepted_categories` keeps only places that have at least one of the given categories. On the command line, this keeps only capitals:
 
 ```
-speed-metal-oxide match --index geonames.smo --input texts --threshold 1.0 --accepted-categories code:PPLC
+mantis-extractor match --index geonames.mantis --input texts --threshold 1.0 --accepted-categories code:PPLC
 ```
 
 In a config file, add the key to the source in `extractor.toml`:
@@ -199,12 +199,12 @@ Keep this script next to geonames.toml and cities500.txt.
 import sys
 from pathlib import Path
 
-from speed_metal_oxide import Extractor, Source, Vocabulary, build_index_from_mapping
+from mantis_extractor import Extractor, Source, Vocabulary, build_index_from_mapping
 
 here = Path(__file__).resolve().parent
-build_index_from_mapping(here / "geonames.toml", here / "geonames.smo", source_name="geonames")
+build_index_from_mapping(here / "geonames.toml", here / "geonames.mantis", source_name="geonames")
 
-places = Vocabulary.open(here / "geonames.smo")
+places = Vocabulary.open(here / "geonames.mantis")
 extractor = Extractor([Source(places, threshold=1.0)])
 sentence = sys.argv[1] if len(sys.argv) > 1 else "The train arrived in Paris."
 for group in extractor.match(sentence):
@@ -222,7 +222,7 @@ The script matches the same Paris sentence. To try another, pass it as a quoted 
 
 ## What a match means
 
-A match means that the text contains a GeoNames name, and nothing more. Speed Metal Oxide doesn't decide whether the words refer to a place, or which of the places with that name is meant: every place with the name is matched.
+A match means that the text contains a GeoNames name, and nothing more. Mantis Extractor doesn't decide whether the words refer to a place, or which of the places with that name is meant: every place with the name is matched.
 
 Many GeoNames names are also common words, personal names or parts of eponyms. In clinical text, "The", "Most" and "Data" match places. So do "Lund", from the Lund and Browder burn chart, and "Kawasaki", mostly from Kawasaki disease.
 

@@ -4,7 +4,7 @@ These instructions apply to every coding agent working in this repo (Claude, Ope
 
 ## What this project is
 
-Speed Metal Oxide is fast concept extraction from text: finding mentions of vocabulary terms (for example UMLS concepts) in unstructured text, including approximate matches. It's a new implementation inspired by QuickUMLS and SimString. The core is Rust; Python users get it through a thin PyO3 layer with no native build steps.
+Mantis Extractor is fast concept extraction from text: finding mentions of vocabulary terms (for example UMLS concepts) in unstructured text, including approximate matches. It's a new implementation inspired by QuickUMLS and SimString. The core is Rust; Python users get it through a thin PyO3 layer with no native build steps.
 
 ## Read before working
 
@@ -42,10 +42,10 @@ Speed Metal Oxide is fast concept extraction from text: finding mentions of voca
 ## Repo layout
 
 ```
-crates/core/     Rust library: all matching logic (crate speed-metal-oxide)
-crates/python/   PyO3 bindings, built by maturin into speed_metal_oxide._core
+crates/core/     Rust library: all matching logic (crate mantis-extractor)
+crates/python/   PyO3 bindings, built by maturin into mantis_extractor._core
 crates/cli/      Rust command-line tool
-python/speed_metal_oxide/   Python package (pure-Python layer, stubs, py.typed)
+python/mantis_extractor/   Python package (pure-Python layer, stubs, py.typed)
 tests/python/    Python tests (pytest)
 docs/            requirements, decisions, plan, task files, notes, reference
 ```
@@ -57,13 +57,13 @@ Run all of these from the repo root before saying a task is done. All must pass.
 ```
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace --exclude speed-metal-oxide-python
+cargo test --workspace --exclude mantis-extractor-python
 uv sync
 uv run ruff format --check
 uv run ruff check
 uv run pyright
 uv run pytest
-uv run python -m mypy.stubtest speed_metal_oxide._core
+uv run python -m mypy.stubtest mantis_extractor._core
 ```
 
 `uv sync` builds the Rust extension and installs it into `.venv`. Run it again after changing Rust code that the Python package uses.

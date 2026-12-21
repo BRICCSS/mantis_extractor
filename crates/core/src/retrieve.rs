@@ -813,7 +813,7 @@ mod tests {
     }
 
     /// Release timing for the M8a notes. Run with:
-    /// `cargo test --release -p speed-metal-oxide --lib -- --ignored --nocapture timing`
+    /// `cargo test --release -p mantis-extractor --lib -- --ignored --nocapture timing`
     #[test]
     #[ignore = "slow; run in release for timing"]
     fn timing_cpmerge_against_oracle() {
@@ -874,7 +874,7 @@ mod tests {
 
     /// Release measurements for the M4 notes: index build, file size, open times, and query
     /// times in memory and from a mapped file. Run with:
-    /// `cargo test --release -p speed-metal-oxide --lib -- --ignored --nocapture timing_index`
+    /// `cargo test --release -p mantis-extractor --lib -- --ignored --nocapture timing_index`
     #[test]
     #[ignore = "slow; run in release for timing"]
     fn timing_index_file() {
@@ -907,7 +907,7 @@ mod tests {
             let started = Instant::now();
             let memory = Index::from_store(&store, &IndexOptions::default()).unwrap();
             let memory_build = started.elapsed().as_secs_f64();
-            let pointer = dir.path().join(format!("synthetic{vocab_size}.smo"));
+            let pointer = dir.path().join(format!("synthetic{vocab_size}.mantis"));
             let started = Instant::now();
             let info = crate::build_index(&store, &pointer, None).unwrap();
             let file_build = started.elapsed().as_secs_f64();

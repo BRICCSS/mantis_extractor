@@ -7,7 +7,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Barrier};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use speed_metal_oxide::{Matcher, Measure};
+use mantis_extractor::{Matcher, Measure};
 
 use crate::mem::{delta, memory, mib};
 use crate::texts::{self, Counts};

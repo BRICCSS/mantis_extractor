@@ -29,7 +29,7 @@ The output is a working tree and a report for the maintainer to review in the mo
 ## Setup
 
 1. **Preflight, while the maintainer is still there.** Run every kind of command this task needs once on 3–5 documents (builds, both conda environments, pinned runs, the MIMIC and QuickUMLS harnesses), so that missing files and permission prompts show up early. Then say that it's safe to leave.
-2. **Rebuild the UMLS index** into `target/x3/smo/` (about 100 s). Version 0.0.2 refuses M10a's index, which 0.0.1 built. Leave `target/m10a` as it is. `SMO_UMLS_DIR` isn't set on this machine; use the folder named in [tools/retrieval-eval/README.md](../../tools/retrieval-eval/README.md#real-umls-m10a) and note it. Rebuild the synthetic indexes there too, if Part C needs them.
+2. **Rebuild the UMLS index** into `target/x3/mantis/` (about 100 s). Version 0.0.2 refuses M10a's index, which 0.0.1 built. Leave `target/m10a` as it is. `MANTIS_EXTRACTOR_UMLS_DIR` isn't set on this machine; use the folder named in [tools/retrieval-eval/README.md](../../tools/retrieval-eval/README.md#real-umls-m10a) and note it. Rebuild the synthetic indexes there too, if Part C needs them.
 3. **Three builds,** from clean source copies under `target/x3/`:
 
    | Build | Contents |
@@ -38,7 +38,7 @@ The output is a working tree and a report for the maintainer to review in the mo
    | `lookup` | `base` and Part A |
    | `filter` | `lookup` and the experimental filter |
 
-4. **Don't change the conda environments.** Install each build's wheel with `pip install --no-deps --target target/x3/site-<build>` and select it with `PYTHONPATH`. Check in every process that `speed_metal_oxide` was imported from the intended folder.
+4. **Don't change the conda environments.** Install each build's wheel with `pip install --no-deps --target target/x3/site-<build>` and select it with `PYTHONPATH`. Check in every process that `mantis_extractor` was imported from the intended folder.
 
 ## Part A: trigram lookup (library code)
 
@@ -85,7 +85,7 @@ Only if the filter generalizes. Same settings and protocol as the originals; onl
 |---|---|---|---:|---|
 | C1 | X2, all three cells and seven thresholds | `base`, `lookup`, `filter` and QuickUMLS | 1.8 h | X2: 87 min for both engines with repeats, 11 min per extra series |
 | C2 | X1 probe and scaling sample, 1–24 workers | `filter`; `base` at 1 and 24 | 45 min | X1: 25 min |
-| C3 | M7 accuracy, Speed Metal Oxide runs | `filter` | under 1 h (assumed) | M7: 104 min before the retrieval tuning |
+| C3 | M7 accuracy, Mantis Extractor runs | `filter` | under 1 h (assumed) | M7: 104 min before the retrieval tuning |
 | C4 | M10b's Part C series | `filter` and QuickUMLS | 2.2 h | M10b: 130 min |
 | C5 | X1 full run, all of MIMIC-IV-Note | `filter` | 50 min | X1: 51 min |
 

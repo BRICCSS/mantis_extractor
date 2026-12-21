@@ -1,4 +1,4 @@
-# X2: Speed against the Jaccard threshold, Speed Metal Oxide and QuickUMLS
+# X2: Speed against the Jaccard threshold, Mantis Extractor and QuickUMLS
 
 **Status:** Done (2026-12-13); notes in [notes/X2-threshold-speed.md](../notes/X2-threshold-speed.md). Not part of the release plan; nothing waits on it. Decisions at the end.
 **Assigned to:** whichever agent the maintainer chooses (local mode, on the maintainer's machine, which holds MIMIC-IV-Note, MedMentions, the UMLS indexes and the saved M7 and X1 runs).
@@ -13,7 +13,7 @@
 
 ## Goal
 
-Measure how Speed Metal Oxide's speed advantage over QuickUMLS changes with the Jaccard threshold, at **7 thresholds: 0.70, 0.75, 0.80, 0.85, 0.90, 0.95 and 1.00**. Measure it on three corpora that separate document length from corpus and harness, using the smallest document samples that give each speedup to within ±5%. End with charts of speedup and of time per document against the threshold, and of speedup against document length.
+Measure how Mantis Extractor's speed advantage over QuickUMLS changes with the Jaccard threshold, at **7 thresholds: 0.70, 0.75, 0.80, 0.85, 0.90, 0.95 and 1.00**. Measure it on three corpora that separate document length from corpus and harness, using the smallest document samples that give each speedup to within ±5%. End with charts of speedup and of time per document against the threshold, and of speedup against document length.
 
 The existing numbers ([proposal](../notes/X2-threshold-speed-proposal.md)) show the speedup rising from 3.2× at 0.7 to 5.1× at 1.0 on MedMentions abstracts. They also show 13× at 0.9 on MIMIC-IV, where long discharge summaries seem to drive the gap. This task measures both effects on one build, one machine and the same settings.
 
@@ -21,8 +21,8 @@ This is measurement only. It changes no library code.
 
 ## Constraints
 
-- **MIMIC stays on the maintainer's machine**, under the PhysioNet data use agreement, as in X1. The folder comes from `SMO_MIMIC_DIR` or `--mimic-dir`. No path from the maintainer's machine goes in code, results or notes.
-- **UMLS files and indexes stay on the maintainer's machine** (D5). Use the M10a indexes: `target/m10a/smo/umls-2026AB.smo` and `target/m10a/quickumls-index`.
+- **MIMIC stays on the maintainer's machine**, under the PhysioNet data use agreement, as in X1. The folder comes from `MANTIS_EXTRACTOR_MIMIC_DIR` or `--mimic-dir`. No path from the maintainer's machine goes in code, results or notes.
+- **UMLS files and indexes stay on the maintainer's machine** (D5). Use the M10a indexes: `target/m10a/mantis/umls-2026AB.mantis` and `target/m10a/quickumls-index`.
 - **Never in committed files, logs or error messages** (R12): note or abstract text, matched strings, MIMIC identifiers (`note_id`, `subject_id`, `hadm_id`, ...), or CSV row positions. Per-document times stay under `target/x2/`, which git ignores.
 - **Aggregate numbers only** in committed results: times, ratios, intervals, counts, slopes, and length buckets of at least 10 documents each. No per-document rows from MIMIC, not even without text.
 - **Same machine for every number**, reported with CPU, RAM, OS and versions. The machine stays idle during timed runs.
@@ -32,13 +32,13 @@ This is measurement only. It changes no library code.
 
 | Cell | Documents | Harness | Environment |
 |---|---|---|---|
-| A | MedMentions abstracts (title and abstract, about 250 spaCy tokens) | `tools/accuracy/run.py`, matcher only, over the saved `en_core_web_sm` tokens, engines `quickumls` and `smo` | `smo-compare` (as M7) |
-| B | MIMIC-IV radiology reports (about 250 tokens) | `tools/mimic/run.py`, the X1 medspaCy pipeline | `smo-compare-p6` (as X1) |
+| A | MedMentions abstracts (title and abstract, about 250 spaCy tokens) | `tools/accuracy/run.py`, matcher only, over the saved `en_core_web_sm` tokens, engines `quickumls` and `mantis` | `mantis-compare` (as M7) |
+| B | MIMIC-IV radiology reports (about 250 tokens) | `tools/mimic/run.py`, the X1 medspaCy pipeline | `mantis-compare-p6` (as X1) |
 | C | MIMIC-IV discharge summaries (about 2,600 tokens) | as B | as B |
 
 Both engines run on the same documents in every cell (a paired design).
 
-**Settings in every cell,** as M7 and X1: UMLS 2026AB, every semantic type (`--filter none` in cell A), window 5, minimum length 3, overlap criterion `score`, best match, syntax rules, lowercase index, `keep_uppercase` off, QuickUMLS's stopwords. Speed Metal Oxide uses its defaults for `stop_at_invalid_middle` and `rank_by_similarity` (no `--compat`), as in X1 (decision 3). `PYTHONHASHSEED=0`. Install a release wheel built from one commit in both environments, and record the commit.
+**Settings in every cell,** as M7 and X1: UMLS 2026AB, every semantic type (`--filter none` in cell A), window 5, minimum length 3, overlap criterion `score`, best match, syntax rules, lowercase index, `keep_uppercase` off, QuickUMLS's stopwords. Mantis Extractor uses its defaults for `stop_at_invalid_middle` and `rank_by_similarity` (no `--compat`), as in X1 (decision 3). `PYTHONHASHSEED=0`. Install a release wheel built from one commit in both environments, and record the commit.
 
 **Timing:** one process per (cell, engine, threshold), with an untimed warm-up, the one worker pinned to logical CPU 2 (a P-core), as the X1 probe was. In cell A the timed quantity is the match time that `run.py` records per document. In cells B and C it is the component time per note (`comp_ns`). Totals use the same quantity for both engines.
 
@@ -62,7 +62,7 @@ Each comes with offline tests on synthetic data (made-up text, `C9000001`-range 
 
 ### 2. Pilot: choose the sample sizes (no new runs)
 
-The quantity reported per threshold is the **speedup**: Σ QuickUMLS time / Σ Speed Metal Oxide time over the same documents.
+The quantity reported per threshold is the **speedup**: Σ QuickUMLS time / Σ Mantis Extractor time over the same documents.
 
 - For each cell, take the saved paired times. Cell A uses M7 at 0.7 and at 0.9. Cells B and C use the X1 probe at 0.9, the only threshold X1 ran.
 - For n = 50, 100, 150, 200, 300, 400, 600 and 800 (and up to 1,000 for B and C), draw 2,000 random subsets of n documents without replacement (seed 20261212). Compute the speedup of each subset.
@@ -145,7 +145,7 @@ Write `docs/notes/X2-threshold-speed.md` with these sections: **Summary** (does 
 
 Proposed when the task was written, for the maintainer to confirm before assigning:
 
-3. **Speed Metal Oxide's default options**, not `--compat`, in every cell: that is what users get, and what X1 measured. Mention counts must still agree within 1% (step 3).
+3. **Mantis Extractor's default options**, not `--compat`, in every cell: that is what users get, and what X1 measured. Mention counts must still agree within 1% (step 3).
 4. **Committed results are aggregates only**, with the X1 rules for MIMIC; length is reported in buckets of at least 10 documents.
 
 ## Citations

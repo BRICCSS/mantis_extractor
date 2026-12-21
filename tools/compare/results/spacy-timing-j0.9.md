@@ -2,11 +2,11 @@
 
 The M6 runs in [spacy-timing.md](spacy-timing.md), repeated at Jaccard **0.9**, the default since M10b. Nothing else changed: the same synthetic vocabularies (10,000 and 100,000 terms, made-up `C9` IDs), the same 200 synthetic notes after 20 warm-up notes, the same indexes under `target/time-m6`, and the same settings (window 5, minimum length 3, score overlap criteria, best match, syntax rules, every category, ents mode, QuickUMLS's stopwords). Both components ran at 0.9.
 
-Produced by [time_spacy.py](../time_spacy.py) `--threshold 0.9` on 2026-12-13, Speed Metal Oxide built from the M10b Part B change on top of `44074be` (release wheel). Machine: Intel Core i9-12900K, 128 GB RAM, Windows 11 Pro. Aggregate numbers only.
+Produced by [time_spacy.py](../time_spacy.py) `--threshold 0.9` on 2026-12-13, Mantis Extractor built from the M10b Part B change on top of `44074be` (release wheel). Machine: Intel Core i9-12900K, 128 GB RAM, Windows 11 Pro. Aggregate numbers only.
 
 **Compare ratios with M6, not times.** The code has changed since M6 (`7368432`), including the retrieval tuning after M8b. PyRuSH, which doesn't depend on the threshold, took 115 ms per note here against 151–160 ms in M6.
 
-## P7: `en_core_web_sm` (spaCy 3.8.7, `smo-compare` environment)
+## P7: `en_core_web_sm` (spaCy 3.8.7, `mantis-compare` environment)
 
 | Terms | Threshold | Rest of pipeline | medspaCy component | This component | Component speedup | medspaCy share p | Pipeline speedup |
 |---:|---|---:|---:|---:|---:|---:|---:|
@@ -17,7 +17,7 @@ Produced by [time_spacy.py](../time_spacy.py) `--threshold 0.9` on 2026-12-13, S
 
 Times are per note. Entities at 0.9: 43,287 (medspaCy) and 43,335 (this component) at 10,000 terms; 45,837 and 45,927 at 100,000. This component finds slightly more, as D12 item 4 predicts: QuickUMLS's SimString drops candidates exactly at 0.9.
 
-## P6: blank pipeline with PyRuSH and context (Python 3.12, spaCy 3.8.18, `smo-compare-p6` environment)
+## P6: blank pipeline with PyRuSH and context (Python 3.12, spaCy 3.8.18, `mantis-compare-p6` environment)
 
 | Terms | Threshold | PyRuSH | Context | medspaCy component | This component | Component speedup | medspaCy share p | Pipeline speedup |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|

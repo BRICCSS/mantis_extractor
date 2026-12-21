@@ -18,7 +18,7 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use serde_json::{Value, json};
-use speed_metal_oxide::{BuildOptions, ConceptStore, Measure, load_rrf_files};
+use mantis_extractor::{BuildOptions, ConceptStore, Measure, load_rrf_files};
 
 use crate::formats::Format;
 use crate::model::Model;
@@ -195,7 +195,7 @@ fn cmd_query(args: &Args) -> Result<Value, String> {
     let after_open = memory_json();
     let meta = with_view!(&opened, v => model::IndexView::meta(v)).map_err(|e| e.to_string())?;
     if meta.format_version != model::FORMAT_VERSION
-        || meta.library_version != speed_metal_oxide::VERSION
+        || meta.library_version != mantis_extractor::VERSION
     {
         return Err("index metadata does not match this build".into());
     }
@@ -264,7 +264,7 @@ fn sorted_terms<V: model::IndexView>(
 /// Compare every format's retrieval with the core's in-memory `InvertedIndex`. The oracle's
 /// answers are cached in the run folder; both stages run on all cores (nothing is timed here).
 fn cmd_verify(args: &Args) -> Result<Value, String> {
-    use speed_metal_oxide::{CandidateRetriever, InvertedIndex};
+    use mantis_extractor::{CandidateRetriever, InvertedIndex};
     let queries = read_queries(&args.path("--queries")?)?;
     let dir = args.path("--dir")?;
     let checks = verify_checks(&queries);

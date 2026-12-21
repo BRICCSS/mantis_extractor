@@ -13,7 +13,7 @@
   - the core's `rrf.rs`, `store.rs`, `normalize.rs`, `geonames.rs` and `lib.rs`;
   - `crates/core/tests/index_file.rs` (`GOLDEN_BODY_CRC`) and `crates/core/tests/geonames.rs`;
   - `crates/cli/src/main.rs` and `config.rs`, and `crates/cli/tests/`;
-  - `crates/python/src/lib.rs`, `python/speed_metal_oxide/_core.pyi` and `__init__.py`.
+  - `crates/python/src/lib.rs`, `python/mantis_extractor/_core.pyi` and `__init__.py`.
 
 ## Goal
 
@@ -127,7 +127,7 @@ Each step leaves all nine AGENTS.md commands passing. Do them in order.
     - `Matcher.from_mapping(mapping, *, lowercase=False, normalize_unicode=False)`;
     - `build_index_from_mapping(mapping, output, *, lowercase=False, normalize_unicode=False, source_name=None)`. It checks `source_name` and parses the mapping before reading any data file.
 
-    Export `build_index_from_mapping` from `speed_metal_oxide/__init__.py`. Write stubs and docstrings in `_core.pyi`; stubtest must pass. Run `uv sync` after the Rust changes.
+    Export `build_index_from_mapping` from `mantis_extractor/__init__.py`. Write stubs and docstrings in `_core.pyi`; stubtest must pass. Run `uv sync` after the Rust changes.
 
 ### Step 5: the GeoNames worked example and docs
 
@@ -203,7 +203,7 @@ Every behavior gets a test. For each one, say in a comment which section of the 
 On the maintainer's machine, reusing M10a's UMLS build as the "before" result, so the old loader isn't built again. Reported in the notes.
 
 - **Settings, the same as M10a's** (M10a decision 5):
-  - UMLS 2026AB from `SMO_UMLS_DIR`;
+  - UMLS 2026AB from `MANTIS_EXTRACTOR_UMLS_DIR`;
   - every English row (`LAT = ENG`), with no SAB, TTY or SUPPRESS filter, and every semantic type;
   - lowercase on, Unicode normalization off;
   - the same entry point (CLI `build` or Python `build_index`) and release build that M10a used.

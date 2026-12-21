@@ -1,20 +1,20 @@
-# Speed Metal Oxide
+# Mantis Extractor
 
-[![CI](https://github.com/burgersmoke/speed_metal_oxide/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/burgersmoke/speed_metal_oxide/actions/workflows/ci.yml)
-[![Wheel smoke test](https://github.com/burgersmoke/speed_metal_oxide/actions/workflows/wheel.yml/badge.svg?branch=main)](https://github.com/burgersmoke/speed_metal_oxide/actions/workflows/wheel.yml)
-[![Release wheels](https://github.com/burgersmoke/speed_metal_oxide/actions/workflows/release.yml/badge.svg?event=push)](https://github.com/burgersmoke/speed_metal_oxide/actions/workflows/release.yml)
+[![CI](https://github.com/BRICCSS/mantis_extractor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BRICCSS/mantis_extractor/actions/workflows/ci.yml)
+[![Wheel smoke test](https://github.com/BRICCSS/mantis_extractor/actions/workflows/wheel.yml/badge.svg?branch=main)](https://github.com/BRICCSS/mantis_extractor/actions/workflows/wheel.yml)
+[![Release wheels](https://github.com/BRICCSS/mantis_extractor/actions/workflows/release.yml/badge.svg?event=push)](https://github.com/BRICCSS/mantis_extractor/actions/workflows/release.yml)
 
 Fast concept extraction from text: finding mentions of terms from a vocabulary, such as the UMLS, in unstructured text, including approximate matches where the wording differs from the vocabulary.
 
 This extraction engine is extremely fast with a backend of pure-Rust.  Extraction accuracy matches QuickUMLS, but is [22x to 66x faster](tools/threshold-speed/results/m11/summary.md) across a variety of corpora.  For example, this package can process all 2.65 million notes from MIMIC-IV on a single desktop in 26 minutes instead of an estimated 15 hours.  Building indexes for concepts is also about 10x faster, using about three quarters of the size on disk.  This index is memory-mapped in milliseconds allowing scaling safely across threads and processes without requiring in-memory copies per worker like QuickUMLS.  It's fast like speed metal, and generally more memory safe.
 
-Speed Metal Oxide is a new implementation written in Rust and Python from scratch and experience. It is largely inspired by QuickUMLS and SimString, and by years of experience using libraries like these for research and operations at the University of Utah and the U.S. Department of Veterans Affairs.
+Mantis Extractor is a new implementation written in Rust and Python from scratch and experience. It is largely inspired by QuickUMLS and SimString, and by years of experience using libraries like these for research and operations at the University of Utah and the U.S. Department of Veterans Affairs.
 
 The project is in early development. It is written with help from coding agents, working from the requirements and plans in [docs/](docs/). The maintainer reviews and commits every change.
 
 ## Installing before the PyPI release
 
-Speed Metal Oxide isn't on PyPI yet. Each [GitHub release](https://github.com/BRICCSS/speed_metal_oxide/releases) has prebuilt wheels for Python 3.11 and later, so installing needs no compiler, no Rust and no admin rights. Python itself can be a per-user install: the python.org installer with "Install for me only", or `uv python install 3.12`.
+Mantis Extractor isn't on PyPI yet. Each [GitHub release](https://github.com/BRICCSS/mantis_extractor/releases) has prebuilt wheels for Python 3.11 and later, so installing needs no compiler, no Rust and no admin rights. Python itself can be a per-user install: the python.org installer with "Install for me only", or `uv python install 3.12`.
 
 Pick the wheel for your platform from the release's files:
 
@@ -27,18 +27,18 @@ Pick the wheel for your platform from the release's files:
 
 While the repository is private, pip can't sign in to GitHub, even on a machine where you are signed in to GitHub in a browser, so download the wheel first and then install the file:
 
-1. In a browser, sign in to GitHub and open the [releases page](https://github.com/BRICCSS/speed_metal_oxide/releases).
+1. In a browser, sign in to GitHub and open the [releases page](https://github.com/BRICCSS/mantis_extractor/releases).
 2. Under the release you want, expand **Assets** and click the wheel for your platform. It downloads to your Downloads folder.
 3. Install the downloaded file into a virtual environment, giving pip its full path:
 
 ```
 python -m venv .venv
 .venv\Scripts\activate          # macOS and Linux: source .venv/bin/activate
-pip install "%USERPROFILE%\Downloads\speed_metal_oxide-<version>-cp311-abi3-win_amd64.whl"
-pip install "%USERPROFILE%\Downloads\speed_metal_oxide-<version>-cp311-abi3-win_amd64.whl[spacy]"   # with the spaCy component
+pip install "%USERPROFILE%\Downloads\mantis_extractor-<version>-cp311-abi3-win_amd64.whl"
+pip install "%USERPROFILE%\Downloads\mantis_extractor-<version>-cp311-abi3-win_amd64.whl[spacy]"   # with the spaCy component
 ```
 
-On macOS and Linux the path is `~/Downloads/<wheel file name>`. In PowerShell, write `$env:USERPROFILE` in place of `%USERPROFILE%`. With the GitHub CLI installed, `gh release download <tag> -R BRICCSS/speed_metal_oxide -p "*win_amd64.whl"` downloads the wheel in place of steps 1 and 2.
+On macOS and Linux the path is `~/Downloads/<wheel file name>`. In PowerShell, write `$env:USERPROFILE` in place of `%USERPROFILE%`. With the GitHub CLI installed, `gh release download <tag> -R BRICCSS/mantis_extractor -p "*win_amd64.whl"` downloads the wheel in place of steps 1 and 2.
 
 Once the repository is public, `pip install <URL of the wheel>` works in one step; the release notes list each URL. The release's `.tar.gz` is the source distribution: building it needs a Rust toolchain (and the MSVC Build Tools on Windows), so use a wheel.
 
@@ -49,7 +49,7 @@ Build a two-term vocabulary in memory and match it against a sentence:
 ```python
 from pathlib import Path
 
-from speed_metal_oxide import Matcher
+from mantis_extractor import Matcher
 
 # A tiny vocabulary: one CSV of terms, and a mapping file that says what its columns mean.
 Path("terms.csv").write_text("id,term\nC9000001,heart attack\nC9000002,high blood pressure\n")
@@ -84,7 +84,7 @@ from pathlib import Path
 
 import spacy
 
-from speed_metal_oxide import build_index_from_mapping
+from mantis_extractor import build_index_from_mapping
 
 # The same tiny vocabulary, saved as an index file that the spaCy component opens.
 Path("terms.csv").write_text("id,term\nC9000001,heart attack\nC9000002,high blood pressure\n")
@@ -97,12 +97,12 @@ quoting = false
 id = "id"
 terms = [{ column = "term" }]
 """)
-build_index_from_mapping("terms.toml", "terms.smo", lowercase=True)
+build_index_from_mapping("terms.toml", "terms.mantis", lowercase=True)
 
 nlp = spacy.blank("en")
 nlp.add_pipe(
-    "speed_metal_oxide",
-    config={"sources": {"terms": {"index": "terms.smo"}}, "result_type": "ents"},
+    "mantis_extractor",
+    config={"sources": {"terms": {"index": "terms.mantis"}}, "result_type": "ents"},
 )
 doc = nlp("Patient had a Heart Attack and high blood pressure.")
 for ent in doc.ents:
@@ -139,15 +139,15 @@ Exact-match F1 (span and concept both correct) on the MedMentions st21pv test sp
 | System | Tokens | Additional modeling | Trained on MedMentions | UMLS | F1 | Speed vs QuickUMLS |
 |---|---|---|---|---|---:|---:|
 | QuickUMLS (our benchmark) | spaCy | none | no | 2026AB | 27.8 | 1× |
-| Speed Metal Oxide (our benchmark) | spaCy, same as QuickUMLS | none | no | 2026AB | 27.8 | 17.4× |
-| Speed Metal Oxide (our benchmark) | built-in Rust tokenizer | none | no | 2026AB | 23.0 | 13.8× |
+| Mantis Extractor (our benchmark) | spaCy, same as QuickUMLS | none | no | 2026AB | 27.8 | 17.4× |
+| Mantis Extractor (our benchmark) | built-in Rust tokenizer | none | no | 2026AB | 23.0 | 13.8× |
 | QuickUMLS (published) | spaCy (inside QuickUMLS) | none | no | 2017AA | 21.30 | |
 | TaggerOne (MedMentions paper) | not stated | semi-Markov model | yes | 2017AA | 45.3 | |
 | Best published trained model | CoreNLP | BioBERT linker | yes | 2017AA | 57.0 | |
 
 Our rows: Jaccard 1.0, every English source in the index.
 
-- **Same tokens, same accuracy.** Given spaCy's tokens, the two engines are within 0.1 F1 at every threshold, index and annotation set we tried, and Speed Metal Oxide is 17 to 43 times faster. The gain is largest at low thresholds; at the default of 0.9 it is 21 to 24 times. Its built-in tokenizer makes more predictions at similar recall, so its F1 is 2.5 to 4.8 points lower.
+- **Same tokens, same accuracy.** Given spaCy's tokens, the two engines are within 0.1 F1 at every threshold, index and annotation set we tried, and Mantis Extractor is 17 to 43 times faster. The gain is largest at low thresholds; at the default of 0.9 it is 21 to 24 times. Its built-in tokenizer makes more predictions at similar recall, so its F1 is 2.5 to 4.8 points lower.
 - **Not directly comparable with published rows.** We deliberately use a current UMLS release, with the gold concepts mapped forward from 2017AA, and our own settings.
 
 - Results and how to reproduce them: [medmentions-umls-2026AB.md](tools/accuracy/results/medmentions-umls-2026AB.md)
@@ -155,13 +155,13 @@ Our rows: Jaccard 1.0, every English source in the index.
 
 ## Speed on MIMIC-IV clinical notes
 
-In a `medspacy.load()` pipeline matching every English UMLS 2026AB concept at Jaccard 0.9, Speed Metal Oxide processed **all 2,653,149 notes of MIMIC-IV-Note 2.2** (discharge summaries and radiology reports) **in 25.6 minutes** on one 16-core desktop. That is 1,730 notes per second, with no errors and the same output at every worker count.
+In a `medspacy.load()` pipeline matching every English UMLS 2026AB concept at Jaccard 0.9, Mantis Extractor processed **all 2,653,149 notes of MIMIC-IV-Note 2.2** (discharge summaries and radiology reports) **in 25.6 minutes** on one 16-core desktop. That is 1,730 notes per second, with no errors and the same output at every worker count.
 
 | System | Notes | Worker processes | Wall time | Speed vs QuickUMLS |
 |---|---:|---:|---:|---:|
 | QuickUMLS (our benchmark) | 2,000 (sample) | 24 | 128 s | 1× |
-| Speed Metal Oxide (our benchmark) | 2,000 (sample) | 24 | 8.7 s | 14.7× |
-| Speed Metal Oxide (our benchmark) | 2,653,149 (all) | 24 | 25.6 min | |
+| Mantis Extractor (our benchmark) | 2,000 (sample) | 24 | 8.7 s | 14.7× |
+| Mantis Extractor (our benchmark) | 2,653,149 (all) | 24 | 25.6 min | |
 | QuickUMLS (projected from the sample) | 2,653,149 (all) | 24 | estimated about 15 hours, not run | |
 
 Both engines ran in the same pipeline with the same settings and found nearly the same mentions (totals within 0.15%). The sample is 1,000 notes of each type. On one core, QuickUMLS was 27.5× slower on it. With 24 workers the gap looks smaller, because starting the workers takes more than half of our 8.7 seconds.
@@ -172,11 +172,11 @@ Both engines ran in the same pipeline with the same settings and found nearly th
 
 ## Index file format
 
-Indexes are saved as files (milestone M4, `build_index` in Python, `speed-metal-oxide build` in the CLI). They use our own simple layout and are read through memory mapping with the [`memmap2`](https://crates.io/crates/memmap2) crate, so several processes share one index without each loading a private copy. A rebuild writes a new data file and swaps a small pointer file; running processes pick it up with `reload`. The layout is described in [docs/notes/M4-index-format.md](docs/notes/M4-index-format.md).
+Indexes are saved as files (milestone M4, `build_index` in Python, `mantis-extractor build` in the CLI). They use our own simple layout and are read through memory mapping with the [`memmap2`](https://crates.io/crates/memmap2) crate, so several processes share one index without each loading a private copy. A rebuild writes a new data file and swaps a small pointer file; running processes pick it up with `reload`. The layout is described in [docs/notes/M4-index-format.md](docs/notes/M4-index-format.md).
 
 By default an index also holds data that speeds up matching at high thresholds. Leave it out with `prefix_filter=False` (Python) or `--no-prefix-filter` (CLI) for a smaller file with the same matches. [What it costs and saves](docs/guides/index-lifecycle.md#choose-between-speed-and-size)
 
-Index files are designed to be portable: one built on Windows, Linux or macOS can be [used on the others](docs/guides/migrating-from-medspacy-quickumls.md#use-one-index-on-windows-linux-and-macos) with the same Speed Metal Oxide version.
+Index files are designed to be portable: one built on Windows, Linux or macOS can be [used on the others](docs/guides/migrating-from-medspacy-quickumls.md#use-one-index-on-windows-linux-and-macos) with the same Mantis Extractor version.
 
 The widely used `memmap2` crate was selected with a layout controlled by this repo because the combination kept private memory low, matched in-memory query speed in testing, and allows decisions of when a format change requires a rebuild. [Full decision and benchmark evidence](docs/decisions.md#d4-index-file-format-and-rust-crates)
 
@@ -198,7 +198,7 @@ Setup and checks, from the repo root:
 
 ```
 uv sync                # creates .venv and builds the Rust extension into it
-cargo test --workspace --exclude speed-metal-oxide-python
+cargo test --workspace --exclude mantis-extractor-python
 uv run pytest
 ```
 

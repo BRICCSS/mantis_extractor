@@ -13,7 +13,7 @@ fn fixture() -> PathBuf {
 }
 
 fn cli() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_speed-metal-oxide"))
+    Command::new(env!("CARGO_BIN_EXE_mantis-extractor"))
 }
 
 fn stdout(output: Output) -> String {
@@ -171,7 +171,7 @@ fn build_then_match_index_equals_match_mapping_and_config() {
         ),
     ];
     for (i, (build_flags, match_flags, keys)) in cases.iter().enumerate() {
-        let pointer = setup.root.join(format!("geo{i}.smo"));
+        let pointer = setup.root.join(format!("geo{i}.mantis"));
         let mut flags = build_flags.to_vec();
         flags.extend(["--source-name", "places"]);
         let info: Value =
@@ -256,7 +256,7 @@ fn matches_report_ids_and_categories_from_the_mapping() {
 fn input_flags_conflict() {
     // Task steps 11–12: exactly one vocabulary input; --language conflicts with --mapping.
     let setup = setup();
-    let pointer = setup.root.join("geo.smo");
+    let pointer = setup.root.join("geo.mantis");
     for extra in [
         &["--mrconso", "MRCONSO.RRF"][..],
         &["--mrsty", "MRSTY.RRF"],
@@ -278,7 +278,7 @@ fn input_flags_conflict() {
             "{extra:?}: {message}"
         );
     }
-    for other in [&["--index", "x.smo"][..], &["--config", "x.toml"]] {
+    for other in [&["--index", "x.mantis"][..], &["--config", "x.toml"]] {
         let message = stderr(match_with(
             &setup,
             &["--mapping", setup.mapping.to_str().unwrap()],
@@ -317,7 +317,7 @@ fn build_errors_name_the_file_and_line_only() {
     let mut text = fs::read_to_string(fixture()).unwrap();
     text.push_str(&format!("9000099\t{SECRET}\n"));
     fs::write(&setup.data, text).unwrap();
-    let pointer = setup.root.join("geo.smo");
+    let pointer = setup.root.join("geo.mantis");
     let message = stderr(build(&setup.mapping, &pointer, &[]));
     assert!(
         message.contains("cities500.txt") && message.contains("line 15"),
@@ -377,7 +377,7 @@ fn bad_mapping_config_keys_name_the_file_and_key() {
     let setup = setup();
     let mapping = "[[source]]\nname = \"p\"\ntype = \"mapping\"\nmapping = \"geonames.toml\"\n";
     let rrf = "[[source]]\nname = \"a\"\ntype = \"rrf\"\nmrconso = \"x.RRF\"\nmrsty = \"y.RRF\"\n";
-    let index = "[[source]]\ntype = \"index\"\npath = \"x.smo\"\n";
+    let index = "[[source]]\ntype = \"index\"\npath = \"x.mantis\"\n";
     let mut cases: Vec<(String, Vec<&str>)> = Vec::new();
     for key in [
         "mrconso = \"x.RRF\"",

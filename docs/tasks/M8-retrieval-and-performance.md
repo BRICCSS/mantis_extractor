@@ -28,7 +28,7 @@ Add a Faerie-style retriever, prove it returns exactly what CPMerge returns, ben
 - The benchmark winner becomes the default. The other stays only if it wins clearly on a stated workload, as a documented option; otherwise it is removed in a later task (D13). **This task recommends; the maintainer decides.** Don't remove either retriever here.
 - Results are defined by the reference's per-span semantics, not by the algorithm. M1, M2, M3, M4 and M8a tests and the M3 comparison results must be unchanged. Overlap score stays as in D3; deviations stay as in D12.
 - The M4 index format is fixed (D4). Version, layout and section contents don't change.
-- **Assumption for R7 (open in requirements.md):** the long-running and large-vocabulary tests run locally on the maintainer's machine, not in CI. Real UMLS comes through a local path given by the `SMO_UMLS_DIR` environment variable or a command-line flag, never committed. Only aggregate numbers are committed. If the work shows this is not workable, say so under Questions.
+- **Assumption for R7 (open in requirements.md):** the long-running and large-vocabulary tests run locally on the maintainer's machine, not in CI. Real UMLS comes through a local path given by the `MANTIS_EXTRACTOR_UMLS_DIR` environment variable or a command-line flag, never committed. Only aggregate numbers are committed. If the work shows this is not workable, say so under Questions.
 
 ## Steps
 
@@ -56,13 +56,13 @@ Add a Faerie-style retriever, prove it returns exactly what CPMerge returns, ben
    - Include a cold-cache run (first open plus first query on the 1M index after the file leaves the page cache), as M4 suggested. If you can't drop the cache reliably on the machine, describe what you measured instead.
    - Report where each algorithm wins and loses, and the workload that explains it.
    - A README that reproduces every table.
-5. **QuickUMLS comparison (R5.1).** Using the M3 environment in `tools/compare` (`environment.yml`), time QuickUMLS and Speed Metal Oxide (Python API, default retriever) on the same vocabulary, text, measure and threshold. Use real UMLS English through `SMO_UMLS_DIR` if available, otherwise the largest synthetic vocabulary QuickUMLS can build in reasonable time. Fill in the "What happened" section of [notes/performance-predictions.md](../notes/performance-predictions.md) for P1–P5 only, without changing the predictions. P6–P9 need M6.
+5. **QuickUMLS comparison (R5.1).** Using the M3 environment in `tools/compare` (`environment.yml`), time QuickUMLS and Mantis Extractor (Python API, default retriever) on the same vocabulary, text, measure and threshold. Use real UMLS English through `MANTIS_EXTRACTOR_UMLS_DIR` if available, otherwise the largest synthetic vocabulary QuickUMLS can build in reasonable time. Fill in the "What happened" section of [notes/performance-predictions.md](../notes/performance-predictions.md) for P1–P5 only, without changing the predictions. P6–P9 need M6.
 6. **Parallel and long-running tests (R7.1, R2.7).**
    - Many threads in one process sharing one `Matcher`, and several processes sharing one index file, matching at once. Results equal single-thread results. Report throughput scaling at 1, 2, 4, 8 threads and processes (or the machine's core count).
    - Python: a test that threads calling `match` overlap in time (the GIL is released), and a scaling measurement.
    - Include `reload()` while other threads match: in-flight matches finish on the old index, later ones use the new one, nothing fails.
    - Mark these so they don't run on every push (`#[ignore]` in Rust, a pytest marker skipped by default), and document how to run them in the tool README.
-7. **Large builds (R7.2, R7.3).** For the full local UMLS English vocabulary: build time, peak memory and index size; open time (validated and trusted), resident and private memory per process, and matching speed on a MedMentions sample. Aggregate numbers only. If `SMO_UMLS_DIR` isn't set on the machine, use a synthetic 10M-term vocabulary and say so.
+7. **Large builds (R7.2, R7.3).** For the full local UMLS English vocabulary: build time, peak memory and index size; open time (validated and trusted), resident and private memory per process, and matching speed on a MedMentions sample. Aggregate numbers only. If `MANTIS_EXTRACTOR_UMLS_DIR` isn't set on the machine, use a synthetic 10M-term vocabulary and say so.
 
 Then stop. Don't start M9.
 

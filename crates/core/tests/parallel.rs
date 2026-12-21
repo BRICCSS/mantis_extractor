@@ -1,5 +1,5 @@
 //! Long-running parallel tests (R7.1, R2.7). Ignored by default; run with
-//! `cargo test -p speed-metal-oxide --release --test parallel -- --ignored --nocapture`.
+//! `cargo test -p mantis-extractor --release --test parallel -- --ignored --nocapture`.
 //! See tools/retrieval-eval/README.md for the scaling measurements.
 
 use std::collections::BTreeMap;
@@ -10,7 +10,7 @@ use std::sync::{Arc, Barrier};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use speed_metal_oxide::{
+use mantis_extractor::{
     BuildOptions, ConceptStore, ConceptStoreBuilder, MatchGroup, MatchOptions, Matcher, Measure,
     build_index,
 };
@@ -112,7 +112,7 @@ fn match_all(matcher: &Matcher, texts: &[String]) -> Vec<Vec<MatchGroup>> {
 
 fn built(dir: &Path, seed: u64, terms: usize) -> (PathBuf, Vec<String>) {
     let (store, texts) = vocabulary(seed, terms, "C9");
-    let pointer = dir.join("shared.smo");
+    let pointer = dir.join("shared.mantis");
     build_index(&store, &pointer, None).unwrap();
     (pointer, texts)
 }
@@ -171,16 +171,17 @@ fn threads_share_one_matcher() {
 #[ignore = "child process of processes_share_one_index_file"]
 fn child_matches_shared_index() {
     let (Ok(pointer), Ok(out)) = (
-        std::env::var("SMO_PARALLEL_POINTER"),
-        std::env::var("SMO_PARALLEL_OUT"),
+        std::env::var("MANTIS_EXTRACTOR_PARALLEL_POINTER"),
+        std::env::var("MANTIS_EXTRACTOR_PARALLEL_OUT"),
     ) else {
         return;
     };
-    let texts: Vec<String> = std::fs::read_to_string(std::env::var("SMO_PARALLEL_TEXTS").unwrap())
-        .unwrap()
-        .lines()
-        .map(str::to_owned)
-        .collect();
+    let texts: Vec<String> =
+        std::fs::read_to_string(std::env::var("MANTIS_EXTRACTOR_PARALLEL_TEXTS").unwrap())
+            .unwrap()
+            .lines()
+            .map(str::to_owned)
+            .collect();
     let matcher = Matcher::open(&pointer, false).unwrap();
     let mut results = String::new();
     for _ in 0..3 {
@@ -214,9 +215,9 @@ fn processes_share_one_index_file() {
                     "--test-threads",
                     "1",
                 ])
-                .env("SMO_PARALLEL_POINTER", &pointer)
-                .env("SMO_PARALLEL_TEXTS", &texts_file)
-                .env("SMO_PARALLEL_OUT", &out)
+                .env("MANTIS_EXTRACTOR_PARALLEL_POINTER", &pointer)
+                .env("MANTIS_EXTRACTOR_PARALLEL_TEXTS", &texts_file)
+                .env("MANTIS_EXTRACTOR_PARALLEL_OUT", &out)
                 .spawn()
                 .unwrap();
             (child, out)
@@ -240,7 +241,7 @@ fn reload_while_matching() {
     // R7.1, R2.10: in-flight matches finish on the old index, later ones use the new one, and
     // nothing fails while the pointer is swapped.
     let dir = tempdir().unwrap();
-    let pointer = dir.path().join("reload.smo");
+    let pointer = dir.path().join("reload.mantis");
     let (old_store, texts) = vocabulary(3, 20_000, "C91");
     build_index(&old_store, &pointer, None).unwrap();
     let probe = texts[0].clone();

@@ -21,12 +21,12 @@
   },
   "mimic_iv_note_version": "2.2",
   "quickumls_index_bytes": 4864918674,
-  "smo_index": {
-   "umls-2026AB.smo": {
+  "mantis_index": {
+   "umls-2026AB.mantis": {
     "bytes": 108,
     "sha256": "1167b87e4fafc0817a800f3bf02013932fc89261623af3f6a5c0e32d9ce0b1fa"
    },
-   "umls-2026AB.smo.18efc3bb09c57818.smod": {
+   "umls-2026AB.mantis.18efc3bb09c57818.mantisdata": {
     "bytes": 2085026844,
     "sha256": "3e81b04fb03e908037aace77a3e3d01b715be28eddd49e6aa35c4d5d2f1817ca"
    }
@@ -38,8 +38,8 @@
    "pysimstring": "1.3.0",
    "python": "3.12.16",
    "spacy": "3.8.18",
-   "speed-metal-oxide": "0.0.1",
-   "speed_metal_oxide.version()": "0.0.1"
+   "mantis-extractor": "0.0.1",
+   "mantis_extractor.version()": "0.0.1"
   }
  },
  "inputs": {
@@ -92,14 +92,14 @@
    }
   }
  },
- "smo": {
+ "mantis": {
   "full": {
    "complete": true,
    "config": {
     "affinity": null,
     "base": "medspacy",
-    "engine": "smo",
-    "index": "umls-2026AB.smo",
+    "engine": "mantis",
+    "index": "umls-2026AB.mantis",
     "shard_rows": 25000,
     "stopword_count": 180,
     "threshold": 0.9
@@ -522,8 +522,8 @@
    "config": {
     "affinity": 4,
     "base": "medspacy",
-    "engine": "smo",
-    "index": "umls-2026AB.smo",
+    "engine": "mantis",
+    "index": "umls-2026AB.mantis",
     "shard_rows": 1000000000,
     "stopword_count": 180,
     "threshold": 0.9
@@ -1652,7 +1652,7 @@
     "medspacy_pyrush",
     "medspacy_target_matcher",
     "medspacy_context",
-    "speed_metal_oxide"
+    "mantis_extractor"
    ],
    "discharge": {
     "identical": 200,
@@ -1665,7 +1665,7 @@
     "notes": 200
    },
    "reduced_pipes": [
-    "speed_metal_oxide"
+    "mantis_extractor"
    ]
   }
  },

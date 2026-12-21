@@ -4,7 +4,7 @@ Task: [tasks/M6-spacy-component.md](../tasks/M6-spacy-component.md). Design: [M6
 
 ## Summary
 
-- **Component.** `nlp.add_pipe("speed_metal_oxide", config=...)` runs one `Extractor` over the `Doc`'s spaCy tokens and writes the results to `doc.spans["medspacy_spans"]` (default) or `doc.ents`. spaCy finds it through a `spacy_factories` entry point, without an import. Importing `speed_metal_oxide` doesn't import spaCy.
+- **Component.** `nlp.add_pipe("mantis_extractor", config=...)` runs one `Extractor` over the `Doc`'s spaCy tokens and writes the results to `doc.spans["medspacy_spans"]` (default) or `doc.ents`. spaCy finds it through a `spacy_factories` entry point, without an import. Importing `mantis_extractor` doesn't import spaCy.
 - **Handoff.** The component passes `doc.to_array(...)` (nine columns) to a private `Extractor` method, which reads it with PyO3's buffer protocol and returns token indices with each group. The bindings never import spaCy. Matching through the array takes the same time as `Extractor.match` on the text.
 - **Core.** `Token.is_stop` marks a stopword like an entry in `SpanRules.stopwords`. `IndexInfo` gained `checksum`, for the saved-pipeline identity check.
 - **Span attributes are read-only getters** (Q21, decided during M6). spaCy 3 stores a plain extension value under the attribute name and character offsets only, so spans with the same offsets share values, even in different span groups. In group mode every concept for one piece of text has such a span. Each match's data is stored once on the `Doc`, keyed by offsets, label and source (`span.id_`), and every span reads its own. medspaCy has the collision; this component doesn't.
@@ -20,7 +20,7 @@ One source:
 import spacy
 
 nlp = spacy.load("en_core_web_sm")
-nlp.add_pipe("speed_metal_oxide", config={"sources": {"umls": {"index": "data/umls.smo"}}})
+nlp.add_pipe("mantis_extractor", config={"sources": {"umls": {"index": "data/umls.mantis"}}})
 doc = nlp("Amber spindle near the cinder whorl.")
 for span in doc.spans["medspacy_spans"]:
     print(span.text, span.label_, span._.source, span._.similarity, span._.categories)
@@ -30,15 +30,15 @@ Several sources, with settings per source and component settings:
 
 ```python
 nlp.add_pipe(
-    "speed_metal_oxide",
+    "mantis_extractor",
     config={
         "sources": {
             "findings": {
-                "index": "data/findings.smo",
+                "index": "data/findings.mantis",
                 "threshold": 0.8,
                 "accepted_categories": ["T901", "T902"],
             },
-            "devices": {"index": "data/devices.smo", "window": 4},
+            "devices": {"index": "data/devices.mantis", "window": 4},
         },
         "span_group_name": "concepts_{source}",  # one span group per source
     },
@@ -49,7 +49,7 @@ A ready-made `Extractor` from a registered function (it pickles for `n_process` 
 
 ```python
 from spacy.util import registry
-from speed_metal_oxide import Extractor, Source, Vocabulary
+from mantis_extractor import Extractor, Source, Vocabulary
 
 
 @registry.misc("my_project.make_extractor.v1")
@@ -58,16 +58,16 @@ def make_extractor(index: str) -> Extractor:
 
 
 nlp.add_pipe(
-    "speed_metal_oxide",
-    config={"extractor": {"@misc": "my_project.make_extractor.v1", "index": "data/umls.smo"}},
+    "mantis_extractor",
+    config={"extractor": {"@misc": "my_project.make_extractor.v1", "index": "data/umls.mantis"}},
 )
 ```
 
 The saved `config.cfg` (paths shortened; `${paths.…}` variables work as usual):
 
 ```ini
-[components.speed_metal_oxide]
-factory = "speed_metal_oxide"
+[components.mantis_extractor]
+factory = "mantis_extractor"
 extractor = null
 result_type = "group"
 span_group_name = "medspacy_spans"
@@ -79,13 +79,13 @@ stopwords = []
 stop_at_invalid_middle = true
 overwrite_ents = false
 
-[components.speed_metal_oxide.sources.findings]
-index = "data/findings.smo"
+[components.mantis_extractor.sources.findings]
+index = "data/findings.mantis"
 threshold = 0.8
 accepted_categories = ["T901", "T902"]
 
-[components.speed_metal_oxide.sources.devices]
-index = "data/devices.smo"
+[components.mantis_extractor.sources.devices]
+index = "data/devices.mantis"
 window = 4
 ```
 
@@ -126,7 +126,7 @@ The lists from proposal §4, updated to what was built. M6.5 writes the migratio
 
 | Change | What to do | Shown by |
 |---|---|---|
-| Factory `"medspacy_quickumls"` is `"speed_metal_oxide"`; settings per vocabulary sit under `sources.<name>` | Rewrite the `add_pipe` call | `tools/compare/compare_spacy.py` (`component_config`) |
+| Factory `"medspacy_quickumls"` is `"mantis_extractor"`; settings per vocabulary sit under `sources.<name>` | Rewrite the `add_pipe` call | `tools/compare/compare_spacy.py` (`component_config`) |
 | `quickumls_fp` is `sources.<name>.index`, a different index format | Build an index once (CLI or `build_index`) | `test_to_disk_round_trip_keeps_source_order` |
 | No bundled sample vocabulary | Always give a source | `test_invalid_configs_name_the_key` |
 | **Default `result_type` is `"group"`** (the maintainer's, burgersmoke's, decision) | Read `doc.spans["medspacy_spans"]`, or set `result_type = "ents"` | `test_group_mode_is_default_and_equals_raw_groups` |
@@ -154,11 +154,11 @@ Additions with no effect on a single-source pipeline: several sources; `_.concep
 
 ## Comparison with medspaCy
 
-[tools/compare/results/spacy-component.md](../../tools/compare/results/spacy-component.md), from [compare_spacy.py](../../tools/compare/compare_spacy.py), in the `smo-compare` environment (spaCy 3.8.7, `en_core_web_sm` 3.8.0, `PYTHONHASHSEED=0`).
+[tools/compare/results/spacy-component.md](../../tools/compare/results/spacy-component.md), from [compare_spacy.py](../../tools/compare/compare_spacy.py), in the `mantis-compare` environment (spaCy 3.8.7, `en_core_web_sm` 3.8.0, `PYTHONHASHSEED=0`).
 
 - 386 configurations (M3's grid plus the two comma probes) × 12 M3 documents = 4,632 document runs, ents mode, identical settings, QuickUMLS's stopwords.
 - `en_core_web_sm` gives exactly M3's saved tokens.
-- medspaCy wrote 5,260 entities and speed_metal_oxide 5,442; 4,706 have the same offsets and label, with score difference 0.
+- medspaCy wrote 5,260 entities and mantis_extractor 5,442; 4,706 have the same offsets and label, with score difference 0.
 - Each component's entities equal the first-entry projection of M3's groups for its engine, in all 4,632 runs. So the component adds nothing to the core's results and medspaCy's adds nothing to QuickUMLS's.
 - 4,110 runs are identical. The 522 that differ all have M3-labeled group differences for the same configuration and document: ordering (340), normalization (150), both (32). Unexplained: 0.
 
@@ -190,7 +190,7 @@ Verdicts are in [performance-predictions.md](performance-predictions.md): P6 hel
   - Extensions: no `umls_matches`, read-only, `semtypes` tuple, defaults for other spans, `DocBin`/`Doc.to_bytes` round trips, `Span.as_doc`.
   - Config: every setting, 12 invalid configurations, relative paths, shared vocabularies, a registry `extractor` and the settings it excludes.
   - Pipelines: `to_disk`/`spacy.load` keeping a source order that isn't alphabetical (in `config.cfg` and after loading), `to_bytes`, identity warning, `pipe` at batch sizes 1, 3 and 1,000, `n_process=2` (runs on Windows), pickling, `reload()`.
-  - Determinism across runs and 4 threads; packaging (entry point without import; `import speed_metal_oxide` doesn't import spaCy); errors and warnings without text; three ported medspaCy tests.
+  - Determinism across runs and 4 threads; packaging (entry point without import; `import mantis_extractor` doesn't import spaCy); errors and warnings without text; three ported medspaCy tests.
 - **CI:** new `spacy-lowest` job installs the floor of the `spacy` extra (read from `pyproject.toml`) and runs the component tests. Run locally with spaCy 3.8.13, thinc 8.3.12 and confection 1.3.2 (the lowest each allows): 55 passed. spaCy 3.8.13 has CPython 3.11 wheels for Linux x86_64, the only platform `wheel.yml` builds. With spaCy 3.8.2, the first 3.8 release that isn't yanked, the source-order test fails: its config files still sort sections by name.
 
 ## Deviations
@@ -218,7 +218,7 @@ From the task file, checked against `git diff`:
 The maintainer (burgersmoke) decided the questions this report first raised:
 
 1. **Source order** (Q22): no `source_order` setting; the spaCy floor is 3.8.13, the first release whose config files keep section order.
-2. **P6 environment:** a second environment file, `tools/compare/environment-p6.yml`, on Python 3.12 so medspaCy runs next to spaCy 3.8. It installed cleanly (`medspacy-simstring` builds from source, as in `smo-compare`), and P6 was rerun there.
+2. **P6 environment:** a second environment file, `tools/compare/environment-p6.yml`, on Python 3.12 so medspaCy runs next to spaCy 3.8. It installed cleanly (`medspacy-simstring` builds from source, as in `mantis-compare`), and P6 was rerun there.
 3. **Docs per Rust call:** 32, a private module constant (`_DOCS_PER_CALL`), not a setting. M10 can revisit it on real notes, which are far less dense in matches.
 4. **`IndexInfo.checksum`:** kept as a public field.
 

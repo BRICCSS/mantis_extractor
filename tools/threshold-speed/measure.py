@@ -1,7 +1,7 @@
 """Task X2 step 3: prepare the work folder, record the setup, and run every measurement.
 
-    uv run python tools/threshold-speed/measure.py prepare --python-a <smo-compare python> \
-        --python-mimic <smo-compare-p6 python>
+    uv run python tools/threshold-speed/measure.py prepare --python-a <mantis-compare python> \
+        --python-mimic <mantis-compare-p6 python>
     uv run python tools/threshold-speed/measure.py run --python-a ... --python-mimic ...
 
 `prepare` copies M7's saved parse into target/x2/medmentions (and medmentions-r2, for the
@@ -17,9 +17,9 @@ an alert goes to stderr and target/x2/alerts.log as soon as a run, or the whole 
 1.5 times its estimate from pilot.json. Runs already complete are skipped, so `run` resumes.
 Run order and times go to target/x2/measure.json; each run's stderr to target/x2/logs.
 
-`--series builds` (task X3) runs QuickUMLS once and Speed Metal Oxide once per `--build
+`--series builds` (task X3) runs QuickUMLS once and Mantis Extractor once per `--build
 NAME=SITE[@FILTER]`, all in one shuffled order with the same repeats. SITE is a folder that holds
-one installed wheel; it goes first on PYTHONPATH. FILTER sets SMO_X3_FILTER, which X3's
+one installed wheel; it goes first on PYTHONPATH. FILTER sets MANTIS_EXTRACTOR_X3_FILTER, which X3's
 experimental build reads. Each engine or build has its own folder under --work, laid out as
 target/x2; `collect.py builds` pairs them. `--deadline` starts no run whose estimate ends later,
 and `--wait-idle` waits for an idle CPU before each run and records the load.
@@ -48,7 +48,7 @@ import common  # noqa: E402
 
 ROOT = common.ROOT
 WORK = ROOT / "target/x2"
-SMO_INDEX = "target/m10a/smo/umls-2026AB.smo"
+MANTIS_INDEX = "target/m10a/mantis/umls-2026AB.mantis"
 QUICKUMLS_INDEX = "target/m10a/quickumls-index"
 AFFINITY = "0x4"  # logical CPU 2, a P-core, as the X1 probe
 TIME_LIMIT = 45 * 60.0
@@ -58,7 +58,7 @@ VERSIONS_SCRIPT = """
 import json, platform
 from importlib import metadata
 found = {"python": platform.python_version()}
-for name in ("speed_metal_oxide", "spacy", "en_core_web_sm", "medspacy", "medspacy_quickumls",
+for name in ("mantis_extractor", "spacy", "en_core_web_sm", "medspacy", "medspacy_quickumls",
              "pysimstring", "nltk"):
     try:
         found[name] = metadata.version(name)
@@ -180,7 +180,10 @@ def prepare(args: argparse.Namespace) -> None:
         env=environment(args.python_a),
     )
     envs = {}
-    for name, python in (("smo-compare", args.python_a), ("smo-compare-p6", args.python_mimic)):
+    for name, python in (
+        ("mantis-compare", args.python_a),
+        ("mantis-compare-p6", args.python_mimic),
+    ):
         found = subprocess.run(
             [str(python), "-c", VERSIONS_SCRIPT],
             capture_output=True,
@@ -189,7 +192,7 @@ def prepare(args: argparse.Namespace) -> None:
             env=environment(python),
         )
         envs[name] = json.loads(found.stdout)
-    wheels = sorted((ROOT / "target/wheels").glob("speed_metal_oxide-*.whl"))
+    wheels = sorted((ROOT / "target/wheels").glob("mantis_extractor-*.whl"))
     setup = {
         "machine": machine(),
         "environments": envs,
@@ -201,7 +204,7 @@ def prepare(args: argparse.Namespace) -> None:
         ],
         "wheel": [{"file": w.name, "sha256": sha256(w)} for w in wheels],
         "indexes": {
-            "smo": index_files(ROOT / SMO_INDEX),
+            "mantis": index_files(ROOT / MANTIS_INDEX),
             "quickumls": index_files(ROOT / QUICKUMLS_INDEX),
         },
         "sizes": sizes,
@@ -216,7 +219,7 @@ def prepare(args: argparse.Namespace) -> None:
             "lowercase_index": True,
             "keep_uppercase": False,
             "stopwords": "QuickUMLS's",
-            "smo_options": "defaults (stop_at_invalid_middle and rank_by_similarity on)",
+            "mantis_options": "defaults (stop_at_invalid_middle and rank_by_similarity on)",
             "pythonhashseed": 0,
             "affinity": AFFINITY,
             "time_limit_seconds": args.time_limit,
@@ -241,7 +244,7 @@ def prepare_builds(args: argparse.Namespace) -> None:
     setup = common.read_json(source / "setup.json")
     # The environments hold no wheel of ours that is used here: every build comes from its folder.
     setup["environments"] = {
-        env: {k: v for k, v in versions.items() if k != "speed_metal_oxide"}
+        env: {k: v for k, v in versions.items() if k != "mantis_extractor"}
         for env, versions in setup["environments"].items()
     }
     setup["commit"] = git("rev-parse", "HEAD")
@@ -255,20 +258,20 @@ def prepare_builds(args: argparse.Namespace) -> None:
         b["name"]: {
             "filter": b["filter"],
             "extension_sha256": [
-                sha256(p) for p in sorted((Path(b["site"]) / "speed_metal_oxide").glob("_core*"))
+                sha256(p) for p in sorted((Path(b["site"]) / "mantis_extractor").glob("_core*"))
                 if p.suffix in (".pyd", ".so")
             ],
         }
         for b in args.build
     }  # fmt: skip
-    setup["indexes"]["smo"] = index_files(ROOT / args.smo_index)
+    setup["indexes"]["mantis"] = index_files(ROOT / args.mantis_index)
     setup["settings"]["time_limit_seconds"] = args.time_limit
     common.write_json(work / "setup.json", setup)
 
 
-COMPAT = "smo-compat"  # Speed Metal Oxide with QuickUMLS's span and entry-order rules
+COMPAT = "mantis-compat"  # Mantis Extractor with QuickUMLS's span and entry-order rules
 COMPAT_FACTOR = 1.2  # estimate: compat runs take about this much longer than the defaults
-FILTER_VARIABLE = "SMO_X3_FILTER"  # read by X3's experimental build only
+FILTER_VARIABLE = "MANTIS_EXTRACTOR_X3_FILTER"  # read by X3's experimental build only
 IDLE_PERCENT = 5.0
 IDLE_WAIT = 120.0  # seconds to wait for an idle CPU before a run starts anyway
 OUT_OF_TIME = 75  # exit code: stopped before a run that would end after --deadline
@@ -285,7 +288,7 @@ def parse_build(text: str) -> dict[str, Any]:
 
 def plan_builds(names: list[str]) -> list[dict[str, Any]]:
     """QuickUMLS and every build in every cell at every threshold, then the repeats; shuffled."""
-    engines = [("quickumls", None), *(("smo", name) for name in names)]
+    engines = [("quickumls", None), *(("mantis", name) for name in names)]
 
     def runs(thresholds: tuple[float, ...], repeat: int) -> list[dict[str, Any]]:
         return [
@@ -348,7 +351,7 @@ def wait_idle() -> float | None:
 
 def plan(series: str = "main") -> list[dict[str, Any]]:
     """main: the 42 runs in shuffled order, then the 18 repeats in shuffled order.
-    compat: Speed Metal Oxide with --compat in every cell at every threshold (21), shuffled."""
+    compat: Mantis Extractor with --compat in every cell at every threshold (21), shuffled."""
     if series == "compat":
         runs = [
             {"cell": c, "engine": COMPAT, "threshold": t, "repeat": 1}
@@ -375,9 +378,9 @@ def plan(series: str = "main") -> list[dict[str, Any]]:
 
 
 def estimate_of(estimates: dict[str, float], item: dict[str, Any]) -> float:
-    """The pilot's estimate for a run; compat runs scale Speed Metal Oxide's."""
+    """The pilot's estimate for a run; compat runs scale Mantis Extractor's."""
     if item["engine"] == COMPAT:
-        return COMPAT_FACTOR * estimates[run_name(item | {"engine": "smo", "repeat": 1})]
+        return COMPAT_FACTOR * estimates[run_name(item | {"engine": "mantis", "repeat": 1})]
     return estimates[run_name(item | {"repeat": 1, "build": None})]
 
 
@@ -402,14 +405,14 @@ def is_complete(work: Path, item: dict[str, Any]) -> bool:
 def command(args: argparse.Namespace, item: dict[str, Any], estimate: float) -> list[str]:
     engine, threshold = item["engine"], str(item["threshold"])
     compat = ["--compat"] if engine == COMPAT else []
-    engine = "smo" if engine == COMPAT else engine
+    engine = "mantis" if engine == COMPAT else engine
     folder = run_work(args.work, item)
     if item["cell"] == "A":
         work = folder / ("medmentions" if item["repeat"] == 1 else f"medmentions-r{item['repeat']}")
         return [
             str(args.python_a), "tools/accuracy/run.py", "run",
             "--engine", engine,
-            "--index", QUICKUMLS_INDEX if engine == "quickumls" else args.smo_index,
+            "--index", QUICKUMLS_INDEX if engine == "quickumls" else args.mantis_index,
             "--label", "all", "--filter", "none", "--work", str(work),
             "--thresholds", threshold, "--count", str(args.sizes["A"]),
             "--budget", str(int(args.time_limit)), "--step-limit", "0", "--affinity", AFFINITY,
@@ -418,7 +421,7 @@ def command(args: argparse.Namespace, item: dict[str, Any], estimate: float) -> 
     index = (
         ["--quickumls-index", QUICKUMLS_INDEX]
         if engine == "quickumls"
-        else ["--smo-index", args.smo_index]
+        else ["--mantis-index", args.mantis_index]
     )
     return [
         str(args.python_mimic), "tools/mimic/run.py", "threshold",
@@ -529,20 +532,20 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("command", choices=("prepare", "run", "plan"))
     parser.add_argument("--work", type=Path, default=WORK)
-    parser.add_argument("--python-a", type=Path, help="smo-compare's python (cell A)")
-    parser.add_argument("--python-mimic", type=Path, help="smo-compare-p6's python (cells B, C)")
+    parser.add_argument("--python-a", type=Path, help="mantis-compare's python (cell A)")
+    parser.add_argument("--python-mimic", type=Path, help="mantis-compare-p6's python (cells B, C)")
     parser.add_argument("--time-limit", type=float, default=TIME_LIMIT, help="seconds per run")
     parser.add_argument(
         "--series", choices=("main", "compat", "builds"), default="main", help="for run and plan"
     )
     parser.add_argument(
         "--build", type=parse_build, action="append", default=[], metavar="NAME=SITE[@FILTER]",
-        help="with --series builds: a Speed Metal Oxide build to run (repeat the option)",
+        help="with --series builds: a Mantis Extractor build to run (repeat the option)",
     )  # fmt: skip
     parser.add_argument(
         "--source", type=Path, default=WORK, help="prepare --series builds: X2's work folder"
     )
-    parser.add_argument("--smo-index", default=SMO_INDEX, help="default: M10a's UMLS index")
+    parser.add_argument("--mantis-index", default=MANTIS_INDEX, help="default: M10a's UMLS index")
     parser.add_argument("--deadline", type=float, help="start no run that would end later (epoch)")
     parser.add_argument("--wait-idle", action="store_true", help="wait for an idle CPU before runs")
     parser.add_argument("--poll", type=float, default=POLL_SECONDS, help="seconds between checks")

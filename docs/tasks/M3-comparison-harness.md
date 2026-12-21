@@ -5,7 +5,7 @@
 
 ## Goal
 
-Measure how close Speed Metal Oxide is to real QuickUMLS (the `medspacy-quickumls` package), and explain every difference (R8.9). This is an analysis tool, not part of the product. Nothing in `tools/` is shipped: it must not end up in wheels, the sdist, or the published crates.
+Measure how close Mantis Extractor is to real QuickUMLS (the `medspacy-quickumls` package), and explain every difference (R8.9). This is an analysis tool, not part of the product. Nothing in `tools/` is shipped: it must not end up in wheels, the sdist, or the published crates.
 
 ## How the comparison is made fair
 

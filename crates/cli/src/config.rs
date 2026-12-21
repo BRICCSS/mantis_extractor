@@ -22,7 +22,7 @@
 //!
 //! [[source]]
 //! type = "index"
-//! path = "umls.smo"
+//! path = "umls.mantis"
 //! validate = false
 //! ```
 //!
@@ -34,11 +34,11 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use serde::Deserialize;
-use speed_metal_oxide::{
+use mantis_extractor::{
     BuildOptions, CrossSource, Extractor, IndexOptions, Mapping, Measure, OverlappingCriteria,
     Source, SourceOptions, SpanRules, Vocabulary, collect_stopwords, load_mapping, load_rrf_files,
 };
+use serde::Deserialize;
 
 use crate::{Result, read_text};
 
@@ -354,7 +354,7 @@ prefix_filter = false
         // M11: prefix_filter is a build setting too, with the core's default.
         assert!(!Arc::ptr_eq(vocabulary(0), vocabulary(3)));
         let filters = [0, 1, 2, 3].map(|i| vocabulary(i).prefix_filter());
-        let default = speed_metal_oxide::DEFAULT_PREFIX_FILTER;
+        let default = mantis_extractor::DEFAULT_PREFIX_FILTER;
         assert_eq!(filters, [default, true, default, false]);
         // The mapping and its data file are inputs, so `--output` can't replace them.
         assert!(loaded.inputs.contains(&dir.path().join("places.toml")));

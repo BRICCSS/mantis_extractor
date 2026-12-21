@@ -39,8 +39,8 @@ from typing import Any, Protocol
 
 from fetch import GEOVIRUS, check, load_manifest, matches
 
-import speed_metal_oxide
-from speed_metal_oxide import Extractor, Source, Vocabulary
+import mantis_extractor
+from mantis_extractor import Extractor, Source, Vocabulary
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -56,7 +56,7 @@ CLI = (
     REPO
     / "target"
     / "release"
-    / ("speed-metal-oxide.exe" if sys.platform == "win32" else "speed-metal-oxide")
+    / ("mantis-extractor.exe" if sys.platform == "win32" else "mantis-extractor")
 )
 VOCABULARIES = ("cities15000", "cities500", "allCountries", "allCountries-PA")
 TEXTS = ("geovirus", "synthetic", "medmentions")
@@ -319,7 +319,7 @@ def _ram_gib() -> float:
 
 def environment(*, cargo: bool) -> dict[str, Any]:
     """Machine, commit and how the CLI and the Python extension were built."""
-    build_cli = ["cargo", "build", "--release", "-p", "speed-metal-oxide-cli"]
+    build_cli = ["cargo", "build", "--release", "-p", "mantis-extractor-cli"]
     if cargo:
         print("building the CLI: " + " ".join(build_cli), file=sys.stderr)
         subprocess.run(build_cli, check=True, cwd=REPO)
@@ -338,8 +338,8 @@ def environment(*, cargo: bool) -> dict[str, Any]:
         "cli": {"build": " ".join(build_cli), "version": _run([str(CLI), "--version"])},
         "python": platform.python_version(),
         "extension": {
-            "version": speed_metal_oxide.__version__,
-            "file": Path(str(speed_metal_oxide._core.__file__)).name,
+            "version": mantis_extractor.__version__,
+            "file": Path(str(mantis_extractor._core.__file__)).name,
             "build": "uv sync (maturin PEP 517 backend, release profile)",
         },
     }
@@ -352,7 +352,7 @@ def environment(*, cargo: bool) -> dict[str, Any]:
 def build(vocabulary: str, *, skip: bool) -> dict[str, Any]:
     """Build one vocabulary's index with the CLI and return its measurements and info."""
     mapping = MAPPINGS / f"{vocabulary}.toml"
-    pointer = INDEXES / f"{vocabulary}.smo"
+    pointer = INDEXES / f"{vocabulary}.mantis"
     measured: dict[str, Any] = {}
     if not skip:
         INDEXES.mkdir(parents=True, exist_ok=True)
@@ -489,7 +489,7 @@ def match_vocabulary(
     settings: Settings,
 ) -> tuple[float, list[Cell]]:
     """Open one index (trusted) and time every text and threshold. Returns open ms and cells."""
-    pointer = INDEXES / f"{vocabulary}.smo"
+    pointer = INDEXES / f"{vocabulary}.mantis"
     started = time.perf_counter()
     places = Vocabulary.open(pointer)
     open_ms = (time.perf_counter() - started) * 1000
@@ -558,7 +558,7 @@ def report(results: Results, settings: Settings) -> str:
         + (" with uncommitted changes to library code" if env["code_changes"] else "")
         + f"; {env['rustc']}",
         f"- **CLI:** `{env['cli']['build']}` ({env['cli']['version']})",
-        f"- **Python extension:** speed_metal_oxide {env['extension']['version']}, "
+        f"- **Python extension:** mantis_extractor {env['extension']['version']}, "
         f"{env['extension']['build']}; Python {env['python']}",
         "- **GeoNames:** downloaded (UTC) "
         + ", ".join(

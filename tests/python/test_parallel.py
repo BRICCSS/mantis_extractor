@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from speed_metal_oxide import Matcher, build_index
+from mantis_extractor import Matcher, build_index
 
 FIXTURES = Path(__file__).resolve().parents[2] / "crates/core/tests/fixtures/synthetic"
 TEXT = "the amber spindlx, cinder whorl and zzzzy drovex; " * 3000
@@ -19,7 +19,7 @@ MIN_SPEEDUP = 1.5
 
 @pytest.fixture
 def matcher(tmp_path: Path) -> Matcher:
-    pointer = tmp_path / "fixture.smo"
+    pointer = tmp_path / "fixture.mantis"
     build_index(FIXTURES / "MRCONSO.RRF", FIXTURES / "MRSTY.RRF", pointer)
     return Matcher.open(pointer)
 

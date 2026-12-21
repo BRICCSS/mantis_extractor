@@ -12,7 +12,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::time::Instant;
 
-use speed_metal_oxide::{
+use mantis_extractor::{
     BuildOptions, CandidateRetriever, InvertedIndex, MatchOptions, Matcher, Measure,
     SimpleTokenizer, SpanRules, Tokenizer, collect_stopwords, load_rrf_files,
 };

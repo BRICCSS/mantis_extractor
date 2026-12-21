@@ -12,12 +12,12 @@
 
 ## Goal
 
-Let someone try Speed Metal Oxide on real UMLS data before they have a UMLS license, using the small sample NLM publishes on its [training page](https://www.nlm.nih.gov/research/umls/new_users/online_learning/Meta_006.html).
+Let someone try Mantis Extractor on real UMLS data before they have a UMLS license, using the small sample NLM publishes on its [training page](https://www.nlm.nih.gov/research/umls/new_users/online_learning/Meta_006.html).
 
 - **A.** A worked example: from NLM's sample files to a built index and a match, from the command line and Python.
 - **B.** A small pre-built index inside the Python package, so a match works straight after `pip install`, in plain Python and in spaCy.
 
-medspaCy already ships a QuickUMLS index built from this sample. Its next release is expected to use Speed Metal Oxide instead (U1), so it needs an equivalent.
+medspaCy already ships a QuickUMLS index built from this sample. Its next release is expected to use Mantis Extractor instead (U1), so it needs an equivalent.
 
 ## What the sample is (checked 2026-12-20)
 
@@ -37,7 +37,7 @@ The sample may be committed and shipped in the package (D5, decided 2026-12-20):
 Maintainer, 2026-12-20:
 
 1. **Ship both the pre-built index and its source rows.** The index makes the spaCy component work at once. The two cleaned RRF files are a few KB, make the index reproducible, and let users practice `build`.
-2. **Users reach it through two small functions.** `speed_metal_oxide.samples.umls_index() -> Path` returns the bundled index's path, and `umls_rrf() -> tuple[Path, Path]` returns the source files' paths. Neither reads a source format, so this stays within R9.4. Nothing loads the sample by default: a forgotten index setting must stay an error, not a silent 5-concept vocabulary.
+2. **Users reach it through two small functions.** `mantis_extractor.samples.umls_index() -> Path` returns the bundled index's path, and `umls_rrf() -> tuple[Path, Path]` returns the source files' paths. Neither reads a source format, so this stays within R9.4. Nothing loads the sample by default: a forgotten index setting must stay an error, not a silent 5-concept vocabulary.
 3. **The index is committed, and regenerated at every release.** An index opens only in the exact version that built it (R2.10), so every version bump makes a committed index unopenable. A script regenerates it as a step of every release, and a test fails when it is stale. Building it inside `release.yml` instead would leave editable installs and the sdist without it.
 
 ## What to build
@@ -61,14 +61,14 @@ Link to the example from the README's "Using your own vocabulary" section and fr
 
 ### Part B: bundled sample
 
-1. **`python/speed_metal_oxide/samples/`**:
+1. **`python/mantis_extractor/samples/`**:
    - `__init__.py`, with the typed functions from decision 2, exported as a submodule only;
    - `MRCONSO.RRF` and `MRSTY.RRF`, the output of `prepare_sample.py`;
-   - `umls_sample.smo` (the pointer) and `umls_sample.smod` (the data), lowercased, default settings, source name `umls_sample`;
+   - `umls_sample.mantis` (the pointer) and `umls_sample.mantisdata` (the data), lowercased, default settings, source name `umls_sample`;
    - `README.md`: that NLM is the source, with the link, the download date, and what was removed.
-2. **`tools/release/sample_index.py`**: rebuilds the index from the committed RRF files, with a `--check` mode that changes nothing and fails if the committed files differ. `build` puts a timestamp in the data file's name, so build in a temporary folder, copy the `.smod` to its fixed name, then write the pointer with `validate_index(data, pointer=...)`. This was tried on 2026-12-20: the pointer names the fixed file, and two builds gave identical data files.
-3. **`.gitattributes`** (the repo has none): mark the sample's `.smo`, `.smod` and `.RRF` files `-text`, so Windows checkouts don't change their bytes.
-4. **Release checks.** `release.py check` rejects any wheel file it doesn't know. Require the sample's exact files in wheels, require them in the sdist, and update its tests. Don't allow a general pattern such as `*.smod`, which could let a full UMLS index through.
+2. **`tools/release/sample_index.py`**: rebuilds the index from the committed RRF files, with a `--check` mode that changes nothing and fails if the committed files differ. `build` puts a timestamp in the data file's name, so build in a temporary folder, copy the `.mantisdata` to its fixed name, then write the pointer with `validate_index(data, pointer=...)`. This was tried on 2026-12-20: the pointer names the fixed file, and two builds gave identical data files.
+3. **`.gitattributes`** (the repo has none): mark the sample's `.mantis`, `.mantisdata` and `.RRF` files `-text`, so Windows checkouts don't change their bytes.
+4. **Release checks.** `release.py check` rejects any wheel file it doesn't know. Require the sample's exact files in wheels, require them in the sdist, and update its tests. Don't allow a general pattern such as `*.mantisdata`, which could let a full UMLS index through.
 5. **Release steps.** In `release-setup.md`, add "run `tools/release/sample_index.py` and commit the result" after the version bump and `uv sync`.
 6. **Docs.** Make the README's spaCy example use the bundled index, with one line saying that it holds 5 concepts and how to build a real one. Replace "There is no bundled sample index" in the migration guide. In the Part A example, mention the bundled copy as the shortcut.
 

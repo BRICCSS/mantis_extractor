@@ -1,6 +1,6 @@
 # Similarity measures
 
-Speed Metal Oxide supports the four similarity measures that QuickUMLS supports. Pick one for each source, together with its threshold.
+Mantis Extractor supports the four similarity measures that QuickUMLS supports. Pick one for each source, together with its threshold.
 
 | Measure | Config name |
 |---|---|
@@ -30,14 +30,14 @@ Each formula compares the character trigrams of a span of text (X) with those of
 
 ## Two scores for each match
 
-Like QuickUMLS, Speed Metal Oxide computes each similarity in two ways:
+Like QuickUMLS, Mantis Extractor computes each similarity in two ways:
 
 1. **Finding candidates**, as SimString does. Each string is padded on the right to at least three characters, and its trigrams are a multiset: a trigram that repeats counts every time. Only terms that reach the threshold by this score are found.
 2. **The score you see** on each match, as QuickUMLS computes it. The trigrams are a set with no padding, and a string shorter than three characters is its own single trigram. If either string is empty, the score is 0.
 
 So the two scores can differ. For example, "aaaaab" and "aaaab" score 0.75 Jaccard when candidates are found, but report 1.0.
 
-**Overlap reports a count.** For Overlap, the score you see is the raw number of shared trigrams, |X∩Y|, not divided by anything, so it can be greater than 1. QuickUMLS does the same, and Speed Metal Oxide keeps it for compatibility. The threshold still applies to the score used to find candidates, which is never greater than 1.
+**Overlap reports a count.** For Overlap, the score you see is the raw number of shared trigrams, |X∩Y|, not divided by anything, so it can be greater than 1. QuickUMLS does the same, and Mantis Extractor keeps it for compatibility. The threshold still applies to the score used to find candidates, which is never greater than 1.
 
 ## Speed
 

@@ -1,5 +1,5 @@
-//! Python bindings for Speed Metal Oxide, built by maturin into
-//! `speed_metal_oxide._core`. Keep this layer thin: matching logic belongs
+//! Python bindings for Mantis Extractor, built by maturin into
+//! `mantis_extractor._core`. Keep this layer thin: matching logic belongs
 //! in the core crate.
 
 mod token_array;
@@ -8,20 +8,20 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use mantis_extractor::{
+    BuildOptions, CallOptions, CharOffsets, ConceptStore, IndexError, IndexOptions, LoadError,
+    Mapping, MappingError, MatchEntry, MatchOptions, RrfFileError, SourceGroup, SourceOptions,
+    SpanRules, collect_stopwords, load_mapping, load_rrf_files,
+};
 use pyo3::buffer::PyBuffer;
 use pyo3::exceptions::{PyOSError, PyUserWarning, PyValueError};
 use pyo3::prelude::*;
 use pyo3::pybacked::PyBackedStr;
 use pyo3::types::{PyDict, PySet, PyTuple};
-use speed_metal_oxide::{
-    BuildOptions, CallOptions, CharOffsets, ConceptStore, IndexError, IndexOptions, LoadError,
-    Mapping, MappingError, MatchEntry, MatchOptions, RrfFileError, SourceGroup, SourceOptions,
-    SpanRules, collect_stopwords, load_mapping, load_rrf_files,
-};
 use token_array::{COLUMNS, Codes};
 
 /// One immutable concept match in an original document.
-#[pyclass(frozen, get_all, module = "speed_metal_oxide._core")]
+#[pyclass(frozen, get_all, module = "mantis_extractor._core")]
 struct ConceptMatch {
     /// Inclusive character offset in the original text.
     start: usize,
@@ -122,9 +122,9 @@ impl ConceptMatch {
 ///
 /// Built in memory with from_rrf or from_mapping, or opened from an index file with open. An
 /// opened matcher picks up a rebuilt index when reload is called.
-#[pyclass(frozen, module = "speed_metal_oxide._core")]
+#[pyclass(frozen, module = "mantis_extractor._core")]
 struct Matcher {
-    inner: speed_metal_oxide::Matcher,
+    inner: mantis_extractor::Matcher,
 }
 
 /// File and swap errors raise OSError; invalid, damaged or wrong-version indexes and format
@@ -242,7 +242,7 @@ impl Matcher {
         let options = build_options(language, lowercase, normalize_unicode);
         let inner = py.detach(|| {
             let store = load_rrf_files(&mrconso, &mrsty, options).map_err(rrf_error)?;
-            speed_metal_oxide::Matcher::new_with(store, &IndexOptions { prefix_filter })
+            mantis_extractor::Matcher::new_with(store, &IndexOptions { prefix_filter })
                 .map_err(index_error)
         })?;
         Ok(Self { inner })
@@ -267,7 +267,7 @@ impl Matcher {
     ) -> PyResult<Self> {
         let inner = py.detach(|| {
             let store = load_from_mapping(&mapping, lowercase, normalize_unicode)?;
-            speed_metal_oxide::Matcher::new_with(store, &IndexOptions { prefix_filter })
+            mantis_extractor::Matcher::new_with(store, &IndexOptions { prefix_filter })
                 .map_err(index_error)
         })?;
         Ok(Self { inner })
@@ -282,7 +282,7 @@ impl Matcher {
     #[pyo3(signature = (path, *, validate=false))]
     fn open(py: Python<'_>, path: PathBuf, validate: bool) -> PyResult<Self> {
         let inner = py
-            .detach(|| speed_metal_oxide::Matcher::open(&path, validate))
+            .detach(|| mantis_extractor::Matcher::open(&path, validate))
             .map_err(index_error)?;
         Ok(Self { inner })
     }
@@ -359,9 +359,9 @@ impl Matcher {
 ///
 /// Built in memory with from_rrf or from_mapping, or opened from an index file with open.
 /// reload switches every source that uses the vocabulary to a rebuilt index.
-#[pyclass(frozen, module = "speed_metal_oxide._core")]
+#[pyclass(frozen, module = "mantis_extractor._core")]
 struct Vocabulary {
-    inner: Arc<speed_metal_oxide::Vocabulary>,
+    inner: Arc<mantis_extractor::Vocabulary>,
 }
 
 #[pymethods]
@@ -386,7 +386,7 @@ impl Vocabulary {
         let options = build_options(language, lowercase, normalize_unicode);
         let inner = py.detach(|| {
             let store = load_rrf_files(&mrconso, &mrsty, options).map_err(rrf_error)?;
-            speed_metal_oxide::Vocabulary::new_with(store, &IndexOptions { prefix_filter })
+            mantis_extractor::Vocabulary::new_with(store, &IndexOptions { prefix_filter })
                 .map_err(index_error)
         })?;
         Ok(Self {
@@ -413,7 +413,7 @@ impl Vocabulary {
     ) -> PyResult<Self> {
         let inner = py.detach(|| {
             let store = load_from_mapping(&mapping, lowercase, normalize_unicode)?;
-            speed_metal_oxide::Vocabulary::new_with(store, &IndexOptions { prefix_filter })
+            mantis_extractor::Vocabulary::new_with(store, &IndexOptions { prefix_filter })
                 .map_err(index_error)
         })?;
         Ok(Self {
@@ -430,7 +430,7 @@ impl Vocabulary {
     #[pyo3(signature = (path, *, validate=false))]
     fn open(py: Python<'_>, path: PathBuf, validate: bool) -> PyResult<Self> {
         let inner = py
-            .detach(|| speed_metal_oxide::Vocabulary::open(&path, validate))
+            .detach(|| mantis_extractor::Vocabulary::open(&path, validate))
             .map_err(index_error)?;
         Ok(Self {
             inner: Arc::new(inner),
@@ -471,9 +471,9 @@ impl Vocabulary {
 ///
 /// name defaults to the vocabulary's stored source name. Names use only A-Z, a-z, 0-9, '_', '-'
 /// and '.', and are checked when the Extractor is built, as are the options.
-#[pyclass(frozen, module = "speed_metal_oxide._core")]
+#[pyclass(frozen, module = "mantis_extractor._core")]
 struct Source {
-    inner: speed_metal_oxide::Source,
+    inner: mantis_extractor::Source,
     /// The Python object passed in, so the vocabulary property returns that same object.
     vocabulary: Py<Vocabulary>,
 }
@@ -511,7 +511,7 @@ impl Source {
             rank_by_similarity,
         };
         Ok(Self {
-            inner: speed_metal_oxide::Source {
+            inner: mantis_extractor::Source {
                 name,
                 vocabulary: Arc::clone(&vocabulary.get().inner),
                 options,
@@ -544,9 +544,9 @@ impl Source {
 ///
 /// An Extractor with no sources is allowed and matches nothing; creating one emits a
 /// UserWarning, which the standard warnings filters can silence.
-#[pyclass(frozen, module = "speed_metal_oxide._core")]
+#[pyclass(frozen, module = "mantis_extractor._core")]
 struct Extractor {
-    inner: speed_metal_oxide::Extractor,
+    inner: mantis_extractor::Extractor,
 }
 
 #[pymethods]
@@ -576,10 +576,9 @@ impl Extractor {
             .map_err(PyValueError::new_err)?;
         let inner = sources
             .iter()
-            .fold(
-                speed_metal_oxide::Extractor::builder(),
-                |builder, source| builder.source(source.inner.clone()),
-            )
+            .fold(mantis_extractor::Extractor::builder(), |builder, source| {
+                builder.source(source.inner.clone())
+            })
             .span_rules(span_rules(stopwords, stop_at_invalid_middle)?)
             .cross_source(cross_source)
             .build()
@@ -722,7 +721,7 @@ fn token_rows(tokens: &Bound<'_, PyAny>) -> PyResult<Vec<u64>> {
 
 /// Where a group's byte range starts and ends, as token indices.
 fn token_span(
-    tokens: &[speed_metal_oxide::Token<'_>],
+    tokens: &[mantis_extractor::Token<'_>],
     group: &SourceGroup,
 ) -> Option<(usize, usize)> {
     let entry = group.entries.first()?;
@@ -816,13 +815,13 @@ fn build_index(
 ) -> PyResult<()> {
     // Fail before loading a large vocabulary.
     if let Some(name) = &source_name {
-        speed_metal_oxide::check_source_name(name).map_err(index_error)?;
+        mantis_extractor::check_source_name(name).map_err(index_error)?;
     }
     let options = build_options(language, lowercase, normalize_unicode);
     py.detach(|| {
         let store = load_rrf_files(&mrconso, &mrsty, options).map_err(rrf_error)?;
         let options = IndexOptions { prefix_filter };
-        speed_metal_oxide::build_index_with(&store, &output, source_name.as_deref(), &options)
+        mantis_extractor::build_index_with(&store, &output, source_name.as_deref(), &options)
             .map_err(index_error)
     })?;
     Ok(())
@@ -849,12 +848,12 @@ fn build_index_from_mapping(
 ) -> PyResult<()> {
     // Fail before loading a large vocabulary.
     if let Some(name) = &source_name {
-        speed_metal_oxide::check_source_name(name).map_err(index_error)?;
+        mantis_extractor::check_source_name(name).map_err(index_error)?;
     }
     py.detach(|| {
         let store = load_from_mapping(&mapping, lowercase, normalize_unicode)?;
         let options = IndexOptions { prefix_filter };
-        speed_metal_oxide::build_index_with(&store, &output, source_name.as_deref(), &options)
+        mantis_extractor::build_index_with(&store, &output, source_name.as_deref(), &options)
             .map_err(index_error)
     })?;
     Ok(())
@@ -868,12 +867,12 @@ fn build_index_from_mapping(
 #[pyfunction]
 #[pyo3(signature = (path, *, pointer=None))]
 fn validate_index(py: Python<'_>, path: PathBuf, pointer: Option<PathBuf>) -> PyResult<()> {
-    py.detach(|| speed_metal_oxide::validate_index(&path, pointer.as_deref()))
+    py.detach(|| mantis_extractor::validate_index(&path, pointer.as_deref()))
         .map_err(index_error)?;
     Ok(())
 }
 
-/// The `speed_metal_oxide._core` extension module.
+/// The `mantis_extractor._core` extension module.
 #[pymodule]
 mod _core {
     use pyo3::prelude::*;
@@ -886,11 +885,11 @@ mod _core {
 
     /// Private, for tests: the core's default threshold, which the signatures above repeat.
     #[pymodule_export]
-    const _DEFAULT_THRESHOLD: f64 = speed_metal_oxide::DEFAULT_THRESHOLD;
+    const _DEFAULT_THRESHOLD: f64 = mantis_extractor::DEFAULT_THRESHOLD;
 
     /// The core's default for prefix_filter, which the signatures above repeat.
     #[pymodule_export]
-    const _DEFAULT_PREFIX_FILTER: bool = speed_metal_oxide::DEFAULT_PREFIX_FILTER;
+    const _DEFAULT_PREFIX_FILTER: bool = mantis_extractor::DEFAULT_PREFIX_FILTER;
 
     /// Private, for the spaCy component: the number of columns of a token array.
     #[pymodule_export]
@@ -900,12 +899,12 @@ mod _core {
     /// (reference §5a). The component passes their spaCy hashes to the token-array methods.
     #[pyfunction]
     fn _negation_words() -> Vec<&'static str> {
-        speed_metal_oxide::QUICKUMLS_NEGATIONS.to_vec()
+        mantis_extractor::QUICKUMLS_NEGATIONS.to_vec()
     }
 
     /// Return the version of the Rust core library.
     #[pyfunction]
     fn version() -> &'static str {
-        speed_metal_oxide::VERSION
+        mantis_extractor::VERSION
     }
 }

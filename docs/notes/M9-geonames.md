@@ -16,8 +16,8 @@
 
 - **Machine:** 13th Gen Intel Core i7-13620H (6 performance and 4 efficiency cores, 16 threads), 32 GB RAM, Windows 11 Home. The same machine as the proposal's first look; not the machine M8 used (i9-12900K). Nothing else heavy ran during the benchmark.
 - **Commit:** `84c2416` on `main`, which includes the CPMerge retrieval tuning (`de8c158`). No changes to library code; the new tools were uncommitted.
-- **CLI:** `cargo build --release -p speed-metal-oxide-cli`, rustc 1.100.1.
-- **Python extension:** `uv sync --reinstall-package speed-metal-oxide` after updating from `main`. uv runs `maturin pep517 build-wheel --editable`, which built the release profile: its verbose log shows "Finished `release` profile [optimized]". Python 3.14.5, the project's uv environment.
+- **CLI:** `cargo build --release -p mantis-extractor-cli`, rustc 1.100.1.
+- **Python extension:** `uv sync --reinstall-package mantis-extractor` after updating from `main`. uv runs `maturin pep517 build-wheel --editable`, which built the release profile: its verbose log shows "Finished `release` profile [optimized]". Python 3.14.5, the project's uv environment.
 - **GeoNames:** downloaded by `fetch.py --all` on 2026-12-11 UTC (the evening of 2026-12-10 locally). `allCountries.txt` is 1,791,049,873 bytes; the SHA-256 of each table is in the results file.
 - **GeoVirus:** matched the pinned size and SHA-256. 229 articles, 385,316 characters, as the task says.
 - **MedMentions:** the `full` corpus from `tools/medmentions/fetch.py`, checked with `--verify-only`.
@@ -26,7 +26,7 @@
 
 ## Tools
 
-All in `tools/geonames/`, standard library only; `bench.py` runs in the uv environment because it imports `speed_metal_oxide`. Only `fetch.py` uses the network. Details in the [README](../../tools/geonames/README.md).
+All in `tools/geonames/`, standard library only; `bench.py` runs in the uv environment because it imports `mantis_extractor`. Only `fetch.py` uses the network. Details in the [README](../../tools/geonames/README.md).
 
 - **`fetch.py`** downloads `cities15000`, `cities500`, `readme.txt`, `featureCodes_en.txt` and, with `--all`, `allCountries`; unpacks the zips; records each file's size, SHA-256 and date in `data/manifest.json`; and downloads GeoVirus, checked against the pinned size and hash before it gets its final name. `python tools/geonames/fetch.py --all`
 - **`synthtext.py`** writes place-dense synthetic text from a GeoNames file, deterministic across Python versions. `python tools/geonames/synthtext.py tools/geonames/data/cities500.txt`
@@ -144,7 +144,7 @@ M8 ran on a faster desktop (i9-12900K) before the CPMerge tuning, so only ratios
 
 ## Dependencies
 
-None added. The tools use the Python standard library; `bench.py` also imports `speed_metal_oxide` from the project's uv environment, and runs `tools/retrieval-eval/measure_command.py` and `tools/medmentions/pubtator.py` unchanged.
+None added. The tools use the Python standard library; `bench.py` also imports `mantis_extractor` from the project's uv environment, and runs `tools/retrieval-eval/measure_command.py` and `tools/medmentions/pubtator.py` unchanged.
 
 ## Questions
 
@@ -183,7 +183,7 @@ None. The question about `exclude.txt` was settled by the maintainer on 2026-12-
 #### Rust
 
 ```rust
-use speed_metal_oxide::{BuildOptions, GeoNamesOptions, Vocabulary, build_index, load_geonames_files};
+use mantis_extractor::{BuildOptions, GeoNamesOptions, Vocabulary, build_index, load_geonames_files};
 
 let filter = GeoNamesOptions {
     feature_classes: Some(["P".into(), "A.ADM1".into()].into()),
@@ -192,7 +192,7 @@ let filter = GeoNamesOptions {
 };
 let options = BuildOptions { language: String::new(), ..Default::default() };
 let store = load_geonames_files(Path::new("cities500.txt"), options, &filter)?;
-build_index(&store, Path::new("geonames.smo"), Some("geonames"))?;
+build_index(&store, Path::new("geonames.mantis"), Some("geonames"))?;
 ```
 
 Errors:
@@ -204,8 +204,8 @@ Errors:
 #### CLI
 
 ```console
-speed-metal-oxide build --geonames cities500.txt --feature-classes P,A.ADM1     --countries FR,US --min-population 1000 --output geonames.smo
-speed-metal-oxide match --index geonames.smo --threshold 1.0 --input docs/
+mantis-extractor build --geonames cities500.txt --feature-classes P,A.ADM1     --countries FR,US --min-population 1000 --output geonames.mantis
+mantis-extractor match --index geonames.mantis --threshold 1.0 --input docs/
 ```
 
 - The input is either `--mrconso` with `--mrsty`, or `--geonames`. Using both, or neither, is refused by the argument parser.
@@ -256,7 +256,7 @@ Not done yet (step 4).
   - byte-identical files from repeated builds, reversed rows and rotated rows (R8.6);
   - file errors name the file and line and contain no word from the row;
   - file and reader loads agree;
-  - `real_cities15000_loads` (`#[ignore]`, needs `SMO_GEONAMES_DIR`): not run yet, because no GeoNames data is downloaded.
+  - `real_cities15000_loads` (`#[ignore]`, needs `MANTIS_EXTRACTOR_GEONAMES_DIR`): not run yet, because no GeoNames data is downloaded.
 - **CLI unit test in `config.rs` (1):** two GeoNames sources with the same file and settings share one `Vocabulary` (`Arc::ptr_eq`), even with their countries listed in another order. A source with another `min_population` gets its own.
 - **`crates/cli/tests/geonames.rs` (6):**
   - `build --geonames` then `match --index` gives the same lines as config `type = "geonames"`, without the config's `source` and `qualified_id` keys. Checked in 4 cases: defaults; threshold 0.8 with `--no-best-match`; lowercase and Unicode folding; and all three filters with `accepted_categories`. Each case checks `source_name` `geonames` and an empty language.

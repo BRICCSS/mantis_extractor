@@ -89,7 +89,7 @@ All of these pass from the repo root:
 ```
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace --exclude speed-metal-oxide-python
+cargo test --workspace --exclude mantis-extractor-python
 ```
 And the Python checks still pass (they shouldn't be affected):
 ```
@@ -98,7 +98,7 @@ uv run ruff format --check
 uv run ruff check
 uv run pyright
 uv run pytest
-uv run python -m mypy.stubtest speed_metal_oxide._core
+uv run python -m mypy.stubtest mantis_extractor._core
 ```
 
 ## Notes file

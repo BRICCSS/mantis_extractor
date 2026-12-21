@@ -79,6 +79,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
+name = "mantis-extractor"
+version = "0.0.3"
+dependencies = [
+ "crc32fast",
+ "csv",
+ "deunicode",
+ "memmap2",
+ "serde",
+ "thiserror",
+ "toml",
+ "unicode-normalization",
+ "unicode-segmentation",
+]
+
+[[package]]
 name = "memchr"
 version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -115,7 +130,7 @@ dependencies = [
 name = "retrieval-eval"
 version = "0.0.0"
 dependencies = [
- "speed-metal-oxide",
+ "mantis-extractor",
 ]
 
 [[package]]
@@ -161,21 +176,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9c187e0a369471c550af028cba56d4f4fa2a489ad28151ae95a4d340a2a8b782"
 dependencies = [
  "serde_core",
-]
-
-[[package]]
-name = "speed-metal-oxide"
-version = "0.0.1"
-dependencies = [
- "crc32fast",
- "csv",
- "deunicode",
- "memmap2",
- "serde",
- "thiserror",
- "toml",
- "unicode-normalization",
- "unicode-segmentation",
 ]
 
 [[package]]

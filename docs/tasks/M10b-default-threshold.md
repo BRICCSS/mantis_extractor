@@ -12,7 +12,7 @@
 
 ## Goal
 
-Speed Metal Oxide's default Jaccard threshold is 0.7, copied from QuickUMLS. The maintainer's hypothesis is that 0.7 is too low: it lets in false positives that cost accuracy and time. This task:
+Mantis Extractor's default Jaccard threshold is 0.7, copied from QuickUMLS. The maintainer's hypothesis is that 0.7 is too low: it lets in false positives that cost accuracy and time. This task:
 
 - **A.** Checks the hypothesis on MIMIC-IV, by looking at the most frequent extractions at 0.7 for false positives that a higher threshold would remove. Two or three clear examples are enough.
 - **B.** Changes the default in every interface to a new value, **T**, which the maintainer chooses after Part A.
@@ -20,14 +20,14 @@ Speed Metal Oxide's default Jaccard threshold is 0.7, copied from QuickUMLS. The
 
 ## Evidence so far
 
-- **Accuracy (M7, MedMentions, full gold, test documents):** QuickUMLS's exact F1 rises from 22.0 at 0.7 to 26.7 at 0.8, 30.7 at 0.9 and 31.0 at 1.0. Precision and recall both rise. Speed Metal Oxide is within 0.1 F1 at every threshold.
-- **Speed (X2):** from 0.7 to 0.9, mean time per document falls 6.6–9.6× for Speed Metal Oxide and 2.1–7.2× for QuickUMLS, and the speedup over QuickUMLS rises: at 0.7 it is 3.2–6.8× and at 0.9 it is 4.3–21× across the three cells.
+- **Accuracy (M7, MedMentions, full gold, test documents):** QuickUMLS's exact F1 rises from 22.0 at 0.7 to 26.7 at 0.8, 30.7 at 0.9 and 31.0 at 1.0. Precision and recall both rise. Mantis Extractor is within 0.1 F1 at every threshold.
+- **Speed (X2):** from 0.7 to 0.9, mean time per document falls 6.6–9.6× for Mantis Extractor and 2.1–7.2× for QuickUMLS, and the speedup over QuickUMLS rises: at 0.7 it is 3.2–6.8× and at 0.9 it is 4.3–21× across the three cells.
 - **Literature:** 0.70 is QuickUMLS's default and a recurring setting in published studies. 0.90 had the clearest support as a deliberately chosen stricter setting. The studies cover different tasks and do not establish how often each threshold is used in production. [Literature review](../notes/M10b-default-threshold.md#literature-review)
 
 ## Constraints
 
 - **The agent never reads MIMIC text.** That includes note text, matched spans and context snippets, even short ones, because reading them sends them to an online model service. PhysioNet's data use agreement and its guidance on online services rule that out. Only the maintainer reads text, in a local file. The agent works from counts, concept IDs, semantic types, similarity scores and UMLS term strings, which come from the vocabulary and not from MIMIC.
-- **MIMIC stays on the maintainer's machine**, as in X1 and X2. The folder comes from `SMO_MIMIC_DIR` or `--mimic-dir`. No path from the maintainer's machine goes in code, results or notes.
+- **MIMIC stays on the maintainer's machine**, as in X1 and X2. The folder comes from `MANTIS_EXTRACTOR_MIMIC_DIR` or `--mimic-dir`. No path from the maintainer's machine goes in code, results or notes.
 - **Never in committed files, logs or error messages** (R12): note text, matched strings from MIMIC, MIMIC identifiers (`note_id`, `subject_id`, `hadm_id`, ...) or CSV row positions. Per-match records stay under `target/m10b/`, which git ignores.
 - **UMLS stays on the maintainer's machine** (D5). Committed files may name CUIs, preferred names, semantic types and counts, and the UMLS term strings of the two or three examples. Nothing that rebuilds part of UMLS.
 - **Long runs:** every run has a time limit and prints progress to stderr. Estimate each step before starting it, and alert the maintainer as soon as a step passes 1.5× its estimate. Part C stops for approval before any run (step C2). Never plan more than 8 hours in total.
@@ -38,7 +38,7 @@ Speed Metal Oxide's default Jaccard threshold is 0.7, copied from QuickUMLS. The
 
 Add a way to save each match, locally only. That can be an option on `tools/mimic/run.py` or a new script in `tools/mimic/`, with offline tests on synthetic data (`C9000001`-range concepts).
 
-- **Run:** the X1 medspaCy pipeline with X2's settings (UMLS 2026AB, every semantic type, window 5, Speed Metal Oxide's default options). Run it over the X1 probe sample (1,000 discharge summaries and 1,000 radiology reports, as copied under `target/x2/mimic/samples`) at 0.7, 0.8, 0.85, 0.9 and 1.0. Speed Metal Oxide alone is enough; QuickUMLS matches it within 1%.
+- **Run:** the X1 medspaCy pipeline with X2's settings (UMLS 2026AB, every semantic type, window 5, Mantis Extractor's default options). Run it over the X1 probe sample (1,000 discharge summaries and 1,000 radiology reports, as copied under `target/x2/mimic/samples`) at 0.7, 0.8, 0.85, 0.9 and 1.0. Mantis Extractor alone is enough; QuickUMLS matches it within 1%.
 - **Each match, under `target/m10b/`:** a document position, span offsets, CUI, similarity, the retrieved UMLS term, preferred name and semantic types.
 
 ### A2. Rank the candidates (agent, no text)
@@ -73,7 +73,7 @@ The matched MIMIC string itself appears only if the maintainer approves that str
 
 Also give aggregate shares per note type: of all matches at 0.7, the share with similarity below 1.0, below 0.9 and below 0.8.
 
-**Optional, if cheap (no MIMIC, public text):** precision by similarity band on MedMentions, from M7's saved runs. Use bands [0.7, 0.8), [0.8, 0.9), [0.9, 1.0) and exactly 1.0, with Speed Metal Oxide on the same tokens, the all index, and no filter and st21pv. If the saved runs don't keep each prediction's similarity, skip this and say so. Don't re-run M7.
+**Optional, if cheap (no MIMIC, public text):** precision by similarity band on MedMentions, from M7's saved runs. Use bands [0.7, 0.8), [0.8, 0.9), [0.9, 1.0) and exactly 1.0, with Mantis Extractor on the same tokens, the all index, and no filter and st21pv. If the saved runs don't keep each prediction's similarity, skip this and say so. Don't re-run M7.
 
 End Part A with a recommended value for T and the reasons, for the maintainer to decide. The candidates are 0.8, 0.85 and 0.9. Take into account D12 item 4: at 0.9, QuickUMLS drops many candidates exactly at the threshold, so comparisons with QuickUMLS at 0.9 show more expected differences than at 0.8 or 0.85.
 
@@ -82,11 +82,11 @@ End Part A with a recommended value for T and the reasons, for the maintainer to
 Start only after the maintainer has written T into this file under "Decisions".
 
 1. **One source of truth.** Define the default once in the core (for example `DEFAULT_THRESHOLD`), and use it in `MatchOptions`, the extractor and source options, the CLI flag and the TOML config. Python signatures in `crates/python/src/lib.rs` and `_core.pyi` repeat the literal, so add a test that fails if any interface disagrees with the core value. The interfaces are Rust, `Matcher.match`, `Source`, the spaCy component's config, the CLI flag and the TOML config.
-2. **Comparisons stay like for like.** Audit `tools/` and the tests for every place that relies on Speed Metal Oxide's default threshold while QuickUMLS uses its own default (0.7). Make the threshold explicit there. List every change in the notes. Matching behavior tests whose expected results come from the reference document pass 0.7 explicitly.
+2. **Comparisons stay like for like.** Audit `tools/` and the tests for every place that relies on Mantis Extractor's default threshold while QuickUMLS uses its own default (0.7). Make the threshold explicit there. List every change in the notes. Matching behavior tests whose expected results come from the reference document pass 0.7 explicitly.
 3. **Index files:** check that no index or config file stores a default threshold. If one does, stop and report.
 4. **Docs:**
    - Update every place that states the default: README, guides, `docs/architecture.md`, CLI help, the config example and docstrings.
-   - In the [migration guide](../guides/migrating-from-medspacy-quickumls.md), say plainly that QuickUMLS's default is 0.7 and Speed Metal Oxide's is T. Say that to reproduce a QuickUMLS pipeline that relied on the default, set `threshold` to 0.7. Check that the guide's examples still state their threshold explicitly.
+   - In the [migration guide](../guides/migrating-from-medspacy-quickumls.md), say plainly that QuickUMLS's default is 0.7 and Mantis Extractor's is T. Say that to reproduce a QuickUMLS pipeline that relied on the default, set `threshold` to 0.7. Check that the guide's examples still state their threshold explicitly.
 5. **D12 item 6** (the maintainer authorizes this edit to `docs/decisions.md` in this task): the new default as an intentional deviation from QuickUMLS. Give what changed, why (Part A, M7, X2), and how to reproduce QuickUMLS.
 6. Run the nine AGENTS.md commands, and the tool tests in `tools/*/tests`.
 
@@ -123,7 +123,7 @@ Write this in the notes and **stop for the maintainer's approval before running 
 
 ### C3. Re-run
 
-- Use the same machine, with a release wheel built from the Part B commit installed in every environment that runs Speed Metal Oxide. Record that commit.
+- Use the same machine, with a release wheel built from the Part B commit installed in every environment that runs Mantis Extractor. Record that commit.
 - Keep each original run's protocol: sample, warm-up, pinning, environment. Only the threshold changes.
 - **Keep the old results.** Write the new ones to new files or new sections labeled with the threshold, and add the threshold to any table that lacks it.
 - Where QuickUMLS runs alongside, pass it T explicitly.

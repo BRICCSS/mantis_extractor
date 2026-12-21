@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from speed_metal_oxide import ConceptMatch, Matcher, Vocabulary, build_index, validate_index
+from mantis_extractor import ConceptMatch, Matcher, Vocabulary, build_index, validate_index
 
 FIXTURES = Path(__file__).resolve().parents[2] / "crates/core/tests/fixtures/synthetic"
 CONSO = FIXTURES / "MRCONSO.RRF"
@@ -72,7 +72,7 @@ def write_rrf(folder: Path, rows: list[tuple[str, str]]) -> tuple[Path, Path]:
 
 @pytest.fixture(scope="module")
 def index(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    pointer = tmp_path_factory.mktemp("index") / "synthetic.smo"
+    pointer = tmp_path_factory.mktemp("index") / "synthetic.mantis"
     build_index(CONSO, STY, pointer, source_name="synthetic")
     return pointer
 
@@ -86,7 +86,7 @@ def test_opened_index_matches_in_memory_matcher(index: Path) -> None:
 
 def test_build_settings_are_stored_in_the_index(tmp_path: Path) -> None:
     # §§1,4 and R8.4: settings are fixed at build time and reused at query time.
-    pointer = tmp_path / "folded.smo"
+    pointer = tmp_path / "folded.mantis"
     build_index(CONSO, STY, pointer, lowercase=True, normalize_unicode=True)
     folded = Matcher.open(pointer)
     expected = Matcher.from_rrf(CONSO, STY, lowercase=True, normalize_unicode=True)
@@ -95,7 +95,7 @@ def test_build_settings_are_stored_in_the_index(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="keep_uppercase"):
         folded.match("", keep_uppercase=True)
-    french = tmp_path / "french.smo"
+    french = tmp_path / "french.mantis"
     build_index(CONSO, STY, french, language="FRA")
     [[entry]] = Matcher.open(french).match("voile nacré", threshold=1)
     assert entry.concept_id == "C9000010"
@@ -106,9 +106,9 @@ def test_prefix_filter_changes_the_index_and_not_the_matches(tmp_path: Path) -> 
     sizes: list[int] = []
     expected = match_all(Matcher.from_rrf(CONSO, STY))
     for prefix_filter in (True, False):
-        pointer = tmp_path / f"{prefix_filter}.smo"
+        pointer = tmp_path / f"{prefix_filter}.mantis"
         build_index(CONSO, STY, pointer, prefix_filter=prefix_filter)
-        [data_file] = tmp_path.glob(f"{pointer.name}.*.smod")
+        [data_file] = tmp_path.glob(f"{pointer.name}.*.mantisdata")
         sizes.append(data_file.stat().st_size)
         assert has_filter(Vocabulary.open(pointer)) is prefix_filter
         in_memory = Vocabulary.from_rrf(CONSO, STY, prefix_filter=prefix_filter)
@@ -124,7 +124,7 @@ def has_filter(vocabulary: Vocabulary) -> bool:
 
 def test_reload_picks_up_a_rebuild(tmp_path: Path) -> None:
     # R2.11: open matchers keep serving the old build until they reload.
-    pointer = tmp_path / "vocab.smo"
+    pointer = tmp_path / "vocab.mantis"
     build_index(*write_rrf(tmp_path / "v1", [("C9000001", "amber spindle")]), pointer)
     matcher = Matcher.open(pointer)
     assert matcher.reload() is False
@@ -140,19 +140,19 @@ def test_reload_picks_up_a_rebuild(tmp_path: Path) -> None:
     assert matcher.reload() is False
     assert Matcher.from_rrf(CONSO, STY).reload() is False
     # The second build keeps the data file it replaced.
-    [first, second] = sorted(tmp_path.glob("vocab.smo.*.smod"))
+    [first, second] = sorted(tmp_path.glob("vocab.mantis.*.mantisdata"))
     assert first.name < second.name
 
 
 def test_validate_index_and_copied_data_files(index: Path, tmp_path: Path) -> None:
     # D4 policy 1: validate a copied data file once; later opens through its pointer trust it.
     validate_index(index)
-    [data_file] = index.parent.glob(f"{index.name}.*.smod")
-    copy = tmp_path / "copy.smod"
+    [data_file] = index.parent.glob(f"{index.name}.*.mantisdata")
+    copy = tmp_path / "copy.mantisdata"
     shutil.copyfile(data_file, copy)
-    pointer = tmp_path / "copy.smo"
+    pointer = tmp_path / "copy.mantis"
     validate_index(copy, pointer=pointer)
-    assert "data copy.smod" in pointer.read_text(encoding="utf-8")
+    assert "data copy.mantisdata" in pointer.read_text(encoding="utf-8")
     assert match_all(Matcher.open(pointer)) == match_all(Matcher.open(index))
 
     damaged = bytearray(copy.read_bytes())
@@ -163,19 +163,19 @@ def test_validate_index_and_copied_data_files(index: Path, tmp_path: Path) -> No
         lambda: Matcher.open(copy),
         lambda: validate_index(pointer),
     ):
-        with pytest.raises(ValueError, match=r"copy\.smod.*damaged") as exc:
+        with pytest.raises(ValueError, match=r"copy\.mantisdata.*damaged") as exc:
             attempt()
         assert "spindle" not in str(exc.value)
 
 
 def test_file_errors_raise_oserror_and_bad_indexes_valueerror(tmp_path: Path) -> None:
-    missing = tmp_path / "missing.smo"
-    with pytest.raises(OSError, match=r"missing\.smo"):
+    missing = tmp_path / "missing.mantis"
+    with pytest.raises(OSError, match=r"missing\.mantis"):
         Matcher.open(missing)
-    with pytest.raises(OSError, match=r"missing\.smo"):
+    with pytest.raises(OSError, match=r"missing\.mantis"):
         validate_index(missing)
     with pytest.raises(OSError, match="MRCONSO"):
-        build_index(tmp_path / "MRCONSO.RRF", STY, tmp_path / "x.smo")
+        build_index(tmp_path / "MRCONSO.RRF", STY, tmp_path / "x.mantis")
 
     notes = tmp_path / "notes.txt"
     notes.write_text("private vocabulary text", encoding="utf-8")
@@ -187,13 +187,13 @@ def test_file_errors_raise_oserror_and_bad_indexes_valueerror(tmp_path: Path) ->
         build_index(CONSO, STY, notes)
     assert notes.read_text(encoding="utf-8") == "private vocabulary text"
     with pytest.raises(ValueError, match=r"MRCONSO.*line 1"):
-        build_index(notes, STY, tmp_path / "x.smo")
-    assert not list(tmp_path.glob("x.smo*"))
+        build_index(notes, STY, tmp_path / "x.mantis")
+    assert not list(tmp_path.glob("x.mantis*"))
 
 
 CHILD = """
 import json, sys
-from speed_metal_oxide import Matcher
+from mantis_extractor import Matcher
 matcher = Matcher.open(sys.argv[1])
 texts = json.loads(sys.argv[2])
 print(json.dumps([[[e.to_dict()["cui"], e.start, e.end] for e in g] for t in texts
@@ -253,7 +253,7 @@ def test_matching_an_opened_index_releases_the_gil(index: Path) -> None:
 
 def test_build_refuses_an_invalid_source_name(tmp_path: Path) -> None:
     # Review of M5, finding 1: checked before the RRF files are read; nothing is written.
-    pointer = tmp_path / "vocab.smo"
+    pointer = tmp_path / "vocab.mantis"
     for bad in ["", "UMLS 2025AA", "umls:2025"]:
         with pytest.raises(ValueError, match="source name"):
             build_index(

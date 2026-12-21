@@ -1,4 +1,4 @@
-"""The ``"speed_metal_oxide"`` spaCy component: an Extractor over a spaCy ``Doc``'s tokens.
+"""The ``"mantis_extractor"`` spaCy component: an Extractor over a spaCy ``Doc``'s tokens.
 
 spaCy imports this module whenever it creates a pipeline, through the ``spacy_factories``
 entry point, so importing it does no work beyond registering the factory. Extension
@@ -26,7 +26,7 @@ from spacy.symbols import ADP, CONJ, DET  # pyright: ignore[reportAttributeAcces
 from spacy.tokens import Doc, Span, SpanGroup
 from spacy.util import registry
 
-from speed_metal_oxide._core import (
+from mantis_extractor._core import (
     _DEFAULT_PREFIX_FILTER,  # pyright: ignore[reportPrivateUsage]
     _TOKEN_COLUMNS,  # pyright: ignore[reportPrivateUsage]
     ConceptMatch,
@@ -36,9 +36,9 @@ from speed_metal_oxide._core import (
     _negation_words,  # pyright: ignore[reportPrivateUsage]
 )
 
-__all__ = ["SpeedMetalOxideComponent", "make_component"]
+__all__ = ["MantisExtractorComponent", "make_component"]
 
-FACTORY = "speed_metal_oxide"
+FACTORY = "mantis_extractor"
 
 # The token array's columns, in the order the bindings read them (_core.pyi).
 _COLUMNS: list[int | str] = [
@@ -53,7 +53,7 @@ _COLUMNS: list[int | str] = [
     "LEMMA",
 ]
 if len(_COLUMNS) != _TOKEN_COLUMNS:  # pragma: no cover - a build mismatch
-    raise ImportError("speed_metal_oxide._core expects a different token array layout")
+    raise ImportError("mantis_extractor._core expects a different token array layout")
 
 _POS_IDS: tuple[int, int, int] = (int(ADP), int(DET), int(CONJ))  # pyright: ignore[reportUnknownArgumentType]
 _NEGATIONS: list[tuple[int, str]] = [(StringStore()[word], word) for word in _negation_words()]
@@ -93,7 +93,7 @@ _DOCS_PER_CALL = 32
 # Span.as_doc(copy_user_data=True) move it with the text. The name holds the source and label;
 # source names never contain "|".
 
-_KEY_PREFIX = "speed_metal_oxide|"
+_KEY_PREFIX = "mantis_extractor|"
 # similarity, term, preferred, categories
 _Stored = tuple[float, str, bool, tuple[str, ...]]
 
@@ -148,7 +148,7 @@ def _preferred(span: Span) -> bool | None:
 
 def _read_only(name: str, _span: Span, _value: object) -> None:
     raise AttributeError(
-        f"span._.{name} is read-only: the speed_metal_oxide component sets it from its matches"
+        f"span._.{name} is read-only: the mantis_extractor component sets it from its matches"
     )
 
 
@@ -348,10 +348,10 @@ def _build_extractor(settings: _Settings, loaded: _Loaded) -> Extractor:
 _Group = tuple[int, int, list[ConceptMatch]]
 
 
-class SpeedMetalOxideComponent:
+class MantisExtractorComponent:
     """Runs one Extractor over each Doc's tokens and writes the matches to the Doc.
 
-    Create it with ``nlp.add_pipe("speed_metal_oxide", config=...)``.
+    Create it with ``nlp.add_pipe("mantis_extractor", config=...)``.
     """
 
     def __init__(
@@ -528,7 +528,7 @@ class SpeedMetalOxideComponent:
 
     def from_bytes(
         self, bytes_data: bytes, *, exclude: Iterable[str] = ()
-    ) -> "SpeedMetalOxideComponent":
+    ) -> "MantisExtractorComponent":
         """Warn if an index path now holds a different index."""
         self._check_state(json.loads(bytes_data.decode("utf-8")))
         return self
@@ -541,7 +541,7 @@ class SpeedMetalOxideComponent:
 
     def from_disk(
         self, path: str | Path, *, exclude: Iterable[str] = ()
-    ) -> "SpeedMetalOxideComponent":
+    ) -> "MantisExtractorComponent":
         """Warn if an index path now holds a different index."""
         file = Path(path) / _STATE_FILE
         if file.exists():
@@ -573,13 +573,13 @@ class SpeedMetalOxideComponent:
 
 def _rebuild(
     name: str, settings: _Settings, extractor_config: dict[str, Any] | None
-) -> SpeedMetalOxideComponent:
+) -> MantisExtractorComponent:
     extractor: Extractor | None = None
     if extractor_config is not None:
         resolve = cast(Callable[[dict[str, Any]], dict[str, Any]], cast(Any, registry).resolve)
         resolved = resolve({"extractor": extractor_config})
         extractor = cast(Extractor, resolved["extractor"])
-    return SpeedMetalOxideComponent(None, name, settings, extractor)
+    return MantisExtractorComponent(None, name, settings, extractor)
 
 
 # spaCy passes each config key as an argument, so the factory takes one per setting.
@@ -597,8 +597,8 @@ def make_component(  # noqa: PLR0913, PLR0917
     stopwords: list[str],
     stop_at_invalid_middle: bool,
     overwrite_ents: bool,
-) -> SpeedMetalOxideComponent:
-    """The ``"speed_metal_oxide"`` factory. Give ``sources`` or ``extractor``, not both.
+) -> MantisExtractorComponent:
+    """The ``"mantis_extractor"`` factory. Give ``sources`` or ``extractor``, not both.
 
     ``sources`` is a table keyed by source name, in source order. Each source gives ``index``
     (and ``validate``), or ``mrconso`` and ``mrsty`` (and ``language``, ``lowercase``,
@@ -608,7 +608,7 @@ def make_component(  # noqa: PLR0913, PLR0917
     the current working directory.
     """
     if extractor is not None and not isinstance(extractor, Extractor):
-        raise ValueError(f"{FACTORY}: 'extractor' must resolve to a speed_metal_oxide.Extractor")
+        raise ValueError(f"{FACTORY}: 'extractor' must resolve to a mantis_extractor.Extractor")
     settings = _Settings(
         sources=sources,
         has_extractor=extractor is not None,
@@ -622,7 +622,7 @@ def make_component(  # noqa: PLR0913, PLR0917
         stop_at_invalid_middle=stop_at_invalid_middle,
         overwrite_ents=overwrite_ents,
     )
-    return SpeedMetalOxideComponent(nlp, name, settings, extractor)
+    return MantisExtractorComponent(nlp, name, settings, extractor)
 
 
 _DEFAULT_CONFIG: dict[str, object] = {

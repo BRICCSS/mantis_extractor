@@ -1554,7 +1554,7 @@ wheels = [
 ]
 
 [[package]]
-name = "speed-metal-oxide"
+name = "mantis-extractor"
 source = { editable = "." }
 
 [package.optional-dependencies]

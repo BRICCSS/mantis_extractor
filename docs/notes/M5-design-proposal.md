@@ -198,7 +198,7 @@ class ConceptMatch:  # existing class, two new read-only properties
 **CLI.** Flags can't describe several sources with separate options, so use a small config file. The current flags stay as the one-source shorthand, and their output doesn't change.
 
 ```toml
-# speed-metal-oxide match --config extractor.toml --input DIR [--output FILE]
+# mantis-extractor match --config extractor.toml --input DIR [--output FILE]
 stopwords = "stopwords.txt"
 cross_source = "source_order"          # optional
 
