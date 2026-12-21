@@ -4,9 +4,7 @@ A running note of account and registry setup done outside the repo for publishin
 
 ## PyPI
 
-**To do (maintainer, 2026-12-21):** the pending trusted publisher set up on 2026-12-10 uses the project's earlier name and repository, so PyPI would reject an upload. Remove it and add one with these settings. Nothing is published yet.
-
-Settings for the new **pending trusted publisher**:
+Set up 2026-12-21 as a **pending trusted publisher** (nothing published yet). It replaces the one from 2026-12-10, which used the project's earlier name and repository.
 
 | Setting | Value |
 |---|---|
@@ -14,12 +12,12 @@ Settings for the new **pending trusted publisher**:
 | Publisher | GitHub |
 | Repository | `BRICCSS/mantis_extractor` |
 | Workflow | `release.yml` |
-| Environment | none (shown as "Any") |
+| Environment | `pypi` |
 
 What this means for M10:
 
 - The publishing workflow must be `.github/workflows/release.yml` in that repository, or PyPI rejects the upload.
-- With no environment set, any job in `release.yml` can publish. A named environment (for example `pypi`, with required reviewers in GitHub) is tighter and fits D11. Changing it means updating the publisher on PyPI too.
+- The publishing job must run in the GitHub environment `pypi`, or PyPI rejects the upload. The maintainer creates that environment in the repository's settings, ideally with a required reviewer (D11).
 - A pending publisher doesn't fully reserve the name: if someone else uploads `mantis-extractor` first, it stops working.
 - If the public repo moves to another GitHub org, remove this pending publisher and add one for the new owner, repository, workflow and environment before the first release.
 
@@ -44,4 +42,4 @@ To cut a release:
 3. Tag that commit `vX.Y.Z` (the same version) and push the tag. The workflow fails before building if the tag and the version disagree.
 4. When the workflow finishes, open the draft release on GitHub. Check that it has the four wheels, the `.tar.gz` and `SHA256SUMS`, edit the notes, and publish.
 
-What M10 still adds to `release.yml`: the PyPI publish job with `id-token: write`, ideally behind a `pypi` environment (and the matching change to the pending publisher above); build attestations (`actions/attest-build-provenance`, which needs a public repository or GitHub Enterprise Cloud); and dependency auditing (D11).
+What M10 still adds to `release.yml`: the PyPI publish job with `id-token: write`, in the `pypi` environment that the pending publisher above expects; build attestations (`actions/attest-build-provenance`, which needs a public repository or GitHub Enterprise Cloud); and dependency auditing (D11).
