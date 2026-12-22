@@ -96,11 +96,12 @@ Questions: whether to add features beyond SimString-style character trigrams, ho
 
 **Status:** Decided 2026-12-08: our own file layout, memory-mapped with `memmap2`, with a `crc32fast` checksum in the header. Evidence is in [notes/M4a-index-format-evidence.md](notes/M4a-index-format-evidence.md). The policies for validation, hostile files and swapping are below.
 
-Settled: prefer existing Rust crates; rebuild only (R2.9); one version number for library and index (R2.10); several processes can open the same index (R2.4); portable across platforms (R2.6); rebuild writes a new file and swaps it in (R2.11).
+Settled: prefer existing Rust crates; rebuild only (R2.9); an index format version separate from the library version (R2.10, M13); several processes can open the same index (R2.4); portable across platforms (R2.6); rebuild writes a new file and swaps it in (R2.11).
 
 Decision:
 - **Layout:** M4a's custom-mmap candidate.
-  - A header records magic bytes, format ID, version, body length and a CRC-32. It should also record build settings and source name.
+  - A header records magic bytes, the index format version, the library version, body length and a CRC-32. It should also record build settings and source name.
+  - Bytes 44–48 hold the index format version (`u32`). The magic and this field keep their place in every format; nothing else in the header is frozen.
   - The source name must be a valid extractor source name: nonempty, only `A-Z a-z 0-9 _ - .` (D1). A build with any other name fails before writing anything (decided 2026-12-08, after the M5 review). The file format is unchanged, and indexes built earlier with other names still open; an extractor asks for a name of its own for such a source.
   - A section table follows.
   - The sections are little-endian integer arrays and UTF-8 blobs, each aligned to 8 bytes.
@@ -109,6 +110,11 @@ Decision:
   - An index can also hold the data of the prefix and signature filter (D13): for each trigram, the terms that contain it within their prefix, with the trigram's position and a 64-bit signature of the term.
   - It is written by default and can be left out at build time. A header flag records whether it is present. Results are the same either way.
   - On UMLS 2026AB it adds about 1.5 GiB (74%).
+- **Index format version** (added 2026-12-22 for M13; design in [notes/M13-design-proposal.md](notes/M13-design-proposal.md)).
+  - A whole number, separate from the library's `X.Y.Z`. The library version stays in the header as information only and is never compared.
+  - A library opens the formats in its readable range (`OLDEST_READABLE_FORMAT..=INDEX_FORMAT_VERSION`) and gives a clear error for any other, saying whether to rebuild or to upgrade.
+  - The format goes up when an existing index would fail to open or give different results: a change to the layout, to a field's meaning, to term normalization or gram generation, or to the Unicode data behind them. Any change to the golden body bytes counts.
+  - Format 0 is the pre-release format, which every index built since 2026-12-21 already has. The release moves to format 1 (an M10 step).
 - **Crates:** `memmap2` for mapping and `crc32fast` for the checksum. No serialization or database crate.
 - **Term IDs are `u32`.**
   - This applies to posting lists in memory and on disk. It halves posting memory compared with `usize`.

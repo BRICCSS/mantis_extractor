@@ -4,7 +4,11 @@ description = "Fast concept extraction from text, inspired by QuickUMLS and SimS
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 rust-version.workspace = true
+readme = "README.md"
+keywords = ["nlp", "umls", "concept-extraction", "fuzzy-matching", "simstring"]
+categories = ["text-processing", "science"]
 
 [lib]
 name = "mantis_extractor"

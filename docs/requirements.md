@@ -37,7 +37,7 @@ These are the source of truth for every contributor, human or agent. Agents must
 - **R2.7** The GIL is released during matching so spaCy/medspaCy pipelines and other Python callers can run in parallel. *(Agreed)*
 - **R2.8** Repo layout: one Cargo workspace with separate crates for the core, the Python bindings and the CLI, plus a Python package folder. *(Agreed)*
 - **R2.9** Indexes are rebuilt from scratch when the vocabulary changes. No incremental add or remove. *(Agreed)*
-- **R2.10** The library and the index format share one version number. Each index records the version that built it. *(Agreed; compatibility rule open)*
+- **R2.10** Each index records an index format version, a whole number separate from the library's version, and the library version that built it, as information. A library opens the formats in its readable range, and only those. The format version goes up when a change would make an existing index fail to open or give different results. *(Agreed 2026-12-22; see D4 and [M13](tasks/M13-index-version.md))*
 - **R2.11** A rebuild writes a new index file and then swaps it in, rather than overwriting the old file. The swap uses Rust's rename, which on NTFS can replace an index that another process has open (D4). Processes that already have it open keep using the old version until they reload. If the swap fails because the file is in use or can't be replaced, the build reports a clear error that names the file and the likely cause, not a raw OS error. *(Agreed; see D4)*
 - **R2.12** No server mode. *(Agreed)*
 - **R2.13** Before the first release, the README must contain or link to an architecture diagram of the Rust implementation that ships. A reader must be able to trace both how vocabulary records become a searchable index and how input text or supplied tokens become match groups. Show where the CLI and PyO3 bindings enter the core, which components handle normalization, span generation, candidate retrieval, scoring and overlap resolution, and what data passes between them. Use Rust module or type names so readers can find each component in the source. *(Agreed 2026-12-11)*
@@ -174,7 +174,7 @@ For clinical text and locked-down machines *(Agreed)*:
 - Concrete speed and memory targets for R5.1.
 - CLI details: subcommands, input forms (directory, stdin, JSONL with document IDs), output layout and formats (JSONL, brat standoff, BioC), filters.
 - Where the long-running tests in R7 run, how often, and where the large test vocabularies come from.
-- Which library versions can open an index built by another version (R2.10).
+- **Decided 2026-12-22 for M13:** which library versions can open an index built by another version (R2.10): see D4 and [notes/M13-design-proposal.md](notes/M13-design-proposal.md).
 - Where the repo eventually lives publicly, and who has merge and release rights.
 - Delimited-text input (R9.4–R9.8): the mapping's exact TOML keys and the API names, left to the M9a design proposal.
 - **Deferred:** what to include when building from UMLS (languages, source vocabularies, suppressed terms, term types, choice of preferred name).
