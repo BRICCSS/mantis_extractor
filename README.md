@@ -8,7 +8,6 @@ Fast concept extraction from text: finding mentions of terms from a vocabulary, 
 
 Fast like speed metal, with a pure-Rust backend:
 
-- 
 - Same extraction accuracy as QuickUMLS, but [22x to 66x faster](tools/threshold-speed/results/m11/summary.md) across a variety of corpora
 - 26 minutes for all 2.65M MIMIC-IV notes on one desktop (versus an estimated 15 hours)
 - [About 10x faster index builds, at about three quarters of the disk size](tools/retrieval-eval/results/umls-2026AB-build.md)
