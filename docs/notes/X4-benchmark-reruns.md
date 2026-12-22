@@ -91,10 +91,10 @@ Not updated (out of scope), for the maintainer:
 ## Draft commit message
 
 ```
-Rerun the GeoNames benchmark on the i9-12900K with the prefix filter (X4, first pass)
+Rerun the GeoNames benchmark with the prefix filter (X4, first pass)
 
-Run 8 only, at 9ca1bb1, replacing M9's results from 0.0.1 on a laptop. Every index's
-concept count equals the independent count. cities500 at Jaccard 1.0 now matches 1,628
-synthetic documents per second (289 in M9); the filter makes builds a little slower and
-larger. The other runs are dropped or cite M11's results.
+Run 8 only, on the i9-12900K at 9ca1bb1, replacing M9's results from 0.0.1 on a laptop.
+Every index's concept count equals the independent count. cities500 at Jaccard 1.0 now
+matches 1,628 synthetic documents per second (289 in M9); the filter makes builds a
+little slower and larger. The other runs are dropped or cite M11's results.
 ```
