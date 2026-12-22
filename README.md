@@ -236,6 +236,13 @@ The default Jaccard threshold is **0.9**, not QuickUMLS's 0.7. Lower thresholds 
 - Original repository: <https://github.com/chokkan/simstring>
 - Paper: Naoaki Okazaki and Jun'ichi Tsujii. 2010. "Simple and Efficient Algorithm for Approximate Dictionary Matching." In *Proceedings of the 23rd International Conference on Computational Linguistics (COLING 2010)*, pages 851–859, Beijing, China. <https://aclanthology.org/C10-1096/>
 
+### Prefix filtering
+
+The prefix filter comes from research on similarity joins in databases; neither QuickUMLS nor SimString uses it.
+
+- Paper: Surajit Chaudhuri, Venkatesh Ganti and Raghav Kaushik. 2006. "A Primitive Operator for Similarity Joins in Data Cleaning." In *Proceedings of the 22nd International Conference on Data Engineering (ICDE 2006)*. <https://doi.org/10.1109/ICDE.2006.9>
+- Paper: Roberto J. Bayardo, Yiming Ma and Ramakrishnan Srikant. 2007. "Scaling Up All Pairs Similarity Search." In *Proceedings of the 16th International World Wide Web Conference (WWW 2007)*, pages 131–140, Banff, Canada. <https://doi.org/10.1145/1242572.1242591>
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

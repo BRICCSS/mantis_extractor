@@ -1,6 +1,7 @@
 # M13: Rebuild indexes only when necessary
 
 **Status:** Required before the release; not ready to assign (added 2026-12-20). The maintainer will settle the design the week after. Until then, agents don't start it.
+**Design proposal:** [notes/M13-design-proposal.md](../notes/M13-design-proposal.md) (2026-12-22), with nine questions for the maintainer.
 **Read first:**
 - [requirements.md](../requirements.md): R2.6, R2.9, R2.10
 - [decisions.md](../decisions.md): D4
