@@ -60,7 +60,10 @@ M12 (the UMLS sample data) moved to the next release, so this release bundles no
 
 - The nine AGENTS.md commands all pass: 158 Rust tests and 146 Python tests (1 skipped). `uv run pytest tools/release` passes 13 tests, and `uv run pyright tools/release` is clean.
 - **pip-audit** on the 175 locked requirements: "No known vulnerabilities found" (2026-12-22).
-- **cargo-deny was not run.** It isn't installed and the task doesn't allow installing it. `deny.toml` follows the current cargo-deny docs, so its first CI run is its test. If it fails on an advisory, such as an unmaintained crate, that's a finding for the maintainer: don't ignore it without the maintainer's approval and a reason in `deny.toml`.
+- **cargo-deny was not run locally.** It isn't installed and the task doesn't allow installing it, so its first CI run, on this change's pull request, was its test.
+  - That run passed bans, licenses and sources. It failed advisories on two advisories against `serde_json` 1.0.156: [RUSTSEC-2026-0649](https://rustsec.org/advisories/RUSTSEC-2026-0649) (a `RawValue` deserialized from a `Map` skips validation) and [RUSTSEC-2026-0650](https://rustsec.org/advisories/RUSTSEC-2026-0650) (parsing a `Value` from crafted input can overflow the stack). Both are fixed in 1.0.157.
+  - Only the CLI depends on `serde_json`, and it only writes JSON (`serde_json::to_writer`); it never parses or deserializes any. So neither advisory affected it in practice, and the core crate and the Python package don't use `serde_json` at all.
+  - With the maintainer's approval, `cargo update -p serde_json` moved `Cargo.lock` to 1.0.157 and changed nothing else. Clippy and the 158 Rust tests pass with it. No advisory is ignored in `deny.toml`.
 - **actionlint was not run;** it isn't installed. The three YAML files parse. Each job's `if`, `permissions` and environment were checked: only `release`, `pypi` and `testpypi` get `id-token: write`, and only the publish jobs use an environment.
 - **Packages:** `maturin build --release --locked` and `maturin sdist` into a scratch folder, then `release.py check --version 0.0.3` pass. The wheel's METADATA has the new URLs and classifiers.
 - **README as PyPI renders it** (`readme_renderer` with its Markdown extra): renders without errors, with no relative links left.
