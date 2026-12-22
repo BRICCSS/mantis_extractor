@@ -137,19 +137,19 @@ mantis-extractor match --index geonames.mantis --input texts --threshold 1.0
 
 `match --mapping geonames.toml` builds the vocabulary in memory instead, for a quick try without an index file.
 
-**What building costs:** `build --mapping` with this mapping, on a laptop with an Intel i7-13620H and 32 GB of RAM (release build, GeoNames downloaded on 2026-12-11). These were measured with version 0.0.1, before indexes had the [prefix filter](../../guides/index-lifecycle.md#choose-between-speed-and-size). Today's default builds a larger file and takes somewhat longer; `--no-prefix-filter` leaves the filter out:
+**What building costs:** `build --mapping` with this mapping, on a desktop with an Intel i9-12900K and 128 GB of RAM, running Windows 11 Pro (release build, GeoNames downloaded on 2026-12-22):
 
 | File | `keep_if` | Places kept | Build | Peak memory | Index file |
 |---|---|---:|---:|---:|---:|
-| `cities500.txt` | this mapping's (P and A) | about 240,000 | 1.4 s | 0.2 GiB | 27 MiB |
-| `allCountries.txt` | this mapping's (P and A) | 5.8 million | 54 s | 3.9 GiB | 495 MiB |
-| `allCountries.txt` | none | 13.5 million | 3.3 minutes | 9.1 GiB | 1.3 GiB |
+| `cities500.txt` | this mapping's (P and A) | about 240,000 | 1.5 s | 0.2 GiB | 41 MiB |
+| `allCountries.txt` | this mapping's (P and A) | 5.8 million | 56 s | 3.9 GiB | 696 MiB |
+| `allCountries.txt` | none | 13.5 million | 3.5 minutes | 9.7 GiB | 1.9 GiB |
 
-`cities500.txt` holds only classes P and A, so `keep_if` keeps every row of it. See the [full build results](../../notes/M9-geonames.md).
+`cities500.txt` holds only classes P and A, so `keep_if` keeps every row of it and builds the same index as no filter. See the [full build results](../../../tools/geonames/results/benchmark.md#builds-r72).
 
-**Matching throughput,** also measured without the prefix filter. The `cities500.txt` index processed **240–289 documents per second** (0.35–0.41 MB/s of UTF-8 text) across three corpora at Jaccard 1.0. The documents averaged about 1,200–1,700 characters across those corpora. The Python benchmark used one thread and an already-open index after a warm-up pass on the laptop above. For example, it matched 1,000 synthetic documents of 200 words each in 3.46 seconds. [GeoNames benchmark results](../../../tools/geonames/results/benchmark.md#matching-r54-r73)
+**Matching throughput,** on the same machine. The `cities500.txt` index processed **1,552–1,828 documents per second** (1.89–2.91 MB/s of UTF-8 text) across three corpora at Jaccard 1.0. The documents averaged about 1,200–1,700 characters across those corpora. The Python benchmark used one thread and an already-open index after a warm-up pass on the machine above. For example, it matched 1,000 synthetic documents of 200 words each in 0.61 seconds. [GeoNames benchmark results](../../../tools/geonames/results/benchmark.md#matching-r54-r73)
 
-**Settings for place names:** leave `--lowercase` and `--normalize-unicode` off. Place names are capitalized, and matching case keeps "Reading" the town apart from "reading" the word. Use threshold 1.0: exact matching suits place names, and the `asciiname` column already covers text written without accents. Threshold 0.8 also finds misspelled names, but it costs more. On `allCountries.txt`, matching at 0.8 is 2.2–2.4 times slower than at 1.0, and it matches ordinary words with place names that look like them: in clinical text, "spinal" matched the place "Espinal". Try 0.8 when your text misspells place names and you can check what it finds.
+**Settings for place names:** leave `--lowercase` and `--normalize-unicode` off. Place names are capitalized, and matching case keeps "Reading" the town apart from "reading" the word. Use threshold 1.0: exact matching suits place names, and the `asciiname` column already covers text written without accents. Threshold 0.8 also finds misspelled names, but it costs more. On `allCountries.txt`, matching at 0.8 is 1.5–2.2 times slower than at 1.0, and it matches ordinary words with place names that look like them: in clinical text, "spinal" matched the place "Espinal". Try 0.8 when your text misspells place names and you can check what it finds.
 
 ## 6. Match with a config file
 

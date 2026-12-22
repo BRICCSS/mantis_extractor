@@ -6,7 +6,7 @@
 
 Fast concept extraction from text: finding mentions of terms from a vocabulary, such as the UMLS, in unstructured text, including approximate matches where the wording differs from the vocabulary.
 
-This extraction engine is extremely fast with a backend of pure-Rust.  Extraction accuracy matches QuickUMLS, but is [22x to 66x faster](tools/threshold-speed/results/m11/summary.md) across a variety of corpora.  For example, this package can process all 2.65 million notes from MIMIC-IV on a single desktop in 26 minutes instead of an estimated 15 hours.  Building indexes for concepts is also about 10x faster, using about three quarters of the size on disk.  This index is memory-mapped in milliseconds allowing scaling safely across threads and processes without requiring in-memory copies per worker like QuickUMLS.  It's fast like speed metal, and generally more memory safe.
+This extraction engine is extremely fast with a backend of pure-Rust.  Extraction accuracy matches QuickUMLS, but is [22x to 66x faster](tools/threshold-speed/results/m11/summary.md) across a variety of corpora.  For example, this package can process all 2.65 million notes from MIMIC-IV on a single desktop in 26 minutes instead of an estimated 15 hours.  Building indexes for concepts is also [about 10x faster, using about three quarters of the size on disk](tools/retrieval-eval/results/umls-2026AB-build.md).  This index is memory-mapped in milliseconds allowing scaling safely across threads and processes without requiring in-memory copies per worker like QuickUMLS.  It's fast like speed metal, and generally more memory safe.
 
 Mantis Extractor is a new implementation written in Rust and Python from scratch and experience. It is largely inspired by QuickUMLS and SimString, and by years of experience using libraries like these for research and operations at the University of Utah and the U.S. Department of Veterans Affairs.
 
@@ -128,9 +128,9 @@ Every vocabulary is read the same way: UTF-8 delimited text files (CSV, TSV, pip
 
 ### Not just clinical
 
-Nothing in the matching engine is specific to UMLS or clinical vocabularies. Any table of IDs and names can be a vocabulary.  One way is to define mapping of columns in a short mapping file (TOML) and build an index from it, with no code changes. In the GeoNames example, the 237,769-row `cities500` extract builds into an index in about 1.4 seconds (measured before indexes had the [prefix filter](docs/guides/index-lifecycle.md#choose-between-speed-and-size)).
+Nothing in the matching engine is specific to UMLS or clinical vocabularies. Any table of IDs and names can be a vocabulary.  One way is to define mapping of columns in a short mapping file (TOML) and build an index from it, with no code changes. In the GeoNames example, the 237,873-row `cities500` extract builds into an index in about 1.5 seconds.
 
-On one Python thread, with the index already open and warmed up, the `cities500` index at Jaccard 1.0 processed **240–289 documents per second** across three corpora. These were GeoVirus news articles, MedMentions abstracts, and 1,000 synthetic 200-word documents generated from the GeoNames names themselves. These experiments only measure speed, not accuracy, and matches are not disambiguated, so many extractions are not truly places. They also predate the prefix filter and haven't been repeated. [Benchmark results](tools/geonames/results/benchmark.md#matching-r54-r73)
+On one Python thread, with the index already open and warmed up, the `cities500` index at Jaccard 1.0 processed **1,552–1,828 documents per second** across three corpora. These were GeoVirus news articles, MedMentions abstracts, and 1,000 synthetic 200-word documents generated from the GeoNames names themselves. These experiments only measure speed, not accuracy, and matches are not disambiguated, so many extractions are not truly places. [Benchmark results](tools/geonames/results/benchmark.md#matching-r54-r73)
 
 ## Accuracy on MedMentions
 

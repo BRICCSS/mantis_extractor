@@ -2,6 +2,8 @@
 
 **Status:** done (2026-12-10). Every step of the revised [tasks/M9-geonames.md](../tasks/M9-geonames.md) is finished, and every vocabulary in its Measurements section was built and measured. The first, partial M9 (a GeoNames loader, CLI flags and a config type) was removed by M9a; its notes are kept below under [History](#history-the-removed-loader-replaced-by-m9a).
 
+**Results replaced:** [tools/geonames/results/benchmark.md](../../tools/geonames/results/benchmark.md) now holds later runs on the i9-12900K, with the prefix filter (first [X4](X4-benchmark-reruns.md), then [X4b](X4b-geonames-pinned-repeats.md)). M9's numbers below are from the version of that file before commit `2b5e9be`.
+
 ## Summary
 
 - **New `tools/geonames/`,** with no library code: `fetch.py` (GeoNames and the pinned GeoVirus), `synthtext.py` (place-dense synthetic text), `bench.py` (builds, count check, matching), four mappings, `exclude.txt` (138 names), a README and 34 offline tests. Nothing in `crates/`, `python/`, `tests/python/` or `docs/examples/` changed.
