@@ -74,7 +74,7 @@ COMMANDS = (
     "--mantis-index target/gmdn/gmdn.mantis --threshold 0.9 --workers 24 --estimate 1200",
     "python tools/gmdn/report.py write --work target/gmdn-mimic --gmdn-terms "
     "$GUDID/gmdnTerms.txt --build target/gmdn --wheel $WHEEL --release <release> "
-    "--downloaded <date> --machine <machine>",
+    "--downloaded <date> --machine <machine> --commit <the run's commit>",
     "python tools/gmdn/report.py check",
 )
 FORBIDDEN_KEY = re.compile(
@@ -128,16 +128,22 @@ def versions() -> dict[str, str | None]:
     return found
 
 
-def git_commit() -> dict[str, Any]:
+def git_commit(commit: str | None = None) -> dict[str, Any]:
+    """The commit the run used (HEAD if not given), and whether the paths that decide the
+    matches are unchanged between it and the working tree."""
+
     def git(*args: str) -> str:
         return subprocess.run(
             ["git", *args], cwd=ROOT, capture_output=True, check=True, text=True
         ).stdout.strip()
 
-    watched = ["crates", "python", "tools/mimic", "tools/gmdn", "Cargo.toml", "Cargo.lock"]
+    # What decides the matches and their timing; this report script itself doesn't.
+    watched = ["crates", "python", "tools/mimic", "Cargo.toml", "Cargo.lock"]
     watched += ["pyproject.toml", "uv.lock", "docs/examples/gmdn"]
-    changed = git("status", "--porcelain", "--", *watched)
-    return {"commit": git("rev-parse", "HEAD"), "clean": not changed}
+    full = git("rev-parse", commit or "HEAD")
+    changed = git("diff", "--name-only", full, "--", *watched)
+    untracked = git("ls-files", "--others", "--exclude-standard", "--", *watched)
+    return {"commit": full, "clean": not changed and not untracked}
 
 
 # ---------------------------------------------------------------- the tables
@@ -289,7 +295,7 @@ def write(args: argparse.Namespace) -> dict[str, Any]:
     }
     result |= summarize(records, gmdn_names(args.gmdn_terms))
     result["provenance"] = {
-        **git_commit(),
+        **git_commit(args.commit),
         "wheel": args.wheel.name,
         "wheel_sha256": sha256_file(args.wheel),
         "gudid_release": args.release,
@@ -303,6 +309,7 @@ def write(args: argparse.Namespace) -> dict[str, Any]:
         "machine": args.machine,
         "commands": list(COMMANDS),
     }
+    result["for_the_paper"] = for_the_paper(result)
     result["attribution"] = ATTRIBUTION
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / f"{NAME}.json").write_text(
@@ -313,6 +320,37 @@ def write(args: argparse.Namespace) -> dict[str, Any]:
     if problems:
         raise SystemExit("\n".join(problems))
     return result
+
+
+def for_the_paper(result: dict[str, Any]) -> list[str]:
+    """Points the paper can make from this run (maintainer, 2026-12-22)."""
+    run_ = result["timing"]["run"]
+    build = result["timing"]["build"]
+    totals = result["totals"]["all"]
+    return [
+        "**Speed for research iteration.** A public, non-UMLS vocabulary went from a downloaded "
+        f"file to results on all {totals['notes']:,} MIMIC-IV notes in under ten minutes: "
+        f"{build['wall_seconds']:g} s to build the index and {run_['wall_seconds'] / 60:.1f} "
+        f"minutes to match every note with {run_['workers']} workers. A researcher can change "
+        "the vocabulary or its mapping and see the effect on a whole corpus the same afternoon.",
+        "**Reproducible by others.** Every input is public or available under a data use "
+        "agreement: GUDID's `gmdnTerms.txt` from AccessGUDID, and MIMIC-IV-Note 2.2 from "
+        "PhysioNet. The mapping, the commands and this report are in the repository, so anyone "
+        "with MIMIC access can repeat the run.",
+        "**Variant forms were not handled.** The mapping uses GMDN preferred terms exactly as "
+        'GUDID publishes them. About half of them carry comma qualifiers, such as "Dental '
+        'appliance fabrication material, ceramic" or "Breast pump, electric", and clinical '
+        'text rarely writes them that way. Abbreviations and shorthand ("PICC line", '
+        '"G-tube", "Foley") and names longer than the matching window were not handled either. '
+        "Writing such variants as more terms for the same code, in a step before the index is "
+        "built, is future work, and would raise coverage beyond the "
+        f"{totals['notes_with_a_match'] / totals['notes']:.1%} of notes matched here.",
+        "**Next: Veterans Affairs data.** The authors plan to repeat this in Veterans Affairs "
+        "clinical text with other GUDID files, such as the device identifiers, to see how "
+        "prevalent they are. In MIMIC-IV, a feasibility scan of 2,000 notes found no number of "
+        "the length of a GUDID device identifier (12 to 14 digits), so de-identified public "
+        "notes can't answer that question.",
+    ]
 
 
 def markdown(result: dict[str, Any]) -> str:
@@ -386,11 +424,15 @@ def markdown(result: dict[str, Any]) -> str:
             f"{row['notes_discharge']:,} | {row['notes_radiology']:,} |"
         )
     versions_line = ", ".join(f"{k} {v}" for k, v in p["versions"].items())
+    lines += ["", "## For the paper", ""]
+    for paragraph in result["for_the_paper"]:
+        lines += [f"- {paragraph}"]
     lines += [
         "",
         "## Provenance",
         "",
-        f"- Commit `{p['commit']}`" + ("" if p["clean"] else " (with uncommitted changes)"),
+        f"- Commit `{p['commit']}`"
+        + ("" if p["clean"] else " (the matching code has changed since)"),
         f"- Wheel `{p['wheel']}`, SHA-256 `{p['wheel_sha256']}`",
         f"- GUDID release `{p['gudid_release']}`, downloaded {p['gmdn_terms_downloaded']}; "
         f"`gmdnTerms.txt` SHA-256 `{p['gmdn_terms_sha256']}`",
@@ -467,6 +509,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--downloaded", help="the release's download date")
     parser.add_argument("--machine", help="CPU, RAM and Windows build")
     parser.add_argument("--out", type=Path, default=RESULTS)
+    parser.add_argument("--commit", help="the commit the run used (default: HEAD)")
     args = parser.parse_args(argv)
     if args.command == "check":
         problems = check(args.out)

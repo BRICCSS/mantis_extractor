@@ -48,10 +48,12 @@ python tools/mimic/run.py full --mimic-dir "$MIMIC" --work target/gmdn-mimic \
 
 python tools/gmdn/report.py write --gmdn-terms docs/examples/gmdn/gmdnTerms.txt \
     --wheel target/wheels/mantis_extractor-*.whl \
-    --release AccessGUDID_Delimited_Full_Release_20261201 --downloaded 2026-12-01 \
-    --machine "Intel i9-12900K, 128 GB RAM, Windows 11 Pro"
+    --release AccessGUDID_Delimited_Full_Release_20261201 --downloaded 2026-12-09 \
+    --machine "Intel i9-12900K, 128 GB RAM, Windows 11 Pro" --commit <the run's commit>
 python tools/gmdn/report.py check
 ```
+
+`--commit` names the commit the run used, if it was a different one from `HEAD`; the report checks that nothing that decides the matches has changed since.
 
 The CLI's path is absolute because `measure_command.py` starts it directly, and Windows doesn't resolve a relative path given with forward slashes.
 

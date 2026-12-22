@@ -162,3 +162,13 @@ results: build and run timing, totals, and the GMDN codes matched in at
 least 10 notes with their preferred terms. Results in
 tools/gmdn/results, with tests on made-up counts.
 ```
+
+### Addendum: points for the paper (maintainer, 2026-12-22)
+
+The maintainer judged this a good worked example for the paper, given the speed for research iteration. The results now have a **For the paper** section, written by `report.py`, so a rerun keeps it. It makes four points:
+- **Speed for research iteration:** from a downloaded file to results on every note in under ten minutes.
+- **Reproducible by others:** public inputs, and MIMIC under its agreement.
+- **Variant forms were not handled:** comma qualifiers such as "Dental appliance fabrication material, ceramic", abbreviations, and names longer than the window. They are future work.
+- **Next, Veterans Affairs data:** the authors plan to repeat this in VA clinical text with other GUDID files, such as the device identifiers, to see how prevalent they are. The MIMIC-IV feasibility scan found no numbers of that length in 2,000 notes.
+
+Regenerating the results changed only that section and the `clean` flag, which had wrongly been `false`. `report.py` had counted itself among the code that decides the matches, and `tools/gmdn/` was still untracked when the first results were written. It now checks only matching code. A new `--commit` option names the run's commit (`e785eb0`) and confirms that nothing in the matching code has changed between it and the working tree. Every count is unchanged.

@@ -165,6 +165,7 @@ def fake_work(tmp_path: Path) -> argparse.Namespace:
         downloaded="2099-12-31",
         machine="a test machine",
         out=tmp_path / "results",
+        commit=None,
     )
 
 
@@ -179,6 +180,12 @@ def test_write_produces_results_that_pass_the_check(tmp_path: Path) -> None:
     assert "| 9000001 | Velmora drainage sleeve | Active |  | 12 | 20 | 8 | 4 |" in text
     assert "9000005" not in text
     assert "GMDN®" in text
+    # Maintainer, 2026-12-22: the paper points, including variant forms as future work and the
+    # Veterans Affairs follow-up with device identifiers.
+    assert "## For the paper" in text
+    assert "Variant forms were not handled" in text
+    assert "Dental appliance fabrication material, ceramic" in text
+    assert "Veterans Affairs" in text
 
 
 @pytest.mark.parametrize(
