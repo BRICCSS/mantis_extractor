@@ -35,7 +35,7 @@ Still to do after the first publish:
 - [x] Set up trusted publishing on crates.io (2026-12-22): owner `BRICCSS`, repository `mantis_extractor`, workflow `release.yml`. crates.io warned that `release.yml` was not found, though it is on `main`; most likely it can't read a private repository. The publisher saved anyway. M10 adds the publish job that uses it, with `rust-lang/crates-io-auth-action`.
 - [ ] Revoke the API token once M10's publish job has published through CI. Until then it is the only way to publish a fix by hand.
 - [ ] Add a second owner, such as a BRICCSS GitHub team (`cargo owner --add github:BRICCSS:<team>`).
-- [ ] Check that docs.rs built the API documentation.
+- [x] Check that docs.rs built the API documentation (2026-12-22): <https://docs.rs/mantis-extractor/0.0.3>.
 
 ## GitHub Releases
 
