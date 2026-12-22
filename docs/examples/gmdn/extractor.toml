@@ -1,0 +1,9 @@
+# Match text against GMDN device names with `mantis-extractor match --config extractor.toml`.
+# The vocabulary is built from the mapping each time the command runs. No threshold is set,
+# so the library's default applies.
+
+[[source]]
+name = "gmdn"
+type = "mapping"
+mapping = "gmdn.toml"       # relative to this file
+lowercase = true            # GMDN names are capitalized; text often isn't

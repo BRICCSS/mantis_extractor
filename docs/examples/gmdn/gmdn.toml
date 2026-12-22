@@ -1,0 +1,20 @@
+# GMDN preferred terms from GUDID: gmdnTerms.txt from AccessGUDID's Delimited Full Release,
+# unzipped. One row per device; rows with the same gmdnCode add to one concept.
+# GMDN terms are the property of the GMDN Agency (https://www.gmdnagency.org). GUDID publishes
+# them through AccessGUDID (https://accessgudid.nlm.nih.gov), from NLM and FDA.
+
+[[file]]
+path = "gmdnTerms.txt"
+delimiter = "|"
+header = true               # PrimaryDI|gmdnPTName|gmdnPTDefinition|gmdnCode|gmdnCodeStatus|implantable
+quoting = false             # definitions can contain a literal "
+columns = 6
+id = "gmdnCode"
+terms = [
+  { column = "gmdnPTName", preferred = true },
+]
+categories = [
+  { column = "gmdnCodeStatus", prefix = "status:" },     # status:Active, status:Obsolete
+  { column = "implantable", prefix = "implantable:" },   # implantable:true, or none if empty
+]
+required = ["gmdnPTName", "gmdnCode"]

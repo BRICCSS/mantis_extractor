@@ -1,0 +1,17 @@
+PrimaryDI|gmdnPTName|gmdnPTDefinition|gmdnCode|gmdnCodeStatus|implantable
+99000000000001|Velmora drainage sleeve|A made-up sleeve that carries fluid away from a made-up site.|9000001|Active|
+99000000000002|Velmora drainage sleeve|A made-up sleeve that carries fluid away from a made-up site.|9000001|Active|
+99000000000003|Velmora drainage sleeve|A made-up sleeve that carries fluid away from a made-up site.|9000001|Active|
+99000000000004|Quillon feeding loop|A made-up loop placed for feeding in an invented procedure.|9000002|Active|true
+99000000000005|Quillon feeding loop|A made-up loop placed for feeding in an invented procedure.|9000002|Active|true
+99000000000006|Brask valve cuff, implantable|A made-up cuff around an invented valve; no longer in use.|9000003|Obsolete|true
+99000000000007|Tarnel suction wand, single-use|A made-up wand, often called a "Tarnel tip", used once and discarded.|9000004|Active|
+99000000000008|Tarnel suction wand, single-use|A made-up wand, often called a "Tarnel tip", used once and discarded.|9000004|Active|
+99000000000009|Orrin pressure collar|A made-up collar that applies invented pressure.|9000005|Active|
+99000000000010|Orrin pressure collar|A made-up collar that applies invented pressure; an older code.|9000006|Obsolete|
+99000000000011|Halvex breathing hood|A made-up hood worn over the head for invented breathing support.|9000007|Active|
+99000000000012|Halvex breathing hood|A made-up hood worn over the head for invented breathing support.|9000007|Active|
+99000000000013|Halvex breathing hood|A made-up hood worn over the head for invented breathing support.|9000007|Active|
+99000000000014|Pellam spirometer coil|A made-up coil inside an invented spirometer.|9000008|Active|true
+99000000000015|Pellam spirometer coil|A made-up coil inside an invented spirometer.|9000008|Active|true
+99000000000016|Pellam spirometer coil|A made-up coil inside an invented spirometer.|9000008|Active|true
