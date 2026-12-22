@@ -1,0 +1,9 @@
+engine,workers,notes,notes_per_worker,wall_seconds,worker_init_seconds_median,peak_private_per_worker_median_mib,peak_private_per_worker_min_mib,peak_private_per_worker_max_mib,peak_working_set_per_worker_median_mib,peak_working_set_per_worker_min_mib,peak_working_set_per_worker_max_mib,sum_of_worker_peak_private_mib,max_total_private_sampled_mib,max_total_working_set_sampled_mib,index_copies,index_size_per_copy_mib,index_size_total_mib
+mantis,1,2000,2000.0,61.2,1.7,864,864,864,814,814,814,864,863,813,1,3486,3486
+mantis,4,2000,500.0,10.0,1.5,856,855,857,660,659,667,3424,3414,2598,1,3486,3486
+mantis,8,2000,250.0,8.1,2.1,852,851,853,582,573,591,6815,6796,4577,1,3486,3486
+mantis,24,2000,83.3,8.7,3.9,847,846,849,455,427,468,20334,20299,10859,1,3486,3486
+quickumls,1,2000,2000.0,1046.9,4.3,3027,3027,3027,3096,3096,3096,3027,3026,3096,1,4640,4640
+quickumls,4,2000,500.0,315.8,5.1,2453,2445,2514,2391,2303,2442,9864,9859,9523,4,4640,18558
+quickumls,8,2000,250.0,200.1,6.2,2260,2206,2291,2102,2038,2195,18036,18036,16828,8,4640,37116
+quickumls,24,2000,83.3,129.8,10.3,2005,1901,2062,1763,1605,1862,47915,47915,42003,24,4640,111349
