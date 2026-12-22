@@ -1,6 +1,6 @@
 # X10 notes: GMDN device names example
 
-Part A only, done on 2026-12-22. Part B (the MIMIC-IV-Note run) waits until Part A is reviewed and committed.
+Part A done on 2026-12-22 and committed as `e785eb0`. Part B (the MIMIC-IV-Note run) done the same day, at that commit; see [Part B](#part-b-the-mimic-iv-note-run) at the end.
 
 ## Summary
 
@@ -78,7 +78,7 @@ Every AGENTS.md command passes. pytest gives 152 passed and 1 skipped; the skip 
    - **Options:** (a) keep the names and rely on the attribution; (b) keep only codes and counts in Part B's results, and use generic wording in the README; (c) ask the GMDN Agency.
    - The fixture is entirely made up either way.
 2. **Folder and source name:** `gmdn`, as proposed. Unchanged unless you say otherwise.
-3. **Part B's build** should use `--lowercase` (see Deviations). May the task's Part B be read that way?
+3. **Part B's build** should use `--lowercase` (see Deviations). May the task's Part B be read that way? Part B was built with `--lowercase`, so its index is the example's.
 
 ## Draft commit message
 
@@ -90,4 +90,75 @@ gmdnTerms.txt from AccessGUDID's delimited full release: gmdnCode as
 the concept ID, gmdnPTName as the preferred term, status and
 implantable as categories. A synthetic fixture in the file's format
 and tests/python/test_gmdn_example.py run it offline.
+```
+
+## Part B: the MIMIC-IV-Note run
+
+Run on 2026-12-22, by the agent on the maintainer's machine, at commit `e785eb019aed07fe722b042182738c746e100dc3`. No changes were uncommitted under the watched paths, and `tools/gmdn/` didn't exist yet when the run started. Results: [tools/gmdn/results/x10-mimic.md](../../tools/gmdn/results/x10-mimic.md) and `.json`. `report.py check` passes. No note text, matched strings or MIMIC identifiers were opened, printed or written outside `target/`.
+
+### What was done
+
+- **Wheel:** `mantis_extractor-0.0.3-cp311-abi3-win_amd64.whl`, SHA-256 `2187c7bc728bf2e5cb105eecd058784ea9df18f54d302cb24b60de81f6b22806`. Installed in `mantis-compare-p6`: Python 3.12.16, spaCy 3.8.18, medspaCy 1.3.1. Built with rustc 1.100.1.
+- **Index:** `build --mapping docs/examples/gmdn/gmdn.toml --lowercase`, through `measure_command.py`, into `target/gmdn/gmdn.mantis`. It took 6.4 s at 31 MiB peak private, giving 13,720 concepts and 13,719 terms in 8.9 MiB.
+- **Inputs:** X1's `target/mimic/inputs.json` was copied to `target/gmdn-mimic/`, instead of running `prepare`. Both CSV files were hashed again first, and match it. This also avoided writing a second set of note samples to disk.
+- **Check before the run:** `run.py`'s own `build_pipeline` was run on the GMDN index with a synthetic sentence. It works unchanged: GMDN codes come out as span labels, with their categories. `run.py` itself wasn't changed.
+- **The run:** `run.py full --work target/gmdn-mimic --mantis-index target/gmdn/gmdn.mantis --threshold 0.9 --workers 24 --estimate 1200`.
+- **The report:** `tools/gmdn/report.py write`, run in the same conda environment, so the pipeline's versions are recorded.
+
+### Times against the estimates
+
+| Step | Estimate | Actual |
+|---|---|---|
+| Index build | well under a minute | 6.4 s |
+| Full run, 24 workers | 8–15 minutes (task: well under M11's 25.6) | **8.5 minutes** (510.8 s), 5,194 notes/s |
+| Report | | about 20 s, mostly hashing `gmdnTerms.txt` |
+
+The tokenizer is now most of the worker time: 75% for discharge summaries and 53% for radiology reports. In X1 it was 11%, when UMLS matching dominated. Peak private memory over all 24 workers was 21 GB, mostly the medspaCy pipelines.
+
+### What the run found
+
+- **Coverage:** 50,386 of 2,653,149 notes (1.9%) have at least one match: 5.3% of discharge summaries and 1.4% of radiology reports. There are 83,528 mentions in all, from 208 distinct codes.
+- **The minimum:** 92 codes are seen in at least 10 notes. The 116 below it account for only 345 mentions.
+- **Top devices:** silk suture (7,480 notes, nearly all radiology), gastrostomy tube (6,695), incentive spirometer (6,656, nearly all discharge), biliary drain (6,432), pleural catheter (3,387), dental amalgam (2,958), gastrojejunostomy tube, VP shunt, jejunostomy tube, gastric band, nephrostomy catheter, intra-aortic balloon pump and aneurysm clip (1,073). After these come mostly real devices: endobronchial valve, mitral annuloplasty ring, inflatable penile prosthesis, epicardial pacing lead, depth electrode, tympanostomy tube, intramedullary nails and so on.
+- **Against the exact scan:** the exact scan of the first 1,000 notes per file found 27 names. The full run at 0.9 finds 208 codes. That comparison mixes corpus size with threshold, and no exact run on the full corpus was made (decision 2), so this run can't say how much of the gain comes from approximate matching.
+
+### Possible false positives, judged from preferred terms and counts only
+
+None of these was checked against note text; only the maintainer can do that.
+- **Everyday objects that GMDN names exactly:** razor blade, wire cutter, headphones, ice bag, medicine cabinet, hamper, hand rail, eye mask, antiperspirant, hand sanitizer, cotton ball, room humidifier, medicine bottle. These are probably real mentions of the object, often in instructions or social history, rather than devices in the clinical sense. "Antiperspirant" appears mostly in radiology, probably in mammography instructions.
+- **Dental amalgam** (2,509 radiology notes) is probably CT streak-artifact wording. It refers to a real material, but rarely to the device of interest.
+- **Silk suture** (7,331 radiology notes) is worth a check by the maintainer. It may be a recurring phrase in procedure reports.
+- **Arteriovenous shunt** shows `Active,Obsolete`. Its code appears with both statuses across GUDID rows, so the concept has both categories.
+
+### Worth a worked example in the paper?
+
+I think so, as a short one. It shows a public, non-UMLS vocabulary at full corpus scale in 8.5 minutes, and a ranked device list that is mostly real devices. It also shows plainly what the vocabulary misses. A variant-forms script (decision 1) would most likely add:
+- the 54% of names with comma qualifiers ("Breast pump, electric" read as "breast pump");
+- abbreviations and shorthand (PICC, G-tube, IABP, Foley), which today match nothing;
+- longer names reduced to fit the window.
+
+An exact run at 1.0 on the same notes would separate what approximate matching adds. It is about 8 minutes of machine time.
+
+### Deviations in Part B
+
+- **The report takes preferred terms from `gmdnTerms.txt`,** not from the index. The Python API has no lookup by concept ID, and the index stores lowercased terms. Categories come from the run's own records, which come from the index through the spaCy spans.
+- **X1's `inputs.json` was reused,** after rechecking the hashes, instead of running `prepare`.
+- **The CLI's path given to `measure_command.py` was absolute.** With a relative path written with forward slashes, Windows can't find the program. The tool README says so.
+- **`--downloaded 2026-12-09`** is the date of the maintainer's release folder. The download date itself isn't recorded anywhere; the release is dated 2026-12-01.
+- **`tools/gmdn/tests` and `tools/mimic/tests` can't run in one pytest call,** because both folders have a module named `report`. Each passes on its own (9 and 46 tests).
+
+### Tests and checks
+
+- `tools/gmdn/tests/test_report.py`, 9 tests on made-up counts: the minimum by notes, ordering with ties broken by code, left-out counts, totals including codes under the minimum, names from the fixture, a `write` round trip that passes the check, the check catching four kinds of problems, and the shard round trip.
+- Every AGENTS.md command passes again. pytest gives 152 passed and 1 skipped.
+
+### Draft commit message for Part B
+
+```
+Run the GMDN example's index on MIMIC-IV-Note (X10 part B)
+
+tools/gmdn/report.py turns tools/mimic/run.py's counts into aggregate
+results: build and run timing, totals, and the GMDN codes matched in at
+least 10 notes with their preferred terms. Results in
+tools/gmdn/results, with tests on made-up counts.
 ```
