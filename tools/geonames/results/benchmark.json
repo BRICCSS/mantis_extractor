@@ -1,19 +1,19 @@
 {
   "environment": {
-    "date": "2026-12-10",
-    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
-    "ram_gib": 31.7,
+    "date": "2026-12-21",
+    "cpu": "12th Gen Intel(R) Core(TM) i9-12900K",
+    "ram_gib": 127.8,
     "os": "Windows-11-10.0.26300-SP0",
-    "commit": "84c241622694913ca1ffd68a814f81cf0ea173df",
+    "commit": "9ca1bb12176a1bf477941f6dfaed0fa3d0ee0fb9",
     "code_changes": false,
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "cli": {
       "build": "cargo build --release -p mantis-extractor-cli",
-      "version": "mantis-extractor 0.0.1"
+      "version": "mantis-extractor 0.0.3"
     },
-    "python": "3.14.5",
+    "python": "3.13.5",
     "extension": {
-      "version": "0.0.1",
+      "version": "0.0.3",
       "file": "_core.pyd",
       "build": "uv sync (maturin PEP 517 backend, release profile)"
     }
@@ -24,98 +24,102 @@
         "label": "cities15000",
         "returncode": 0,
         "seconds": 0.2,
-        "peak_working_set_mib": 36,
-        "peak_private_mib": 35
+        "peak_working_set_mib": 37,
+        "peak_private_mib": 38
       },
       "info": {
-        "version": "0.0.1",
+        "version": "0.0.3",
         "language": "",
         "lowercase": false,
         "normalize_unicode": false,
         "source_name": "geonames",
-        "term_count": 39192,
-        "concept_count": 34272,
-        "file_size": 5278428
+        "term_count": 39223,
+        "concept_count": 34301,
+        "prefix_filter": true,
+        "file_size": 7898812
       }
     },
     "cities500": {
       "measured": {
         "label": "cities500",
         "returncode": 0,
-        "seconds": 1.4,
-        "peak_working_set_mib": 195,
-        "peak_private_mib": 209
+        "seconds": 1.5,
+        "peak_working_set_mib": 194,
+        "peak_private_mib": 198
       },
       "info": {
-        "version": "0.0.1",
+        "version": "0.0.3",
         "language": "",
         "lowercase": false,
         "normalize_unicode": false,
         "source_name": "geonames",
-        "term_count": 244559,
-        "concept_count": 237769,
-        "file_size": 28634324
+        "term_count": 244681,
+        "concept_count": 237873,
+        "prefix_filter": true,
+        "file_size": 42519556
       }
     },
     "allCountries": {
       "measured": {
         "label": "allCountries",
         "returncode": 0,
-        "seconds": 198.0,
+        "seconds": 212.7,
         "peak_working_set_mib": 8941,
-        "peak_private_mib": 9309
+        "peak_private_mib": 9903
       },
       "info": {
-        "version": "0.0.1",
+        "version": "0.0.3",
         "language": "",
         "lowercase": false,
         "normalize_unicode": false,
         "source_name": "geonames",
-        "term_count": 10180112,
-        "concept_count": 13484939,
-        "file_size": 1404175388
+        "term_count": 10180721,
+        "concept_count": 13485520,
+        "prefix_filter": true,
+        "file_size": 2053533548
       }
     },
     "allCountries-PA": {
       "measured": {
         "label": "allCountries-PA",
         "returncode": 0,
-        "seconds": 53.7,
-        "peak_working_set_mib": 3843,
-        "peak_private_mib": 3957
+        "seconds": 55.7,
+        "peak_working_set_mib": 3842,
+        "peak_private_mib": 3958
       },
       "info": {
-        "version": "0.0.1",
+        "version": "0.0.3",
         "language": "",
         "lowercase": false,
         "normalize_unicode": false,
         "source_name": "geonames",
-        "term_count": 4078217,
-        "concept_count": 5779522,
-        "file_size": 519175100
+        "term_count": 4078360,
+        "concept_count": 5779691,
+        "prefix_filter": true,
+        "file_size": 729379228
       }
     }
   },
   "counts": {
     "cities15000": {
-      "rows": 34272,
-      "passed_filter": 34272,
-      "concepts": 34272
+      "rows": 34301,
+      "passed_filter": 34301,
+      "concepts": 34301
     },
     "cities500": {
-      "rows": 237769,
-      "passed_filter": 237769,
-      "concepts": 237769
+      "rows": 237873,
+      "passed_filter": 237873,
+      "concepts": 237873
     },
     "allCountries": {
-      "rows": 13484939,
-      "passed_filter": 13484939,
-      "concepts": 13484939
+      "rows": 13485520,
+      "passed_filter": 13485520,
+      "concepts": 13485520
     },
     "allCountries-PA": {
-      "rows": 13484939,
-      "passed_filter": 5779522,
-      "concepts": 5779522
+      "rows": 13485520,
+      "passed_filter": 5779691,
+      "concepts": 5779691
     }
   },
   "texts": {
@@ -126,8 +130,8 @@
     },
     "synthetic": {
       "documents": 1000,
-      "characters": 1191573,
-      "bytes": 1200945
+      "characters": 1152403,
+      "bytes": 1161721
     },
     "medmentions": {
       "documents": 1000,
@@ -136,10 +140,10 @@
     }
   },
   "open_ms": {
-    "cities15000": 0.298099999781698,
-    "cities500": 0.2757999754976481,
-    "allCountries": 0.22640000679530203,
-    "allCountries-PA": 0.2361000224482268
+    "cities15000": 0.8304000002681278,
+    "cities500": 1.092300000891555,
+    "allCountries": 4.378200002975063,
+    "allCountries-PA": 2.8683000018645544
   },
   "cells": [
     {
@@ -148,19 +152,19 @@
       "threshold": 1.0,
       "documents": 229,
       "timed_documents": 229,
-      "seconds": 0.8862873001489788,
-      "docs_per_second": 258.3812269018259,
-      "mb_per_second": 0.434960536989755,
-      "p50_ms": 3.1716999947093427,
-      "p99_ms": 17.717800015816465,
+      "seconds": 0.13882249999369378,
+      "docs_per_second": 1649.5885033795146,
+      "mb_per_second": 2.7769273714096196,
+      "p50_ms": 0.49840000065159984,
+      "p99_ms": 3.0489999990095384,
       "stopped_by_budget": false,
       "warm_documents": 229,
       "tally": {
         "groups": 1011,
-        "entries": 1585,
+        "entries": 1586,
         "largest_group": 9,
         "groups_after_exclude": 959,
-        "entries_after_exclude": 1524
+        "entries_after_exclude": 1525
       }
     },
     {
@@ -169,19 +173,19 @@
       "threshold": 0.8,
       "documents": 229,
       "timed_documents": 229,
-      "seconds": 1.0135306998854503,
-      "docs_per_second": 225.94283530423073,
-      "mb_per_second": 0.38035355026105216,
-      "p50_ms": 3.5945000126957893,
-      "p99_ms": 19.553499994799495,
+      "seconds": 0.16971299999931944,
+      "docs_per_second": 1349.3368215806586,
+      "mb_per_second": 2.271481854669624,
+      "p50_ms": 0.6112000010034535,
+      "p99_ms": 3.323400000226684,
       "stopped_by_budget": false,
       "warm_documents": 229,
       "tally": {
         "groups": 1112,
-        "entries": 1806,
+        "entries": 1807,
         "largest_group": 10,
         "groups_after_exclude": 1065,
-        "entries_after_exclude": 1738
+        "entries_after_exclude": 1739
       }
     },
     {
@@ -190,19 +194,19 @@
       "threshold": 1.0,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 3.151746499177534,
-      "docs_per_second": 317.28440096973395,
-      "mb_per_second": 0.3810411149225971,
-      "p50_ms": 3.11879999935627,
-      "p99_ms": 3.843699989374727,
+      "seconds": 0.49188000003778143,
+      "docs_per_second": 2033.0161826526587,
+      "mb_per_second": 2.3617975927274295,
+      "p50_ms": 0.4762999997183215,
+      "p99_ms": 0.8472000008623581,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
-        "groups": 7744,
-        "entries": 11333,
+        "groups": 7843,
+        "entries": 11409,
         "largest_group": 9,
-        "groups_after_exclude": 7614,
-        "entries_after_exclude": 11177
+        "groups_after_exclude": 7699,
+        "entries_after_exclude": 11259
       }
     },
     {
@@ -211,19 +215,19 @@
       "threshold": 0.8,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 3.623444299621042,
-      "docs_per_second": 275.9805084086942,
-      "mb_per_second": 0.33143741167087926,
-      "p50_ms": 3.6060000129509717,
-      "p99_ms": 4.291899997042492,
+      "seconds": 0.8053401000106533,
+      "docs_per_second": 1241.7114210341342,
+      "mb_per_second": 1.4425222337551955,
+      "p50_ms": 0.6665000000793952,
+      "p99_ms": 1.5793999991728924,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
-        "groups": 8347,
-        "entries": 12335,
+        "groups": 8367,
+        "entries": 12374,
         "largest_group": 10,
-        "groups_after_exclude": 8223,
-        "entries_after_exclude": 12179
+        "groups_after_exclude": 8227,
+        "entries_after_exclude": 12220
       }
     },
     {
@@ -232,11 +236,11 @@
       "threshold": 1.0,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 3.6833268000918906,
-      "docs_per_second": 271.49369422638586,
-      "mb_per_second": 0.43250411556212087,
-      "p50_ms": 3.7295000220183283,
-      "p99_ms": 7.234499993501231,
+      "seconds": 0.6662040999326564,
+      "docs_per_second": 1501.0414977948733,
+      "mb_per_second": 2.391240162228114,
+      "p50_ms": 0.6281999994826037,
+      "p99_ms": 1.5999000024748966,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -253,11 +257,11 @@
       "threshold": 0.8,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 4.256391099712346,
-      "docs_per_second": 234.94081642722674,
-      "mb_per_second": 0.3742734073726593,
-      "p50_ms": 4.263500013621524,
-      "p99_ms": 8.265600015874952,
+      "seconds": 1.0979275000026973,
+      "docs_per_second": 910.8069521872284,
+      "mb_per_second": 1.450964658409673,
+      "p50_ms": 1.032099997246405,
+      "p99_ms": 2.445999998599291,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -274,19 +278,19 @@
       "threshold": 1.0,
       "documents": 229,
       "timed_documents": 229,
-      "seconds": 0.9523170998436399,
-      "docs_per_second": 240.46612209063485,
-      "mb_per_second": 0.40480214002593773,
-      "p50_ms": 3.2918000069912523,
-      "p99_ms": 19.006999995326623,
+      "seconds": 0.17382340000403929,
+      "docs_per_second": 1317.4290687829057,
+      "mb_per_second": 2.2177681485406557,
+      "p50_ms": 0.5947999998170417,
+      "p99_ms": 3.0532999990100507,
       "stopped_by_budget": false,
       "warm_documents": 229,
       "tally": {
         "groups": 2300,
-        "entries": 8006,
+        "entries": 8007,
         "largest_group": 58,
         "groups_after_exclude": 2089,
-        "entries_after_exclude": 7564
+        "entries_after_exclude": 7565
       }
     },
     {
@@ -295,19 +299,19 @@
       "threshold": 0.8,
       "documents": 229,
       "timed_documents": 229,
-      "seconds": 1.1806126999726985,
-      "docs_per_second": 193.96708167318172,
-      "mb_per_second": 0.3265253711135876,
-      "p50_ms": 4.211200022837147,
-      "p99_ms": 22.574300004635006,
+      "seconds": 0.21904220001306385,
+      "docs_per_second": 1045.4606463336393,
+      "mb_per_second": 1.7599348435005149,
+      "p50_ms": 0.7708999983151443,
+      "p99_ms": 4.378900001029251,
       "stopped_by_budget": false,
       "warm_documents": 229,
       "tally": {
         "groups": 2603,
-        "entries": 9158,
+        "entries": 9159,
         "largest_group": 58,
         "groups_after_exclude": 2364,
-        "entries_after_exclude": 8518
+        "entries_after_exclude": 8519
       }
     },
     {
@@ -316,19 +320,19 @@
       "threshold": 1.0,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 3.462623299943516,
-      "docs_per_second": 288.798380123045,
-      "mb_per_second": 0.34683097061687024,
-      "p50_ms": 3.4299000108148903,
-      "p99_ms": 4.3110999977216125,
+      "seconds": 0.6141228000087722,
+      "docs_per_second": 1628.3388273252774,
+      "mb_per_second": 1.8916754108191487,
+      "p50_ms": 0.5948999969405122,
+      "p99_ms": 1.0183999984292313,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
-        "groups": 30060,
-        "entries": 46413,
+        "groups": 29633,
+        "entries": 45099,
         "largest_group": 69,
-        "groups_after_exclude": 29432,
-        "entries_after_exclude": 45425
+        "groups_after_exclude": 29061,
+        "entries_after_exclude": 44297
       }
     },
     {
@@ -337,19 +341,19 @@
       "threshold": 0.8,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 4.318461700400803,
-      "docs_per_second": 231.56393859118594,
-      "mb_per_second": 0.27809555423139176,
-      "p50_ms": 4.310799995437264,
-      "p99_ms": 5.083800002466887,
+      "seconds": 0.829449899996689,
+      "docs_per_second": 1205.618326078515,
+      "mb_per_second": 1.4005921273902586,
+      "p50_ms": 0.8076000012806617,
+      "p99_ms": 1.2577000015880913,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
-        "groups": 31545,
-        "entries": 50465,
+        "groups": 31134,
+        "entries": 49217,
         "largest_group": 69,
-        "groups_after_exclude": 30922,
-        "entries_after_exclude": 49472
+        "groups_after_exclude": 30561,
+        "entries_after_exclude": 48394
       }
     },
     {
@@ -358,11 +362,11 @@
       "threshold": 1.0,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 3.8693384997022804,
-      "docs_per_second": 258.44210840611214,
-      "mb_per_second": 0.41171223456479056,
-      "p50_ms": 3.871099994285032,
-      "p99_ms": 7.590399996843189,
+      "seconds": 0.5444471000191697,
+      "docs_per_second": 1836.725735089397,
+      "mb_per_second": 2.9260032791871042,
+      "p50_ms": 0.5359000024327543,
+      "p99_ms": 1.0962999986077193,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -379,11 +383,11 @@
       "threshold": 0.8,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 4.913190600229427,
-      "docs_per_second": 203.5337281548377,
-      "mb_per_second": 0.32424021977197676,
-      "p50_ms": 4.929099988657981,
-      "p99_ms": 9.74739997764118,
+      "seconds": 0.7782716000510845,
+      "docs_per_second": 1284.898485225931,
+      "mb_per_second": 2.04691267148311,
+      "p50_ms": 0.7559000005130656,
+      "p99_ms": 1.6689000003680121,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -400,19 +404,19 @@
       "threshold": 1.0,
       "documents": 229,
       "timed_documents": 229,
-      "seconds": 1.3329384003009181,
-      "docs_per_second": 171.80088738406965,
-      "mb_per_second": 0.28921066413344476,
-      "p50_ms": 4.5686999801546335,
-      "p99_ms": 28.484199981903657,
+      "seconds": 0.319756500004587,
+      "docs_per_second": 716.1699605691047,
+      "mb_per_second": 1.2056048899536675,
+      "p50_ms": 1.0003999996115454,
+      "p99_ms": 8.26720000259229,
       "stopped_by_budget": false,
       "warm_documents": 229,
       "tally": {
-        "groups": 6120,
-        "entries": 114555,
+        "groups": 6121,
+        "entries": 114575,
         "largest_group": 3173,
-        "groups_after_exclude": 4712,
-        "entries_after_exclude": 106583
+        "groups_after_exclude": 4713,
+        "entries_after_exclude": 106592
       }
     },
     {
@@ -421,19 +425,19 @@
       "threshold": 0.8,
       "documents": 229,
       "timed_documents": 229,
-      "seconds": 3.2006640999170486,
-      "docs_per_second": 71.5476516282777,
-      "mb_per_second": 0.1204437541602666,
-      "p50_ms": 11.460400011856109,
-      "p99_ms": 69.38259999151342,
+      "seconds": 0.5549942999605264,
+      "docs_per_second": 412.61685032853035,
+      "mb_per_second": 0.6946017283914779,
+      "p50_ms": 1.890899999125395,
+      "p99_ms": 12.682499997026753,
       "stopped_by_budget": false,
       "warm_documents": 229,
       "tally": {
         "groups": 7042,
-        "entries": 130820,
+        "entries": 130840,
         "largest_group": 3180,
         "groups_after_exclude": 5721,
-        "entries_after_exclude": 121896
+        "entries_after_exclude": 121905
       }
     },
     {
@@ -442,19 +446,19 @@
       "threshold": 1.0,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 5.753748399933102,
-      "docs_per_second": 173.7997441827013,
-      "mb_per_second": 0.2087239337774942,
-      "p50_ms": 5.386500008171424,
-      "p99_ms": 9.688999998616055,
+      "seconds": 2.056642800074769,
+      "docs_per_second": 486.2293053337434,
+      "mb_per_second": 0.5648627948216217,
+      "p50_ms": 1.709399999526795,
+      "p99_ms": 5.771899999672314,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
-        "groups": 39727,
-        "entries": 587054,
+        "groups": 39754,
+        "entries": 549197,
         "largest_group": 3262,
-        "groups_after_exclude": 38140,
-        "entries_after_exclude": 566113
+        "groups_after_exclude": 38170,
+        "entries_after_exclude": 530017
       }
     },
     {
@@ -463,19 +467,19 @@
       "threshold": 0.8,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 12.653427900222596,
-      "docs_per_second": 79.0299678383917,
-      "mb_per_second": 0.09491064472567731,
-      "p50_ms": 12.179200013633817,
-      "p99_ms": 20.356799999717623,
+      "seconds": 3.080587199980073,
+      "docs_per_second": 324.61343733638466,
+      "mb_per_second": 0.3771102470358621,
+      "p50_ms": 2.5882000009005424,
+      "p99_ms": 8.422800001426367,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
-        "groups": 41321,
-        "entries": 656049,
+        "groups": 41332,
+        "entries": 608455,
         "largest_group": 3285,
-        "groups_after_exclude": 39745,
-        "entries_after_exclude": 634490
+        "groups_after_exclude": 39755,
+        "entries_after_exclude": 588793
       }
     },
     {
@@ -484,19 +488,19 @@
       "threshold": 1.0,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 4.887112199532567,
-      "docs_per_second": 204.61981619649455,
-      "mb_per_second": 0.32597041667109045,
-      "p50_ms": 4.858800006331876,
-      "p99_ms": 9.914399997796863,
+      "seconds": 0.7368234000459779,
+      "docs_per_second": 1357.1773099735972,
+      "mb_per_second": 2.162056742362679,
+      "p50_ms": 0.7224000000860542,
+      "p99_ms": 1.5906000007817056,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
         "groups": 7496,
-        "entries": 51347,
+        "entries": 51394,
         "largest_group": 272,
         "groups_after_exclude": 3465,
-        "entries_after_exclude": 26835
+        "entries_after_exclude": 26846
       }
     },
     {
@@ -505,19 +509,19 @@
       "threshold": 0.8,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 11.821479800157249,
-      "docs_per_second": 84.59177843256967,
-      "mb_per_second": 0.13475927099911883,
-      "p50_ms": 11.508399999001995,
-      "p99_ms": 25.878500018734485,
+      "seconds": 1.5919797999304137,
+      "docs_per_second": 628.1486737731914,
+      "mb_per_second": 1.0006747573490777,
+      "p50_ms": 1.5522999965469353,
+      "p99_ms": 3.1885999997030012,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
-        "groups": 9853,
-        "entries": 67119,
+        "groups": 9852,
+        "entries": 67040,
         "largest_group": 273,
-        "groups_after_exclude": 5741,
-        "entries_after_exclude": 40159
+        "groups_after_exclude": 5740,
+        "entries_after_exclude": 40044
       }
     },
     {
@@ -526,19 +530,19 @@
       "threshold": 1.0,
       "documents": 229,
       "timed_documents": 229,
-      "seconds": 1.180530599958729,
-      "docs_per_second": 193.9805711160776,
-      "mb_per_second": 0.32654807932422675,
-      "p50_ms": 4.124099999899045,
-      "p99_ms": 23.69390000239946,
+      "seconds": 0.25231979999443865,
+      "docs_per_second": 907.5783985444161,
+      "mb_per_second": 1.527823024623897,
+      "p50_ms": 0.8381000006920658,
+      "p99_ms": 6.840099998953519,
       "stopped_by_budget": false,
       "warm_documents": 229,
       "tally": {
         "groups": 5606,
-        "entries": 87512,
+        "entries": 87536,
         "largest_group": 2478,
         "groups_after_exclude": 4129,
-        "entries_after_exclude": 81698
+        "entries_after_exclude": 81708
       }
     },
     {
@@ -547,19 +551,19 @@
       "threshold": 0.8,
       "documents": 229,
       "timed_documents": 229,
-      "seconds": 1.8839153998706024,
-      "docs_per_second": 121.55535222851778,
-      "mb_per_second": 0.20462702307464456,
-      "p50_ms": 6.717799988109618,
-      "p99_ms": 39.44369999226183,
+      "seconds": 0.38337090003551566,
+      "docs_per_second": 597.3327656814467,
+      "mb_per_second": 1.005553629564182,
+      "p50_ms": 1.320899998972891,
+      "p99_ms": 8.699100002559135,
       "stopped_by_budget": false,
       "warm_documents": 229,
       "tally": {
         "groups": 6453,
-        "entries": 99438,
+        "entries": 99462,
         "largest_group": 2485,
         "groups_after_exclude": 4986,
-        "entries_after_exclude": 92493
+        "entries_after_exclude": 92503
       }
     },
     {
@@ -568,19 +572,19 @@
       "threshold": 1.0,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 5.011680600116961,
-      "docs_per_second": 199.5338649427624,
-      "mb_per_second": 0.23962919743368577,
-      "p50_ms": 4.752599983476102,
-      "p99_ms": 8.19629998295568,
+      "seconds": 1.6380241999904683,
+      "docs_per_second": 610.4915910313284,
+      "mb_per_second": 0.7092209016245059,
+      "p50_ms": 1.3539999999920838,
+      "p99_ms": 4.151400000409922,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
-        "groups": 37794,
-        "entries": 447496,
+        "groups": 37353,
+        "entries": 419440,
         "largest_group": 2624,
-        "groups_after_exclude": 36247,
-        "entries_after_exclude": 433839
+        "groups_after_exclude": 35832,
+        "entries_after_exclude": 407506
       }
     },
     {
@@ -589,19 +593,19 @@
       "threshold": 0.8,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 7.876224000239745,
-      "docs_per_second": 126.96439308602206,
-      "mb_per_second": 0.15247725305469276,
-      "p50_ms": 7.546899985754862,
-      "p99_ms": 12.224900012370199,
+      "seconds": 2.968847700049082,
+      "docs_per_second": 336.83102032598964,
+      "mb_per_second": 0.39130366976412906,
+      "p50_ms": 2.4106999990181066,
+      "p99_ms": 9.197499999572756,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
-        "groups": 39355,
-        "entries": 500089,
+        "groups": 38895,
+        "entries": 466115,
         "largest_group": 2646,
-        "groups_after_exclude": 37813,
-        "entries_after_exclude": 486068
+        "groups_after_exclude": 37380,
+        "entries_after_exclude": 453851
       }
     },
     {
@@ -610,19 +614,19 @@
       "threshold": 1.0,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 4.4648478999733925,
-      "docs_per_second": 223.97179532273861,
-      "mb_per_second": 0.35679916442607,
-      "p50_ms": 4.473900015000254,
-      "p99_ms": 9.066900005564094,
+      "seconds": 0.964288899962412,
+      "docs_per_second": 1037.0336110256792,
+      "mb_per_second": 1.6520505421789022,
+      "p50_ms": 0.8891999968909658,
+      "p99_ms": 2.3274999985005707,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
         "groups": 6422,
-        "entries": 34921,
+        "entries": 34970,
         "largest_group": 192,
         "groups_after_exclude": 2619,
-        "entries_after_exclude": 18496
+        "entries_after_exclude": 18507
       }
     },
     {
@@ -631,19 +635,19 @@
       "threshold": 0.8,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 7.211229799780995,
-      "docs_per_second": 138.6726020061613,
-      "mb_per_second": 0.22091294331632325,
-      "p50_ms": 7.139599998481572,
-      "p99_ms": 14.744700019946322,
+      "seconds": 1.159567899969261,
+      "docs_per_second": 862.3902058917887,
+      "mb_per_second": 1.3738341670567376,
+      "p50_ms": 1.1288999994576443,
+      "p99_ms": 2.4043000012170523,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
         "groups": 8254,
-        "entries": 46163,
+        "entries": 46212,
         "largest_group": 198,
         "groups_after_exclude": 4196,
-        "entries_after_exclude": 27914
+        "entries_after_exclude": 27925
       }
     }
   ]
