@@ -8,7 +8,8 @@
 - [notes/X4-benchmark-reruns.md](../notes/X4-benchmark-reruns.md), section "Places that quote the replaced GeoNames numbers"
 - [notes/X4b-geonames-pinned-repeats.md](../notes/X4b-geonames-pinned-repeats.md): its Summary and its cities500 check, which decides rows E3–E5 and E13
 - [tools/geonames/results/benchmark.md](../../tools/geonames/results/benchmark.md), as X4b committed it: the source of every new number here
-- [README.md](../../README.md), the GeoNames paragraphs (lines 131 and 133 at the time of writing)
+- [README.md](../../README.md): the GeoNames paragraphs (lines 131 and 133 at the time of writing), and the build claim in the opening paragraph (line 9), for R6
+- [notes/X6-index-build-comparison.md](../notes/X6-index-build-comparison.md), "The README's claims", for R6
 - [docs/examples/geonames/README.md](../examples/geonames/README.md), steps 1 and 5
 - [notes/M9-geonames.md](../notes/M9-geonames.md), Measurements: which column each old figure came from
 
@@ -38,6 +39,16 @@ The user-facing docs still quote M9's GeoNames numbers. M9 measured them with ve
 | R5 | same | "They also predate the prefix filter and haven't been repeated." | removed | n/a | |
 
 Kept unchanged: the description of the three corpora, "These experiments only measure speed, not accuracy, and matches are not disambiguated, so many extractions are not truly places.", and the link to `benchmark.md#matching-r54-r73` (check the anchor still exists after X4b).
+
+### README.md, the build claim in the opening paragraph (from X6, not X4b)
+
+Added 2026-12-22 (maintainer). X6 checked the README's build claim and found that both halves hold: QuickUMLS's install took 9.5–10.8 times as long over two nights, and the index is 0.751 of its size on disk. X6's notes ("The README's claims") propose linking the sentence to the new result, which today it links to nothing. The numbers and wording don't change; this row only adds the link.
+
+| # | Where | Old | New | Source |
+|---|---|---|---|---|
+| R6 | ¶ "This extraction engine is extremely fast…" (line 9 at the time of writing) | "Building indexes for concepts is also about 10x faster, using about three quarters of the size on disk." | "Building indexes for concepts is also [about 10x faster, using about three quarters of the size on disk](tools/retrieval-eval/results/umls-2026AB-build.md)." | [notes/X6-index-build-comparison.md](../notes/X6-index-build-comparison.md), "The README's claims"; the result is [tools/retrieval-eval/results/umls-2026AB-build.md](../../tools/retrieval-eval/results/umls-2026AB-build.md) |
+
+R6 doesn't depend on X4b. Don't add X6's optional sentence on peak memory: it wasn't approved.
 
 ### docs/examples/geonames/README.md
 
@@ -133,7 +144,7 @@ Then the nine commands in [AGENTS.md](../../AGENTS.md). If `check_no_umls.py` re
 ## Done when
 
 - X4b is committed, and its notes report its checks.
-- R1–R5, E1, E2, E6–E12 and E14–E20 are applied from X4b's file, as above. E3–E5 and E13 are applied too if X4b's cities500 check found the same index. The pointer line is in the M9 notes.
+- R1–R5, E1, E2, E6–E12 and E14–E20 are applied from X4b's file, and R6 from X6's result, as above. E3–E5 and E13 are applied too if X4b's cities500 check found the same index. The pointer line is in the M9 notes.
 - The two example tests, `check_no_umls.py` and the nine AGENTS.md commands pass.
 
 ## Notes file
