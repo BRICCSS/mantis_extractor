@@ -184,6 +184,10 @@ def release_notes(names: Sequence[str], tag: str, repo: str) -> str:
         "The `.tar.gz` is the source distribution. Building it needs a Rust toolchain (and the "
         "MSVC Build Tools on Windows); use a wheel instead. `SHA256SUMS` lists each file's "
         "checksum.",
+        "",
+        "Each wheel and the sdist has a build provenance attestation from this repository's "
+        "release workflow. With the GitHub CLI, check a downloaded file with "
+        f"`gh attestation verify <file> -R {repo}`.",
     ]
     return "\n".join(lines) + "\n"
 

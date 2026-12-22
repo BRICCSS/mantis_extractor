@@ -8,45 +8,49 @@ Fast concept extraction from text: finding mentions of terms from a vocabulary, 
 
 Fast like speed metal, with a pure-Rust backend:
 
-- Same extraction accuracy as QuickUMLS, but [22x to 66x faster](tools/threshold-speed/results/m11/summary.md) across a variety of corpora
+- Same extraction accuracy as QuickUMLS, but [22x to 66x faster](https://github.com/BRICCSS/mantis_extractor/blob/main/tools/threshold-speed/results/m11/summary.md) across a variety of corpora
 - 26 minutes for all 2.65M MIMIC-IV notes on one desktop (versus an estimated 15 hours)
-- [About 10x faster index builds, at about three quarters of the disk size](tools/retrieval-eval/results/umls-2026AB-build.md)
+- [About 10x faster index builds, at about three quarters of the disk size](https://github.com/BRICCSS/mantis_extractor/blob/main/tools/retrieval-eval/results/umls-2026AB-build.md)
 - Memory-mapped index that loads in milliseconds and is shared across threads and processes, with no per-worker copies
 - Generally more memory safe and efficient
 
 Mantis Extractor is a new implementation written in Rust and Python from scratch and experience. It is largely inspired by QuickUMLS and SimString, and by years of experience using libraries like these for research and operations at the University of Utah and the U.S. Department of Veterans Affairs.
 
-The project is in early development. It is written with help from coding agents, working from the requirements and plans in [docs/](docs/). The maintainer reviews and commits every change.
+The project is in early development. It is written with help from coding agents, working from the requirements and plans in [docs/](https://github.com/BRICCSS/mantis_extractor/tree/main/docs). The maintainer reviews and commits every change.
 
-## Installing before the PyPI release
+## Installing
 
-Mantis Extractor isn't on PyPI yet. Each [GitHub release](https://github.com/BRICCSS/mantis_extractor/releases) has prebuilt wheels for Python 3.11 and later, so installing needs no compiler, no Rust and no admin rights. Python itself can be a per-user install: the python.org installer with "Install for me only", or `uv python install 3.12`.
+Into a virtual environment:
 
-Pick the wheel for your platform from the release's files:
+```
+pip install mantis-extractor
+pip install "mantis-extractor[spacy]"   # with the spaCy component
+```
 
-| Platform | Wheel name ends with |
+There are prebuilt wheels for Python 3.11 and later on four platforms, so installing needs no compiler, no Rust and no admin rights. Python itself can be a per-user install: the python.org installer with "Install for me only", or `uv python install 3.12`.
+
+| Platform | Wheel |
 |---|---|
-| Windows x64 | `win_amd64.whl` |
-| macOS, Apple silicon | `macosx_11_0_arm64.whl` |
-| Linux x86_64 (glibc 2.28 or later: RHEL 8, Ubuntu 20.04, Debian 11 and newer) | `manylinux_2_28_x86_64.whl` |
-| Linux aarch64 (same glibc) | `manylinux_2_28_aarch64.whl` |
+| Windows x64 | `win_amd64` |
+| macOS, Apple silicon | `macosx_11_0_arm64` |
+| Linux x86_64 (glibc 2.28 or later: RHEL 8, Ubuntu 20.04, Debian 11 and newer) | `manylinux_2_28_x86_64` |
+| Linux aarch64 (same glibc) | `manylinux_2_28_aarch64` |
 
-While the repository is private, pip can't sign in to GitHub, even on a machine where you are signed in to GitHub in a browser, so download the wheel first and then install the file:
+On any other platform, pip builds the source distribution instead, which needs a Rust toolchain (and the MSVC Build Tools on Windows). Each [GitHub release](https://github.com/BRICCSS/mantis_extractor/releases) has the same wheels too, with checksums and build attestations.
 
-1. In a browser, sign in to GitHub and open the [releases page](https://github.com/BRICCSS/mantis_extractor/releases).
-2. Under the release you want, expand **Assets** and click the wheel for your platform. It downloads to your Downloads folder.
-3. Install the downloaded file into a virtual environment, giving pip its full path:
+### Command-line tool
+
+The `mantis-extractor` command isn't on PyPI. Build it from a clone with Rust 1.85 or later ([rustup](https://rustup.rs)):
 
 ```
-python -m venv .venv
-.venv\Scripts\activate          # macOS and Linux: source .venv/bin/activate
-pip install "%USERPROFILE%\Downloads\mantis_extractor-<version>-cp311-abi3-win_amd64.whl"
-pip install "%USERPROFILE%\Downloads\mantis_extractor-<version>-cp311-abi3-win_amd64.whl[spacy]"   # with the spaCy component
+git clone https://github.com/BRICCSS/mantis_extractor
+cd mantis_extractor
+cargo install --path crates/cli
 ```
 
-On macOS and Linux the path is `~/Downloads/<wheel file name>`. In PowerShell, write `$env:USERPROFILE` in place of `%USERPROFILE%`. With the GitHub CLI installed, `gh release download <tag> -R BRICCSS/mantis_extractor -p "*win_amd64.whl"` downloads the wheel in place of steps 1 and 2.
+### Rust library
 
-Once the repository is public, `pip install <URL of the wheel>` works in one step; the release notes list each URL. The release's `.tar.gz` is the source distribution: building it needs a Rust toolchain (and the MSVC Build Tools on Windows), so use a wheel.
+The matching engine is the [`mantis-extractor`](https://crates.io/crates/mantis-extractor) crate: `cargo add mantis-extractor`.
 
 ## Quick example
 
@@ -83,7 +87,7 @@ Each group is one span of text, with its best concept first; groups come ranked 
 
 ### In a spaCy pipeline
 
-Install the wheel with the `[spacy]` extra. The spaCy component opens an index file, so save the same vocabulary as one first:
+Install with the spaCy extra, `pip install "mantis-extractor[spacy]"`. The spaCy component opens an index file, so save the same vocabulary as one first:
 
 ```python
 from pathlib import Path
@@ -120,23 +124,23 @@ Heart Attack C9000001 1.0
 high blood pressure C9000002 1.0
 ```
 
-Each entity's label is its concept ID. `result_type` can also put the matches in a span group instead of `doc.ents`; the [spaCy migration guide](docs/guides/migrating-from-medspacy-quickumls.md) covers the other settings.
+Each entity's label is its concept ID. `result_type` can also put the matches in a span group instead of `doc.ents`; the [spaCy migration guide](https://github.com/BRICCSS/mantis_extractor/blob/main/docs/guides/migrating-from-medspacy-quickumls.md) covers the other settings.
 
 ## Architecture
 
 The Rust CLI and the Python bindings share one Rust matching engine. A `Vocabulary` holds a searchable index. A `Matcher` searches one vocabulary, and an `Extractor` can search several with one pass over the text. The spaCy component supplies the tokens and annotations from the pipeline.
 
-Follow vocabulary records into the index, or follow a document from tokens to ranked concepts, in the [Rust architecture diagrams](docs/architecture.md). For a concrete result, [trace a match](docs/guides/match-trace.md). To check implementation claims or operate a shared index, see the [verification table](docs/architecture.md#verification) and [index lifecycle guide](docs/guides/index-lifecycle.md).
+Follow vocabulary records into the index, or follow a document from tokens to ranked concepts, in the [Rust architecture diagrams](https://github.com/BRICCSS/mantis_extractor/blob/main/docs/architecture.md). For a concrete result, [trace a match](https://github.com/BRICCSS/mantis_extractor/blob/main/docs/guides/match-trace.md). To check implementation claims or operate a shared index, see the [verification table](https://github.com/BRICCSS/mantis_extractor/blob/main/docs/architecture.md#verification) and [index lifecycle guide](https://github.com/BRICCSS/mantis_extractor/blob/main/docs/guides/index-lifecycle.md).
 
 ## Using your own vocabulary
 
-Every vocabulary is read the same way: UTF-8 delimited text files (CSV, TSV, pipe-separated and others) described by a mapping file you write in TOML, which says what each column means. UMLS and RxNorm RRF files use a built-in mapping (`--mrconso` and `--mrsty`). The worked example in [docs/examples/geonames/](docs/examples/geonames/) builds a vocabulary of place names step by step, from the command line, a config file and Python.
+Every vocabulary is read the same way: UTF-8 delimited text files (CSV, TSV, pipe-separated and others) described by a mapping file you write in TOML, which says what each column means. UMLS and RxNorm RRF files use a built-in mapping (`--mrconso` and `--mrsty`). The worked example in [docs/examples/geonames/](https://github.com/BRICCSS/mantis_extractor/tree/main/docs/examples/geonames) builds a vocabulary of place names step by step, from the command line, a config file and Python.
 
 ### Not just clinical
 
 Nothing in the matching engine is specific to UMLS or clinical vocabularies. Any table of IDs and names can be a vocabulary.  One way is to define mapping of columns in a short mapping file (TOML) and build an index from it, with no code changes. In the GeoNames example, the 237,873-row `cities500` extract builds into an index in about 1.5 seconds.
 
-On one Python thread, with the index already open and warmed up, the `cities500` index at Jaccard 1.0 processed **1,552–1,828 documents per second** across three corpora. These were GeoVirus news articles, MedMentions abstracts, and 1,000 synthetic 200-word documents generated from the GeoNames names themselves. These experiments only measure speed, not accuracy, and matches are not disambiguated, so many extractions are not truly places. [Benchmark results](tools/geonames/results/benchmark.md#matching-r54-r73)
+On one Python thread, with the index already open and warmed up, the `cities500` index at Jaccard 1.0 processed **1,552–1,828 documents per second** across three corpora. These were GeoVirus news articles, MedMentions abstracts, and 1,000 synthetic 200-word documents generated from the GeoNames names themselves. These experiments only measure speed, not accuracy, and matches are not disambiguated, so many extractions are not truly places. [Benchmark results](https://github.com/BRICCSS/mantis_extractor/blob/main/tools/geonames/results/benchmark.md#matching-r54-r73)
 
 ## Accuracy on MedMentions
 
@@ -156,8 +160,8 @@ Our rows: Jaccard 1.0, every English source in the index.
 - **Same tokens, same accuracy.** Given spaCy's tokens, the two engines are within 0.1 F1 at every threshold, index and annotation set we tried, and Mantis Extractor is 17 to 43 times faster. The gain is largest at low thresholds; at the default of 0.9 it is 21 to 24 times. Its built-in tokenizer makes more predictions at similar recall, so its F1 is 2.5 to 4.8 points lower.
 - **Not directly comparable with published rows.** We deliberately use a current UMLS release, with the gold concepts mapped forward from 2017AA, and our own settings.
 
-- Results and how to reproduce them: [medmentions-umls-2026AB.md](tools/accuracy/results/medmentions-umls-2026AB.md)
-- Published results, with their caveats: [medmentions-published.md](tools/accuracy/results/medmentions-published.md)
+- Results and how to reproduce them: [medmentions-umls-2026AB.md](https://github.com/BRICCSS/mantis_extractor/blob/main/tools/accuracy/results/medmentions-umls-2026AB.md)
+- Published results, with their caveats: [medmentions-published.md](https://github.com/BRICCSS/mantis_extractor/blob/main/tools/accuracy/results/medmentions-published.md)
 
 ## Speed on MIMIC-IV clinical notes
 
@@ -172,25 +176,25 @@ In a `medspacy.load()` pipeline matching every English UMLS 2026AB concept at Ja
 
 Both engines ran in the same pipeline with the same settings and found nearly the same mentions (totals within 0.15%). The sample is 1,000 notes of each type. On one core, QuickUMLS was 27.5× slower on it. With 24 workers the gap looks smaller, because starting the workers takes more than half of our 8.7 seconds.
 
-- Results: [tools/mimic/results/m11.md](tools/mimic/results/m11.md)
-- The concepts found, and how to reproduce the runs: [tools/mimic/results/summary.md](tools/mimic/results/summary.md)
+- Results: [tools/mimic/results/m11.md](https://github.com/BRICCSS/mantis_extractor/blob/main/tools/mimic/results/m11.md)
+- The concepts found, and how to reproduce the runs: [tools/mimic/results/summary.md](https://github.com/BRICCSS/mantis_extractor/blob/main/tools/mimic/results/summary.md)
 - MIMIC-IV-Note: Johnson, A., Pollard, T., Horng, S., Celi, L. A., & Mark, R. (2023). PhysioNet. https://doi.org/10.13026/1n74-ne17
 
 ## Index file format
 
-Indexes are saved as files (milestone M4, `build_index` in Python, `mantis-extractor build` in the CLI). They use our own simple layout and are read through memory mapping with the [`memmap2`](https://crates.io/crates/memmap2) crate, so several processes share one index without each loading a private copy. A rebuild writes a new data file and swaps a small pointer file; running processes pick it up with `reload`. The layout is described in [docs/notes/M4-index-format.md](docs/notes/M4-index-format.md).
+Indexes are saved as files (milestone M4, `build_index` in Python, `mantis-extractor build` in the CLI). They use our own simple layout and are read through memory mapping with the [`memmap2`](https://crates.io/crates/memmap2) crate, so several processes share one index without each loading a private copy. A rebuild writes a new data file and swaps a small pointer file; running processes pick it up with `reload`. The layout is described in [docs/notes/M4-index-format.md](https://github.com/BRICCSS/mantis_extractor/blob/main/docs/notes/M4-index-format.md).
 
-By default an index also holds data that speeds up matching at high thresholds. Leave it out with `prefix_filter=False` (Python) or `--no-prefix-filter` (CLI) for a smaller file with the same matches. [What it costs and saves](docs/guides/index-lifecycle.md#choose-between-speed-and-size)
+By default an index also holds data that speeds up matching at high thresholds. Leave it out with `prefix_filter=False` (Python) or `--no-prefix-filter` (CLI) for a smaller file with the same matches. [What it costs and saves](https://github.com/BRICCSS/mantis_extractor/blob/main/docs/guides/index-lifecycle.md#choose-between-speed-and-size)
 
-Index files are designed to be portable: one built on Windows, Linux or macOS can be [used on the others](docs/guides/migrating-from-medspacy-quickumls.md#use-one-index-on-windows-linux-and-macos) by any Mantis Extractor version that reads its index format.
+Index files are designed to be portable: one built on Windows, Linux or macOS can be [used on the others](https://github.com/BRICCSS/mantis_extractor/blob/main/docs/guides/migrating-from-medspacy-quickumls.md#use-one-index-on-windows-linux-and-macos) by any Mantis Extractor version that reads its index format.
 
-Each index records its **index format**, a whole number separate from the library's version. A new library version opens existing indexes as long as it reads their index format, so most upgrades need no rebuild. The format goes up only when a change would make an existing index fail to open or give different matches. Opening an index of another format fails with an error that says whether to rebuild the index or to upgrade Mantis Extractor. `mantis-extractor --version` shows the index format a version writes, and `mantis-extractor info` shows an index's `format_version`. [When to rebuild](docs/guides/index-lifecycle.md#when-do-i-need-to-rebuild)
+Each index records its **index format**, a whole number separate from the library's version. A new library version opens existing indexes as long as it reads their index format, so most upgrades need no rebuild. The format goes up only when a change would make an existing index fail to open or give different matches. Opening an index of another format fails with an error that says whether to rebuild the index or to upgrade Mantis Extractor. `mantis-extractor --version` shows the index format a version writes, and `mantis-extractor info` shows an index's `format_version`. [When to rebuild](https://github.com/BRICCSS/mantis_extractor/blob/main/docs/guides/index-lifecycle.md#when-do-i-need-to-rebuild)
 
 | Mantis Extractor | Reads index format | Writes index format |
 | --- | --- | --- |
 | 0.0.3 and later before the release | 0 (pre-release) | 0 (pre-release) |
 
-The widely used `memmap2` crate was selected with a layout controlled by this repo because the combination kept private memory low, matched in-memory query speed in testing, and allows decisions of when a format change requires a rebuild. [Full decision and benchmark evidence](docs/decisions.md#d4-index-file-format-and-rust-crates)
+The widely used `memmap2` crate was selected with a layout controlled by this repo because the combination kept private memory low, matched in-memory query speed in testing, and allows decisions of when a format change requires a rebuild. [Full decision and benchmark evidence](https://github.com/BRICCSS/mantis_extractor/blob/main/docs/decisions.md#d4-index-file-format-and-rust-crates)
 
 Limits: IDs are stored as 32-bit integers to halve the memory they use.
 
@@ -214,15 +218,15 @@ cargo test --workspace --exclude mantis-extractor-python
 uv run pytest
 ```
 
-Run `uv sync` again after changing Rust code that the Python package uses. The full list of checks that must pass is in [AGENTS.md](AGENTS.md#commands).
+Run `uv sync` again after changing Rust code that the Python package uses. The full list of checks that must pass is in [AGENTS.md](https://github.com/BRICCSS/mantis_extractor/blob/main/AGENTS.md#commands).
 
 ## Migrating from QuickUMLS
 
-The [spaCy migration guide](docs/guides/migrating-from-medspacy-quickumls.md) includes a standalone place-name example and shows how to switch from medspaCy's QuickUMLS component, carry over settings, and interpret changes in matches.
+The [spaCy migration guide](https://github.com/BRICCSS/mantis_extractor/blob/main/docs/guides/migrating-from-medspacy-quickumls.md) includes a standalone place-name example and shows how to switch from medspaCy's QuickUMLS component, carry over settings, and interpret changes in matches.
 
 ## Default threshold
 
-The default Jaccard threshold is **0.9**, not QuickUMLS's 0.7. Lower thresholds let in many false positives: at 0.7, MIMIC-IV notes had "There" matched to *Therea*, a genus of insects, 4,277 times in 2,000 notes, and "nondistended" matched to the opposite finding *Dilated*. Even 0.9 lets "Preadmission" through as *Readmission*. You can set any threshold per source, including 0.7 to match QuickUMLS. We chose to start at a higher value like 0.9 and let users lower it. [Choosing a threshold](docs/guides/choosing-a-threshold.md) has the evidence and the [studies that chose 0.9 on purpose](docs/guides/choosing-a-threshold.md#studies-that-chose-09-on-purpose).
+The default Jaccard threshold is **0.9**, not QuickUMLS's 0.7. Lower thresholds let in many false positives: at 0.7, MIMIC-IV notes had "There" matched to *Therea*, a genus of insects, 4,277 times in 2,000 notes, and "nondistended" matched to the opposite finding *Dilated*. Even 0.9 lets "Preadmission" through as *Readmission*. You can set any threshold per source, including 0.7 to match QuickUMLS. We chose to start at a higher value like 0.9 and let users lower it. [Choosing a threshold](https://github.com/BRICCSS/mantis_extractor/blob/main/docs/guides/choosing-a-threshold.md) has the evidence and the [studies that chose 0.9 on purpose](https://github.com/BRICCSS/mantis_extractor/blob/main/docs/guides/choosing-a-threshold.md#studies-that-chose-09-on-purpose).
 
 ## Similarity measures
 
@@ -233,7 +237,7 @@ The default Jaccard threshold is **0.9**, not QuickUMLS's 0.7. Lower thresholds 
 | Cosine | `cosine` |
 | Overlap | `overlap` |
 
-[Similarity measures](docs/guides/similarity-measures.md) has the formulas and where to set them.
+[Similarity measures](https://github.com/BRICCSS/mantis_extractor/blob/main/docs/guides/similarity-measures.md) has the formulas and where to set them.
 
 ## Inspiration and credits
 
@@ -257,7 +261,7 @@ The prefix filter comes from research on similarity joins in databases; neither 
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/BRICCSS/mantis_extractor/blob/main/LICENSE).
 
 ## Acknowledgments
 

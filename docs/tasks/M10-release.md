@@ -1,6 +1,6 @@
 # M10: First release on PyPI
 
-**Status:** Proposed (2026-12-14); on hold (2026-12-14) until the maintainer is ready to release publicly. The maintainer settles the questions under [Decisions to settle before starting](#decisions-to-settle-before-starting) first. Parts 1–4 can then start. Part 5 runs on the maintainer's side.
+**Status:** In progress (2026-12-22). The repository is public, M13 is done, and M12 moved to the next release. The maintainer accepted every recommendation under [Decisions to settle before starting](#decisions-to-settle-before-starting) (2026-12-22); decision 8 changed because the core crate is already on crates.io (see there). Parts 1–4 are the agent's. Part 5 runs on the maintainer's side.
 **Assigned to:** whichever agent the maintainer chooses (local mode, on the maintainer's machine).
 **Read first:**
 - [AGENTS.md](../../AGENTS.md)
@@ -24,9 +24,9 @@ Everything that touches an account, a secret, a tag or a registry is done by the
 
 ## Prerequisites
 
-**Still to do:** [M12](M12-umls-sample.md), the UMLS sample data (added 2026-12-20). Its bundled index is regenerated after the version is set (part 5, step 5). Also [M13](M13-index-version.md), so that indexes are rebuilt only when necessary (added 2026-12-20). M13 adds the move to index format 1 to part 5, step 5, which is why that release rebuilds the bundled index.
+**Moved to the next release (2026-12-22, maintainer):** [M12](M12-umls-sample.md), the UMLS sample data. The first release has no bundled index.
 
-**Done:** M10a, M9a, M7a, M9b, M10b, M10c and U1 are complete, and so is the architecture documentation (R2.13). The default threshold is 0.9 (D12 item 6). U1's medspaCy fix is merged into its develop branch. No medspaCy release is needed before this one.
+**Done:** [M13](M13-index-version.md), so that indexes are rebuilt only when necessary. It adds the move to index format 1 to part 5, step 5. Also M10a, M9a, M7a, M9b, M10b, M10c and U1 are complete, and so is the architecture documentation (R2.13). The default threshold is 0.9 (D12 item 6). U1's medspaCy fix is merged into its develop branch. No medspaCy release is needed before this one.
 
 ## Decisions to settle before starting
 
@@ -42,7 +42,7 @@ The agent doesn't guess these. Each has a recommendation.
    - Updates: Dependabot, for `github-actions`, `cargo` and `uv`, weekly, grouped. It is GitHub's own, so it needs no app install, unlike Renovate.
 6. **A software bill of materials.** R1.7 says "possibly". *Recommended:* not in this release. Record it as a follow-up.
 7. **The CLI in the first release.** The first-release scope includes matching from the Rust CLI. The CLI crate has `publish = false`, and M10c doesn't build CLI binaries. *Recommended:* ship the CLI as source for now, with `cargo install --path crates/cli` documented in the README. Prebuilt CLI binaries on the GitHub release become a follow-up.
-8. **crates.io.** Deferred until the project is public (release-setup note). *Recommended:* if decision 1 makes the repository public, the maintainer publishes the core crate by hand after the PyPI release, and the agent prepares its metadata in part 4. Otherwise crates.io stays out of M10.
+8. **crates.io.** Deferred until the project is public (release-setup note). *Recommended:* if decision 1 makes the repository public, the maintainer publishes the core crate by hand after the PyPI release, and the agent prepares its metadata in part 4. Otherwise crates.io stays out of M10. **Overtaken (2026-12-22):** the maintainer published the core crate's 0.0.3 by hand to hold the name, with its metadata, and set up trusted publishing on crates.io (release-setup note). What's left for M10 is publishing the release's version to crates.io by hand (part 5, step 8). A crates.io job in `release.yml` needs `rust-lang/crates-io-auth-action`, which isn't on the allowed list, so it is a follow-up.
 9. **D11's status after this task.** *Recommended:* the maintainer marks D11 decided with the answers above. Agents don't edit `decisions.md`.
 
 ## What to build

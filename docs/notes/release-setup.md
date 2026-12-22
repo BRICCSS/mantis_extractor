@@ -14,12 +14,23 @@ Set up 2026-12-21 as a **pending trusted publisher** (nothing published yet). It
 | Workflow | `release.yml` |
 | Environment | `pypi` |
 
-What this means for M10:
+How `release.yml` uses it (M10):
 
-- The publishing workflow must be `.github/workflows/release.yml` in that repository, or PyPI rejects the upload.
-- The publishing job must run in the GitHub environment `pypi`, or PyPI rejects the upload. The maintainer creates that environment in the repository's settings, ideally with a required reviewer (D11).
+- The `pypi` job publishes, by trusted publishing with no token, after the `release` job has created the draft GitHub release. It runs only on a pushed `v*` tag, in the GitHub environment `pypi`, and waits there for the maintainer's approval. It publishes the same tested files the draft release has, after checking them again.
+- `pypa/gh-action-pypi-publish` uploads PEP 740 attestations with each file by default. PyPI shows them on the project's files page.
+- The workflow must stay `.github/workflows/release.yml` and the job must run in the environment `pypi`, or PyPI rejects the upload.
 - A pending publisher doesn't fully reserve the name: if someone else uploads `mantis-extractor` first, it stops working.
-- If the public repo moves to another GitHub org, remove this pending publisher and add one for the new owner, repository, workflow and environment before the first release.
+- If the repository moves to another GitHub org, remove this pending publisher and add one for the new owner, repository, workflow and environment before the first release.
+
+Still to set up by the maintainer before the first publish:
+
+- [ ] The `pypi` environment in GitHub (**Settings → Environments**), with the maintainer as required reviewer (M10 decision 3).
+- [ ] The `testpypi` environment, the same way.
+- [ ] A TestPyPI account (separate from PyPI) and a pending trusted publisher there: project `mantis-extractor`, owner `BRICCSS`, repository `mantis_extractor`, workflow `release.yml`, environment `testpypi`.
+
+### TestPyPI
+
+Run `release.yml` by hand (**Actions → Release wheels → Run workflow**) on `main` with `publish-to: testpypi`. The `testpypi` job publishes the tested files to TestPyPI after approval in the `testpypi` environment. It never runs on a tag, and nothing a pull request runs can publish. TestPyPI refuses a version it already has, so a second dry run needs a new version.
 
 ## crates.io
 
@@ -32,20 +43,27 @@ What this means for M10:
 
 Still to do after the first publish:
 
-- [x] Set up trusted publishing on crates.io (2026-12-22): owner `BRICCSS`, repository `mantis_extractor`, workflow `release.yml`. crates.io warned that `release.yml` was not found, though it is on `main`; most likely it can't read a private repository. The publisher saved anyway. M10 adds the publish job that uses it, with `rust-lang/crates-io-auth-action`.
-- [ ] Revoke the API token once M10's publish job has published through CI. Until then it is the only way to publish a fix by hand.
+- [x] Set up trusted publishing on crates.io (2026-12-22): owner `BRICCSS`, repository `mantis_extractor`, workflow `release.yml`. crates.io warned that `release.yml` was not found, though it is on `main`; most likely it can't read a private repository. The publisher saved anyway. Nothing uses it yet: a crates.io job in `release.yml` needs `rust-lang/crates-io-auth-action`, which M10 doesn't allow, so it is a follow-up. Until then, publish each release's version by hand with `cargo publish -p mantis-extractor`.
+- [ ] Revoke the API token once a crates.io job in `release.yml` has published through CI. Until then it is the only way to publish.
 - [x] Add a second owner (2026-12-22): `nwokaA`, a BRICCSS team member, as a person owner, with the same rights as the first owner, including adding and removing owners. Check with `cargo owner --list mantis-extractor`.
 - [x] Check that docs.rs built the API documentation (2026-12-22): <https://docs.rs/mantis-extractor/0.0.3>.
 
 ## GitHub Releases
 
-Added in M10c ([task](../tasks/M10c-release-wheels.md), [notes](M10c-release-wheels.md)). `.github/workflows/release.yml` builds abi3 wheels for Linux x86_64 and aarch64 (manylinux 2_28), macOS arm64 and Windows x64, plus an sdist. It tests each wheel on its own platform: the Python tests on 3.11, and the smoke test on the newest stable Python. It checks what each file contains. It runs on `v*` tags, by hand (`workflow_dispatch`), and on pull requests that touch packaging files. Only a tag creates a release, and the release is always a **draft**. Versions below 1.0 are marked as prereleases.
+Added in M10c ([task](../tasks/M10c-release-wheels.md), [notes](M10c-release-wheels.md)). `.github/workflows/release.yml` builds abi3 wheels for Linux x86_64 and aarch64 (manylinux 2_28), macOS arm64 and Windows x64, plus an sdist. It tests each wheel on its own platform: the Python tests on 3.11, and the smoke test on the newest stable Python. It checks what each file contains. It runs on `v*` tags, by hand (`workflow_dispatch`), and on pull requests that touch packaging files. Only a tag creates a release, and the release is always a **draft**. Versions below 1.0 are marked as prereleases on GitHub; on PyPI they are ordinary releases.
+
+On a tag, the `release` job also attests every wheel and the sdist with `actions/attest-build-provenance` (M10), which needs the repository to be public. Check a file with `gh attestation verify <file> -R BRICCSS/mantis_extractor`; the release notes say so too.
 
 To cut a release:
 
-1. Set the new version in the root `Cargo.toml`, in both `[workspace.package] version` and the `mantis-extractor` entry under `[workspace.dependencies]`. Run `cargo check` so `Cargo.lock` follows, then `uv sync` so `uv.lock` does.
-2. Commit and push to `main`.
+1. Set the new version in the root `Cargo.toml`, in both `[workspace.package] version` and the `mantis-extractor` entry under `[workspace.dependencies]`. Run `cargo check` so `Cargo.lock` follows, then `uv sync` so `uv.lock` does. Give `CHANGELOG.md`'s entry the version and the date.
+2. Commit and push to `main`, and wait for CI to pass.
 3. Tag that commit `vX.Y.Z` (the same version) and push the tag. The workflow fails before building if the tag and the version disagree.
-4. When the workflow finishes, open the draft release on GitHub. Check that it has the four wheels, the `.tar.gz` and `SHA256SUMS`, edit the notes, and publish.
+4. When the `release` job finishes, open the draft release on GitHub. Check that it has the four wheels, the `.tar.gz` and `SHA256SUMS`, and edit the notes. Leave it a draft for now.
+5. Approve the waiting `pypi` job (**Actions →** the run **→ Review deployments**). When it finishes, check the project page on PyPI: the README, the links, the metadata and the attestations. Install from PyPI in a fresh virtual environment.
+6. Publish the draft release on GitHub.
+7. Publish the same version of the core crate to crates.io by hand (crates.io section).
 
-What M10 still adds to `release.yml`: the PyPI publish job with `id-token: write`, in the `pypi` environment that the pending publisher above expects; build attestations (`actions/attest-build-provenance`, which needs a public repository or GitHub Enterprise Cloud); and dependency auditing (D11).
+## Dependency auditing
+
+Added in M10 (D11). `ci.yml` runs `cargo deny check` (cargo-deny 0.22.3, rules in `deny.toml`) and `pip-audit` (2.10.1) on the dependencies `uv.lock` pins, on every push and pull request. Dependabot (`.github/dependabot.yml`) opens one grouped pull request a week each for GitHub Actions, Cargo and uv.

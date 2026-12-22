@@ -1,13 +1,21 @@
 name: Release wheels
 
-# Builds the R1.2 abi3 wheels and the sdist, tests each wheel on its own platform, and on a
-# version tag attaches them to a draft GitHub Release (task M10c). PyPI publishing is added to
-# this file in M10; the PyPI pending trusted publisher expects the name release.yml.
+# Builds the R1.2 abi3 wheels and the sdist and tests each wheel on its own platform (task M10c).
+# On a version tag it attests them, attaches them to a draft GitHub Release, then publishes the
+# same files to PyPI after the maintainer approves the `pypi` environment (task M10). Run by hand
+# with publish-to: testpypi, it publishes them to TestPyPI instead. PyPI's trusted publishers
+# expect this file's name, release.yml, and the environments pypi and testpypi.
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      publish-to:
+        description: "Publish the tested files to TestPyPI (never PyPI)"
+        type: choice
+        options: [none, testpypi]
+        default: none
   pull_request:
     paths:
       - .github/workflows/release.yml
@@ -180,6 +188,9 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      # Build provenance attestations for the wheels and the sdist.
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -200,6 +211,13 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: uv run --no-project --python 3.11 tools/release/release.py check dist --version "$VERSION" --wheels 4
 
+      - name: Attest the wheels and the sdist
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.whl
+            dist/*.tar.gz
+
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -213,3 +231,75 @@ jobs:
           case "$VERSION" in 0.*) prerelease=(--prerelease) ;; esac
           gh release create "$TAG" dist/* --repo "$REPO" --draft "${prerelease[@]}" --verify-tag \
             --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+
+  pypi:
+    # Only on a pushed version tag, after the draft release exists. The job waits for the
+    # maintainer's approval in the pypi environment, given after checking the draft release.
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [version, release]
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/project/mantis-extractor/${{ needs.version.outputs.version }}/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: latest-known
+          require-checksums: true
+
+      - name: Check every file, the count and the version again
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: uv run --no-project --python 3.11 tools/release/release.py check dist --version "$VERSION" --wheels 4
+
+      # Trusted publishing, no token. Uploads PEP 740 attestations by default.
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  testpypi:
+    # Only when run by hand with publish-to: testpypi, and never on a tag.
+    if: github.event_name == 'workflow_dispatch' && inputs.publish-to == 'testpypi' && github.ref_type != 'tag'
+    needs: [version, wheel, sdist]
+    runs-on: ubuntu-24.04
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/mantis-extractor/${{ needs.version.outputs.version }}/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: latest-known
+          require-checksums: true
+
+      - name: Check every file, the count and the version
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: uv run --no-project --python 3.11 tools/release/release.py check dist --version "$VERSION" --wheels 4
+
+      - name: Publish to TestPyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/

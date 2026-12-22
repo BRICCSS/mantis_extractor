@@ -1,0 +1,36 @@
+# cargo-deny configuration (task M10, decision D11): advisories, licenses, duplicate versions
+# and sources for the Rust workspace. CI runs `cargo deny check` on every push and pull request.
+
+[advisories]
+# Every vulnerability advisory is an error. Unmaintained crates are errors too, in the
+# workspace's own dependencies and in transitive ones.
+unmaintained = "all"
+yanked = "deny"
+# Ignore an advisory only with the maintainer's approval, and only with the reason, as in:
+# { id = "RUSTSEC-0000-0000", reason = "..." }
+ignore = []
+
+[licenses]
+# The licenses the dependency tree uses today, all permissive. A crate offered under several
+# licenses (an OR expression) passes when one of them is allowed. Add a license only after
+# checking it is permissive.
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-3-Clause",
+    "MIT",
+    "Unicode-3.0",
+]
+
+[licenses.private]
+# The CLI and Python crates have `publish = false`.
+ignore = true
+
+[bans]
+# Two versions of one crate are reported, not failed.
+multiple-versions = "warn"
+
+[sources]
+# Crates come from crates.io only: no other registry and no git dependencies.
+unknown-registry = "deny"
+unknown-git = "deny"

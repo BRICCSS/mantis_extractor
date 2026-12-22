@@ -10,7 +10,7 @@ The default threshold also differs: Mantis Extractor uses Jaccard **0.9**, Quick
 
 The old configuration and examples below use the `medspacy_quickumls` factory from `medspacy-quickumls` 3.2.
 
-Use Python 3.11 or later and spaCy 3.8.13 or later within the 3.x series. Install the spaCy extra from your Mantis Extractor distribution (`pip install "mantis-extractor[spacy]"`, or `pip install ".[spacy]"` from the source tree). If you keep medspaCy 1.3.1 components such as PyRuSH or ConText, use Python 3.12 for the tested combination. On Python 3.11, that version's PyRuSH dependency requires spaCy below 3.8.
+Use Python 3.11 or later and spaCy 3.8.13 or later within the 3.x series. Install the spaCy extra from PyPI (`pip install "mantis-extractor[spacy]"`, or `pip install ".[spacy]"` from the source tree). If you keep medspaCy 1.3.1 components such as PyRuSH or ConText, use Python 3.12 for the tested combination. On Python 3.11, that version's PyRuSH dependency requires spaCy below 3.8.
 
 Keep the tokenizer and upstream tagger in their current positions. The new component reads the tokens, offsets, POS tags and lemmas already on each `Doc`. To compare old and new output, run the two pipelines in separate processes. Both components register span extensions named `similarity` and `semtypes`, and the new component installs read-only getters for them.
 
