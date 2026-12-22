@@ -45,8 +45,8 @@ Run `release.yml` by hand (**Actions → Release wheels → Run workflow**) on `
 
 Still to do after the first publish:
 
-- [x] Set up trusted publishing on crates.io (2026-12-22): owner `BRICCSS`, repository `mantis_extractor`, workflow `release.yml`. crates.io warned that `release.yml` was not found, though it is on `main`; most likely it can't read a private repository. The publisher saved anyway. Nothing uses it yet: a crates.io job in `release.yml` needs `rust-lang/crates-io-auth-action`, which M10 doesn't allow, so it is a follow-up. Until then, publish each release's version by hand with `cargo publish -p mantis-extractor`.
-- [ ] Revoke the API token once a crates.io job in `release.yml` has published through CI. Until then it is the only way to publish.
+- [x] Set up trusted publishing on crates.io (2026-12-22): owner `BRICCSS`, repository `mantis_extractor`, workflow `release.yml`. crates.io warned that `release.yml` was not found, though it is on `main`; most likely it can't read a private repository. The publisher saved anyway. The `crates-io` job in `release.yml` uses it (added 2026-12-22, after 0.1.0): on a pushed `v*` tag, after the `pypi` job succeeds, it gets a short-lived token with `rust-lang/crates-io-auth-action` and runs `cargo publish --locked -p mantis-extractor`. It has no environment of its own; the approval of the `pypi` job gates it. The first release to use it is the one after 0.1.0.
+- [ ] Revoke the API token once the `crates-io` job has published a release. Until then, keep it to publish by hand if the job fails.
 - [x] Add a second owner (2026-12-22): `nwokaA`, a BRICCSS team member, as a person owner, with the same rights as the first owner, including adding and removing owners. Check with `cargo owner --list mantis-extractor`.
 - [x] Check that docs.rs built the API documentation (2026-12-22): <https://docs.rs/mantis-extractor/0.0.3>.
 
@@ -64,7 +64,7 @@ To cut a release:
 4. When the `release` job finishes, open the draft release on GitHub. Check that it has the four wheels, the `.tar.gz` and `SHA256SUMS`, and edit the notes. Leave it a draft for now.
 5. Approve the waiting `pypi` job (**Actions →** the run **→ Review deployments**). When it finishes, check the project page on PyPI: the README, the links, the metadata and the attestations. Install from PyPI in a fresh virtual environment.
 6. Publish the draft release on GitHub.
-7. Publish the same version of the core crate to crates.io by hand (crates.io section).
+7. Check that the `crates-io` job published the same version of the core crate to crates.io, and that docs.rs built it. If the job failed, publish by hand with `cargo publish -p mantis-extractor` (crates.io section).
 
 ## Dependency auditing
 

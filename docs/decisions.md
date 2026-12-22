@@ -258,7 +258,7 @@ Decision:
 - **Auditing:** `cargo-deny` (advisories, licenses, sources and duplicate versions, rules in `deny.toml`) and `pip-audit` on the locked dependencies, in CI on every push and pull request. Dependabot opens weekly grouped updates for GitHub Actions, Cargo and uv.
 - **Workflows:** GitHub Actions pinned by commit SHA, least-privilege permissions per job, and `persist-credentials: false`.
 - **SBOM:** no separate one. Maturin puts a CycloneDX SBOM of the Rust dependencies in every wheel.
-- **crates.io:** trusted publishing is set up, but the core crate is published by hand with an API token until a CI job exists (follow-up).
+- **crates.io:** trusted publishing from `release.yml`'s `crates-io` job, after the approved `pypi` job (added 2026-12-22, after 0.1.0, which was published by hand).
 
 ---
 

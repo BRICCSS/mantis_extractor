@@ -2,9 +2,10 @@ name: Release wheels
 
 # Builds the R1.2 abi3 wheels and the sdist and tests each wheel on its own platform (task M10c).
 # On a version tag it attests them, attaches them to a draft GitHub Release, then publishes the
-# same files to PyPI after the maintainer approves the `pypi` environment (task M10). Run by hand
-# with publish-to: testpypi, it publishes them to TestPyPI instead. PyPI's trusted publishers
-# expect this file's name, release.yml, and the environments pypi and testpypi.
+# same files to PyPI after the maintainer approves the `pypi` environment (task M10), and then
+# the core crate to crates.io. Run by hand with publish-to: testpypi, it publishes to TestPyPI
+# instead. The trusted publishers on PyPI and crates.io expect this file's name, release.yml;
+# PyPI's also expect the environments pypi and testpypi.
 
 on:
   push:
@@ -267,6 +268,30 @@ jobs:
       # Trusted publishing, no token. Uploads PEP 740 attestations by default.
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  crates-io:
+    # The core crate, at the tag's version, after the approved pypi job succeeded. The version
+    # job has already checked the tag against the workspace version.
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [version, pypi]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Trusted publishing: a short-lived token, revoked when the job ends.
+      - name: Get a crates.io token
+        id: auth
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+
+      - name: Publish the core crate to crates.io
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --locked -p mantis-extractor
 
   testpypi:
     # Only when run by hand with publish-to: testpypi, and never on a tag.
