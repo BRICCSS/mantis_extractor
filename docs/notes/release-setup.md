@@ -23,13 +23,18 @@ What this means for M10:
 
 ## crates.io
 
-Not done on purpose. Publishing the core crate makes its source public and can't be undone, so it waits until the project goes public, possibly under a different GitHub org. crates.io can't reserve a name without publishing.
-
-When it's time:
+**Published 2026-12-22: `mantis-extractor` 0.0.3**, by hand with an API token, from `main`. It holds the name. The first PyPI release (M10) is still planned as 0.1.0; crates.io versions don't have to be consecutive, so the crate can move to 0.1.0 at the same time.
 
 - `cargo publish -p mantis-extractor` publishes only `crates/core`. The CLI and Python crates have `publish = false`.
-- `crates/core/Cargo.toml` still needs `repository` (or `homepage`/`documentation`) and `readme` metadata; `cargo package` warns about this.
-- The first publish is manual with an API token. Trusted publishing on crates.io can only be set up after the crate exists.
+- `crates/core` has its own `LICENSE` (a copy of the root one) and a Rust-focused `README.md`. The workspace sets `repository`; the core crate sets `readme`, `keywords` and `categories`.
+- The published package has 34 files: `Cargo.toml`, `Cargo.toml.orig`, `Cargo.lock`, `.cargo_vcs_info.json`, `LICENSE`, `README.md`, the sources in `src/`, the integration tests in `tests/` and their synthetic fixtures (`MRCONSO.RRF`, `MRSTY.RRF`, `geonames.txt`). Check `cargo package -p mantis-extractor --list` before each publish.
+- A published version can be yanked but not removed; its source stays downloadable.
+
+Still to do after the first publish:
+
+- [ ] Set up trusted publishing on crates.io for `BRICCSS/mantis_extractor` and the release workflow, then revoke the API token. Later publishes go through CI (M10).
+- [ ] Add a second owner, such as a BRICCSS GitHub team (`cargo owner --add github:BRICCSS:<team>`).
+- [ ] Check that docs.rs built the API documentation.
 
 ## GitHub Releases
 
