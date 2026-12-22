@@ -175,6 +175,6 @@ Measure peak memory per worker on MIMIC-IV notes, both engines (X5, first pass)
 Peaks only, from run.py as it is, at 9ca1bb1, on the probe sample at 1, 4, 8 and 24
 workers. Mantis Extractor's workers peak at 846-864 MiB private each, nearly all of it
 the medspaCy pipeline, and share one index file. QuickUMLS's peak at 1,901-3,027 MiB,
-falling as each worker matches fewer notes, and need one 4.6 GB index copy per worker.
+falling as each worker matches fewer notes, and need one 4,640 MiB index copy per worker.
 Digests and mention counts equal X1's and M11's at every worker count.
 ```
