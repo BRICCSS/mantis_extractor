@@ -142,6 +142,11 @@ def test_release_notes_give_one_install_command_per_platform() -> None:
     assert commands == [base + name for name in sorted(names[1:5], key=_platform_order)]
 
 
+def test_release_notes_say_how_to_verify_an_attestation() -> None:
+    notes = release_notes(["mantis_extractor-0.0.1.tar.gz"], "v0.0.1", "owner/repo")
+    assert "`gh attestation verify <file> -R owner/repo`" in notes
+
+
 def _platform_order(name: str) -> int:
     order = ("win_amd64", "macosx", "manylinux_2_28_x86_64", "manylinux_2_28_aarch64")
     return next(i for i, platform in enumerate(order) if platform in name)

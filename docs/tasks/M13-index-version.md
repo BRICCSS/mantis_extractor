@@ -1,6 +1,6 @@
 # M13: Rebuild indexes only when necessary
 
-**Status:** Approved (2026-12-22), ready to assign. Required before the release (M10). All [decisions](#decisions) are settled. They come from the [design proposal](../notes/M13-design-proposal.md), which the maintainer accepted with one change: indexes stay at format 0 until the release.
+**Status:** Done (2026-12-22), reviewed and approved by the maintainer; merged in PR #2. Notes in [notes/M13-index-version.md](../notes/M13-index-version.md). Required before the release (M10). All [decisions](#decisions) are settled. They come from the [design proposal](../notes/M13-design-proposal.md), which the maintainer accepted with one change: indexes stay at format 0 until the release.
 **Assigned to:** whichever agent the maintainer chooses (local mode). Needs no UMLS license or data. One commit.
 **Read first:**
 - [AGENTS.md](../../AGENTS.md)

@@ -1,6 +1,6 @@
 # M12: UMLS sample data, as a worked example and a bundled index
 
-**Status:** Approved (2026-12-20), ready to assign. All [decisions](#decisions-already-made) are settled. Do Part A first: Part B uses its cleanup script.
+**Status:** Approved (2026-12-20), ready to assign. Moved out of the first release by the maintainer (2026-12-22): it ships in the release after M10. All [decisions](#decisions-already-made) are settled. Do Part A first: Part B uses its cleanup script.
 **Assigned to:** whichever agent the maintainer chooses (local mode). Needs no UMLS license or installation. Each part is its own commit.
 **Read first:**
 - [AGENTS.md](../../AGENTS.md)

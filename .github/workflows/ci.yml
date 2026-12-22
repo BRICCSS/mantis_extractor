@@ -92,3 +92,39 @@ jobs:
 
       - name: Run the component tests
         run: uv run --no-sync pytest tests/python/test_spacy_component.py
+
+  cargo-deny:
+    # Advisories, licenses, duplicate versions and sources for the Rust workspace (D11);
+    # the rules are in deny.toml.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: cargo-deny@0.22.3
+
+      - name: Check the Rust dependencies
+        run: cargo deny check
+
+  pip-audit:
+    # Known vulnerabilities in the locked Python dependencies, every group and extra (D11).
+    runs-on: ubuntu-24.04
+    env:
+      UV_PYTHON: "3.11"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: latest-known
+          require-checksums: true
+
+      - name: Audit the locked Python dependencies
+        run: |
+          uv export --locked --all-groups --all-extras --no-hashes --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
+          uvx --from "pip-audit==2.10.1" pip-audit --strict --disable-pip --no-deps -r "$RUNNER_TEMP/requirements.txt"
