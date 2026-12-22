@@ -6,12 +6,20 @@ import subprocess
 import sys
 import threading
 import time
+import zlib
 from itertools import pairwise
 from pathlib import Path
 
 import pytest
 
-from mantis_extractor import ConceptMatch, Matcher, Vocabulary, build_index, validate_index
+from mantis_extractor import (
+    INDEX_FORMAT_VERSION,
+    ConceptMatch,
+    Matcher,
+    Vocabulary,
+    build_index,
+    validate_index,
+)
 
 FIXTURES = Path(__file__).resolve().parents[2] / "crates/core/tests/fixtures/synthetic"
 CONSO = FIXTURES / "MRCONSO.RRF"
@@ -189,6 +197,31 @@ def test_file_errors_raise_oserror_and_bad_indexes_valueerror(tmp_path: Path) ->
     with pytest.raises(ValueError, match=r"MRCONSO.*line 1"):
         build_index(notes, STY, tmp_path / "x.mantis")
     assert not list(tmp_path.glob("x.mantis*"))
+
+
+def test_index_format_version_is_the_pre_release_format() -> None:
+    # M13: index format 0 until the release, separate from the library version.
+    assert INDEX_FORMAT_VERSION == 0
+    assert isinstance(INDEX_FORMAT_VERSION, int)
+
+
+def test_an_index_format_this_library_does_not_read_raises_valueerror(
+    index: Path, tmp_path: Path
+) -> None:
+    # M13: a newer index format is refused, and the message says to upgrade or rebuild. The
+    # file is patched as a library writing index format 1 would: byte 44, then the header CRC.
+    [data_file] = index.parent.glob(f"{index.name}.*.mantisdata")
+    newer = bytearray(data_file.read_bytes())
+    header_len = int.from_bytes(newer[8:12], "little")
+    newer[44:48] = (INDEX_FORMAT_VERSION + 1).to_bytes(4, "little")
+    newer[28:32] = bytes(4)
+    newer[28:32] = zlib.crc32(newer[:header_len]).to_bytes(4, "little")
+    copy = tmp_path / "newer.mantisdata"
+    copy.write_bytes(bytes(newer))
+    for attempt in (lambda: Matcher.open(copy), lambda: validate_index(copy)):
+        newer_format = rf"index format {INDEX_FORMAT_VERSION + 1} in .*newer\.mantisdata is newer"
+        with pytest.raises(ValueError, match=newer_format):
+            attempt()
 
 
 CHILD = """

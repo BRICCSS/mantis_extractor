@@ -67,7 +67,8 @@ fn build_info_and_validate_print_the_header() {
     let built = build(&pointer, &["--lowercase", "--source-name", "synthetic"]);
     let raw = stdout(cli().arg("info").arg(&pointer).output().unwrap());
     let positions: Vec<usize> = [
-        "version",
+        "format_version",
+        "library_version",
         "language",
         "lowercase",
         "normalize_unicode",
@@ -83,7 +84,12 @@ fn build_info_and_validate_print_the_header() {
     .collect();
     assert!(positions.is_sorted(), "{raw}");
     assert_eq!(built.as_object().unwrap().len(), positions.len());
-    assert_eq!(built["version"], mantis_extractor::VERSION);
+    assert_eq!(
+        built["format_version"],
+        mantis_extractor::INDEX_FORMAT_VERSION
+    );
+    assert_eq!(built["library_version"], mantis_extractor::VERSION);
+    assert!(built.get("version").is_none());
     assert_eq!(built["language"], "ENG");
     assert_eq!(built["lowercase"], true);
     assert_eq!(built["normalize_unicode"], false);

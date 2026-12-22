@@ -1,6 +1,7 @@
 """Mantis Extractor: fast concept extraction from text."""
 
 from mantis_extractor._core import (
+    INDEX_FORMAT_VERSION,
     ConceptMatch,
     Extractor,
     Matcher,
@@ -15,6 +16,7 @@ from mantis_extractor._core import (
 __version__: str = version()
 
 __all__ = [
+    "INDEX_FORMAT_VERSION",
     "ConceptMatch",
     "Extractor",
     "Matcher",

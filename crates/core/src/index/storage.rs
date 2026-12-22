@@ -34,7 +34,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use memmap2::Mmap;
 
 use super::layout::{FIXED_HEADER, Index, MAGIC, MAX_HEADER, Parts, Problem, decode_header};
-use super::layout::{read_version, write_index};
+use super::layout::{READABLE_FORMATS, built_by, check_format, write_index};
 use super::{IndexError, IndexInfo, IndexOptions};
 use crate::{ConceptStore, VERSION};
 
@@ -83,11 +83,31 @@ fn problem(path: &Path, problem: Problem) -> IndexError {
             path: path.to_owned(),
             what,
         },
-        Problem::Version(found) => IndexError::Version {
+        Problem::Format(found) => IndexError::Format {
             path: path.to_owned(),
-            found: printable_version(found),
-            expected: VERSION,
+            found,
+            readable: READABLE_FORMATS,
+            built_by: None,
         },
+    }
+}
+
+/// [`problem`] for a problem found in the bytes `file`. A format error then gets the library
+/// version the file records, when its format's layout is known.
+fn problem_in(path: &Path, file: &[u8], found: Problem) -> IndexError {
+    match problem(path, found) {
+        IndexError::Format {
+            path,
+            found,
+            readable,
+            ..
+        } => IndexError::Format {
+            built_by: built_by(file, found).map(printable_version),
+            path,
+            found,
+            readable,
+        },
+        other => other,
     }
 }
 
@@ -412,6 +432,8 @@ fn open_data(path: &Path, record: Option<Record>, validate: bool) -> Result<Inde
         ));
     }
     let map = map_file(&file).map_err(|e| IndexError::io(path, &e))?;
+    // The format comes first, while the bytes are still here to name the version that built them.
+    check_format(&map).map_err(|p| problem_in(path, &map, p))?;
     let index = Index::open(Bytes::Mapped(map)).map_err(|p| problem(path, p))?;
     let trusted = !validate && record == Some(Record::of(&index));
     if !trusted {
@@ -471,7 +493,8 @@ pub(crate) fn reopen_index(
 pub(crate) fn info_of(index: &Index, data_file: &Path) -> IndexInfo {
     let header = index.header();
     IndexInfo {
-        version: header.version.clone(),
+        format_version: header.format,
+        library_version: header.library_version.clone(),
         build_options: header.options.clone(),
         source_name: header.source_name.clone(),
         term_count: header.term_count,
@@ -582,12 +605,10 @@ pub(crate) fn info(path: &Path) -> Result<IndexInfo, IndexError> {
     file.take(MAX_HEADER as u64)
         .read_to_end(&mut head)
         .map_err(|e| IndexError::io(&data_file, &e))?;
-    let header = decode_header(&head).map_err(|p| match read_version(&head) {
-        Ok(version) if version != VERSION => problem(&data_file, Problem::Version(version)),
-        _ => problem(&data_file, p),
-    })?;
+    let header = decode_header(&head).map_err(|p| problem_in(&data_file, &head, p))?;
     Ok(IndexInfo {
-        version: header.version,
+        format_version: header.format,
+        library_version: header.library_version,
         build_options: header.options,
         source_name: header.source_name,
         term_count: header.term_count,

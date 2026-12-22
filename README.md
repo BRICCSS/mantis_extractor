@@ -182,7 +182,13 @@ Indexes are saved as files (milestone M4, `build_index` in Python, `mantis-extra
 
 By default an index also holds data that speeds up matching at high thresholds. Leave it out with `prefix_filter=False` (Python) or `--no-prefix-filter` (CLI) for a smaller file with the same matches. [What it costs and saves](docs/guides/index-lifecycle.md#choose-between-speed-and-size)
 
-Index files are designed to be portable: one built on Windows, Linux or macOS can be [used on the others](docs/guides/migrating-from-medspacy-quickumls.md#use-one-index-on-windows-linux-and-macos) with the same Mantis Extractor version.
+Index files are designed to be portable: one built on Windows, Linux or macOS can be [used on the others](docs/guides/migrating-from-medspacy-quickumls.md#use-one-index-on-windows-linux-and-macos) by any Mantis Extractor version that reads its index format.
+
+Each index records its **index format**, a whole number separate from the library's version. A new library version opens existing indexes as long as it reads their index format, so most upgrades need no rebuild. The format goes up only when a change would make an existing index fail to open or give different matches. Opening an index of another format fails with an error that says whether to rebuild the index or to upgrade Mantis Extractor. `mantis-extractor --version` shows the index format a version writes, and `mantis-extractor info` shows an index's `format_version`. [When to rebuild](docs/guides/index-lifecycle.md#when-do-i-need-to-rebuild)
+
+| Mantis Extractor | Reads index format | Writes index format |
+| --- | --- | --- |
+| 0.0.3 and later before the release | 0 (pre-release) | 0 (pre-release) |
 
 The widely used `memmap2` crate was selected with a layout controlled by this repo because the combination kept private memory low, matched in-memory query speed in testing, and allows decisions of when a format change requires a rebuild. [Full decision and benchmark evidence](docs/decisions.md#d4-index-file-format-and-rust-crates)
 

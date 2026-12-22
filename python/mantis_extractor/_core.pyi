@@ -5,6 +5,7 @@ from os import PathLike
 from typing import Final, Literal, final
 
 __all__ = [
+    "INDEX_FORMAT_VERSION",
     "_DEFAULT_PREFIX_FILTER",
     "_DEFAULT_THRESHOLD",
     "_TOKEN_COLUMNS",
@@ -405,3 +406,10 @@ def _negation_words() -> list[str]:
 def version() -> str:
     """Return the version of the Rust core library."""
     ...
+
+INDEX_FORMAT_VERSION: Final[int]
+"""The index format this library writes.
+
+It is separate from version(): a new library version opens existing indexes unless the index
+format changed.
+"""

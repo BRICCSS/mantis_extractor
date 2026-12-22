@@ -18,14 +18,19 @@
 //! | 28 | 4 | CRC-32 of the header, computed with this field set to zero (`u32`) |
 //! | 32 | 8 | body length in bytes (`u64`) |
 //! | 40 | 4 | CRC-32 of the body (`u32`) |
-//! | 44 | 4 | reserved, zero |
+//! | 44 | 4 | index format (`u32`): [`INDEX_FORMAT_VERSION`] when written |
 //! | 48 | 8 | number of distinct normalized terms (`u64`) |
 //! | 56 | 8 | number of distinct concepts (`u64`) |
 //! | 64 | | library version, language code and source name (UTF-8, at most 1,024 bytes each), then zero padding to the header length |
 //!
-//! The library version lives in the header, not the body, so the body of a build is the same
-//! from one library version to the next unless the layout changes. No timestamp is stored:
-//! the same input and settings give the same bytes.
+//! The magic and the index format keep their place in every format: a reader checks the magic,
+//! then the format, and only then decodes the rest with that format's layout, starting with the
+//! header CRC. A file needs at least 48 bytes to have a format. This table is index format 0.
+//!
+//! The library version that built the file is information only, and opening never compares it
+//! (R2.10). It lives in the header, not the body, so the body of a build is the same from one
+//! library version to the next unless the layout changes. No timestamp is stored: the same input
+//! and settings give the same bytes.
 //!
 //! # Body
 //!
@@ -81,15 +86,20 @@
 //! | 26 | filter overlaps | `u32` | for each size in section 17, the smallest overlap served |
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::ops::Range;
+use std::ops::{Range, RangeInclusive};
 
 use super::filter::{self, Filter};
 use super::storage::Bytes;
 use super::{IndexError, IndexOptions};
 use crate::ngrams::{parse_gram, retrieval_grams};
-use crate::{BuildOptions, ConceptStore, VERSION};
+use crate::{BuildOptions, ConceptStore, INDEX_FORMAT_VERSION, OLDEST_READABLE_FORMAT, VERSION};
 
 pub(crate) const MAGIC: [u8; 8] = *b"\x89MANTIS\n";
+/// Where the index format is, in every format.
+pub(crate) const FORMAT_AT: usize = 44;
+/// The index formats this library opens.
+pub(crate) const READABLE_FORMATS: RangeInclusive<u32> =
+    OLDEST_READABLE_FORMAT..=INDEX_FORMAT_VERSION;
 pub(crate) const FIXED_HEADER: usize = 64;
 const MAX_HEADER_STRING: usize = 1024;
 pub(crate) const MAX_HEADER: usize = FIXED_HEADER + 3 * MAX_HEADER_STRING + 8;
@@ -402,7 +412,8 @@ fn u64s(bytes: &[u8]) -> impl Iterator<Item = u64> + '_ {
 /// What a header records.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Header {
-    pub(crate) version: String,
+    pub(crate) format: u32,
+    pub(crate) library_version: String,
     pub(crate) options: BuildOptions,
     pub(crate) source_name: Option<String>,
     pub(crate) term_count: u64,
@@ -418,8 +429,8 @@ pub(crate) struct Header {
 pub(crate) enum Problem {
     /// A check failed; the text names it.
     Damaged(&'static str),
-    /// The file was built by another library version.
-    Version(String),
+    /// The file has an index format this library doesn't read.
+    Format(u32),
 }
 
 fn header_crc(header: &[u8]) -> u32 {
@@ -463,14 +474,46 @@ fn header_text(file: &[u8], at: usize, len: usize) -> Result<&str, Problem> {
     std::str::from_utf8(bytes).map_err(|_| Problem::Damaged("header text is not UTF-8"))
 }
 
-/// The library version recorded in a file, read with as few assumptions as possible.
-pub(crate) fn read_version(file: &[u8]) -> Result<String, Problem> {
-    let (_, [version, ..]) = header_lengths(file)?;
-    header_text(file, FIXED_HEADER, version).map(str::to_owned)
+/// The index format a file records, after checking only its magic. It is read before anything
+/// else, so a later format can lay out the rest of its header differently.
+pub(crate) fn read_format(file: &[u8]) -> Result<u32, Problem> {
+    let start = file
+        .get(..FORMAT_AT + 4)
+        .ok_or(Problem::Damaged("file is shorter than an index header"))?;
+    if start[..8] != MAGIC {
+        return Err(Problem::Damaged("not an index data file"));
+    }
+    u32_at(start, FORMAT_AT).ok_or(Problem::Damaged("header field"))
 }
 
-/// Decode and check the header, including its CRC. The version is not compared.
+/// [`read_format`], failing if this library doesn't read that format.
+pub(crate) fn check_format(file: &[u8]) -> Result<u32, Problem> {
+    let format = read_format(file)?;
+    if READABLE_FORMATS.contains(&format) {
+        Ok(format)
+    } else {
+        Err(Problem::Format(format))
+    }
+}
+
+/// The library version recorded in a file of index format `format`, if that format's layout is
+/// known. It isn't checked against the header CRC, so show it only through
+/// `printable_version`.
+pub(crate) fn built_by(file: &[u8], format: u32) -> Option<String> {
+    // Index format 0 is the layout in the module docs.
+    if format != 0 {
+        return None;
+    }
+    let (_, [version, ..]) = header_lengths(file).ok()?;
+    header_text(file, FIXED_HEADER, version)
+        .ok()
+        .map(str::to_owned)
+}
+
+/// Check the magic and the index format, then decode and check the rest of the header,
+/// including its CRC. The library version is not compared.
 pub(crate) fn decode_header(file: &[u8]) -> Result<Header, Problem> {
+    let format = check_format(file)?;
     let (header_len, [version_len, language_len, source_len]) = header_lengths(file)?;
     let header = file
         .get(..header_len)
@@ -483,7 +526,6 @@ pub(crate) fn decode_header(file: &[u8]) -> Result<Header, Problem> {
     let flags = field(24)?;
     if flags & !(LOWERCASE | NORMALIZE_UNICODE | HAS_SOURCE | HAS_FILTER) != 0
         || (flags & HAS_SOURCE == 0 && source_len != 0)
-        || field(44)? != 0
     {
         return Err(Problem::Damaged("header flags"));
     }
@@ -495,7 +537,8 @@ pub(crate) fn decode_header(file: &[u8]) -> Result<Header, Problem> {
         source_len,
     )?;
     Ok(Header {
-        version: version.to_owned(),
+        format,
+        library_version: version.to_owned(),
         options: BuildOptions {
             language: language.to_owned(),
             lowercase: flags & LOWERCASE != 0,
@@ -809,6 +852,7 @@ pub(crate) fn write_index(
         (20, source_len),
         (24, flags),
         (40, body_crc),
+        (FORMAT_AT, INDEX_FORMAT_VERSION),
     ] {
         header[at..at + 4].copy_from_slice(&value.to_le_bytes());
     }
@@ -876,18 +920,14 @@ impl Index {
             path: "in-memory index".into(),
             what: match problem {
                 Problem::Damaged(what) => what,
-                Problem::Version(_) => "version",
+                Problem::Format(_) => "index format",
             },
         })
     }
 
-    /// Cheap checks only: magic, version, header CRC, body length against the data length, the
-    /// section table and the counts it implies. Every later read is still bounds-checked.
+    /// Cheap checks only: magic, index format, header CRC, body length against the data length,
+    /// the section table and the counts it implies. Every later read is still bounds-checked.
     pub(crate) fn open(data: Bytes) -> Result<Self, Problem> {
-        let version = read_version(&data)?;
-        if version != VERSION {
-            return Err(Problem::Version(version));
-        }
         let header = decode_header(&data)?;
         let body_len = usize::try_from(header.body_len)
             .map_err(|_| Problem::Damaged("body is too large for this platform"))?;
@@ -1575,7 +1615,8 @@ mod tests {
             let index = Index::from_written(bytes).unwrap();
             index.validate().unwrap();
             let header = index.header();
-            assert_eq!(header.version, VERSION);
+            assert_eq!(header.library_version, VERSION);
+            assert_eq!(header.format, INDEX_FORMAT_VERSION);
             assert_eq!(header.options, options);
             assert_eq!(header.source_name.as_deref(), source);
             assert_eq!(header.has_filter, floor.is_some());

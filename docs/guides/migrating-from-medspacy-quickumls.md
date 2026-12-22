@@ -81,7 +81,7 @@ By default the index includes data that speeds up matching at high thresholds. T
 
 ### Use one index on Windows, Linux and macOS
 
-You don't need a separate index for each operating system. The format is designed so that an index built on Windows, Linux or macOS opens on the others, as long as both machines use the same Mantis Extractor version. Two guarantees in the Rust documentation support this:
+You don't need a separate index for each operating system. The format is designed so that an index built on Windows, Linux or macOS opens on the others, as long as both libraries read the index's format. Two guarantees in the Rust documentation support this:
 
 - **Text:** terms and concept IDs are stored as UTF-8, the encoding Rust's [`str`](https://doc.rust-lang.org/std/primitive.str.html) always uses. The size of a character doesn't depend on the operating system.
 - **Numbers:** integers have fixed widths and are stored in little-endian byte order. They are read with [`from_le_bytes`](https://doc.rust-lang.org/std/primitive.u32.html#method.from_le_bytes), which gives the same value on every platform.

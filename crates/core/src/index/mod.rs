@@ -17,11 +17,12 @@ mod layout;
 mod storage;
 
 use std::io;
+use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 
 use thiserror::Error;
 
-use crate::{BuildOptions, ConceptStore};
+use crate::{BuildOptions, ConceptStore, VERSION};
 
 pub(crate) use filter::PrefixFilter;
 pub use layout::Damaged;
@@ -87,19 +88,20 @@ pub enum IndexError {
         /// What is wrong with it.
         what: &'static str,
     },
-    /// The index was built by a different library version.
-    #[error(
-        "{}: the index was built by mantis-extractor {found}, but this is version {expected}; \
-         rebuild the index with this version",
-        path.display()
-    )]
-    Version {
+    /// The index has an index format this library doesn't read: older than
+    /// [`OLDEST_READABLE_FORMAT`](crate::OLDEST_READABLE_FORMAT) or newer than
+    /// [`INDEX_FORMAT_VERSION`](crate::INDEX_FORMAT_VERSION).
+    #[error("{}", format_message(path, *found, readable))]
+    Format {
         /// The data file.
         path: PathBuf,
-        /// The version recorded in the file, or `unknown` if it is not a plain version string.
-        found: String,
-        /// This library's version.
-        expected: &'static str,
+        /// The index format recorded in the file.
+        found: u32,
+        /// The index formats this library reads.
+        readable: RangeInclusive<u32>,
+        /// The library version recorded in the file, when its format's layout is known. It is
+        /// `unknown` if it is not a plain version string.
+        built_by: Option<String>,
     },
     /// The data file is damaged, truncated or otherwise invalid.
     #[error("{}: the index is damaged or invalid ({what}); rebuild it or copy it again", path.display())]
@@ -137,7 +139,7 @@ pub enum IndexError {
 
 impl IndexError {
     /// Whether this is a file system problem (reading, writing or replacing a file) rather than
-    /// an invalid, damaged or wrong-version index or a limit.
+    /// an invalid or damaged index, an index format this library doesn't read, or a limit.
     pub fn is_io(&self) -> bool {
         matches!(
             self,
@@ -150,6 +152,34 @@ impl IndexError {
             path: path.to_owned(),
             kind: error.kind(),
         }
+    }
+}
+
+/// The message of [`IndexError::Format`]. It names the index formats in full ("index format N"),
+/// never as "version N" alone.
+fn format_message(path: &Path, found: u32, readable: &RangeInclusive<u32>) -> String {
+    let (oldest, newest) = (*readable.start(), *readable.end());
+    let range = if oldest == newest {
+        oldest.to_string()
+    } else {
+        format!("{oldest} to {newest}")
+    };
+    let path = path.display();
+    if found > newest {
+        format!(
+            "index format {found} in {path} is newer than mantis-extractor {VERSION} reads \
+             (index format {range}); upgrade mantis-extractor, or rebuild the index with this \
+             version"
+        )
+    } else {
+        // At the release, index format 1 replaces format 0 (tasks/M10-release.md, step 5). From
+        // then on, format 0 gets its own wording, from `built_by`: "{path} was built by a
+        // pre-release version of mantis-extractor ({built_by}); rebuild the index with this
+        // version". Until then format 0 is readable, so it never gets here.
+        format!(
+            "index format {found} in {path} is no longer read by mantis-extractor {VERSION}, \
+             which reads index format {range}; rebuild the index with this version"
+        )
     }
 }
 
@@ -184,8 +214,13 @@ impl IndexOptions {
 /// What an index header records, plus where its data file is.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct IndexInfo {
-    /// Library version that built the index (R2.10).
-    pub version: String,
+    /// Index format of the file (R2.10). A library opens the formats from
+    /// [`OLDEST_READABLE_FORMAT`](crate::OLDEST_READABLE_FORMAT) to
+    /// [`INDEX_FORMAT_VERSION`](crate::INDEX_FORMAT_VERSION).
+    pub format_version: u32,
+    /// Library version that built the index, as information only: opening never compares it
+    /// (R2.10).
+    pub library_version: String,
     /// Normalization settings fixed at build time (R8.4).
     pub build_options: BuildOptions,
     /// Optional source name given at build time.
@@ -269,8 +304,55 @@ pub fn validate_index(path: &Path, pointer: Option<&Path>) -> Result<IndexInfo, 
 
 /// Read the header of an index, through its pointer file if `path` is one.
 ///
-/// This reads only the header, not the body, and works for an index built by another library
-/// version as long as its header can still be read.
+/// This reads only the header, not the body. Like opening, it fails with
+/// [`IndexError::Format`] for an index format this library doesn't read, whatever library
+/// version built the index.
 pub fn read_index_info(path: &Path) -> Result<IndexInfo, IndexError> {
     storage::info(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn message(found: u32, readable: RangeInclusive<u32>) -> String {
+        IndexError::Format {
+            path: PathBuf::from("folder/umls.mantis.0123456789abcdef.mantisdata"),
+            found,
+            readable,
+            built_by: Some("7.7.7-pre".into()),
+        }
+        .to_string()
+    }
+
+    #[test]
+    fn format_messages_say_whether_to_rebuild_or_upgrade() {
+        // M13: the wording of the task's "older" and "newer" messages. The older case can't come
+        // from a file while the readable range starts at 0, so it is checked here.
+        let path = Path::new("folder/umls.mantis.0123456789abcdef.mantisdata").display();
+        assert_eq!(
+            message(0, 1..=1),
+            format!(
+                "index format 0 in {path} is no longer read by mantis-extractor {VERSION}, \
+                 which reads index format 1; rebuild the index with this version"
+            )
+        );
+        assert_eq!(
+            message(1, 2..=3),
+            format!(
+                "index format 1 in {path} is no longer read by mantis-extractor {VERSION}, \
+                 which reads index format 2 to 3; rebuild the index with this version"
+            )
+        );
+        assert_eq!(
+            message(4, 2..=3),
+            format!(
+                "index format 4 in {path} is newer than mantis-extractor {VERSION} reads \
+                 (index format 2 to 3); upgrade mantis-extractor, or rebuild the index with this \
+                 version"
+            )
+        );
+        // The recorded library version is kept for the post-release format-0 wording, not shown.
+        assert!(!message(0, 1..=1).contains("7.7.7-pre"));
+    }
 }

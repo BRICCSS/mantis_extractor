@@ -93,6 +93,10 @@ impl BuildOptions {
 }
 
 #[cfg(test)]
+#[path = "normalize_fingerprint.rs"]
+mod fingerprint;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

@@ -10,6 +10,21 @@
 //!
 //! Several vocabularies are matched together by an [`Extractor`]: each [`Source`] is a shared
 //! [`Vocabulary`] with its own settings, and the text is tokenized and windowed once (D1).
+//!
+//! # Index formats
+//!
+//! An index records its index format, [`INDEX_FORMAT_VERSION`], which is a whole number separate
+//! from the library's [`VERSION`]. A library opens the formats from [`OLDEST_READABLE_FORMAT`] to
+//! [`INDEX_FORMAT_VERSION`], so a new library version doesn't by itself require a rebuild. The
+//! format goes up only when an index built before a change would fail to open or would give
+//! different results (R2.10).
+//!
+//! Term normalization uses the Rust toolchain's Unicode tables (for lowercasing and trimming) and
+//! the versions of `deunicode` and `unicode-normalization` that the program was built with. Each
+//! release of this library pins those in its lock file and tests them. A program that depends on
+//! this crate resolves them itself, so its tables can differ. An index shared between programs
+//! should be opened by a build of the same release that built it, or rebuilt by the program that
+//! opens it.
 
 // The only unsafe code maps an index file; see `index::storage::map_file`.
 #![deny(unsafe_code)]
@@ -57,17 +72,32 @@ pub use store::{ConceptStore, ConceptStoreBuilder};
 pub use tokens::{CharOffsets, SimpleTokenizer, Token, Tokenizer, byte_to_char_offset};
 pub use vocabulary::Vocabulary;
 
-/// Version of this library. Indexes record the version that built them
-/// (requirement R2.10).
+/// Version of this library. Indexes record the version that built them, as information only:
+/// opening an index never compares it (R2.10).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// The index format this library writes (R2.10). It is a whole number, separate from
+/// [`VERSION`], and goes up only when an index built before a change would fail to open or would
+/// give different results. Index format 0 is the pre-release format.
+pub const INDEX_FORMAT_VERSION: u32 = 0;
+
+/// The oldest index format this library opens. It opens the formats from this one to
+/// [`INDEX_FORMAT_VERSION`], and no others.
+pub const OLDEST_READABLE_FORMAT: u32 = 0;
 
 #[cfg(test)]
 mod tests {
-    use super::VERSION;
+    use super::{INDEX_FORMAT_VERSION, OLDEST_READABLE_FORMAT, VERSION};
 
     #[test]
     fn version_matches_cargo_package() {
         assert_eq!(VERSION, env!("CARGO_PKG_VERSION"));
         assert!(!VERSION.is_empty());
+    }
+
+    #[test]
+    fn index_format_is_pre_release() {
+        // M13: index format 0 until the release, which moves both to 1 (tasks/M10-release.md).
+        assert_eq!((OLDEST_READABLE_FORMAT, INDEX_FORMAT_VERSION), (0, 0));
     }
 }
