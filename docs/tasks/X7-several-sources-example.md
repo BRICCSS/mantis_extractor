@@ -1,6 +1,6 @@
 # X7: Several sources in one pass, a worked example and a measurement
 
-**Status:** Proposed 2026-12-21, for the maintainer's review. Not ready to assign: the questions at the end come first. Not part of the release plan.
+**Status:** Reduced to a first pass on 2026-12-21: the example and its test only, with no measurement (see [Reduced scope](#reduced-scope-for-the-first-pass)). Not part of the release plan.
 **Assigned to:** whichever agent the maintainer chooses (local mode, on the maintainer's i9-12900K machine). Two parts: A writes the example, its test and a measurement script, and stops for review; B runs the measurement only after the maintainer has committed A.
 **Notes:** write [notes/X7-several-sources-example.md](../notes/X7-several-sources-example.md) when done.
 **Read first:**
@@ -11,6 +11,27 @@
 - [examples/geonames/](../examples/geonames/README.md), its test [tests/python/test_example.py](../../tests/python/test_example.py) and the CLI test [crates/cli/tests/example.rs](../../crates/cli/tests/example.rs)
 - [tests/python/test_migration_guide.py](../../tests/python/test_migration_guide.py): how a guide's code blocks are run as a test
 - [tools/geonames/README.md](../../tools/geonames/README.md): `fetch.py`, `synthtext.py`, `bench.py` and its use of [measure_command.py](../../tools/retrieval-eval/measure_command.py)
+
+## Reduced scope for the first pass
+
+Decided by the maintainer on 2026-12-21. Where this section and the rest of the file differ, this section applies.
+
+- **Option A:** GeoNames `cities500.txt` plus a small committed local term list.
+- **The example and its test only:** Part A sections 1 and 2.
+  - **Dropped:** section 3 (`tools/several-sources/`, `bench.py`, its tests and README) and all of Part B.
+  - **README section 9** explains what one pass shares and what it doesn't. It cites M5's 4–5% figure and says it comes from four synthetic sources.
+- **No copy of `geonames.toml`.** `extractor.toml` points at `../geonames/geonames.toml`. The folder has no `geonames.toml`, and the test that keeps two mappings in step is dropped.
+- **No timed runs,** so the example doesn't need committing before anything else runs. The maintainer reviews it the next morning with the night's results. It is written after the night's timed runs, so it doesn't disturb them.
+- **Real output for the README:** from the `cities500.txt` downloaded by the setup session; its download date and SHA-256 go in the notes.
+
+**Answers to the questions:**
+1. Option A.
+2. S1 and S2, without S3. The whole measurement was then dropped for this pass; if it returns, it covers S1 and S2.
+3. Point at the GeoNames example's mapping; don't copy it.
+4. Not needed for this pass, since there is no measurement.
+5. A new `tools/several-sources/` folder, if the measurement returns.
+
+**Done when, for this pass:** the example is in `docs/examples/several-sources/`, its README quotes every file of the folder in full, and it runs on real `cities500.txt` and on the fixture. `tests/python/test_several_sources_example.py` passes. Every command in AGENTS.md passes. The notes give the GeoNames download record and a draft commit message.
 
 ## Goal
 

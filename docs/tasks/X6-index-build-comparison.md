@@ -1,6 +1,6 @@
 # X6: Index build time, memory and size against QuickUMLS on full English UMLS
 
-**Status:** Proposed 2026-12-21, for the maintainer's review. Not ready to assign: the questions at the end come first. Not part of the release plan.
+**Status:** Reduced to a first pass on 2026-12-21: one pair of builds (see [Reduced scope](#reduced-scope-for-the-first-pass)). Not part of the release plan.
 **Assigned to:** whichever agent the maintainer chooses (local mode, on the maintainer's i9-12900K machine, which holds UMLS 2026AB).
 **Notes:** write [notes/X6-index-build-comparison.md](../notes/X6-index-build-comparison.md) when done.
 **Read first:**
@@ -10,6 +10,26 @@
 - [tools/retrieval-eval/README.md](../../tools/retrieval-eval/README.md#real-umls-m10a): how M10a built both indexes, and [measure_command.py](../../tools/retrieval-eval/measure_command.py)
 - [tools/retrieval-eval/results/m11.md](../../tools/retrieval-eval/results/m11.md#building-the-umls-index) and [umls-2026AB.md](../../tools/retrieval-eval/results/umls-2026AB.md#build): the builds measured so far
 - [tasks/X4-benchmark-reruns.md](X4-benchmark-reruns.md): its rules for timed runs, which this task follows
+
+## Reduced scope for the first pass
+
+Decided by the maintainer on 2026-12-21. Where this section and the rest of the file differ, this section applies.
+
+- **One pair of builds:** Q1 (QuickUMLS), then M1 (Mantis Extractor), in place of three alternating pairs. "At least two builds per engine" counts M11's builds: the result puts the new pair beside M11's three Mantis Extractor builds and one QuickUMLS install from [m11.md](../../tools/retrieval-eval/results/m11.md#building-the-umls-index), and gives the time ratio for each night.
+- **Checks:** as under "The builds". With one Mantis Extractor build, the byte-identical comparison of data files isn't possible, so compare the counts and size with M11's instead.
+- **Why one pair is enough:**
+  - Size on disk depends only on the data, so M11's sizes and ratio (75%) need only confirming.
+  - The time ratio gains a second night, with peak working set and versions recorded.
+  - QuickUMLS's install has to be built anyway, for [X5](X5-worker-memory.md)'s copies, so timing it costs little extra.
+- **Night:** first in the timed phase, before X4's run 8 and X5, at `dd71e2f`. The night's two reference probes, at the start and end of the timed phase, serve all three tasks.
+- **Keep both builds.** X5 copies the QuickUMLS install.
+
+**Answers to the questions:**
+1. Run now, at `dd71e2f`.
+2. On the same night as X4's run 8 and X5, before them, and they reuse its install.
+3. Keep the builds.
+4. Name the file `tools/retrieval-eval/results/umls-2026AB-build.md`.
+5. One pair.
 
 ## Goal
 

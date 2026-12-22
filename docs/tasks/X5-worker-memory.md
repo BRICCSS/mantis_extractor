@@ -1,6 +1,6 @@
 # X5: Memory per worker process, QuickUMLS against Mantis Extractor
 
-**Status:** Proposed 2026-12-21, for the maintainer's review. Planned for one overnight run on the i9-12900K. Not part of the release plan.
+**Status:** Reduced to a first pass on 2026-12-21: Part B only, with peaks and no code change (see [Reduced scope](#reduced-scope-for-the-first-pass)). The rest of this file is the plan for a later, fuller version. Not part of the release plan.
 **Assigned to:** whichever agent the maintainer chooses (local mode, on the maintainer's machine, which holds UMLS 2026AB and MIMIC-IV-Note 2.2). Two parts: A changes tool code and stops for review; B runs only after the maintainer has committed A.
 **Notes:** write [notes/X5-worker-memory.md](../notes/X5-worker-memory.md) when done.
 **Read first:**
@@ -9,6 +9,29 @@
 - [decisions.md](../decisions.md): D4 (memory-mapped index shared between processes), D5
 - [tools/mimic/README.md](../../tools/mimic/README.md): the harness, its rules, and why QuickUMLS needs one copy of its database per worker
 - `run_job` and `process_memory` in [tools/mimic/run.py](../../tools/mimic/run.py)
+
+## Reduced scope for the first pass
+
+Decided by the maintainer on 2026-12-21. Where this section and the rest of the file differ, this section applies.
+
+- **No Part A, no code change.** The run uses `run.py` as it is and reports **peaks**: `per_worker_peak_private`, `per_worker_peak_working_set` and the sampled totals in `sessions.json`. The per-worker peaks are the operating system's own peak counters (`GetProcessMemoryInfo`), so they are exact however often the tool samples. There is no `--memory-interval` option and no steady-state sampling. Peaks are also what has to be provisioned.
+- **Worker counts:** 1, 4, 8 and 24 (X1's set), for both engines, on the probe sample. No `--base blank` series.
+- **Inputs:** Mantis Extractor's UMLS index from the setup session (`target/m10a/mantis/umls-2026AB.mantis`). QuickUMLS's install from [X6](X6-index-build-comparison.md)'s build on the same night, copied 24 times under `target/x5/quickumls-copies`. The copies are deleted afterwards.
+- **Results:** `tools/mimic/results/x5-worker-memory.md`, written by hand, and `x5-worker-memory.csv` for the figure. A short standard-library script under `target/x5/` makes the CSV from the runs' `sessions.json` and `config.json`, and the notes quote it. There's no `memory.py` and no `.json`. The columns are the ones listed for `memory.py` in Part A, with peaks in place of the steady-state values.
+- **The .md file explains:**
+  - that QuickUMLS's peak per worker falls as each worker matches fewer notes, so it depends on the text matched (give notes per worker beside it);
+  - that summed working set counts Mantis Extractor's shared mapped index pages many times;
+  - the ~830 MiB medspaCy pipeline baseline.
+- **Checks:** as under Part B, except "each worker has at least 3 samples after warm-up", which needs Part A.
+- **Night:** after X6 and X4's run 8, at the same commit (`dd71e2f`).
+
+**Answers to the questions:**
+1. No `--base blank` series.
+2. The old `target/` folder is gone. Everything is rebuilt.
+3. Run now, at `dd71e2f`.
+4. Results go in `tools/mimic/results/` with an `x5-` prefix.
+
+**Done when, for this pass:** the runs pass the checks; the two results files are written and pass `check_results.py` and `check_no_umls.py`; the AGENTS.md commands pass. The notes give actual times against estimates, deviations, the CSV script, and a draft commit message.
 
 ## Goal
 

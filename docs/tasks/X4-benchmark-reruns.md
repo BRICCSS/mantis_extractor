@@ -1,6 +1,6 @@
 # X4: Rerun the benchmarks on one version and one machine
 
-**Status:** Proposed 2026-12-21, for the maintainer's review. Not ready to assign: the questions at the end come first. Not part of the release plan.
+**Status:** Reduced to a first pass on 2026-12-21: only run 8 is measured (see [Reduced scope](#reduced-scope-for-the-first-pass)). The rest of this file is the plan for a later full rerun. Not part of the release plan.
 **Assigned to:** whichever agent the maintainer chooses (local mode, on the maintainer's i9-12900K machine, which holds UMLS 2026AB and MIMIC-IV-Note 2.2).
 **Notes:** write [notes/X4-benchmark-reruns.md](../notes/X4-benchmark-reruns.md) when done.
 **Read first:**
@@ -9,6 +9,41 @@
 - [decisions.md](../decisions.md): D5, D12 (items 4 to 6), D13
 - [notes/M11-prefix-filter.md](../notes/M11-prefix-filter.md), Part D: the last time most of these runs were repeated, and what went wrong
 - The README of each tool used: [threshold-speed](../../tools/threshold-speed/README.md), [accuracy](../../tools/accuracy/README.md), [compare](../../tools/compare/README.md), [retrieval-eval](../../tools/retrieval-eval/README.md), [mimic](../../tools/mimic/README.md), [geonames](../../tools/geonames/README.md)
+
+## Reduced scope for the first pass
+
+Decided by the maintainer on 2026-12-21. Where this section and the rest of the file differ, this section applies. The rest stays as the plan for a later full rerun.
+
+**Version:** the current commit, `dd71e2f` (0.0.3 plus the rename), with no tag (question 1).
+
+**Measured:** run 8 (GeoNames) only, on one night together with [X6](X6-index-build-comparison.md) (one pair of builds) and [X5](X5-worker-memory.md) (peaks only). The night has one reference probe at the start of its timed runs and one at the end.
+
+**Dropped, and what is cited instead:**
+
+| Run | Decision |
+|---|---|
+| 1. Threshold-speed | Dropped. `pilot.py` reads saved M7 and X1 runs, which were deleted with the old `target/` folder. |
+| 2. Accuracy | Dropped for now; may come back later. |
+| 3. Agreement at 0.9 | Cite [umls-2026AB-agreement-j0.9.md](../../tools/compare/results/umls-2026AB-agreement-j0.9.md). M11 reproduced it line for line with the prefix filter ([spacy-m11.md](../../tools/compare/results/spacy-m11.md#agreement-with-quickumls)). |
+| 4. spaCy component timing | Cite [spacy-m11.md](../../tools/compare/results/spacy-m11.md). |
+| 5. Parallel scaling | Cite the threads tables in [retrieval-eval/results/m11.md](../../tools/retrieval-eval/results/m11.md#threads) (0.9, with the filter, median of three). `parallel.md` and `python-threads.md` (0.7, before the filter) are superseded and not cited. |
+| 6. QuickUMLS on synthetic vocabularies | Dropped. |
+| 7. MIMIC-IV-Note | Cite [mimic/results/m11.md](../../tools/mimic/results/m11.md) and [summary.md](../../tools/mimic/results/summary.md). |
+
+The cited M11 files say they were measured with "uncommitted changes". Those changes are commit `13fc6ac`. Since then, the library has changed only by the rename (`0517a13`).
+
+**Setup:** the old `target/` folder and conda environments were deleted after the rename, so a separate setup session builds everything fresh and records it in `target/setup/setup.md`. The QuickUMLS install comes from X6's build.
+
+**Answers to the questions:**
+1. Run now, at `dd71e2f`.
+2. Keep the paths that have no milestone in their names, and write the three M11-named results under X4 names. For this pass only run 8 writes a result, over `tools/geonames/results/benchmark.md` and `benchmark.json`.
+3. The old `target/` folder is gone. Everything is rebuilt.
+4. Option (b), converting under `target/x4/`, if parallel scaling is ever rerun. Not needed for this pass.
+5. Option (a), letting `report` replace X1's files, with no QuickUMLS probe comparison, since X5 measures that. Not needed for this pass.
+6. The median of three runs is enough.
+7. Continue even when a repeat differs by more than 5%, and report it for the maintainer to decide.
+
+**Done when, for this pass:** run 8 is measured, checked and written with the record listed under "Rules for every run"; `check_no_umls.py` passes where it applies; the AGENTS.md commands pass. The notes list what was dropped and cited, the two reference probes, the places that quote replaced numbers, and a draft commit message.
 
 ## Goal
 
