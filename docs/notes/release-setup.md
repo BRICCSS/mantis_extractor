@@ -24,9 +24,9 @@ How `release.yml` uses it (M10):
 
 Still to set up by the maintainer before the first publish:
 
-- [ ] The `pypi` environment in GitHub (**Settings → Environments**), with the maintainer as required reviewer (M10 decision 3).
-- [ ] The `testpypi` environment, the same way.
-- [ ] A TestPyPI account (separate from PyPI) and a pending trusted publisher there: project `mantis-extractor`, owner `BRICCSS`, repository `mantis_extractor`, workflow `release.yml`, environment `testpypi`.
+- [x] The `pypi` environment in GitHub (**Settings → Environments**), with the maintainer as required reviewer (M10 decision 3), limited to `v*` tags (2026-12-22).
+- [x] The `testpypi` environment, the same way, limited to `main` (2026-12-22).
+- [ ] A TestPyPI account (separate from PyPI) and a pending trusted publisher there: project `mantis-extractor`, owner `BRICCSS`, repository `mantis_extractor`, workflow `release.yml`, environment `testpypi`. **Skipped for 0.1.0 (2026-12-22, maintainer):** test.pypi.org was down. The first real publish is then the first test of the `pypi` job. A trusted-publisher mismatch fails at the token exchange, before any file is uploaded. Set this up for a later release if wanted.
 
 ### TestPyPI
 

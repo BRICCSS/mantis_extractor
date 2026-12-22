@@ -192,7 +192,7 @@ Each index records its **index format**, a whole number separate from the librar
 
 | Mantis Extractor | Reads index format | Writes index format |
 | --- | --- | --- |
-| 0.0.3 and later before the release | 0 (pre-release) | 0 (pre-release) |
+| 0.0.3 and later | 0 | 0 |
 
 The widely used `memmap2` crate was selected with a layout controlled by this repo because the combination kept private memory low, matched in-memory query speed in testing, and allows decisions of when a format change requires a rebuild. [Full decision and benchmark evidence](https://github.com/BRICCSS/mantis_extractor/blob/main/docs/decisions.md#d4-index-file-format-and-rust-crates)
 

@@ -172,10 +172,9 @@ fn format_message(path: &Path, found: u32, readable: &RangeInclusive<u32>) -> St
              version"
         )
     } else {
-        // At the release, index format 1 replaces format 0 (tasks/M10-release.md, step 5). From
-        // then on, format 0 gets its own wording, from `built_by`: "{path} was built by a
-        // pre-release version of mantis-extractor ({built_by}); rebuild the index with this
-        // version". Until then format 0 is readable, so it never gets here.
+        // Format 0, the first release's format, is readable, so it never gets here. If a later
+        // release stops reading it, `built_by` holds the library version that built the file,
+        // for a more specific message.
         format!(
             "index format {found} in {path} is no longer read by mantis-extractor {VERSION}, \
              which reads index format {range}; rebuild the index with this version"
@@ -352,7 +351,7 @@ mod tests {
                  version"
             )
         );
-        // The recorded library version is kept for the post-release format-0 wording, not shown.
+        // The recorded library version isn't shown in these messages.
         assert!(!message(0, 1..=1).contains("7.7.7-pre"));
     }
 }
