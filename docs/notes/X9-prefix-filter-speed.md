@@ -64,14 +64,14 @@ See the [results file](../../tools/retrieval-eval/results/x9-prefix-filter.md).
 ## Deviations
 
 1. **Part B ran before the maintainer committed Part A.** The maintainer asked for the task to run while they were away. The code is identified by its diff hash (Setup), as X4b did.
-2. **`cargo fmt --check` fails in `tools/retrieval-eval`** on 13 places that were already there (`main.rs`, `mem.rs`, `parallel.rs`, `texts.rs`). The crate isn't in the workspace, so `cargo fmt --all` has never formatted it. The new code is formatted. A first `cargo fmt` reformatted the old code too; I undid that, to keep the change to the task.
+2. **`cargo fmt --check` fails in `tools/retrieval-eval`** on 13 places that were already there (`main.rs`, `mem.rs`, `parallel.rs`, `texts.rs`). The crate isn't in the workspace, so `cargo fmt --all` has never formatted it. The new code is formatted. A first `cargo fmt` reformatted the old code too; I undid that, to keep the change to the task. The maintainer later had the whole tool formatted (Questions, item 1).
 3. **The `x9` lines come after the whole table,** not after each retriever's rows (A2), so the Markdown table stays one table.
 4. **The first start of the run failed.** The driver passed the command to `cmd` as a list, so Python escaped `start`'s empty title `""` as `\"\"`. `start` then tried to open `\\`. Windows showed the maintainer a "cannot find '\\'" dialog, and runs 1–3 exited with "Access is denied" before matching anything. I stopped the driver and passed the command as one string. The driver now also stops at the first failed run. A check on 20 abstracts ran all ten runs cleanly (equal digests, results under `target/x9/smoke/`, not used), then the full run started from run 1.
 5. **A smoke run before B1,** unpinned, both retrievers in one process on 20 abstracts, to check A2 and A3 on the real index. Not a result.
 
 ## Questions
 
-1. **Format the whole tool?** Running `cargo fmt` once in `tools/retrieval-eval` would make `cargo fmt --check` pass there. It touches four files outside this task, so I left it.
+1. **Format the whole tool?** Answered (maintainer, 2026-12-22): yes. `cargo fmt` was run once in `tools/retrieval-eval`, and the result was committed with X9 in `e55bc77`; `cargo fmt --check` now passes there.
 
 ## Draft commit messages
 
