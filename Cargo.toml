@@ -6,6 +6,7 @@ members = ["crates/core", "crates/python", "crates/cli"]
 version = "0.0.3"
 edition = "2024"
 license = "MIT"
+repository = "https://github.com/BRICCSS/mantis_extractor"
 rust-version = "1.85"
 
 [workspace.dependencies]
