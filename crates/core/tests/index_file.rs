@@ -5,22 +5,86 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mantis_extractor::{
-    BuildOptions, CallOptions, ConceptStore, ConceptStoreBuilder, Extractor, IndexError,
-    IndexOptions, MatchOptions, Matcher, Measure, OverlappingCriteria, RetrievalAlgorithm, Source,
-    SpanRules, Vocabulary, build_index, build_index_with, check_source_name, collect_stopwords,
-    load_rrf, read_index_info, validate_index,
+    BuildOptions, CallOptions, ConceptStore, ConceptStoreBuilder, Extractor, INDEX_FORMAT_VERSION,
+    IndexError, IndexOptions, MatchOptions, Matcher, Measure, OverlappingCriteria,
+    RetrievalAlgorithm, Source, SpanRules, Vocabulary, build_index, build_index_with,
+    check_source_name, collect_stopwords, load_rrf, read_index_info, validate_index,
 };
 use tempfile::tempdir;
 
 const CONSO: &[u8] = include_bytes!("fixtures/synthetic/MRCONSO.RRF");
 const STY: &[u8] = include_bytes!("fixtures/synthetic/MRSTY.RRF");
 
-/// CRC-32 of the body built from the synthetic fixture without filter data. It is the same as
-/// before filter data existed (M11). A change here means the layout changed: make it deliberate
-/// and rebuild indexes.
-const GOLDEN_BODY_CRC: u32 = 0xFB3E_64C5;
-/// The same with filter data, the default.
-const GOLDEN_FILTERED_CRC: u32 = 0xB5FD_084F;
+/// The body CRC-32s of one golden vocabulary, built by one index format.
+struct Golden {
+    format: u32,
+    vocabulary: &'static str,
+    /// Without filter data.
+    body: u32,
+    /// With filter data, the default.
+    filtered: u32,
+}
+
+/// Golden body checksums, one row per index format and golden vocabulary (M13).
+///
+/// Any change to the body bytes raises the index format, even one old readers would happen to
+/// tolerate: add rows for the new format and leave the old rows alone, as a record. See
+/// "Changing the index format" in docs/architecture.md. The synthetic row's `body` is the same as
+/// before filter data existed (M11).
+const GOLDEN: &[Golden] = &[
+    Golden {
+        format: 0,
+        vocabulary: "synthetic",
+        body: 0xFB3E_64C5,
+        filtered: 0xB5FD_084F,
+    },
+    Golden {
+        format: 0,
+        vocabulary: "unicode",
+        body: 0x3D98_1145,
+        filtered: 0x6EB4_4FC5,
+    },
+    Golden {
+        format: 0,
+        vocabulary: "unicode, lowercase",
+        body: 0xBBBD_5289,
+        filtered: 0xB5C3_7950,
+    },
+    Golden {
+        format: 0,
+        vocabulary: "unicode, normalize_unicode",
+        body: 0xB211_7F79,
+        filtered: 0x6936_A4BB,
+    },
+    Golden {
+        format: 0,
+        vocabulary: "unicode, lowercase, normalize_unicode",
+        body: 0x5286_0467,
+        filtered: 0xB6B5_65F6,
+    },
+];
+
+/// The fixed header (bytes 0 to 64) of the synthetic vocabulary built with the default settings,
+/// one row per index format (M13). The header length, the length of the library version string
+/// and the header CRC are zero here, because they change with the library version.
+#[rustfmt::skip]
+const GOLDEN_HEADER: &[(u32, [u8; 64])] = &[(
+    0,
+    [
+        0x89, b'M', b'A', b'N', b'T', b'I', b'S', b'\n', // magic
+        0, 0, 0, 0, // header length (left out)
+        0, 0, 0, 0, // library version string length (left out)
+        3, 0, 0, 0, // language code length
+        0, 0, 0, 0, // source name length
+        8, 0, 0, 0, // flags: filter sections present
+        0, 0, 0, 0, // header CRC (left out)
+        0xD4, 0x1A, 0, 0, 0, 0, 0, 0, // body length
+        0x4F, 0x08, 0xFD, 0xB5, // body CRC
+        0, 0, 0, 0, // index format
+        18, 0, 0, 0, 0, 0, 0, 0, // terms
+        17, 0, 0, 0, 0, 0, 0, 0, // concepts
+    ],
+)];
 
 const WITHOUT_FILTER: IndexOptions = IndexOptions {
     prefix_filter: false,
@@ -348,9 +412,154 @@ fn filtered_and_plain_indexes_mix_and_reload() {
     }
 }
 
+/// Terms for the golden vocabulary that exercises what normalization and grams depend on
+/// (M13): combining marks, precomposed and decomposed; non-Latin scripts; repeated trigrams; case
+/// pairs; compatibility characters that NFKD changes; characters `deunicode` folds; titlecase;
+/// and surrounding whitespace.
+const UNICODE_TERMS: &[(&str, &str)] = &[
+    ("Amber spindle", "C9100001"),
+    ("amber spindle", "C9100001"),
+    ("AMBER SPINDLE", "C9100002"),
+    ("café crème", "C9100003"),
+    ("cafe\u{301} cre\u{300}me", "C9100003"),
+    ("naïve", "C9100004"),
+    ("Ελληνικά", "C9100005"),
+    ("ελληνικά", "C9100005"),
+    ("ΣΟΦΟΣ", "C9100006"),
+    ("Москва", "C9100007"),
+    ("東京タワー", "C9100008"),
+    ("ﬁnance", "C9100009"),
+    ("ＡＢＣ", "C9100010"),
+    ("Straße", "C9100011"),
+    ("İstanbul", "C9100012"),
+    ("ǅemal", "C9100013"),
+    ("aaaaaaa", "C9100014"),
+    ("banana banana", "C9100015"),
+    ("  padded term\t", "C9100016"),
+    ("🦄 unicorn", "C9100017"),
+    ("x\u{0}y", "C9100018"),
+];
+
+fn unicode_vocabulary(lowercase: bool, normalize_unicode: bool) -> ConceptStore {
+    let mut builder = ConceptStoreBuilder::new(BuildOptions {
+        lowercase,
+        normalize_unicode,
+        ..Default::default()
+    });
+    for (i, &(term, concept)) in UNICODE_TERMS.iter().enumerate() {
+        builder.add_term(term, concept, i % 2 == 0);
+        builder.add_category(concept, &format!("T9{:02}", i % 5));
+    }
+    builder.build()
+}
+
+/// Every golden vocabulary, by the name its rows in [`GOLDEN`] use.
+fn golden_vocabularies() -> Vec<(&'static str, ConceptStore)> {
+    vec![
+        ("synthetic", fixture(Default::default())),
+        ("unicode", unicode_vocabulary(false, false)),
+        ("unicode, lowercase", unicode_vocabulary(true, false)),
+        (
+            "unicode, normalize_unicode",
+            unicode_vocabulary(false, true),
+        ),
+        (
+            "unicode, lowercase, normalize_unicode",
+            unicode_vocabulary(true, true),
+        ),
+    ]
+}
+
 #[test]
-fn builds_are_deterministic_and_the_layout_is_pinned() {
-    // R8.6 and D4: the same input gives the same bytes; the golden CRC pins the layout.
+fn the_body_is_pinned_for_this_index_format() {
+    // M13 decision 6: any change to the golden body bytes needs a new index format.
+    let dir = tempdir().unwrap();
+    let rows: Vec<&Golden> = GOLDEN
+        .iter()
+        .filter(|row| row.format == INDEX_FORMAT_VERSION)
+        .collect();
+    let vocabularies = golden_vocabularies();
+    assert_eq!(
+        rows.len(),
+        vocabularies.len(),
+        "index format {INDEX_FORMAT_VERSION} needs one GOLDEN row for each golden vocabulary"
+    );
+    let mut found = Vec::new();
+    for (name, store) in &vocabularies {
+        let row = rows
+            .iter()
+            .find(|row| row.vocabulary == *name)
+            .unwrap_or_else(|| panic!("no GOLDEN row for {name}"));
+        let crc = |options: &IndexOptions, file: &str| {
+            body_crc(
+                &build_index_with(store, &dir.path().join(file), None, options)
+                    .unwrap()
+                    .data_file,
+            )
+        };
+        let file = name.replace([',', ' '], "_");
+        let (body, filtered) = (
+            crc(&WITHOUT_FILTER, &format!("{file}.plain.mantis")),
+            crc(&IndexOptions::default(), &format!("{file}.mantis")),
+        );
+        let changed = (body, filtered) != (row.body, row.filtered);
+        found.push((
+            changed,
+            format!("{name}: body {body:#010X}, filtered {filtered:#010X}"),
+        ));
+    }
+    if found.iter().any(|(changed, _)| *changed) {
+        let lines: Vec<String> = found
+            .iter()
+            .map(|(changed, line)| format!("{}{line}", if *changed { "changed: " } else { "" }))
+            .collect();
+        panic!(
+            "the index body changed. Any change to the body bytes needs a new index format: \
+             raise INDEX_FORMAT_VERSION and add GOLDEN rows for it, and don't edit the rows of \
+             index format {INDEX_FORMAT_VERSION} (see \"Changing the index format\" in \
+             docs/architecture.md). Found:\n{}",
+            lines.join("\n")
+        );
+    }
+}
+
+#[test]
+fn the_fixed_header_is_pinned_for_this_index_format() {
+    // M13: a change to the header layout also needs a new index format. The fields that follow
+    // the library version string are checked against it instead.
+    let dir = tempdir().unwrap();
+    let data_file = build_index(
+        &fixture(Default::default()),
+        &dir.path().join("vocab.mantis"),
+        None,
+    )
+    .unwrap()
+    .data_file;
+    let bytes = fs::read(data_file).unwrap();
+    let mut fixed: [u8; 64] = bytes[..64].try_into().unwrap();
+    let field = |at: usize| u32::from_le_bytes(fixed[at..at + 4].try_into().unwrap());
+    let strings = mantis_extractor::VERSION.len() + "ENG".len();
+    assert_eq!(field(12) as usize, mantis_extractor::VERSION.len());
+    assert_eq!(field(8) as usize, (64 + strings).next_multiple_of(8));
+    assert_eq!(field(44), INDEX_FORMAT_VERSION);
+    for at in [8, 12, 28] {
+        fixed[at..at + 4].fill(0);
+    }
+    let golden = GOLDEN_HEADER
+        .iter()
+        .find(|(format, _)| *format == INDEX_FORMAT_VERSION)
+        .map(|(_, header)| header)
+        .expect("no GOLDEN_HEADER row for this index format");
+    assert_eq!(
+        &fixed, golden,
+        "the fixed header changed: a header layout change needs a new index format; add a \
+         GOLDEN_HEADER row for it (see \"Changing the index format\" in docs/architecture.md)"
+    );
+}
+
+#[test]
+fn builds_are_deterministic() {
+    // R8.6 and D4: the same input gives the same bytes.
     let dir = tempdir().unwrap();
     let first = build_index(
         &fixture(Default::default()),
@@ -375,11 +584,6 @@ fn builds_are_deterministic_and_the_layout_is_pinned() {
         fs::read(&third.data_file).unwrap(),
         fs::read(&fourth.data_file).unwrap()
     );
-    assert_eq!(
-        body_crc(&first),
-        GOLDEN_FILTERED_CRC,
-        "the filter data changed; update GOLDEN_FILTERED_CRC only if that was deliberate"
-    );
     let plain = build_index_with(
         &fixture(Default::default()),
         &dir.path().join("d.mantis"),
@@ -388,11 +592,76 @@ fn builds_are_deterministic_and_the_layout_is_pinned() {
     )
     .unwrap();
     assert!(!plain.prefix_filter);
+    assert_ne!(body_crc(&plain.data_file), body_crc(&first));
+}
+
+/// The committed index of index format 0, built once by mantis-extractor 0.0.3 before M13 and
+/// never regenerated (its README says how).
+fn format_0_fixture() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/index-format-0/index.mantis")
+}
+
+#[test]
+fn the_committed_format_0_index_opens_and_matches() {
+    // M13: an index a user already has, built by an earlier library, opens without a rebuild
+    // and gives the same matches as the in-memory path. Its bytes come from the past, so this
+    // checks the reader, as the golden rows check the writer.
+    let pointer = format_0_fixture();
+    let info = read_index_info(&pointer).unwrap();
+    assert_eq!(info.format_version, 0);
+    assert_eq!(info.library_version, "0.0.3");
+    assert_eq!(info.source_name.as_deref(), Some("synthetic"));
+    assert_eq!(info.build_options, BuildOptions::default());
+    assert!(info.prefix_filter);
+    assert_eq!(info.term_count, 18);
+    assert_eq!(info.concept_count, 17);
+    assert!(info.file_size < 8 * 1024, "{}", info.file_size);
+    assert_eq!(info.checksum, body_crc(&info.data_file));
+
+    let memory = Matcher::new(fixture(Default::default())).unwrap();
+    for validate in [false, true] {
+        let opened = Matcher::open(&pointer, validate).unwrap();
+        // Reference §§1–3: exact synonyms of two concepts, then a near match at 0.7.
+        let groups = opened
+            .match_text("an amber spindle", &MatchOptions::default())
+            .unwrap();
+        let mut ids: Vec<&str> = groups[0].iter().map(|m| m.concept_id.as_str()).collect();
+        ids.sort_unstable();
+        assert_eq!(ids, ["C9000001", "C9000002"]);
+        let near = MatchOptions {
+            threshold: 0.7,
+            ..Default::default()
+        };
+        let groups = opened.match_text("cinder whorls", &near).unwrap();
+        assert_eq!(groups[0][0].concept_id, "C9000001");
+        assert_same(&memory, &opened, &fixture_texts());
+    }
+    // A full check of the committed file passes too.
+    let checked = validate_index(&info.data_file, None).unwrap();
+    assert_eq!(checked, read_index_info(&info.data_file).unwrap());
+}
+
+#[test]
+fn a_build_now_matches_the_committed_format_0_index() {
+    // M13: a file built now differs from one built before M13 only in the library version
+    // string, so the committed file's body equals a fresh build's.
+    let committed = fs::read(read_index_info(&format_0_fixture()).unwrap().data_file).unwrap();
+    let dir = tempdir().unwrap();
+    let fresh = build_index(
+        &fixture(Default::default()),
+        &dir.path().join("vocab.mantis"),
+        Some("synthetic"),
+    )
+    .unwrap();
+    let fresh = fs::read(fresh.data_file).unwrap();
+    let header_len = |bytes: &[u8]| u32::from_le_bytes(bytes[8..12].try_into().unwrap()) as usize;
     assert_eq!(
-        body_crc(&plain.data_file),
-        GOLDEN_BODY_CRC,
-        "the layout changed; update GOLDEN_BODY_CRC only if that was deliberate"
+        committed[header_len(&committed)..],
+        fresh[header_len(&fresh)..]
     );
+    if mantis_extractor::VERSION == "0.0.3" {
+        assert_eq!(committed, fresh);
+    }
 }
 
 #[test]
@@ -406,7 +675,8 @@ fn info_reads_the_header() {
     let built = build_index(&fixture(build.clone()), &pointer, Some("synthetic")).unwrap();
     let info = read_index_info(&pointer).unwrap();
     assert_eq!(info, built);
-    assert_eq!(info.version, mantis_extractor::VERSION);
+    assert_eq!(info.library_version, mantis_extractor::VERSION);
+    assert_eq!(info.format_version, INDEX_FORMAT_VERSION);
     assert_eq!(info.build_options, build);
     assert_eq!(info.source_name.as_deref(), Some("synthetic"));
     let store = fixture(build);

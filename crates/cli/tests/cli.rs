@@ -7,17 +7,23 @@ use std::process::{Command, Output};
 use tempfile::tempdir;
 
 #[test]
-fn version_flag_prints_core_version() {
-    let output = Command::new(env!("CARGO_BIN_EXE_mantis-extractor"))
-        .arg("--version")
-        .output()
-        .expect("the CLI binary should run");
-    assert!(output.status.success());
-    let stdout = String::from_utf8(output.stdout).expect("output should be UTF-8");
-    assert_eq!(
-        stdout.trim(),
-        format!("mantis-extractor {}", mantis_extractor::VERSION)
+fn version_flag_prints_core_version_and_index_format() {
+    // M13: the library version and the index format it writes, so a user can find the format in
+    // the README table without opening an index. The bare command prints the same line.
+    let expected = format!(
+        "mantis-extractor {} (index format {})",
+        mantis_extractor::VERSION,
+        mantis_extractor::INDEX_FORMAT_VERSION
     );
+    for args in [&["--version"][..], &[]] {
+        let output = Command::new(env!("CARGO_BIN_EXE_mantis-extractor"))
+            .args(args)
+            .output()
+            .expect("the CLI binary should run");
+        assert!(output.status.success());
+        let stdout = String::from_utf8(output.stdout).expect("output should be UTF-8");
+        assert_eq!(stdout.trim(), expected, "{args:?}");
+    }
 }
 
 fn match_command(input: &Path) -> Command {

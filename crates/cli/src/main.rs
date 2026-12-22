@@ -8,6 +8,7 @@ use std::fs::{self, File};
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::LazyLock;
 
 use clap::{Args, Parser, Subcommand};
 use mantis_extractor::{
@@ -20,9 +21,19 @@ use serde::Serialize;
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
+/// What `--version` and the bare command print after the program name: the library version and
+/// the index format it writes (M13).
+static VERSION_LINE: LazyLock<String> = LazyLock::new(|| {
+    format!(
+        "{} (index format {})",
+        mantis_extractor::VERSION,
+        mantis_extractor::INDEX_FORMAT_VERSION
+    )
+});
+
 /// Fast concept extraction from text.
 #[derive(Parser)]
-#[command(name = "mantis-extractor", version = mantis_extractor::VERSION, about)]
+#[command(name = "mantis-extractor", version = VERSION_LINE.as_str(), about)]
 struct Cli {
     #[command(subcommand)]
     command: Option<Command>,
@@ -338,7 +349,8 @@ fn write_matches<'a>(
 // Declaration order is the public JSON key order.
 #[derive(Serialize)]
 struct Info<'a> {
-    version: &'a str,
+    format_version: u32,
+    library_version: &'a str,
     language: &'a str,
     lowercase: bool,
     normalize_unicode: bool,
@@ -352,7 +364,8 @@ struct Info<'a> {
 
 fn print_info(info: &IndexInfo) -> Result<()> {
     let info = Info {
-        version: &info.version,
+        format_version: info.format_version,
+        library_version: &info.library_version,
         language: &info.build_options.language,
         lowercase: info.build_options.lowercase,
         normalize_unicode: info.build_options.normalize_unicode,
@@ -498,7 +511,7 @@ impl MatchArgs {
 fn main() -> ExitCode {
     let result = match Cli::parse().command {
         None => {
-            println!("mantis-extractor {}", mantis_extractor::VERSION);
+            println!("mantis-extractor {}", *VERSION_LINE);
             Ok(())
         }
         Some(Command::Match(args)) => args.run(),

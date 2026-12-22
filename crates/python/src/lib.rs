@@ -127,8 +127,8 @@ struct Matcher {
     inner: mantis_extractor::Matcher,
 }
 
-/// File and swap errors raise OSError; invalid, damaged or wrong-version indexes and format
-/// limits raise ValueError.
+/// File and swap errors raise OSError. Invalid or damaged indexes, index formats this library
+/// doesn't read, and index limits raise ValueError.
 fn index_error(error: IndexError) -> PyErr {
     if error.is_io() {
         PyOSError::new_err(error.to_string())
@@ -882,6 +882,11 @@ mod _core {
         ConceptMatch, Extractor, Matcher, Source, Vocabulary, build_index,
         build_index_from_mapping, validate_index,
     };
+
+    /// The index format this library writes. It is separate from version(): a new library version
+    /// opens existing indexes unless the index format changed.
+    #[pymodule_export]
+    const INDEX_FORMAT_VERSION: u32 = mantis_extractor::INDEX_FORMAT_VERSION;
 
     /// Private, for tests: the core's default threshold, which the signatures above repeat.
     #[pymodule_export]

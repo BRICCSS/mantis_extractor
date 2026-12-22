@@ -193,7 +193,7 @@ struct Case {
     must_fail_validation: bool,
 }
 
-fn cases(clean: &[u8], store: &ConceptStore, floor: Option<f64>) -> Vec<Case> {
+fn cases(clean: &[u8], floor: Option<f64>) -> Vec<Case> {
     let mut cases = Vec::new();
     let mut add = |name: String, bytes: Vec<u8>, must_fail_validation| {
         cases.push(Case {
@@ -217,20 +217,14 @@ fn cases(clean: &[u8], store: &ConceptStore, floor: Option<f64>) -> Vec<Case> {
     let mut longer = clean.to_vec();
     longer.push(0);
     add("one trailing byte".into(), longer, true);
-    for at in [0, 8, 12, 20, 24, 28, 33, 40, 48, 56, 64] {
+    for at in [0, 8, 12, 20, 24, 28, 33, 40, 44, 48, 56, 64] {
         let mut bytes = clean.to_vec();
         bytes[at] ^= 0x5A;
         add(format!("header byte {at} flipped"), bytes, true);
     }
-    let other = write_index(
-        &Parts::from_store(store).unwrap(),
-        store.options(),
-        Some("synthetic"),
-        "9.9.9",
-        floor,
-    )
-    .unwrap();
-    add("wrong version".into(), other, true);
+    let mut newer = clean.to_vec();
+    set_format(&mut newer, INDEX_FORMAT_VERSION + 1);
+    add("a newer index format".into(), newer, true);
 
     let (header_len, _) = header_lengths(clean).unwrap();
     let mut rng = Rng(clean.len() as u64);
@@ -427,7 +421,7 @@ fn check_damaged_files(floor: Option<f64>) {
     assert!(results.iter().all(|r| !r.is_empty()));
 
     let mut tally = BTreeMap::<(&str, &str, &str), usize>::new();
-    for case in cases(&clean, &store, floor) {
+    for case in cases(&clean, floor) {
         let opened = Index::open(Bytes::Owned(case.bytes.clone()));
         let validated = opened
             .as_ref()
@@ -492,35 +486,140 @@ fn an_unreadable_gram_is_an_error_when_matching() {
 }
 
 #[test]
-fn wrong_version_names_both_versions() {
-    // R2.10: a strict version rule until a compatibility rule is decided.
+fn the_library_version_is_not_compared() {
+    // R2.10 (M13): the library version in the header is information only. A file recorded as
+    // built by an older or a newer library opens, validates and matches like one built by this
+    // one.
+    let (store, texts) = vocabulary(3, 300);
+    let parts = Parts::from_store(&store).unwrap();
+    let write =
+        |version| write_index(&parts, store.options(), None, version, Some(filter::FLOOR)).unwrap();
+    let current = write(VERSION);
+    let expected = read_all(Index::from_written(current.clone()).unwrap(), &texts);
+    let header_len = header_lengths(&current).unwrap().0;
+    let dir = tempfile::tempdir().unwrap();
+    for version in ["0.0.1", "9.9.9"] {
+        let bytes = write(version);
+        // Only the version string differs, so the body is the same.
+        assert_eq!(bytes[header_len..], current[header_len..]);
+        let index = Index::open(Bytes::Owned(bytes.clone())).unwrap();
+        assert_eq!(index.header().library_version, version);
+        assert_eq!(read_all(index, &texts), expected);
+        let path = dir.path().join(format!("{version}.mantisdata"));
+        std::fs::write(&path, &bytes).unwrap();
+        for validate in [false, true] {
+            let opened = crate::index::open_index(&path, validate).unwrap();
+            assert_eq!(read_all(opened.index, &texts), expected);
+        }
+        let info = crate::validate_index(&path, None).unwrap();
+        assert_eq!(info.library_version, version);
+        assert_eq!(info.format_version, INDEX_FORMAT_VERSION);
+        assert_eq!(crate::read_index_info(&path).unwrap(), info);
+    }
+}
+
+/// Patch the index format at byte 44 and reseal the header, as a library writing that format
+/// would.
+fn set_format(file: &mut [u8], format: u32) {
+    set_u32(file, FORMAT_AT, format);
+    reseal(file);
+}
+
+#[test]
+fn a_newer_index_format_names_both_formats() {
+    // R2.10 (M13): a format past INDEX_FORMAT_VERSION is refused before anything else is decoded,
+    // by opening, validation and info alike.
     let (store, _) = vocabulary(3, 50);
-    let bytes = write_index(
+    let clean = write_index(
         &Parts::from_store(&store).unwrap(),
         store.options(),
         None,
-        "9.9.9-other",
+        VERSION,
         Some(filter::FLOOR),
     )
     .unwrap();
-    assert_eq!(
-        Index::open(Bytes::Owned(bytes.clone())).unwrap_err(),
-        Problem::Version("9.9.9-other".into())
-    );
+    assert_eq!(read_format(&clean), Ok(INDEX_FORMAT_VERSION));
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("old.mantisdata");
-    std::fs::write(&path, &bytes).unwrap();
-    let message = crate::index::open_index(&path, false)
-        .err()
-        .unwrap()
-        .to_string();
-    assert!(message.contains("9.9.9-other"), "{message}");
-    assert!(
-        message.contains(VERSION) && message.contains("rebuild"),
-        "{message}"
-    );
-    let info = crate::read_index_info(&path).unwrap();
-    assert_eq!(info.version, "9.9.9-other");
+    for found in [1, u32::MAX] {
+        let mut bytes = clean.clone();
+        set_format(&mut bytes, found);
+        assert_eq!(read_format(&bytes), Ok(found));
+        assert_eq!(
+            Index::open(Bytes::Owned(bytes.clone())).unwrap_err(),
+            Problem::Format(found)
+        );
+        let path = dir.path().join(format!("format-{found}.mantisdata"));
+        std::fs::write(&path, &bytes).unwrap();
+        let errors = [
+            crate::index::open_index(&path, false).err().unwrap(),
+            crate::validate_index(&path, None).unwrap_err(),
+            crate::read_index_info(&path).unwrap_err(),
+        ];
+        for error in errors {
+            assert!(!error.is_io());
+            let message = error.to_string();
+            match error {
+                IndexError::Format {
+                    path: named,
+                    found: reported,
+                    readable,
+                    built_by,
+                } => {
+                    assert_eq!(named, path);
+                    assert_eq!(reported, found);
+                    assert_eq!(readable, OLDEST_READABLE_FORMAT..=INDEX_FORMAT_VERSION);
+                    // Only index format 0's layout is known, so nothing else names a version.
+                    assert_eq!(built_by, None);
+                }
+                other => panic!("{other:?}"),
+            }
+            assert_eq!(
+                message,
+                format!(
+                    "index format {found} in {} is newer than mantis-extractor {VERSION} reads \
+                     (index format 0); upgrade mantis-extractor, or rebuild the index with this \
+                     version",
+                    path.display()
+                )
+            );
+        }
+    }
+}
+
+#[test]
+fn only_a_known_format_names_the_version_that_built_it() {
+    // M13: the "older" message after the release names the library version recorded in a
+    // format-0 file. No other format's layout is known.
+    let (store, _) = vocabulary(3, 50);
+    let parts = Parts::from_store(&store).unwrap();
+    let bytes = write_index(&parts, store.options(), None, "0.0.3", None).unwrap();
+    assert_eq!(built_by(&bytes, 0).as_deref(), Some("0.0.3"));
+    assert_eq!(built_by(&bytes, 1), None);
+    assert_eq!(built_by(&bytes[..40], 0), None);
+}
+
+#[test]
+fn a_file_too_short_for_a_format_is_damaged() {
+    // M13 decision 3: a file needs 48 bytes to have a format. A shorter one with the magic is
+    // damaged, not a format error.
+    let mut short = MAGIC.to_vec();
+    short.resize(FORMAT_AT + 3, 0);
+    assert!(matches!(read_format(&short), Err(Problem::Damaged(_))));
+    assert!(matches!(decode_header(&short), Err(Problem::Damaged(_))));
+    let mut just_enough = MAGIC.to_vec();
+    just_enough.resize(FORMAT_AT + 4, 0);
+    just_enough[FORMAT_AT] = 7;
+    assert_eq!(read_format(&just_enough), Ok(7));
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("short.mantisdata");
+    std::fs::write(&path, &short).unwrap();
+    let errors = [
+        crate::index::open_index(&path, false).err().unwrap(),
+        crate::read_index_info(&path).unwrap_err(),
+    ];
+    for error in errors {
+        assert!(matches!(error, IndexError::Damaged { .. }), "{error:?}");
+    }
 }
 
 #[test]
