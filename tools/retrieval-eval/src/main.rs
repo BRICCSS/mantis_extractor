@@ -70,12 +70,14 @@ impl Args {
     /// `--threshold` (Jaccard) for threads, processes and large: 0.7 by default, the value
     /// the committed M8 and M10a results used (M10b re-runs them at 0.9).
     pub fn threshold(&self) -> Result<f64, String> {
-        self.get("--threshold")
-            .map_or(Ok(0.7), |v| v.parse().map_err(|_| "bad --threshold".to_owned()))
+        self.get("--threshold").map_or(Ok(0.7), |v| {
+            v.parse().map_err(|_| "bad --threshold".to_owned())
+        })
     }
     pub fn usize(&self, name: &str, default: usize) -> Result<usize, String> {
-        self.get(name)
-            .map_or(Ok(default), |v| v.parse().map_err(|_| format!("bad {name}")))
+        self.get(name).map_or(Ok(default), |v| {
+            v.parse().map_err(|_| format!("bad {name}"))
+        })
     }
 }
 
@@ -144,9 +146,8 @@ fn cmd_rrf(args: &Args) -> Result<(), String> {
     let size = args.usize("--size", 100_000)?;
     let dir = args.path("--dir")?.join(format!("rrf-{size}"));
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let mut conso = io::BufWriter::new(
-        File::create(dir.join("MRCONSO.RRF")).map_err(|e| e.to_string())?,
-    );
+    let mut conso =
+        io::BufWriter::new(File::create(dir.join("MRCONSO.RRF")).map_err(|e| e.to_string())?);
     let mut sty =
         io::BufWriter::new(File::create(dir.join("MRSTY.RRF")).map_err(|e| e.to_string())?);
     let mut rows = 0usize;
@@ -208,7 +209,11 @@ fn read_sample(path: &Path) -> Result<Vec<String>, String> {
 pub fn text_sets(args: &Args, counts: Counts) -> Result<Vec<TextSet>, String> {
     let mut sets = vec![texts::medmentions(&args.path("--medmentions")?, counts)?];
     if let Some(sample) = args.get("--sample") {
-        sets.push(texts::synthetic(&read_sample(Path::new(sample))?, counts, 3));
+        sets.push(texts::synthetic(
+            &read_sample(Path::new(sample))?,
+            counts,
+            3,
+        ));
     }
     Ok(sets)
 }
@@ -226,17 +231,15 @@ fn counts(args: &Args) -> Result<Counts, String> {
 type Timed = (Vec<f64>, Vec<usize>, Vec<Vec<mantis_extractor::MatchGroup>>);
 
 /// One timed pass of a matcher over documents: per-document milliseconds and the groups.
-fn timed(
-    matcher: &Matcher,
-    docs: &[String],
-    options: &MatchOptions,
-) -> Result<Timed, String> {
+fn timed(matcher: &Matcher, docs: &[String], options: &MatchOptions) -> Result<Timed, String> {
     let mut times = Vec::with_capacity(docs.len());
     let mut groups = Vec::with_capacity(docs.len());
     let mut counts = Vec::with_capacity(docs.len());
     for doc in docs {
         let started = Instant::now();
-        let found = matcher.match_text(doc, options).map_err(|e| e.to_string())?;
+        let found = matcher
+            .match_text(doc, options)
+            .map_err(|e| e.to_string())?;
         times.push(started.elapsed().as_secs_f64() * 1e3);
         counts.push(found.len());
         groups.push(found);
@@ -309,10 +312,14 @@ fn cmd_first(args: &Args) -> Result<(), String> {
         .with_retrieval(algorithm);
     let open = started.elapsed().as_secs_f64() * 1e3;
     let started = Instant::now();
-    matcher.match_text(&doc, &options).map_err(|e| e.to_string())?;
+    matcher
+        .match_text(&doc, &options)
+        .map_err(|e| e.to_string())?;
     let first = started.elapsed().as_secs_f64() * 1e3;
     let started = Instant::now();
-    matcher.match_text(&doc, &options).map_err(|e| e.to_string())?;
+    matcher
+        .match_text(&doc, &options)
+        .map_err(|e| e.to_string())?;
     let second = started.elapsed().as_secs_f64() * 1e3;
     println!(
         "open_ms={open:.2} first_ms={first:.2} second_ms={second:.2} resident_mib={:.1}",

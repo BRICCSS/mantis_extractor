@@ -140,10 +140,21 @@ The results file joins these outputs with the build JSON files and a speedup tab
 M10b raised the default Jaccard threshold to 0.9 and repeated the runs above that had used 0.7 only because it was the default. The commands are the same, plus:
 
 - `threads`, `processes` and `large` take `--threshold` (0.7 if omitted, the value of the committed M8 and M10a results). It's passed on to the child processes, and the table headers show it.
+- `threads` takes `--retrieval cpmerge` or `--retrieval automatic` to run one retriever only; without it, it runs both, as before. After the table it prints one machine-readable line per row, `x9 retriever=… threads=… documents=… seconds=… docs_per_second=… digest=…`, where the digest covers every result in order. When both retrievers run, it stops with an error if their digests differ, since every retrieval algorithm gives the same results (added for X9).
 - `python_threads.py` takes the threshold as a second argument: `python_threads.py <index> 0.9`.
 - `quickumls_timing.py` has two more grids: `m8-0.9` (M8's option set at 0.9) and `m10b` (Cosine, Dice and Overlap at 0.9). When it builds its indexes from `--rrf`, the grid must hold one option set (`m8` or `m8-0.9`), and the output states the options.
 
 Results: [synthetic-j0.9.md](results/synthetic-j0.9.md) (M8: threads, processes, Python threads, the 10M-term index, the QuickUMLS comparison) and [umls-2026AB-j0.9.md](results/umls-2026AB-j0.9.md) (M10a: open and memory, the other measures against QuickUMLS, threads). With the `m10b` grid and `--budget 600`, the QuickUMLS half took 61 minutes and the Mantis Extractor half 44 minutes.
+
+## The prefix filter's share of one-core speed (X9)
+
+[results/x9-prefix-filter.md](results/x9-prefix-filter.md) and `x9-prefix-filter.csv` compare the default (the prefix filter) with CPMerge alone on the same UMLS index, on all 4,392 MedMentions abstracts at Jaccard 0.9, one thread pinned to logical CPU 2. Ten processes, five per retriever, in the order the [task](../../docs/tasks/X9-prefix-filter-speed.md) gives. From the repository root, in PowerShell, run `n` with retriever `v` (`cpmerge` or `automatic`):
+
+```console
+cmd /c start "" /b /wait /affinity 4 tools\retrieval-eval\target\release\retrieval-eval.exe threads --index target/m10a/mantis/umls-2026AB.mantis --medmentions tools/medmentions/data/full/data/corpus_pubtator.txt --label "UMLS 2026AB English" --max 1 --threshold 0.9 --abstracts 4392 --retrieval v --out target/x9/run-n-v.md
+```
+
+Each output ends with its `x9` line; the results file and CSV come from those lines.
 
 ## Profiling on real UMLS (M8b)
 

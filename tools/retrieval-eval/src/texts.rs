@@ -57,8 +57,12 @@ pub struct Counts {
 /// Titles and abstracts from a MedMentions PubTator file, in file order. Errors never quote
 /// the file's text.
 pub fn medmentions(path: &Path, counts: Counts) -> Result<TextSet, String> {
-    let text = std::fs::read_to_string(path)
-        .map_err(|e| format!("MedMentions file: {:?}; run tools/medmentions/fetch.py", e.kind()))?;
+    let text = std::fs::read_to_string(path).map_err(|e| {
+        format!(
+            "MedMentions file: {:?}; run tools/medmentions/fetch.py",
+            e.kind()
+        )
+    })?;
     let mut docs: Vec<(String, String)> = Vec::new();
     for line in text.lines() {
         let mut parts = line.splitn(3, '|');
@@ -77,14 +81,21 @@ pub fn medmentions(path: &Path, counts: Counts) -> Result<TextSet, String> {
     }
     let needed = counts.title.max(counts.abstracts) + 15 * counts.long;
     if docs.len() < needed {
-        return Err(format!("MedMentions file has {} documents, {needed} needed", docs.len()));
+        return Err(format!(
+            "MedMentions file has {} documents, {needed} needed",
+            docs.len()
+        ));
     }
     // MedMentions defines a document's text as the title and the abstract joined by a space.
     let full: Vec<String> = docs.iter().map(|(t, a)| format!("{t} {a}")).collect();
     let start = counts.title.max(counts.abstracts);
     Ok(TextSet {
         source: "MedMentions",
-        title: docs.iter().take(counts.title).map(|(t, _)| t.clone()).collect(),
+        title: docs
+            .iter()
+            .take(counts.title)
+            .map(|(t, _)| t.clone())
+            .collect(),
         abstracts: full.iter().take(counts.abstracts).cloned().collect(),
         long: (0..counts.long)
             .map(|i| full[start + 15 * i..start + 15 * (i + 1)].join("\n\n"))

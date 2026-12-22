@@ -7,7 +7,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Barrier};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use mantis_extractor::{Matcher, Measure};
+use mantis_extractor::{Matcher, Measure, RetrievalAlgorithm};
 
 use crate::mem::{delta, memory, mib};
 use crate::texts::{self, Counts};
@@ -31,7 +31,9 @@ fn digest(matcher: &Matcher, docs: &[String], threshold: f64) -> Result<u64, Str
     let options = options(Measure::Jaccard, threshold);
     let mut hasher = DefaultHasher::new();
     for doc in docs {
-        let groups = matcher.match_text(doc, &options).map_err(|e| e.to_string())?;
+        let groups = matcher
+            .match_text(doc, &options)
+            .map_err(|e| e.to_string())?;
         format!("{groups:?}").hash(&mut hasher);
     }
     Ok(hasher.finish())
@@ -46,17 +48,55 @@ fn thread_counts(args: &Args) -> Vec<usize> {
         .collect()
 }
 
-/// Throughput of one shared Matcher at 1, 2, 4, ... threads, for each retriever.
+/// The retrievers `threads` runs: the one `--retrieval` names, or all of them.
+fn chosen_retrievers(args: &Args) -> Result<Vec<(RetrievalAlgorithm, &'static str)>, String> {
+    match args.get("--retrieval") {
+        None => Ok(RETRIEVERS.to_vec()),
+        Some(name) => {
+            let algorithm = retrieval(name)?;
+            Ok(RETRIEVERS
+                .into_iter()
+                .filter(|&(a, _)| a == algorithm)
+                .collect())
+        }
+    }
+}
+
+/// The key of a retriever in the machine-readable lines, as `--retrieval` spells it.
+fn retriever_key(algorithm: RetrievalAlgorithm) -> &'static str {
+    match algorithm {
+        RetrievalAlgorithm::CpMerge => "cpmerge",
+        _ => "automatic",
+    }
+}
+
+/// Fail if the retrievers' digests differ: every retrieval algorithm gives the same results
+/// (the `RetrievalAlgorithm` docs), so a difference is a bug. Names the retrievers only.
+fn check_same_results(digests: &[(&str, u64)]) -> Result<(), String> {
+    if let Some(&(first, expected)) = digests.first()
+        && let Some(&(other, _)) = digests.iter().find(|&&(_, d)| d != expected)
+    {
+        return Err(format!("{first} and {other} give different results"));
+    }
+    Ok(())
+}
+
+/// Throughput of one shared Matcher at 1, 2, 4, ... threads, for each retriever
+/// (`--retrieval` for one). Prints one machine-readable `x9` line per row, with the digest of
+/// every result, and checks that the retrievers' digests are equal when more than one runs.
 pub fn cmd_threads(args: &Args) -> Result<(), String> {
     let pointer = args.path("--index")?;
     let label = args.req("--label")?;
     let threshold = args.threshold()?;
+    let retrievers = chosen_retrievers(args)?;
     let docs = Arc::new(abstracts(args)?);
     let mut out = format!(
         "### Threads, {label}\n\nOne Matcher shared by every thread; each thread matches all {} abstracts once (Jaccard {threshold}). Every thread's results equal the single-thread results.\n\n| Retriever | Threads | Documents/s | Speed-up | Efficiency |\n|---|---:|---:|---:|---:|\n",
         docs.len()
     );
-    for (algorithm, name) in RETRIEVERS {
+    let mut lines = Vec::new();
+    let mut digests = Vec::new();
+    for (algorithm, name) in retrievers {
         let matcher = Arc::new(
             Matcher::open(&pointer, false)
                 .map_err(|e| e.to_string())?
@@ -83,7 +123,8 @@ pub fn cmd_threads(args: &Args) -> Result<(), String> {
                     return Err(format!("{name}: a thread's results differ"));
                 }
             }
-            let rate = (threads * docs.len()) as f64 / began.elapsed().as_secs_f64();
+            let seconds = began.elapsed().as_secs_f64();
+            let rate = (threads * docs.len()) as f64 / seconds;
             if base == 0.0 {
                 base = rate;
             }
@@ -92,9 +133,19 @@ pub fn cmd_threads(args: &Args) -> Result<(), String> {
                 rate / base,
                 100.0 * rate / base / threads as f64
             ));
+            lines.push(format!(
+                "x9 retriever={} threads={threads} documents={} seconds={seconds:.6} docs_per_second={rate:.3} digest={expected}",
+                retriever_key(algorithm),
+                docs.len(),
+            ));
             eprintln!("[{label}] {name} {threads} threads: {rate:.1} documents/s");
         }
+        digests.push((name, expected));
     }
+    check_same_results(&digests)?;
+    out.push('\n');
+    out.push_str(&lines.join("\n"));
+    out.push('\n');
     write_out(args, &out)
 }
 
@@ -185,7 +236,9 @@ pub fn cmd_processes(args: &Args) -> Result<(), String> {
             let line = String::from_utf8_lossy(&output.stdout);
             let f = fields(line.lines().last().unwrap_or_default());
             // The digest is a u64; compare it as text so no precision is lost.
-            let same = line.split_whitespace().any(|kv| kv == format!("digest={expected}"));
+            let same = line
+                .split_whitespace()
+                .any(|kv| kv == format!("digest={expected}"));
             if !same {
                 return Err(format!("{processes} processes: a process's results differ"));
             }
@@ -277,7 +330,11 @@ pub fn cmd_large(args: &Args) -> Result<(), String> {
             };
             out.push_str(&format!(
                 "| {name} | {} | {:.1} | {:.2} | {:.1} | {:.2} | {:.1} | {:.1} |\n",
-                if validate == "1" { "validated" } else { "trusted" },
+                if validate == "1" {
+                    "validated"
+                } else {
+                    "trusted"
+                },
                 median("open_ms"),
                 median("open_private"),
                 median("open_resident"),
@@ -288,4 +345,63 @@ pub fn cmd_large(args: &Args) -> Result<(), String> {
         }
     }
     write_out(args, &out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mantis_extractor::{BuildOptions, IndexOptions, load_rrf_files};
+    use std::path::Path;
+
+    fn fixture_matcher() -> Matcher {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../crates/core/tests/fixtures/synthetic");
+        let store = load_rrf_files(
+            &dir.join("MRCONSO.RRF"),
+            &dir.join("MRSTY.RRF"),
+            BuildOptions::default(),
+        )
+        .unwrap();
+        // The prefix filter is on, so `Auto` uses it at these thresholds.
+        Matcher::new_with(
+            store,
+            &IndexOptions {
+                prefix_filter: true,
+            },
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn retrievers_give_the_same_digest() {
+        // Every retrieval algorithm gives the same results (the `RetrievalAlgorithm` docs,
+        // M11), so CPMerge alone and the prefix filter must hash to the same digest (X9 A3/A4).
+        let auto = fixture_matcher();
+        let cpmerge = fixture_matcher().with_retrieval(RetrievalAlgorithm::CpMerge);
+        let docs = vec![
+            "An amber spindle sat next to a cinder whorl.".to_owned(),
+            "The amber spindel and the cinder whorls.".to_owned(),
+            "No spindle here, only the spindle of amber.".to_owned(),
+        ];
+        for threshold in [0.9, 0.7] {
+            let options = options(Measure::Jaccard, threshold);
+            assert!(
+                docs.iter()
+                    .any(|d| !auto.match_text(d, &options).unwrap().is_empty())
+            );
+            assert_eq!(
+                digest(&auto, &docs, threshold).unwrap(),
+                digest(&cpmerge, &docs, threshold).unwrap()
+            );
+        }
+    }
+
+    #[test]
+    fn different_digests_are_reported_by_name() {
+        // X9 A3: a difference names both retrievers and nothing else.
+        assert!(check_same_results(&[("CPMerge", 1), ("Automatic", 1)]).is_ok());
+        assert!(check_same_results(&[("CPMerge", 1)]).is_ok());
+        let error = check_same_results(&[("CPMerge", 1), ("Automatic", 2)]).unwrap_err();
+        assert_eq!(error, "CPMerge and Automatic give different results");
+    }
 }
