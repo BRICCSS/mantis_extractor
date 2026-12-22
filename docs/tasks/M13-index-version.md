@@ -117,7 +117,7 @@ None new.
 - Changes to the pointer file.
 - Any change to the body layout, normalization or gram generation. If one seems needed, stop and ask.
 - M12's changes. M12 adapts its own release step and stale-index test to this rule.
-- Editing `docs/requirements.md` or `docs/decisions.md`. The maintainer applies R2.10 and D4 from proposal section 9.
+- Editing `docs/requirements.md` or `docs/decisions.md`. R2.10 and D4 already have the new rule.
 - CI workflows, `pyproject.toml` and workspace-level `Cargo.toml` settings.
 - Rebuilding or deleting any index on the maintainer's machine.
 
@@ -144,7 +144,7 @@ Then stop.
 
 - **M12:** the bundled sample index is regenerated when the index format changes, not at every release. Its stale-index test checks the format and compares the body with a fresh build. M12 makes these changes itself.
 - **M10:** the release moves the format to 1 (item 6 above).
-- **R2.10 and D4:** the maintainer updates them, from proposal section 9.
+- **R2.10 and D4:** updated 2026-12-22 with the proposal's wording (section 9).
 
 ## Decisions
 
