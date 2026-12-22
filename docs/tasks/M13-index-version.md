@@ -150,3 +150,4 @@ Then stop.
 
 - 2026-12-20 (maintainer): M13 added; design to be settled before assigning.
 - 2026-12-22 (maintainer): every recommendation in the [design proposal](../notes/M13-design-proposal.md) accepted, with one change: current indexes are format 0 and are not rebuilt, and the format becomes 1 at the release. Task approved and ready to assign.
+- 2026-12-22 (maintainer), after M13 was done: the first release, 0.1.0, keeps index format 0. There is no move to format 1 and no special format-0 message. The format goes up only when a later change requires it.

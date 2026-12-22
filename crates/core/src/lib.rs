@@ -78,7 +78,8 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// The index format this library writes (R2.10). It is a whole number, separate from
 /// [`VERSION`], and goes up only when an index built before a change would fail to open or would
-/// give different results. Index format 0 is the pre-release format.
+/// give different results. Index format 0 is the format of the first release, 0.1.0, and of
+/// the pre-release builds from 0.0.3 on.
 pub const INDEX_FORMAT_VERSION: u32 = 0;
 
 /// The oldest index format this library opens. It opens the formats from this one to
@@ -96,8 +97,8 @@ mod tests {
     }
 
     #[test]
-    fn index_format_is_pre_release() {
-        // M13: index format 0 until the release, which moves both to 1 (tasks/M10-release.md).
+    fn index_format_is_0() {
+        // M13: index format 0, which the first release keeps (maintainer, 2026-12-22).
         assert_eq!((OLDEST_READABLE_FORMAT, INDEX_FORMAT_VERSION), (0, 0));
     }
 }

@@ -114,7 +114,7 @@ Decision:
   - A whole number, separate from the library's `X.Y.Z`. The library version stays in the header as information only and is never compared.
   - A library opens the formats in its readable range (`OLDEST_READABLE_FORMAT..=INDEX_FORMAT_VERSION`) and gives a clear error for any other, saying whether to rebuild or to upgrade.
   - The format goes up when an existing index would fail to open or give different results: a change to the layout, to a field's meaning, to term normalization or gram generation, or to the Unicode data behind them. Any change to the golden body bytes counts.
-  - Format 0 is the pre-release format, which every index built since 2026-12-21 already has. The release moves to format 1 (an M10 step).
+  - Format 0 is the format every index built since 2026-12-21 already has. **Changed 2026-12-22 (maintainer):** the first release, 0.1.0, keeps format 0 instead of moving to format 1, so those indexes need no rebuild. The format goes up only when a later change requires it.
 - **Crates:** `memmap2` for mapping and `crc32fast` for the checksum. No serialization or database crate.
 - **Term IDs are `u32`.**
   - This applies to posting lists in memory and on disk. It halves posting memory compared with `usize`.
