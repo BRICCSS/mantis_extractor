@@ -80,7 +80,9 @@ M12 (the UMLS sample data) moved to the next release, so this release bundles no
 
 The agent runs none of this.
 
-**Progress (2026-12-22):**
+**Done (2026-12-22): 0.1.0 is released.** Steps 6–11 are done: the `v0.1.0` tag (on the PR #8 merge), the draft release with its attestations, the approved `pypi` job, [PyPI](https://pypi.org/project/mantis-extractor/), a test install on a minimal, locked-down Windows machine, the [GitHub release](https://github.com/BRICCSS/mantis_extractor/releases/tag/v0.1.0), 0.1.0 on crates.io, and D11 marked decided. The release went ahead after the maintainer's decision to keep index format 0, which replaced the earlier plan to wait for the paper's experiments.
+
+**Progress before the release (2026-12-22):**
 - Step 1 is done: parts 1–4 merged in PR #4, with every check green.
 - Step 3 is done: both environments exist, with required reviewers.
 - Steps 2 and 4, TestPyPI, are skipped for 0.1.0, because test.pypi.org was down (maintainer's decision; see the release-setup note).

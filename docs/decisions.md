@@ -251,7 +251,14 @@ Decision:
 
 ## D11. Supply-chain security
 
-**Status:** Open. Baseline: PyPI trusted publishing; build attestations; `cargo-deny` or `cargo-audit`, `pip-audit`, and Dependabot or Renovate; GitHub Actions pinned by commit SHA with least-privilege permissions; optionally a software bill of materials.
+**Status:** Decided 2026-12-22 (maintainer), with M10's answers ([tasks/M10-release.md](tasks/M10-release.md), [notes/M10-release.md](notes/M10-release.md)). First used for 0.1.0.
+
+- **Publishing:** PyPI trusted publishing from `release.yml`, in a `pypi` environment that needs the maintainer's approval, after the draft GitHub release has been checked. No API token. TestPyPI can be published to by hand, from the `testpypi` environment.
+- **Attestations:** GitHub build provenance for every wheel and the sdist, and PyPI's PEP 740 attestations.
+- **Auditing:** `cargo-deny` (advisories, licenses, sources and duplicate versions, rules in `deny.toml`) and `pip-audit` on the locked dependencies, in CI on every push and pull request. Dependabot opens weekly grouped updates for GitHub Actions, Cargo and uv.
+- **Workflows:** GitHub Actions pinned by commit SHA, least-privilege permissions per job, and `persist-credentials: false`.
+- **SBOM:** no separate one. Maturin puts a CycloneDX SBOM of the Rust dependencies in every wheel.
+- **crates.io:** trusted publishing is set up, but the core crate is published by hand with an API token until a CI job exists (follow-up).
 
 ---
 

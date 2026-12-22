@@ -4,7 +4,9 @@ A running note of account and registry setup done outside the repo for publishin
 
 ## PyPI
 
-Set up 2026-12-21 as a **pending trusted publisher** (nothing published yet). It replaces the one from 2026-12-10, which used the project's earlier name and repository.
+**Published 2026-12-22: `mantis-extractor` 0.1.0**, the first release, by the `pypi` job of `release.yml` after the maintainer's approval: <https://pypi.org/project/mantis-extractor/>. The first upload turned the pending trusted publisher below into the project's regular trusted publisher, and the project now holds the name. A test install from PyPI worked on a minimal, locked-down Windows machine.
+
+The publisher was set up 2026-12-21 as a **pending trusted publisher**, replacing the one from 2026-12-10, which used the project's earlier name and repository.
 
 | Setting | Value |
 |---|---|
@@ -34,7 +36,7 @@ Run `release.yml` by hand (**Actions → Release wheels → Run workflow**) on `
 
 ## crates.io
 
-**Published 2026-12-22: `mantis-extractor` 0.0.3**, by hand with an API token, from `main`. It holds the name. The first PyPI release (M10) is still planned as 0.1.0; crates.io versions don't have to be consecutive, so the crate can move to 0.1.0 at the same time.
+**Published 2026-12-22: `mantis-extractor` 0.0.3**, by hand with an API token, from `main`, to hold the name. **0.1.0 followed the same day,** also by hand, after the PyPI release of the same version.
 
 - `cargo publish -p mantis-extractor` publishes only `crates/core`. The CLI and Python crates have `publish = false`.
 - `crates/core` has its own `LICENSE` (a copy of the root one) and a Rust-focused `README.md`. The workspace sets `repository`; the core crate sets `readme`, `keywords` and `categories`.

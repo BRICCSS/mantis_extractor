@@ -1,6 +1,6 @@
 # M10: First release on PyPI
 
-**Status:** In progress (2026-12-22). The repository is public, M13 is done, and M12 moved to the next release. The maintainer accepted every recommendation under [Decisions to settle before starting](#decisions-to-settle-before-starting) (2026-12-22); decision 8 changed because the core crate is already on crates.io (see there). Parts 1–4 are the agent's; they are done and merged (PR #4), with notes in [notes/M10-release.md](../notes/M10-release.md). Part 5 runs on the maintainer's side. The release keeps index format 0, so it doesn't wait for the paper's experiments (maintainer, 2026-12-22). TestPyPI is skipped for 0.1.0, because the site was down.
+**Status:** Done (2026-12-22): 0.1.0 is released on PyPI, GitHub and crates.io (see the notes). The repository is public, M13 is done, and M12 moved to the next release. The maintainer accepted every recommendation under [Decisions to settle before starting](#decisions-to-settle-before-starting) (2026-12-22); decision 8 changed because the core crate is already on crates.io (see there). Parts 1–4 are the agent's; they are done and merged (PR #4), with notes in [notes/M10-release.md](../notes/M10-release.md). Part 5 runs on the maintainer's side. The release keeps index format 0, so it doesn't wait for the paper's experiments (maintainer, 2026-12-22). TestPyPI is skipped for 0.1.0, because the site was down.
 **Assigned to:** whichever agent the maintainer chooses (local mode, on the maintainer's machine).
 **Read first:**
 - [AGENTS.md](../../AGENTS.md)
