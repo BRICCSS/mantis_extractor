@@ -1,6 +1,6 @@
 # M13 design proposal: index format versions
 
-**Task:** [tasks/M13-index-version.md](../tasks/M13-index-version.md). **Status:** proposal (2026-12-22), for the maintainer to decide. No code has changed.
+**Task:** [tasks/M13-index-version.md](../tasks/M13-index-version.md). **Status:** proposal (2026-12-22). The maintainer accepted every recommendation on 2026-12-22, with one change: indexes keep format 0 until the release, so the paper's indexes don't need rebuilding (section 10). No code has changed.
 
 ## Summary
 
@@ -13,7 +13,7 @@
   - golden checksums, recorded per format;
   - a fingerprint of normalization over every Unicode code point;
   - a small committed index from each released format, which the current library must still open and match with.
-- **Format 1 is the first format with a number,** and it ships in the first release. Every index built before M13 needs one last rebuild.
+- **Format 0 is the pre-release format: today's layout, which every current index already has** (zero at byte 44). M13 opens these indexes as they are, so no rebuild is needed now. The release raises the format to 1, and that is when the maintainer's indexes get their one rebuild (section 10).
 
 ## 1. Today
 
@@ -52,7 +52,7 @@ The reader checks the magic, then the format, then hands the file to the decoder
 | **A** | bytes 8–12, moving the header-length field and those after it | the usual place, straight after the magic | Files built so far have the header length there (a multiple of 8, at least 64), which would read as a "format 64" or larger: a wrong and confusing message. Avoiding that needs a new magic as well. |
 | **B (recommended)** | bytes 44–48, today's reserved field | No other field moves. Every index built so far has zero there, which reads as "format 0, built before formats were numbered", and the message can say exactly that. A library from before M13 rejects the new files: its version check fails first, and a nonzero reserved field fails its checks anyway. | The format sits in the middle of the fixed header rather than at its start. That is only a matter of looks. |
 
-Under B, format 1 is today's layout, unchanged, with 1 at byte 44. The header CRC still covers the field. The format is read before the CRC is checked, so a later format could change how it checks itself.
+Under B, today's files are already format 0, byte for byte, and M13 keeps writing 0 until the release (section 10). Format 1 will be the same layout with 1 at byte 44. The header CRC still covers the field. The format is read before the CRC is checked, so a later format could change how it checks itself.
 
 ## 4. Which formats a library opens
 
@@ -133,7 +133,7 @@ Unicode's stability policy freezes the decompositions of characters that are alr
 ## 8. The library version in the header
 
 - It stays, at its current place, written by the build as information. Nothing compares it.
-- `IndexInfo.version` becomes `IndexInfo.library_version`, and `IndexInfo.format_version: u32` is added. The same applies to the `info` and `validate` JSON in the CLI and to Python's info dict. Renaming now, before the release, costs only our own tests. Keeping the old name would leave `version` ambiguous next to `format_version`.
+- `IndexInfo.version` becomes `IndexInfo.library_version`, and `IndexInfo.format_version: u32` is added. The same applies to the `info` and `validate` JSON in the CLI (Python has no info object; it has `version()`). Renaming now, before the release, costs only our own tests. Keeping the old name would leave `version` ambiguous next to `format_version`.
 - `mantis-extractor --version` prints `mantis-extractor 0.1.0 (index format 1)`, so users can match a library to the README table without opening an index.
 
 ## 9. Effects on other documents and tasks
@@ -151,50 +151,90 @@ These need the maintainer. Agents don't edit requirements or decisions.
   - The release-setup step becomes "if the index format changed, run `tools/release/sample_index.py` and commit the result".
   - If M13 lands first, M12 is written once against the new rule.
 - **M10:** the release no longer needs every index rebuilt. The release checklist gains "if the index format changed, update the README table, add the committed fixture for the new format, and say so in the release notes".
-- **Existing indexes:** M13 makes every index built so far unopenable by the new library, once, just as any version bump does today. Old data files can stay on disk. A commit from before M13 still opens them, for example to reproduce the paper's benchmarks.
+- **Existing indexes:** with section 10, M13 opens every index built since the 2026-12-21 rename as format 0, unchanged. Data files from before the rename use the old `\x89SMO` magic and `.smod` suffix. The current code already can't open them, with or without M13.
 
-## Open questions for the maintainer
+## 10. Format 0 until the release (the maintainer's change, 2026-12-22)
 
-1. **The whole-number format version, starting at 1, with 0 meaning "before M13"?** Recommended: yes.
+The paper's indexes shouldn't need rebuilding while the paper is being written. Under option B, the information needed is already in every current file.
+
+**What current files hold.** Checked on 2026-12-22 against the eight GeoNames data files in `tools/geonames/data/indexes/`, built 2026-12-21 and 2026-12-22. Every one has:
+- the `\x89MANTIS\n` magic;
+- zero at byte 44;
+- library version `0.0.3`.
+
+`decode_header` has required byte 44 to be zero since the format was established on 2026-12-08, so no index this code can open has anything else there.
+
+**The layout hasn't changed under them.** `GOLDEN_BODY_CRC` has stayed the same since it was set on 2026-12-08 (`211525a`). M11 (`dcd29df`, the bump to 0.0.3) added the filter sections behind a header flag, and the reader handles both. `normalize.rs` and the Unicode crates in `Cargo.lock` haven't changed since 2026-12-06. Any file with the current magic is therefore a valid format-0 file.
+
+**The change to the plan:**
+- Until the release, `INDEX_FORMAT_VERSION = 0` and `OLDEST_READABLE_FORMAT = 0`. M13 writes 0 at byte 44, which is what the code writes today. Apart from the library version string, M13's files are the same bytes as today's.
+- Format 0 means "pre-release": readable now, and documented as unsupported after the release.
+- Raising the library version, for example 0.0.3 to 0.0.4, no longer makes any index unopenable. That's the point of M13, and it helps the paper too.
+- **At the release (an M10 step),** raise both constants to 1:
+  - rebuild the bundled sample index (M12) and the maintainer's indexes;
+  - commit the `index-format-1` fixture;
+  - add the first row of the README table.
+
+  After that, format 0 gets the "older" message, worded as `<path> was built by a pre-release version of mantis-extractor (0.0.3); rebuild the index with this version`.
+- **The bump rule still applies before the release.** If a change before then would make a format-0 index give different results, the tests in section 6 fail. The change must then move to format 1 at that point, and indexes get rebuilt. Otherwise the paper's numbers would silently come from a different matcher. To avoid an early rebuild, hold such a change until the paper is done, or run the paper's benchmarks from a commit before it.
+
+**Why raise to 1 at the release rather than keep 0:** the bytes would be the same, so it's a choice, not a necessity. Raising it means every released index was built by released code, with the dependency versions in the release's `Cargo.lock`. Pre-release files could come from any development build. It costs one rebuild of the maintainer's indexes, at a time of the maintainer's choosing. Keeping 0, or reading `0..=1` for a while after the release, would also work.
+
+**Changes to the rest of this proposal:**
+- Section 4: the "Format 0" message applies only after the release, worded as above.
+- Section 6.3: commit `index-format-0` now, built from the synthetic fixture. Add `index-format-1` at the release. The format-0 file then becomes the test of the "older" message, so section 6.4 isn't needed.
+- Section 6.1: the golden table gets a row for format 0 now, with today's values, and a row for format 1 at the release.
+
+## Decisions (accepted by the maintainer, 2026-12-22)
+
+All nine recommendations below were accepted, with question 1 changed by section 10: format 0 until the release, then 1.
+
+1. **The whole-number format version, starting at 1, with 0 meaning "before M13"?** Recommended: yes. **Changed:** 0 is the pre-release format and stays in use until the release; 1 starts at the release.
 2. **Header position:** B (the reserved field at byte 44) or A (bytes 8–12, with a new magic)? Recommended: B.
 3. **Readable range:** start with exactly one format (`OLDEST_READABLE_FORMAT = INDEX_FORMAT_VERSION = 1`), and let each bump's task decide whether to widen it? Recommended: yes.
 4. **The bump rule in section 5, including "any change to the golden bytes is a bump"?** Recommended: yes.
 5. **The fingerprint test (6.2), and the rule in section 7 that a change only to newly assigned code points updates the pin without a bump?** Recommended: yes.
 6. **Dependency drift for crates.io users:** (a) document it, (b) pin exact versions, or (c) check a fingerprint at open? Recommended: (a).
-7. **Rename `IndexInfo.version` to `library_version` and add `format_version`, in Rust, Python and the CLI JSON?** Recommended: yes, before the release.
+7. **Rename `IndexInfo.version` to `library_version` and add `format_version`, in Rust and the CLI JSON?** Recommended: yes, before the release.
 8. **Add "(index format N)" to `--version`, and expose `INDEX_FORMAT_VERSION` in Python?** Recommended: yes.
 9. **Order with M12:** land M13 before M12 part B, so M12's release step and stale test are written once? Recommended: yes.
 
 ## What M13's task file should contain
 
 **Steps:**
-1. In `layout.rs`, add `INDEX_FORMAT_VERSION` and `OLDEST_READABLE_FORMAT`, both `1`, exported from the core.
+1. In `layout.rs`, add `INDEX_FORMAT_VERSION` and `OLDEST_READABLE_FORMAT`, both `0` until the release (section 10), exported from the core.
    - Write the format at byte 44.
    - Read it first in `Index::open`, `info` and validation, after the magic and before the header CRC.
    - Remove the library-version equality check. Keep the library version string as information.
    - Update the header table in the module docs.
 2. Replace `Problem::Version` and `IndexError::Version` with the format variants and the three messages in section 4. Python maps them to `ValueError`, as today.
-3. Make `IndexInfo` carry `library_version` and `format_version`, in Rust, the Python dict and stubs, and the CLI `info` and `validate` JSON.
-4. Add "(index format N)" to the CLI `--version` output. Add `INDEX_FORMAT_VERSION` to the Python package.
+3. Make `IndexInfo` carry `library_version` and `format_version`, in Rust and the CLI `info` and `validate` JSON.
+4. Add "(index format N)" to the CLI `--version` output. Add `INDEX_FORMAT_VERSION` to the Python package, next to `version()`, with its stub.
 5. Tests from section 6:
    - the golden table per format, plus the header check;
    - the normalization fingerprint;
-   - the committed `index-format-1` fixture with a test that opens and matches it;
-   - format 0, older and newer headers, each giving its message;
+   - the committed `index-format-0` fixture with a test that opens and matches it;
+   - a test that an existing GeoNames-style file (format 0, library version `0.0.3`) opens without a rebuild, using a synthetic file;
+   - older and newer headers, each giving its message;
    - a check that a build with a different library version string still opens.
    Update the existing version tests (`layout_tests.rs:508`, `crates/cli/tests/index.rs:86`, `crates/core/tests/index_file.rs:409`, `crates/cli/tests/cli.rs:19`).
 6. Documentation:
    - the README table of library versions and index formats;
    - one paragraph in the user docs on when a rebuild is needed;
    - the bump checklist ("when you change normalization, grams or the layout") in the architecture documentation or `CONTRIBUTING`, wherever the maintainer prefers.
-7. Notes file `docs/notes/M13-index-version.md`. It covers the measured cost of the fingerprint test in CI, and confirms that the body bytes of the UMLS 2026AB build match before and after M13, so only the header changed.
+7. Notes file `docs/notes/M13-index-version.md`. It covers:
+   - the measured cost of the fingerprint test in CI;
+   - a check that the maintainer's existing GeoNames and UMLS indexes open with the M13 build and give the same matches as before;
+   - a check that a fresh build differs from today's only in the library version string.
+8. Add the release steps from section 10 to the M10 task's checklist.
 
 **Allowed dependencies:** none new.
 
 **Out of scope:**
 - runtime fingerprint checks (section 7c);
 - pinning dependency versions;
-- reading any format other than 1;
+- raising the format to 1, which is an M10 release step;
+- reading any format other than 0;
 - migrating or converting old indexes (R2.9);
 - changes to the pointer file;
 - M12's changes, which M12 makes;
