@@ -206,6 +206,7 @@ index format 1 in …/m13-after/newer.mantisdata is newer than mantis-extractor 
 6. **M10's new steps are inside part 5, step 5**, as sub-items before "Then set the version". New numbered steps would have shifted the step numbers, and the M10 task's "Still to do" paragraph refers to "part 5, step 5". I also replaced that paragraph's M13 sentence ("it may change that regeneration step") with what M13 now adds there.
 7. **The Unicode golden rows were computed by this build, not by the pre-M13 code.** This task doesn't touch the body writer (the `write_index` diff only adds the header field), so the values would be the same. I didn't cross-check them with the saved pre-M13 binary, because one term contains a tab, which a mapping file can't hold.
 8. **Staging:** `git add -N` (intent to add) is set on `crates/core/src/normalize_fingerprint.rs` and `crates/core/tests/fixtures/index-format-0/`, from a line-ending check. It records only the paths, not their contents. Nothing else is staged.
+9. **Files of 48 to 63 bytes (accepted as is).** A review found that `open_data` checks for format 0's 64-byte header before it checks the format. So a 48- to 63-byte file that has the magic and a newer format is reported as damaged by opening and `validate_index`, but as a format error by `info`. The maintainer accepted this on 2026-12-22. No current or planned format has a header shorter than 64 bytes.
 
 ## Questions (answered)
 
