@@ -6,7 +6,14 @@
 
 Fast concept extraction from text: finding mentions of terms from a vocabulary, such as the UMLS, in unstructured text, including approximate matches where the wording differs from the vocabulary.
 
-This extraction engine is extremely fast with a backend of pure-Rust.  Extraction accuracy matches QuickUMLS, but is [22x to 66x faster](tools/threshold-speed/results/m11/summary.md) across a variety of corpora.  For example, this package can process all 2.65 million notes from MIMIC-IV on a single desktop in 26 minutes instead of an estimated 15 hours.  Building indexes for concepts is also [about 10x faster, using about three quarters of the size on disk](tools/retrieval-eval/results/umls-2026AB-build.md).  This index is memory-mapped in milliseconds allowing scaling safely across threads and processes without requiring in-memory copies per worker like QuickUMLS.  It's fast like speed metal, and generally more memory safe.
+Fast like speed metal, with a pure-Rust backend:
+
+- 
+- Same extraction accuracy as QuickUMLS, but [22x to 66x faster](tools/threshold-speed/results/m11/summary.md) across a variety of corpora
+- 26 minutes for all 2.65M MIMIC-IV notes on one desktop (versus an estimated 15 hours)
+- [About 10x faster index builds, at about three quarters of the disk size](tools/retrieval-eval/results/umls-2026AB-build.md)
+- Memory-mapped index that loads in milliseconds and is shared across threads and processes, with no per-worker copies
+- Generally more memory safe and efficient
 
 Mantis Extractor is a new implementation written in Rust and Python from scratch and experience. It is largely inspired by QuickUMLS and SimString, and by years of experience using libraries like these for research and operations at the University of Utah and the U.S. Department of Veterans Affairs.
 
