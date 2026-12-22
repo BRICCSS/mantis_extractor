@@ -227,3 +227,9 @@ __marimo__/
 *.pyd
 #   Benchmark and evaluation data fetched by download steps (never commit)
 /data/
+#   What readers put in or build in the worked examples: GeoNames downloads (*.zip),
+#   tables and the example's texts (*.txt), and indexes (pointer files and data files)
+docs/examples/**/*.zip
+docs/examples/**/*.txt
+docs/examples/**/*.mantis
+docs/examples/**/*.mantisdata
