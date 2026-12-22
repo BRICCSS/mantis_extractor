@@ -1,0 +1,16 @@
+# A local term list: event and facility names one organization keeps for itself.
+# Made-up terms with synthetic IDs (C9000001 onward).
+
+[[file]]
+path = "local_terms.csv"
+delimiter = ","
+header = true               # the first row names the columns
+quoting = true              # "..." quotes a field, as in CSV, so a term can hold a comma
+columns = 4
+id = "id"
+terms = [
+  { column = "term", preferred = true },
+  { column = "synonym" },               # may be empty
+]
+categories = ["category"]               # event or facility
+required = ["term"]                     # a row with no term is an error

@@ -1,0 +1,15 @@
+# Match text against two sources in one pass with
+# `mantis-extractor match --config extractor.toml`.
+# Both vocabularies are built from their mappings each time the command runs.
+
+[[source]]
+name = "local"
+type = "mapping"
+mapping = "local_terms.toml"            # relative to this file
+threshold = 0.8                         # also finds misspelled names
+
+[[source]]
+name = "geonames"
+type = "mapping"
+mapping = "../geonames/geonames.toml"   # the GeoNames example's mapping, unchanged
+threshold = 1.0
