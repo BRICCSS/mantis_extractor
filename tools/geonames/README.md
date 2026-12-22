@@ -75,16 +75,27 @@ The same file, seed and sizes give byte-identical output on every Python version
 
 ```console
 uv run python tools/geonames/bench.py [--vocabularies cities15000,cities500] [--texts geovirus,medmentions] [--budget 600]
+    [--thresholds 1.0,0.8] [--repeats 1] [--seed 0] [--previous OLD.json]
 ```
 
 1. Builds the release CLI (`cargo build --release -p mantis-extractor-cli`; `--no-cargo` skips it). The Python extension is the one `uv sync` installed, which maturin builds with the release profile.
 2. **Builds** each vocabulary with `build --mapping mappings/<vocabulary>.toml --source-name geonames` into `data/indexes/`. [measure_command.py](../retrieval-eval/measure_command.py) records the wall time and peak memory (Windows; elsewhere only the time). The CLI's output goes to `data/logs/`. `info` gives the term and concept counts and the file size. `--skip-build` reuses built indexes.
 3. **Count check:** counts, in Python and independently of the core, the rows each mapping keeps: 19 fields, every `keep_if` test passed, at least one term that isn't blank. The result is reported next to the index's concept count. `--skip-count` skips it; on allCountries it takes about a minute.
-4. **Matching:** opens each index trusted (`Vocabulary.open`) and matches with a one-source `Extractor`, one document per call on one thread. Jaccard at thresholds 1.0 and 0.8, other options default. One untimed pass warms the cache, then a timed pass records each document's time. Every loop stops after `--budget` seconds (default 600) and prints progress every 10 s.
+4. **Matching:** opens each index trusted (`Vocabulary.open`) and matches with a one-source `Extractor`, one document per call on one thread. Jaccard at thresholds 1.0 and 0.8, other options default. One untimed pass warms the cache, then a timed pass records each document's time. Every loop stops after `--budget` seconds (default 600) and prints progress every 10 s. `--thresholds` changes the thresholds (for example `1.0,0.9,0.8`).
+   - **`--repeats N`** (default 1) times each cell N times. With 1, each cell gets its untimed pass and then its timed pass, one cell after another, as before. With more, every index is opened first, every cell's untimed pass comes next, and then N rounds each time every cell once, in an order shuffled with `random.Random(seed + round)` (`--seed`, default 0). The shuffle keeps drift over the run from lining up with vocabulary size. Every pass is tallied, and a pass whose matches differ from the first pass's is reported (matching is deterministic, so that would be a bug).
+   - The script never pins itself. To run on one core, start it pinned, and it records the affinity it was given. On Windows, for logical CPU 2 (a performance core on the maintainer's i9-12900K):
+
+     ```console
+     cmd /c start "" /b /wait /affinity 4 .venv\Scripts\python.exe tools/geonames/bench.py --no-cargo --thresholds 1.0,0.9,0.8 --repeats 5 --seed 20261222 --previous target/x4b/run8.json
+     ```
+
+     The builds inherit the affinity. `build` is single-threaded, so pinning doesn't starve it.
    - **GeoVirus:** each `<article>`'s `<text>`, read with `xml.etree.ElementTree` after the hash check. The annotations are ignored.
    - **Synthetic:** the text `synthtext.py` generated from `cities500.txt` with the default settings, for every index, so all indexes see the same text. Each document is checked against the manifest.
    - **MedMentions:** the first 1,000 documents (title and abstract) of the `full` corpus, read with `tools/medmentions/pubtator.py`.
-5. **Reports** open time, documents/s, MB/s, p50 and p99 per document, groups, entries, the largest group, and groups and entries again after the exclude list. Writes `results/benchmark.md` and `results/benchmark.json` (`--out` changes the name), with the machine, the commit, how the CLI and the extension were built, the GeoNames download dates and hashes, and the SHA-256 of the synthetic text's manifest.
+5. **Reports** open time, documents/s, MB/s, p50 and p99 per document, groups, entries, the largest group, and groups and entries again after the exclude list. Writes `results/benchmark.md` and `results/benchmark.json` (`--out` changes the name), with the machine, the process's CPU affinity, the commit, `bench.py`'s SHA-256 and whether the benchmark's tools had uncommitted changes, how the CLI and the extension were built, the GeoNames download dates and hashes, and the SHA-256 of the synthetic text's manifest.
+   - **With `--repeats N`:** docs/s, s and MB/s are medians of the N passes, with the lowest and highest docs/s as a `Range` column. p50 and p99 are over every timed document of every pass. If the time limit stops a cell's passes at different documents, the cell's figures and the comparison of matches cover only the documents every pass finished (its `Documents`), and each pass in the JSON keeps what it timed. The JSON keeps every key it had, with those meanings, and adds `repeats`, `docs_per_second_min`, `docs_per_second_max` and `passes` (one entry per pass) to each cell, and `repeats`, `seed`, `rounds` and `tally_mismatches` at the top.
+   - **`--previous OLD.json`** adds a section comparing this run with an earlier `benchmark.json`. Each text gets a table of docs/s before and now, the ratio, and whether the match counts are equal. Under each table, one line per threshold says whether docs/s falls as the term count grows.
 
 Nothing from GeoNames, GeoVirus, MedMentions or the generated text is written to the results or to the logs. `--top-terms N` prints the N most frequent matched terms on MedMentions to the terminal, to help review `exclude.txt`. Don't save that output in the repository.
 
@@ -107,7 +118,7 @@ Left off the list, although they top the counts:
 uv run pytest tools/geonames
 ```
 
-Offline, on synthetic data only: the GeoNames fixture `crates/core/tests/fixtures/synthetic/geonames.txt` (made-up names, IDs `9000001`–`9000014`) and small files written by the tests. They cover the mappings against the example, the manifest and the pinned-hash check of `fetch.py`, the determinism and place-name share of `synthtext.py`, and the exclude filter and count check of `bench.py`.
+Offline, on synthetic data only: the GeoNames fixture `crates/core/tests/fixtures/synthetic/geonames.txt` (made-up names, IDs `9000001`–`9000014`) and small files written by the tests. They cover the mappings against the example, the manifest and the pinned-hash check of `fetch.py`, the determinism and place-name share of `synthtext.py`, and the exclude filter, count check, repeats and round orders, summaries (also of passes the time limit stopped at different documents), affinity, JSON keys and `--previous` comparison of `bench.py`. On Windows one test starts a process with `start /affinity 4` and reads the affinity back.
 
 ## Attribution and licences
 

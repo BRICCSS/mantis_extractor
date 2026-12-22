@@ -1,10 +1,22 @@
 {
   "environment": {
-    "date": "2026-12-21",
+    "date": "2026-12-22",
     "cpu": "12th Gen Intel(R) Core(TM) i9-12900K",
     "ram_gib": 127.8,
     "os": "Windows-11-10.0.26300-SP0",
-    "commit": "9ca1bb12176a1bf477941f6dfaed0fa3d0ee0fb9",
+    "affinity": {
+      "mask": "0x4",
+      "cpus": [
+        2
+      ],
+      "pinned": true
+    },
+    "tool": {
+      "file": "tools/geonames/bench.py",
+      "sha256": "654ccd08765c22960a8df03e639e7ac0dd40b51dccc8fc8e288469f66cf7fd05",
+      "uncommitted_changes": true
+    },
+    "commit": "436e26aced84573a98de1365ba3ec9ecac0f93f0",
     "code_changes": false,
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "cli": {
@@ -25,7 +37,7 @@
         "returncode": 0,
         "seconds": 0.2,
         "peak_working_set_mib": 37,
-        "peak_private_mib": 38
+        "peak_private_mib": 39
       },
       "info": {
         "version": "0.0.3",
@@ -45,7 +57,7 @@
         "returncode": 0,
         "seconds": 1.5,
         "peak_working_set_mib": 194,
-        "peak_private_mib": 198
+        "peak_private_mib": 206
       },
       "info": {
         "version": "0.0.3",
@@ -63,9 +75,9 @@
       "measured": {
         "label": "allCountries",
         "returncode": 0,
-        "seconds": 212.7,
+        "seconds": 207.0,
         "peak_working_set_mib": 8941,
-        "peak_private_mib": 9903
+        "peak_private_mib": 9905
       },
       "info": {
         "version": "0.0.3",
@@ -83,7 +95,7 @@
       "measured": {
         "label": "allCountries-PA",
         "returncode": 0,
-        "seconds": 55.7,
+        "seconds": 56.4,
         "peak_working_set_mib": 3842,
         "peak_private_mib": 3958
       },
@@ -140,10 +152,10 @@
     }
   },
   "open_ms": {
-    "cities15000": 0.8304000002681278,
-    "cities500": 1.092300000891555,
-    "allCountries": 4.378200002975063,
-    "allCountries-PA": 2.8683000018645544
+    "cities15000": 0.7569000008516014,
+    "cities500": 0.9386999881826341,
+    "allCountries": 4.022399996756576,
+    "allCountries-PA": 3.0520000000251457
   },
   "cells": [
     {
@@ -152,11 +164,11 @@
       "threshold": 1.0,
       "documents": 229,
       "timed_documents": 229,
-      "seconds": 0.13882249999369378,
-      "docs_per_second": 1649.5885033795146,
-      "mb_per_second": 2.7769273714096196,
-      "p50_ms": 0.49840000065159984,
-      "p99_ms": 3.0489999990095384,
+      "seconds": 0.14075089992547873,
+      "docs_per_second": 1626.9878211879654,
+      "mb_per_second": 2.738881244838256,
+      "p50_ms": 0.4958000063197687,
+      "p99_ms": 2.854599995771423,
       "stopped_by_budget": false,
       "warm_documents": 229,
       "tally": {
@@ -165,7 +177,158 @@
         "largest_group": 9,
         "groups_after_exclude": 959,
         "entries_after_exclude": 1525
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1609.3214144546441,
+      "docs_per_second_max": 1632.8556225226123,
+      "passes": [
+        {
+          "round": 1,
+          "position": 24,
+          "seconds": 0.14024509995942935,
+          "docs_per_second": 1632.8556225226123,
+          "mb_per_second": 2.748759137478022,
+          "p50_ms": 0.490999998874031,
+          "p99_ms": 2.81429999449756,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 24,
+          "seconds": 0.1422960000054445,
+          "docs_per_second": 1609.3214144546441,
+          "mb_per_second": 2.7091415077391496,
+          "p50_ms": 0.4982000100426376,
+          "p99_ms": 2.9129000031389296,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 23,
+          "seconds": 0.1404416999866953,
+          "docs_per_second": 1630.569838030259,
+          "mb_per_second": 2.744911233889366,
+          "p50_ms": 0.5036000075051561,
+          "p99_ms": 2.688499997020699,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 19,
+          "seconds": 0.14154249989951495,
+          "docs_per_second": 1617.8886211743725,
+          "mb_per_second": 2.723563595907077,
+          "p50_ms": 0.49059999582823366,
+          "p99_ms": 2.8806000045733526,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 4,
+          "seconds": 0.14075089992547873,
+          "docs_per_second": 1626.9878211879654,
+          "mb_per_second": 2.738881244838256,
+          "p50_ms": 0.49569999100640416,
+          "p99_ms": 2.854599995771423,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
+    },
+    {
+      "vocabulary": "cities15000",
+      "text": "geovirus",
+      "threshold": 0.9,
+      "documents": 229,
+      "timed_documents": 229,
+      "seconds": 0.15040440009033773,
+      "docs_per_second": 1522.561839031672,
+      "mb_per_second": 2.563089908064234,
+      "p50_ms": 0.5357999907573685,
+      "p99_ms": 3.0409000028157607,
+      "stopped_by_budget": false,
+      "warm_documents": 229,
+      "tally": {
+        "groups": 1011,
+        "entries": 1586,
+        "largest_group": 9,
+        "groups_after_exclude": 959,
+        "entries_after_exclude": 1525
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1501.6226033368255,
+      "docs_per_second_max": 1535.1879828447456,
+      "passes": [
+        {
+          "round": 1,
+          "position": 21,
+          "seconds": 0.15250170015497133,
+          "docs_per_second": 1501.6226033368255,
+          "mb_per_second": 2.5278406706827345,
+          "p50_ms": 0.5406999989645556,
+          "p99_ms": 3.0409000028157607,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 31,
+          "seconds": 0.1501181000348879,
+          "docs_per_second": 1525.4656163832324,
+          "mb_per_second": 2.5679781446102012,
+          "p50_ms": 0.534399994648993,
+          "p99_ms": 2.859899992472492,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 4,
+          "seconds": 0.15040440009033773,
+          "docs_per_second": 1522.561839031672,
+          "mb_per_second": 2.563089908064234,
+          "p50_ms": 0.5317000031936914,
+          "p99_ms": 3.1021000031614676,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 24,
+          "seconds": 0.1516613000567304,
+          "docs_per_second": 1509.9435380966688,
+          "mb_per_second": 2.541848183127798,
+          "p50_ms": 0.5469000025186688,
+          "p99_ms": 2.8378999995766208,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 7,
+          "seconds": 0.14916740005719475,
+          "docs_per_second": 1535.1879828447456,
+          "mb_per_second": 2.584344835749561,
+          "p50_ms": 0.5287000094540417,
+          "p99_ms": 2.9267999925650656,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "cities15000",
@@ -173,11 +336,11 @@
       "threshold": 0.8,
       "documents": 229,
       "timed_documents": 229,
-      "seconds": 0.16971299999931944,
-      "docs_per_second": 1349.3368215806586,
-      "mb_per_second": 2.271481854669624,
-      "p50_ms": 0.6112000010034535,
-      "p99_ms": 3.323400000226684,
+      "seconds": 0.17347049999807496,
+      "docs_per_second": 1320.1091828440067,
+      "mb_per_second": 2.22227986893609,
+      "p50_ms": 0.6167000101413578,
+      "p99_ms": 3.4270000032847747,
       "stopped_by_budget": false,
       "warm_documents": 229,
       "tally": {
@@ -186,7 +349,72 @@
         "largest_group": 10,
         "groups_after_exclude": 1065,
         "entries_after_exclude": 1739
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1279.5876708909523,
+      "docs_per_second_max": 1338.8727977569158,
+      "passes": [
+        {
+          "round": 1,
+          "position": 16,
+          "seconds": 0.17401299979246687,
+          "docs_per_second": 1315.9936342291223,
+          "mb_per_second": 2.2153517292372347,
+          "p50_ms": 0.6305000133579597,
+          "p99_ms": 3.5499000077834353,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 20,
+          "seconds": 0.17896390001988038,
+          "docs_per_second": 1279.5876708909523,
+          "mb_per_second": 2.1540657079845507,
+          "p50_ms": 0.6100000027799979,
+          "p99_ms": 3.482400003122166,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 28,
+          "seconds": 0.1728306000586599,
+          "docs_per_second": 1324.996846173512,
+          "mb_per_second": 2.2305077912658904,
+          "p50_ms": 0.6192000000737607,
+          "p99_ms": 3.299400006653741,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 30,
+          "seconds": 0.1710393999965163,
+          "docs_per_second": 1338.8727977569158,
+          "mb_per_second": 2.2538666529925373,
+          "p50_ms": 0.6100000027799979,
+          "p99_ms": 3.47140000667423,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 8,
+          "seconds": 0.17347049999807496,
+          "docs_per_second": 1320.1091828440067,
+          "mb_per_second": 2.22227986893609,
+          "p50_ms": 0.6176000024424866,
+          "p99_ms": 3.1344000017270446,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "cities15000",
@@ -194,11 +422,11 @@
       "threshold": 1.0,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 0.49188000003778143,
-      "docs_per_second": 2033.0161826526587,
-      "mb_per_second": 2.3617975927274295,
-      "p50_ms": 0.4762999997183215,
-      "p99_ms": 0.8472000008623581,
+      "seconds": 0.4984454999357695,
+      "docs_per_second": 2006.2373923104165,
+      "mb_per_second": 2.3306881096322494,
+      "p50_ms": 0.4822000046260655,
+      "p99_ms": 0.8277999877464026,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -207,7 +435,158 @@
         "largest_group": 9,
         "groups_after_exclude": 7699,
         "entries_after_exclude": 11259
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1934.0481835057865,
+      "docs_per_second_max": 2008.8401018303277,
+      "passes": [
+        {
+          "round": 1,
+          "position": 30,
+          "seconds": 0.5170501999527914,
+          "docs_per_second": 1934.0481835057865,
+          "mb_per_second": 2.246824389790526,
+          "p50_ms": 0.48230000538751483,
+          "p99_ms": 0.9070000087376684,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 10,
+          "seconds": 0.5032822997163748,
+          "docs_per_second": 1986.9564269666364,
+          "mb_per_second": 2.308289007292108,
+          "p50_ms": 0.4827000084333122,
+          "p99_ms": 0.8133999945130199,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 10,
+          "seconds": 0.4984454999357695,
+          "docs_per_second": 2006.2373923104165,
+          "mb_per_second": 2.3306881096322494,
+          "p50_ms": 0.47959999938029796,
+          "p99_ms": 0.7822999905329198,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 28,
+          "seconds": 0.49834980024024844,
+          "docs_per_second": 2006.6226564511755,
+          "mb_per_second": 2.331135679075116,
+          "p50_ms": 0.48230000538751483,
+          "p99_ms": 0.8631999953649938,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 26,
+          "seconds": 0.49779969998053275,
+          "docs_per_second": 2008.8401018303277,
+          "mb_per_second": 2.33371173193843,
+          "p50_ms": 0.4837000014958903,
+          "p99_ms": 0.811200006864965,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
+    },
+    {
+      "vocabulary": "cities15000",
+      "text": "synthetic",
+      "threshold": 0.9,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 0.5348083997087087,
+      "docs_per_second": 1869.8285227843555,
+      "mb_per_second": 2.172219061317564,
+      "p50_ms": 0.520200002938509,
+      "p99_ms": 0.8572999940952286,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 7895,
+        "entries": 11468,
+        "largest_group": 9,
+        "groups_after_exclude": 7751,
+        "entries_after_exclude": 11318
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1861.508946765146,
+      "docs_per_second_max": 1876.7356294889073,
+      "passes": [
+        {
+          "round": 1,
+          "position": 33,
+          "seconds": 0.5371985999518074,
+          "docs_per_second": 1861.508946765146,
+          "mb_per_second": 2.162554035144952,
+          "p50_ms": 0.5197999998927116,
+          "p99_ms": 0.8889000018825755,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 0,
+          "seconds": 0.5363295998686226,
+          "docs_per_second": 1864.5250984561667,
+          "mb_per_second": 2.1660579619035962,
+          "p50_ms": 0.520800007507205,
+          "p99_ms": 0.872799995704554,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 1,
+          "seconds": 0.532840099738678,
+          "docs_per_second": 1876.7356294889073,
+          "mb_per_second": 2.180243192225483,
+          "p50_ms": 0.520500005222857,
+          "p99_ms": 0.8497000089846551,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 6,
+          "seconds": 0.5348083997087087,
+          "docs_per_second": 1869.8285227843555,
+          "mb_per_second": 2.172219061317564,
+          "p50_ms": 0.5203999899094924,
+          "p99_ms": 0.8071999909589067,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 34,
+          "seconds": 0.533631100130151,
+          "docs_per_second": 1873.9537477409076,
+          "mb_per_second": 2.177011421779315,
+          "p50_ms": 0.5184000037843361,
+          "p99_ms": 0.835899991216138,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "cities15000",
@@ -215,11 +594,11 @@
       "threshold": 0.8,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 0.8053401000106533,
-      "docs_per_second": 1241.7114210341342,
-      "mb_per_second": 1.4425222337551955,
-      "p50_ms": 0.6665000000793952,
-      "p99_ms": 1.5793999991728924,
+      "seconds": 0.6198604002856882,
+      "docs_per_second": 1613.2664702231482,
+      "mb_per_second": 1.874165537054106,
+      "p50_ms": 0.5980999994790182,
+      "p99_ms": 0.9545999928377569,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -228,7 +607,72 @@
         "largest_group": 10,
         "groups_after_exclude": 8227,
         "entries_after_exclude": 12220
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1609.288815367341,
+      "docs_per_second_max": 1646.059916800068,
+      "passes": [
+        {
+          "round": 1,
+          "position": 29,
+          "seconds": 0.6132477999635739,
+          "docs_per_second": 1630.6621891825762,
+          "mb_per_second": 1.8943745090793715,
+          "p50_ms": 0.5959999980404973,
+          "p99_ms": 1.0096999903908,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 25,
+          "seconds": 0.6198604002856882,
+          "docs_per_second": 1613.2664702231482,
+          "mb_per_second": 1.874165537054106,
+          "p50_ms": 0.5950999911874533,
+          "p99_ms": 0.9687999991001561,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 34,
+          "seconds": 0.6212705001380527,
+          "docs_per_second": 1609.6048336075664,
+          "mb_per_second": 1.8699117369034157,
+          "p50_ms": 0.5972999933874235,
+          "p99_ms": 0.9385000012116507,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 15,
+          "seconds": 0.6213924998737639,
+          "docs_per_second": 1609.288815367341,
+          "mb_per_second": 1.8695446118773626,
+          "p50_ms": 0.6070999952498823,
+          "p99_ms": 0.9335000067949295,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 11,
+          "seconds": 0.6075113000406418,
+          "docs_per_second": 1646.059916800068,
+          "mb_per_second": 1.9122623726048917,
+          "p50_ms": 0.5956999957561493,
+          "p99_ms": 0.8796000038273633,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "cities15000",
@@ -236,11 +680,11 @@
       "threshold": 1.0,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 0.6662040999326564,
-      "docs_per_second": 1501.0414977948733,
-      "mb_per_second": 2.391240162228114,
-      "p50_ms": 0.6281999994826037,
-      "p99_ms": 1.5999000024748966,
+      "seconds": 0.5554589996609138,
+      "docs_per_second": 1800.3128954800645,
+      "mb_per_second": 2.8679956593960987,
+      "p50_ms": 0.5504000000655651,
+      "p99_ms": 1.119799999287352,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -249,7 +693,158 @@
         "largest_group": 5,
         "groups_after_exclude": 231,
         "entries_after_exclude": 339
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1792.5326307659998,
+      "docs_per_second_max": 1810.2365244381972,
+      "passes": [
+        {
+          "round": 1,
+          "position": 32,
+          "seconds": 0.5578699002944632,
+          "docs_per_second": 1792.5326307659998,
+          "mb_per_second": 2.855601277572299,
+          "p50_ms": 0.5522999999811873,
+          "p99_ms": 1.1272999981883913,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 21,
+          "seconds": 0.5543112997984281,
+          "docs_per_second": 1804.0404378616201,
+          "mb_per_second": 2.8739338356972053,
+          "p50_ms": 0.5494999932125211,
+          "p99_ms": 1.2050999939674512,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 17,
+          "seconds": 0.5554589996609138,
+          "docs_per_second": 1800.3128954800645,
+          "mb_per_second": 2.8679956593960987,
+          "p50_ms": 0.5529000045498833,
+          "p99_ms": 1.119799999287352,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 29,
+          "seconds": 0.5557987999345642,
+          "docs_per_second": 1799.2122331277667,
+          "mb_per_second": 2.866242244833121,
+          "p50_ms": 0.5492000054800883,
+          "p99_ms": 1.0557000059634447,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 12,
+          "seconds": 0.5524140003253706,
+          "docs_per_second": 1810.2365244381972,
+          "mb_per_second": 2.883804536202368,
+          "p50_ms": 0.5441999965114519,
+          "p99_ms": 1.0756999981822446,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
+    },
+    {
+      "vocabulary": "cities15000",
+      "text": "medmentions",
+      "threshold": 0.9,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 0.6032444001320982,
+      "docs_per_second": 1657.7029140776447,
+      "mb_per_second": 2.6408102580830484,
+      "p50_ms": 0.5957000103080645,
+      "p99_ms": 1.2091000098735094,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 330,
+        "entries": 450,
+        "largest_group": 5,
+        "groups_after_exclude": 231,
+        "entries_after_exclude": 339
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1642.4101842628797,
+      "docs_per_second_max": 1668.9046675270333,
+      "passes": [
+        {
+          "round": 1,
+          "position": 4,
+          "seconds": 0.6035201001650421,
+          "docs_per_second": 1656.9456422852102,
+          "mb_per_second": 2.639603883225023,
+          "p50_ms": 0.5915999936405569,
+          "p99_ms": 1.2987000081920996,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 35,
+          "seconds": 0.5991954001074191,
+          "docs_per_second": 1668.9046675270333,
+          "mb_per_second": 2.6586552562226107,
+          "p50_ms": 0.5984000017633662,
+          "p99_ms": 1.1667000071611255,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 18,
+          "seconds": 0.6026862995495321,
+          "docs_per_second": 1659.2379829231782,
+          "mb_per_second": 2.6432557056477006,
+          "p50_ms": 0.59710000641644,
+          "p99_ms": 1.1948000028496608,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 34,
+          "seconds": 0.6032444001320982,
+          "docs_per_second": 1657.7029140776447,
+          "mb_per_second": 2.6408102580830484,
+          "p50_ms": 0.5928999889874831,
+          "p99_ms": 1.2811000051442534,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 35,
+          "seconds": 0.6088613000465557,
+          "docs_per_second": 1642.4101842628797,
+          "mb_per_second": 2.6164481136807174,
+          "p50_ms": 0.5976000102236867,
+          "p99_ms": 1.1396000045351684,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "cities15000",
@@ -257,11 +852,11 @@
       "threshold": 0.8,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 1.0979275000026973,
-      "docs_per_second": 910.8069521872284,
-      "mb_per_second": 1.450964658409673,
-      "p50_ms": 1.032099997246405,
-      "p99_ms": 2.445999998599291,
+      "seconds": 0.6947706002247287,
+      "docs_per_second": 1439.3240008666783,
+      "mb_per_second": 2.2929208568766652,
+      "p50_ms": 0.6900000007590279,
+      "p99_ms": 1.3917000032961369,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -270,7 +865,72 @@
         "largest_group": 5,
         "groups_after_exclude": 342,
         "entries_after_exclude": 475
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1429.6336466190157,
+      "docs_per_second_max": 1452.5887382953163,
+      "passes": [
+        {
+          "round": 1,
+          "position": 26,
+          "seconds": 0.6968609998730244,
+          "docs_per_second": 1435.0064075650823,
+          "mb_per_second": 2.2860426975971846,
+          "p50_ms": 0.6917999999132007,
+          "p99_ms": 1.3971000007586554,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 11,
+          "seconds": 0.6932266001967946,
+          "docs_per_second": 1442.5297582581481,
+          "mb_per_second": 2.298027801512176,
+          "p50_ms": 0.6927000067662448,
+          "p99_ms": 1.356099994154647,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 25,
+          "seconds": 0.6994798998784972,
+          "docs_per_second": 1429.6336466190157,
+          "mb_per_second": 2.2774835992810094,
+          "p50_ms": 0.690699991537258,
+          "p99_ms": 1.393300000927411,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 11,
+          "seconds": 0.6884260999941034,
+          "docs_per_second": 1452.5887382953163,
+          "mb_per_second": 2.3140522998963067,
+          "p50_ms": 0.6858000124339014,
+          "p99_ms": 1.3560000079451129,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 29,
+          "seconds": 0.6947706002247287,
+          "docs_per_second": 1439.3240008666783,
+          "mb_per_second": 2.2929208568766652,
+          "p50_ms": 0.686999992467463,
+          "p99_ms": 1.3852000120095909,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "cities500",
@@ -278,11 +938,11 @@
       "threshold": 1.0,
       "documents": 229,
       "timed_documents": 229,
-      "seconds": 0.17382340000403929,
-      "docs_per_second": 1317.4290687829057,
-      "mb_per_second": 2.2177681485406557,
-      "p50_ms": 0.5947999998170417,
-      "p99_ms": 3.0532999990100507,
+      "seconds": 0.14753370011749212,
+      "docs_per_second": 1552.1877362096266,
+      "mb_per_second": 2.6129623244926248,
+      "p50_ms": 0.5144999886397272,
+      "p99_ms": 2.975400013383478,
       "stopped_by_budget": false,
       "warm_documents": 229,
       "tally": {
@@ -291,7 +951,158 @@
         "largest_group": 58,
         "groups_after_exclude": 2089,
         "entries_after_exclude": 7565
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1535.2548829991056,
+      "docs_per_second_max": 1594.516533793352,
+      "passes": [
+        {
+          "round": 1,
+          "position": 19,
+          "seconds": 0.14361720003944356,
+          "docs_per_second": 1594.516533793352,
+          "mb_per_second": 2.6842188811237433,
+          "p50_ms": 0.5042999982833862,
+          "p99_ms": 2.7913999947486445,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 18,
+          "seconds": 0.1491608999494929,
+          "docs_per_second": 1535.2548829991056,
+          "mb_per_second": 2.584457455878407,
+          "p50_ms": 0.520500005222857,
+          "p99_ms": 2.8593999886652455,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 3,
+          "seconds": 0.14428409980610013,
+          "docs_per_second": 1587.1464721874931,
+          "mb_per_second": 2.6718120743592957,
+          "p50_ms": 0.5036999937146902,
+          "p99_ms": 2.9089000017847866,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 8,
+          "seconds": 0.14783919986803085,
+          "docs_per_second": 1548.9802447822879,
+          "mb_per_second": 2.6075628138147247,
+          "p50_ms": 0.5259000026853755,
+          "p99_ms": 2.8657999937422574,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 22,
+          "seconds": 0.14753370011749212,
+          "docs_per_second": 1552.1877362096266,
+          "mb_per_second": 2.6129623244926248,
+          "p50_ms": 0.5172000091988593,
+          "p99_ms": 3.066899997065775,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
+    },
+    {
+      "vocabulary": "cities500",
+      "text": "geovirus",
+      "threshold": 0.9,
+      "documents": 229,
+      "timed_documents": 229,
+      "seconds": 0.1620751000009477,
+      "docs_per_second": 1412.925242672446,
+      "mb_per_second": 2.3785269914857117,
+      "p50_ms": 0.5740000051446259,
+      "p99_ms": 3.357599998707883,
+      "stopped_by_budget": false,
+      "warm_documents": 229,
+      "tally": {
+        "groups": 2301,
+        "entries": 8008,
+        "largest_group": 58,
+        "groups_after_exclude": 2090,
+        "entries_after_exclude": 7566
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1327.2230830195886,
+      "docs_per_second_max": 1418.1155904509558,
+      "passes": [
+        {
+          "round": 1,
+          "position": 22,
+          "seconds": 0.1660418000392383,
+          "docs_per_second": 1379.1707867891319,
+          "mb_per_second": 2.3217045340926217,
+          "p50_ms": 0.592500000493601,
+          "p99_ms": 3.6194999993313104,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 30,
+          "seconds": 0.16201409992936533,
+          "docs_per_second": 1413.4572244010803,
+          "mb_per_second": 2.379422532779985,
+          "p50_ms": 0.5893000052310526,
+          "p99_ms": 3.241600003093481,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 32,
+          "seconds": 0.1620751000009477,
+          "docs_per_second": 1412.925242672446,
+          "mb_per_second": 2.3785269914857117,
+          "p50_ms": 0.5726999952457845,
+          "p99_ms": 3.1636999920010567,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 35,
+          "seconds": 0.1725407001504209,
+          "docs_per_second": 1327.2230830195886,
+          "mb_per_second": 2.234255451982757,
+          "p50_ms": 0.5613999965135008,
+          "p99_ms": 3.376599997864105,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 14,
+          "seconds": 0.1614819000242278,
+          "docs_per_second": 1418.1155904509558,
+          "mb_per_second": 2.3872644546674384,
+          "p50_ms": 0.5682999908458441,
+          "p99_ms": 3.221300008590333,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "cities500",
@@ -299,11 +1110,11 @@
       "threshold": 0.8,
       "documents": 229,
       "timed_documents": 229,
-      "seconds": 0.21904220001306385,
-      "docs_per_second": 1045.4606463336393,
-      "mb_per_second": 1.7599348435005149,
-      "p50_ms": 0.7708999983151443,
-      "p99_ms": 4.378900001029251,
+      "seconds": 0.1998235999926692,
+      "docs_per_second": 1146.0107815513343,
+      "mb_per_second": 1.9292015558429667,
+      "p50_ms": 0.7159999950090423,
+      "p99_ms": 3.940900001907721,
       "stopped_by_budget": false,
       "warm_documents": 229,
       "tally": {
@@ -312,7 +1123,72 @@
         "largest_group": 58,
         "groups_after_exclude": 2364,
         "entries_after_exclude": 8519
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1133.316077917955,
+      "docs_per_second_max": 1152.5167144093243,
+      "passes": [
+        {
+          "round": 1,
+          "position": 6,
+          "seconds": 0.19986150006297976,
+          "docs_per_second": 1145.7934616113569,
+          "mb_per_second": 1.9288357181274152,
+          "p50_ms": 0.7140999950934201,
+          "p99_ms": 3.826100000878796,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 4,
+          "seconds": 0.20206189999589697,
+          "docs_per_second": 1133.316077917955,
+          "mb_per_second": 1.9078312141369942,
+          "p50_ms": 0.7327000057557598,
+          "p99_ms": 3.9102000009734184,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 27,
+          "seconds": 0.198695599930943,
+          "docs_per_second": 1152.5167144093243,
+          "mb_per_second": 1.9401536829903694,
+          "p50_ms": 0.7244000007631257,
+          "p99_ms": 3.940900001907721,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 9,
+          "seconds": 0.19973559999198187,
+          "docs_per_second": 1146.515693793159,
+          "mb_per_second": 1.9300515281976542,
+          "p50_ms": 0.7142999966163188,
+          "p99_ms": 3.9677000022493303,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 1,
+          "seconds": 0.1998235999926692,
+          "docs_per_second": 1146.0107815513343,
+          "mb_per_second": 1.9292015558429667,
+          "p50_ms": 0.7039000047370791,
+          "p99_ms": 3.8610999908996746,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "cities500",
@@ -320,11 +1196,11 @@
       "threshold": 1.0,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 0.6141228000087722,
-      "docs_per_second": 1628.3388273252774,
-      "mb_per_second": 1.8916754108191487,
-      "p50_ms": 0.5948999969405122,
-      "p99_ms": 1.0183999984292313,
+      "seconds": 0.6130822002014611,
+      "docs_per_second": 1631.1026476896511,
+      "mb_per_second": 1.8948861989766692,
+      "p50_ms": 0.5956999957561493,
+      "p99_ms": 0.981099990895018,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -333,7 +1209,158 @@
         "largest_group": 69,
         "groups_after_exclude": 29061,
         "entries_after_exclude": 44297
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1596.551448669903,
+      "docs_per_second_max": 1638.273208133192,
+      "passes": [
+        {
+          "round": 1,
+          "position": 11,
+          "seconds": 0.6149929998791777,
+          "docs_per_second": 1626.0347681948597,
+          "mb_per_second": 1.8889987369421006,
+          "p50_ms": 0.5958000110695139,
+          "p99_ms": 1.0127999994438142,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 14,
+          "seconds": 0.6263500000786735,
+          "docs_per_second": 1596.551448669903,
+          "mb_per_second": 1.8547473455002483,
+          "p50_ms": 0.5990000063320622,
+          "p99_ms": 1.0154999908991158,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 2,
+          "seconds": 0.6103987998067169,
+          "docs_per_second": 1638.273208133192,
+          "mb_per_second": 1.9032163896257,
+          "p50_ms": 0.5946000019321218,
+          "p99_ms": 0.9129999962169677,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 27,
+          "seconds": 0.6118042997113662,
+          "docs_per_second": 1634.5095980393971,
+          "mb_per_second": 1.8988441247439265,
+          "p50_ms": 0.5914999928791076,
+          "p99_ms": 0.9347000013804063,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 21,
+          "seconds": 0.6130822002014611,
+          "docs_per_second": 1631.1026476896511,
+          "mb_per_second": 1.8948861989766692,
+          "p50_ms": 0.5957000103080645,
+          "p99_ms": 0.966899999184534,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
+    },
+    {
+      "vocabulary": "cities500",
+      "text": "synthetic",
+      "threshold": 0.9,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 0.6812628998450236,
+      "docs_per_second": 1467.8621134770203,
+      "mb_per_second": 1.7052462423306376,
+      "p50_ms": 0.6624999950872734,
+      "p99_ms": 1.0646000009728596,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 29863,
+        "entries": 45473,
+        "largest_group": 69,
+        "groups_after_exclude": 29291,
+        "entries_after_exclude": 44671
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1463.6940212524378,
+      "docs_per_second_max": 1477.9254831645258,
+      "passes": [
+        {
+          "round": 1,
+          "position": 12,
+          "seconds": 0.680845399867394,
+          "docs_per_second": 1468.7622185517691,
+          "mb_per_second": 1.7062919132981798,
+          "p50_ms": 0.6599000043934211,
+          "p99_ms": 1.064700001734309,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 3,
+          "seconds": 0.6823941999173257,
+          "docs_per_second": 1465.428633656548,
+          "mb_per_second": 1.7024192177201187,
+          "p50_ms": 0.6652000010944903,
+          "p99_ms": 1.046899997163564,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 22,
+          "seconds": 0.6832028999779141,
+          "docs_per_second": 1463.6940212524378,
+          "mb_per_second": 1.7004040820634032,
+          "p50_ms": 0.6636000034632161,
+          "p99_ms": 1.0577000066405162,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 21,
+          "seconds": 0.6812628998450236,
+          "docs_per_second": 1467.8621134770203,
+          "mb_per_second": 1.7052462423306376,
+          "p50_ms": 0.6642000080319121,
+          "p99_ms": 1.0602999973343685,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 28,
+          "seconds": 0.6766241000586888,
+          "docs_per_second": 1477.9254831645258,
+          "mb_per_second": 1.716937070227376,
+          "p50_ms": 0.6595000013476238,
+          "p99_ms": 1.0355999984312803,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "cities500",
@@ -341,11 +1368,11 @@
       "threshold": 0.8,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 0.829449899996689,
-      "docs_per_second": 1205.618326078515,
-      "mb_per_second": 1.4005921273902586,
-      "p50_ms": 0.8076000012806617,
-      "p99_ms": 1.2577000015880913,
+      "seconds": 0.8418970998754958,
+      "docs_per_second": 1187.7936153336143,
+      "mb_per_second": 1.3798847865989816,
+      "p50_ms": 0.8130000060191378,
+      "p99_ms": 1.3112000015098602,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -354,7 +1381,72 @@
         "largest_group": 69,
         "groups_after_exclude": 30561,
         "entries_after_exclude": 48394
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1184.6729851795458,
+      "docs_per_second_max": 1212.6853683110635,
+      "passes": [
+        {
+          "round": 1,
+          "position": 14,
+          "seconds": 0.8441148000420071,
+          "docs_per_second": 1184.6729851795458,
+          "mb_per_second": 1.3762594850157672,
+          "p50_ms": 0.8132000075420365,
+          "p99_ms": 1.392399994074367,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 2,
+          "seconds": 0.8374848998500966,
+          "docs_per_second": 1194.0513795281472,
+          "mb_per_second": 1.3871545626768187,
+          "p50_ms": 0.8133999945130199,
+          "p99_ms": 1.3112000015098602,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 21,
+          "seconds": 0.824616199824959,
+          "docs_per_second": 1212.6853683110635,
+          "mb_per_second": 1.408802058759697,
+          "p50_ms": 0.8078999962890521,
+          "p99_ms": 1.2306999997235835,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 22,
+          "seconds": 0.8418970998754958,
+          "docs_per_second": 1187.7936153336143,
+          "mb_per_second": 1.3798847865989816,
+          "p50_ms": 0.8200000011129305,
+          "p99_ms": 1.3675000082002953,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 31,
+          "seconds": 0.8438360000000102,
+          "docs_per_second": 1185.064396399286,
+          "mb_per_second": 1.376714195649375,
+          "p50_ms": 0.8117999968817458,
+          "p99_ms": 1.2920000008307397,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "cities500",
@@ -362,11 +1454,11 @@
       "threshold": 1.0,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 0.5444471000191697,
-      "docs_per_second": 1836.725735089397,
-      "mb_per_second": 2.9260032791871042,
-      "p50_ms": 0.5359000024327543,
-      "p99_ms": 1.0962999986077193,
+      "seconds": 0.5470681999722729,
+      "docs_per_second": 1827.925659087264,
+      "mb_per_second": 2.911984282911602,
+      "p50_ms": 0.5435999919427559,
+      "p99_ms": 1.105000003008172,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -375,7 +1467,158 @@
         "largest_group": 25,
         "groups_after_exclude": 820,
         "entries_after_exclude": 1905
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1774.3350945800232,
+      "docs_per_second_max": 1838.2434040956532,
+      "passes": [
+        {
+          "round": 1,
+          "position": 15,
+          "seconds": 0.5444642999500502,
+          "docs_per_second": 1836.6677118990926,
+          "mb_per_second": 2.925910845111697,
+          "p50_ms": 0.5391000013332814,
+          "p99_ms": 1.1031000030925497,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 8,
+          "seconds": 0.5635913999867626,
+          "docs_per_second": 1774.3350945800232,
+          "mb_per_second": 2.826611619761084,
+          "p50_ms": 0.5496000085258856,
+          "p99_ms": 1.2180999910924584,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 0,
+          "seconds": 0.5439975999761373,
+          "docs_per_second": 1838.2434040956532,
+          "mb_per_second": 2.9284210078681965,
+          "p50_ms": 0.5385000113165006,
+          "p99_ms": 1.1221000022487715,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 2,
+          "seconds": 0.5470681999722729,
+          "docs_per_second": 1827.925659087264,
+          "mb_per_second": 2.911984282911602,
+          "p50_ms": 0.5435999919427559,
+          "p99_ms": 1.0784000041894615,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 0,
+          "seconds": 0.5498580998391844,
+          "docs_per_second": 1818.6510306794924,
+          "mb_per_second": 2.897209299028088,
+          "p50_ms": 0.5445999995572492,
+          "p99_ms": 1.0679999977583066,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
+    },
+    {
+      "vocabulary": "cities500",
+      "text": "medmentions",
+      "threshold": 0.9,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 0.6350031001493335,
+      "docs_per_second": 1574.795461258111,
+      "mb_per_second": 2.5087342087390785,
+      "p50_ms": 0.6238000059965998,
+      "p99_ms": 1.2586000084411353,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 1215,
+        "entries": 2609,
+        "largest_group": 25,
+        "groups_after_exclude": 827,
+        "entries_after_exclude": 1926
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1572.2069032785848,
+      "docs_per_second_max": 1594.737367532527,
+      "passes": [
+        {
+          "round": 1,
+          "position": 25,
+          "seconds": 0.6350031001493335,
+          "docs_per_second": 1574.795461258111,
+          "mb_per_second": 2.5087342087390785,
+          "p50_ms": 0.6200000061653554,
+          "p99_ms": 1.2759000092046335,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 26,
+          "seconds": 0.6331331001856597,
+          "docs_per_second": 1579.44672250868,
+          "mb_per_second": 2.516143919079343,
+          "p50_ms": 0.6247999990591779,
+          "p99_ms": 1.2163999926997349,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 33,
+          "seconds": 0.6357919001457049,
+          "docs_per_second": 1572.8416794407563,
+          "mb_per_second": 2.5056217287998144,
+          "p50_ms": 0.6233000021893531,
+          "p99_ms": 1.3178000081097707,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 10,
+          "seconds": 0.6360486001649406,
+          "docs_per_second": 1572.2069032785848,
+          "mb_per_second": 2.5046104960955624,
+          "p50_ms": 0.6269000004976988,
+          "p99_ms": 1.2523000041255727,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 13,
+          "seconds": 0.627062499668682,
+          "docs_per_second": 1594.737367532527,
+          "mb_per_second": 2.540502742297162,
+          "p50_ms": 0.6219999922905117,
+          "p99_ms": 1.2128000089433044,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "cities500",
@@ -383,11 +1626,11 @@
       "threshold": 0.8,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 0.7782716000510845,
-      "docs_per_second": 1284.898485225931,
-      "mb_per_second": 2.04691267148311,
-      "p50_ms": 0.7559000005130656,
-      "p99_ms": 1.6689000003680121,
+      "seconds": 0.7817051995953079,
+      "docs_per_second": 1279.2546352738912,
+      "mb_per_second": 2.0379217137416137,
+      "p50_ms": 0.7746999908704311,
+      "p99_ms": 1.5699000068707392,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -396,7 +1639,72 @@
         "largest_group": 25,
         "groups_after_exclude": 1178,
         "entries_after_exclude": 2591
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1270.5537485372076,
+      "docs_per_second_max": 1282.9346977048763,
+      "passes": [
+        {
+          "round": 1,
+          "position": 28,
+          "seconds": 0.787058399655507,
+          "docs_per_second": 1270.5537485372076,
+          "mb_per_second": 2.0240607313221926,
+          "p50_ms": 0.7748000061837956,
+          "p99_ms": 1.5906999906292185,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 32,
+          "seconds": 0.7817051995953079,
+          "docs_per_second": 1279.2546352738912,
+          "mb_per_second": 2.0379217137416137,
+          "p50_ms": 0.7713000086368993,
+          "p99_ms": 1.5451000072062016,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 16,
+          "seconds": 0.7803966000356013,
+          "docs_per_second": 1281.3997395098602,
+          "mb_per_second": 2.0413389806251407,
+          "p50_ms": 0.7767000060994178,
+          "p99_ms": 1.5467000048374757,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 1,
+          "seconds": 0.7794629000127316,
+          "docs_per_second": 1282.9346977048763,
+          "mb_per_second": 2.043784251917544,
+          "p50_ms": 0.7686999888392165,
+          "p99_ms": 1.5357999945990741,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 18,
+          "seconds": 0.7867219998443034,
+          "docs_per_second": 1271.0970332568627,
+          "mb_per_second": 2.024926213217978,
+          "p50_ms": 0.7752999954391271,
+          "p99_ms": 1.6192000039154664,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "allCountries",
@@ -404,11 +1712,11 @@
       "threshold": 1.0,
       "documents": 229,
       "timed_documents": 229,
-      "seconds": 0.319756500004587,
-      "docs_per_second": 716.1699605691047,
-      "mb_per_second": 1.2056048899536675,
-      "p50_ms": 1.0003999996115454,
-      "p99_ms": 8.26720000259229,
+      "seconds": 0.3122487000073306,
+      "docs_per_second": 733.3897626943644,
+      "mb_per_second": 1.2345928101252293,
+      "p50_ms": 1.0159000084968284,
+      "p99_ms": 8.090499992249534,
       "stopped_by_budget": false,
       "warm_documents": 229,
       "tally": {
@@ -417,7 +1725,158 @@
         "largest_group": 3173,
         "groups_after_exclude": 4713,
         "entries_after_exclude": 106592
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 699.481192566539,
+      "docs_per_second_max": 741.4376898754358,
+      "passes": [
+        {
+          "round": 1,
+          "position": 3,
+          "seconds": 0.31140179991780315,
+          "docs_per_second": 735.3843171762214,
+          "mb_per_second": 1.2379504553337701,
+          "p50_ms": 1.00380000367295,
+          "p99_ms": 7.513400007155724,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 17,
+          "seconds": 0.3225111002684571,
+          "docs_per_second": 710.0530797525456,
+          "mb_per_second": 1.195307695391294,
+          "p50_ms": 1.0814000124810264,
+          "p99_ms": 7.3302999953739345,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 26,
+          "seconds": 0.3273855000443291,
+          "docs_per_second": 699.481192566539,
+          "mb_per_second": 1.1775109158707457,
+          "p50_ms": 0.9971999970730394,
+          "p99_ms": 8.657899990794249,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 13,
+          "seconds": 0.3122487000073306,
+          "docs_per_second": 733.3897626943644,
+          "mb_per_second": 1.2345928101252293,
+          "p50_ms": 1.0073000012198463,
+          "p99_ms": 7.084500000928529,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 3,
+          "seconds": 0.3088593999564182,
+          "docs_per_second": 741.4376898754358,
+          "mb_per_second": 1.2481407399431463,
+          "p50_ms": 1.0153000039281324,
+          "p99_ms": 7.677100002183579,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
+    },
+    {
+      "vocabulary": "allCountries",
+      "text": "geovirus",
+      "threshold": 0.9,
+      "documents": 229,
+      "timed_documents": 229,
+      "seconds": 0.365692699997453,
+      "docs_per_second": 626.2088360024549,
+      "mb_per_second": 1.054163782877495,
+      "p50_ms": 1.2053999962517992,
+      "p99_ms": 9.13919998856727,
+      "stopped_by_budget": false,
+      "warm_documents": 229,
+      "tally": {
+        "groups": 6126,
+        "entries": 114600,
+        "largest_group": 3173,
+        "groups_after_exclude": 4718,
+        "entries_after_exclude": 106617
+      },
+      "repeats": 5,
+      "docs_per_second_min": 578.6819142906112,
+      "docs_per_second_max": 627.5710888322352,
+      "passes": [
+        {
+          "round": 1,
+          "position": 1,
+          "seconds": 0.365588800093974,
+          "docs_per_second": 626.3868038111012,
+          "mb_per_second": 1.054463374974583,
+          "p50_ms": 1.2006000033579767,
+          "p99_ms": 8.465499995509163,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 5,
+          "seconds": 0.36489890002121683,
+          "docs_per_second": 627.5710888322352,
+          "mb_per_second": 1.0564570076193305,
+          "p50_ms": 1.1833000025944784,
+          "p99_ms": 9.13919998856727,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 31,
+          "seconds": 0.365692699997453,
+          "docs_per_second": 626.2088360024549,
+          "mb_per_second": 1.054163782877495,
+          "p50_ms": 1.1880000092787668,
+          "p99_ms": 9.024999992107041,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 32,
+          "seconds": 0.3657890999165829,
+          "docs_per_second": 626.043805165935,
+          "mb_per_second": 1.0538859689583755,
+          "p50_ms": 1.2023000017507002,
+          "p99_ms": 8.550700003979728,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 19,
+          "seconds": 0.3957268999511143,
+          "docs_per_second": 578.6819142906112,
+          "mb_per_second": 0.9741566723101773,
+          "p50_ms": 1.302200005738996,
+          "p99_ms": 9.676500005298294,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "allCountries",
@@ -425,11 +1884,11 @@
       "threshold": 0.8,
       "documents": 229,
       "timed_documents": 229,
-      "seconds": 0.5549942999605264,
-      "docs_per_second": 412.61685032853035,
-      "mb_per_second": 0.6946017283914779,
-      "p50_ms": 1.890899999125395,
-      "p99_ms": 12.682499997026753,
+      "seconds": 0.5536755999637535,
+      "docs_per_second": 413.59958794462233,
+      "mb_per_second": 0.6962560749024101,
+      "p50_ms": 1.9392999965930358,
+      "p99_ms": 12.546100013423711,
       "stopped_by_budget": false,
       "warm_documents": 229,
       "tally": {
@@ -438,7 +1897,72 @@
         "largest_group": 3180,
         "groups_after_exclude": 5721,
         "entries_after_exclude": 121905
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 391.40334688393466,
+      "docs_per_second_max": 417.93385172879516,
+      "passes": [
+        {
+          "round": 1,
+          "position": 27,
+          "seconds": 0.5536755999637535,
+          "docs_per_second": 413.59958794462233,
+          "mb_per_second": 0.6962560749024101,
+          "p50_ms": 1.9291000062366948,
+          "p99_ms": 12.10019999416545,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 9,
+          "seconds": 0.5566222001216374,
+          "docs_per_second": 411.4101089571295,
+          "mb_per_second": 0.6925702925894036,
+          "p50_ms": 1.9224999996367842,
+          "p99_ms": 12.415000004693866,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 29,
+          "seconds": 0.5524623000092106,
+          "docs_per_second": 414.5079220721163,
+          "mb_per_second": 0.6977851701257678,
+          "p50_ms": 1.9076000025961548,
+          "p99_ms": 12.546100013423711,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 4,
+          "seconds": 0.5850741998583544,
+          "docs_per_second": 391.40334688393466,
+          "mb_per_second": 0.6588907870033048,
+          "p50_ms": 2.002399996854365,
+          "p99_ms": 12.521700002253056,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 23,
+          "seconds": 0.5479336001444608,
+          "docs_per_second": 417.93385172879516,
+          "mb_per_second": 0.7035524010543691,
+          "p50_ms": 1.9050000119023025,
+          "p99_ms": 12.712900002952665,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "allCountries",
@@ -446,11 +1970,11 @@
       "threshold": 1.0,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 2.056642800074769,
-      "docs_per_second": 486.2293053337434,
-      "mb_per_second": 0.5648627948216217,
-      "p50_ms": 1.709399999526795,
-      "p99_ms": 5.771899999672314,
+      "seconds": 2.070826199967996,
+      "docs_per_second": 482.89904774019885,
+      "mb_per_second": 0.5609939646397916,
+      "p50_ms": 1.736000005621463,
+      "p99_ms": 5.554000003030524,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -459,7 +1983,158 @@
         "largest_group": 3262,
         "groups_after_exclude": 38170,
         "entries_after_exclude": 530017
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 451.06743759112425,
+      "docs_per_second_max": 486.357667386941,
+      "passes": [
+        {
+          "round": 1,
+          "position": 17,
+          "seconds": 2.0561000001762295,
+          "docs_per_second": 486.357667386941,
+          "mb_per_second": 0.5650119157144246,
+          "p50_ms": 1.685200011706911,
+          "p99_ms": 5.436899999040179,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 28,
+          "seconds": 2.070826199967996,
+          "docs_per_second": 482.89904774019885,
+          "mb_per_second": 0.5609939646397916,
+          "p50_ms": 1.7043999978341162,
+          "p99_ms": 5.356599998776801,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 6,
+          "seconds": 2.0772040001756977,
+          "docs_per_second": 481.416365419774,
+          "mb_per_second": 0.5592715014518252,
+          "p50_ms": 1.712900004349649,
+          "p99_ms": 5.541999998968095,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 18,
+          "seconds": 2.216963399841916,
+          "docs_per_second": 451.06743759112425,
+          "mb_per_second": 0.5240145146657984,
+          "p50_ms": 1.836600000387989,
+          "p99_ms": 6.0329000116325915,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 25,
+          "seconds": 2.0707796003553085,
+          "docs_per_second": 482.90991461786564,
+          "mb_per_second": 0.5610065889197815,
+          "p50_ms": 1.7148000042652711,
+          "p99_ms": 5.33529999665916,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
+    },
+    {
+      "vocabulary": "allCountries",
+      "text": "synthetic",
+      "threshold": 0.9,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 2.268527099964558,
+      "docs_per_second": 440.8146589986178,
+      "mb_per_second": 0.5121036464665333,
+      "p50_ms": 1.915999993798323,
+      "p99_ms": 5.769199997303076,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 39895,
+        "entries": 551411,
+        "largest_group": 3262,
+        "groups_after_exclude": 38312,
+        "entries_after_exclude": 532248
+      },
+      "repeats": 5,
+      "docs_per_second_min": 433.2188393582064,
+      "docs_per_second_max": 443.79142017584167,
+      "passes": [
+        {
+          "round": 1,
+          "position": 23,
+          "seconds": 2.2544900003267685,
+          "docs_per_second": 443.55929716035945,
+          "mb_per_second": 0.5152921502564299,
+          "p50_ms": 1.9078999903285876,
+          "p99_ms": 5.544100000406615,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 1,
+          "seconds": 2.268527099964558,
+          "docs_per_second": 440.8146589986178,
+          "mb_per_second": 0.5121036464665333,
+          "p50_ms": 1.8951999954879284,
+          "p99_ms": 5.637599999317899,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 20,
+          "seconds": 2.253310799933388,
+          "docs_per_second": 443.79142017584167,
+          "mb_per_second": 0.515561812438099,
+          "p50_ms": 1.9126999977743253,
+          "p99_ms": 5.632800006424077,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 20,
+          "seconds": 2.2911037004669197,
+          "docs_per_second": 436.4708589123239,
+          "mb_per_second": 0.5070573626864838,
+          "p50_ms": 1.934700005222112,
+          "p99_ms": 5.986700009088963,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 2,
+          "seconds": 2.308302200064645,
+          "docs_per_second": 433.2188393582064,
+          "mb_per_second": 0.503279423278055,
+          "p50_ms": 1.934799991431646,
+          "p99_ms": 5.947400000877678,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "allCountries",
@@ -467,11 +2142,11 @@
       "threshold": 0.8,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 3.080587199980073,
-      "docs_per_second": 324.61343733638466,
-      "mb_per_second": 0.3771102470358621,
-      "p50_ms": 2.5882000009005424,
-      "p99_ms": 8.422800001426367,
+      "seconds": 3.1161325000139186,
+      "docs_per_second": 320.91061596242565,
+      "mb_per_second": 0.3728086016864851,
+      "p50_ms": 2.6228999922750518,
+      "p99_ms": 8.371999996597879,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -480,7 +2155,72 @@
         "largest_group": 3285,
         "groups_after_exclude": 39755,
         "entries_after_exclude": 588793
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 316.44034480751066,
+      "docs_per_second_max": 321.50137539427845,
+      "passes": [
+        {
+          "round": 1,
+          "position": 0,
+          "seconds": 3.1161325000139186,
+          "docs_per_second": 320.91061596242565,
+          "mb_per_second": 0.3728086016864851,
+          "p50_ms": 2.6006999978562817,
+          "p99_ms": 8.33559999591671,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 27,
+          "seconds": 3.1140592000301694,
+          "docs_per_second": 321.12427406335496,
+          "mb_per_second": 0.37305681278915476,
+          "p50_ms": 2.6172000070801005,
+          "p99_ms": 8.358200007933192,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 8,
+          "seconds": 3.110406600200804,
+          "docs_per_second": 321.50137539427845,
+          "mb_per_second": 0.37349489932441654,
+          "p50_ms": 2.6073000044561923,
+          "p99_ms": 7.886999999755062,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 5,
+          "seconds": 3.160153300326783,
+          "docs_per_second": 316.44034480751066,
+          "mb_per_second": 0.3676153938101261,
+          "p50_ms": 2.652100010891445,
+          "p99_ms": 8.371999996597879,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 33,
+          "seconds": 3.1298195999552263,
+          "docs_per_second": 319.5072329454086,
+          "mb_per_second": 0.371178262164573,
+          "p50_ms": 2.6228999922750518,
+          "p99_ms": 8.389700000407174,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "allCountries",
@@ -488,11 +2228,11 @@
       "threshold": 1.0,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 0.7368234000459779,
-      "docs_per_second": 1357.1773099735972,
-      "mb_per_second": 2.162056742362679,
-      "p50_ms": 0.7224000000860542,
-      "p99_ms": 1.5906000007817056,
+      "seconds": 0.748122800141573,
+      "docs_per_second": 1336.6789513844017,
+      "mb_per_second": 2.1294017502187264,
+      "p50_ms": 0.7297999982256442,
+      "p99_ms": 1.5588000096613541,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -501,7 +2241,158 @@
         "largest_group": 272,
         "groups_after_exclude": 3465,
         "entries_after_exclude": 26846
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1332.4164532082416,
+      "docs_per_second_max": 1347.1458898283245,
+      "passes": [
+        {
+          "round": 1,
+          "position": 10,
+          "seconds": 0.7445325000589946,
+          "docs_per_second": 1343.1247123809408,
+          "mb_per_second": 2.1396701955573074,
+          "p50_ms": 0.7298999989870936,
+          "p99_ms": 1.5087000065250322,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 22,
+          "seconds": 0.748122800141573,
+          "docs_per_second": 1336.6789513844017,
+          "mb_per_second": 2.1294017502187264,
+          "p50_ms": 0.7273999945027754,
+          "p99_ms": 1.5700999938417226,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 9,
+          "seconds": 0.7423100998566952,
+          "docs_per_second": 1347.1458898283245,
+          "mb_per_second": 2.1460761483745716,
+          "p50_ms": 0.7301000005099922,
+          "p99_ms": 1.4905000134604052,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 14,
+          "seconds": 0.7505160999717191,
+          "docs_per_second": 1332.4164532082416,
+          "mb_per_second": 2.122611360449202,
+          "p50_ms": 0.7327999919652939,
+          "p99_ms": 1.5220000059343874,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 20,
+          "seconds": 0.7498196998494677,
+          "docs_per_second": 1333.6539440091503,
+          "mb_per_second": 2.124582750119553,
+          "p50_ms": 0.7284000021172687,
+          "p99_ms": 1.6206000000238419,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
+    },
+    {
+      "vocabulary": "allCountries",
+      "text": "medmentions",
+      "threshold": 0.9,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 0.9591632999799913,
+      "docs_per_second": 1042.5753362549012,
+      "mb_per_second": 1.6608788097222151,
+      "p50_ms": 0.937699995120056,
+      "p99_ms": 1.9739000126719475,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 7498,
+        "entries": 51455,
+        "largest_group": 272,
+        "groups_after_exclude": 3474,
+        "entries_after_exclude": 26907
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1033.4037425436886,
+      "docs_per_second_max": 1047.8390936468943,
+      "passes": [
+        {
+          "round": 1,
+          "position": 18,
+          "seconds": 0.9602622001984855,
+          "docs_per_second": 1041.3822389273478,
+          "mb_per_second": 1.6589781412521671,
+          "p50_ms": 0.934600000618957,
+          "p99_ms": 1.9299999985378236,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 34,
+          "seconds": 0.9591632999799913,
+          "docs_per_second": 1042.5753362549012,
+          "mb_per_second": 1.6608788097222151,
+          "p50_ms": 0.943200007895939,
+          "p99_ms": 1.9825999916065484,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 35,
+          "seconds": 0.9543450001656311,
+          "docs_per_second": 1047.8390936468943,
+          "mb_per_second": 1.6692642594905593,
+          "p50_ms": 0.9333000052720308,
+          "p99_ms": 1.9758999987971038,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 31,
+          "seconds": 0.9590912001003744,
+          "docs_per_second": 1042.6537120717448,
+          "mb_per_second": 1.6610036666307413,
+          "p50_ms": 0.9384000004502013,
+          "p99_ms": 1.9142999954055995,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 30,
+          "seconds": 0.9676760000293143,
+          "docs_per_second": 1033.4037425436886,
+          "mb_per_second": 1.6462679656741934,
+          "p50_ms": 0.9388000034959987,
+          "p99_ms": 1.9809999939752743,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "allCountries",
@@ -509,11 +2400,11 @@
       "threshold": 0.8,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 1.5919797999304137,
-      "docs_per_second": 628.1486737731914,
-      "mb_per_second": 1.0006747573490777,
-      "p50_ms": 1.5522999965469353,
-      "p99_ms": 3.1885999997030012,
+      "seconds": 1.617785099966568,
+      "docs_per_second": 618.1290704313357,
+      "mb_per_second": 0.9847129881669209,
+      "p50_ms": 1.5750000020489097,
+      "p99_ms": 3.341899995575659,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -522,7 +2413,72 @@
         "largest_group": 273,
         "groups_after_exclude": 5740,
         "entries_after_exclude": 40044
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 605.8255457296624,
+      "docs_per_second_max": 623.8655005425014,
+      "passes": [
+        {
+          "round": 1,
+          "position": 13,
+          "seconds": 1.617785099966568,
+          "docs_per_second": 618.1290704313357,
+          "mb_per_second": 0.9847129881669209,
+          "p50_ms": 1.55570000060834,
+          "p99_ms": 3.2112000044435263,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 16,
+          "seconds": 1.602909600114799,
+          "docs_per_second": 623.8655005425014,
+          "mb_per_second": 0.9938514311012341,
+          "p50_ms": 1.5698000061092898,
+          "p99_ms": 3.207100002327934,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 11,
+          "seconds": 1.643044800221105,
+          "docs_per_second": 608.6261311106244,
+          "mb_per_second": 0.9695742926703046,
+          "p50_ms": 1.6102999943541363,
+          "p99_ms": 3.348099999129772,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 23,
+          "seconds": 1.650640200052294,
+          "docs_per_second": 605.8255457296624,
+          "mb_per_second": 0.9651128089268215,
+          "p50_ms": 1.5931000089040026,
+          "p99_ms": 3.4912999981315807,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 16,
+          "seconds": 1.6067834999703337,
+          "docs_per_second": 622.361382238779,
+          "mb_per_second": 0.9914552894210159,
+          "p50_ms": 1.5450999926542863,
+          "p99_ms": 3.3342999959131703,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "allCountries-PA",
@@ -530,11 +2486,11 @@
       "threshold": 1.0,
       "documents": 229,
       "timed_documents": 229,
-      "seconds": 0.25231979999443865,
-      "docs_per_second": 907.5783985444161,
-      "mb_per_second": 1.527823024623897,
-      "p50_ms": 0.8381000006920658,
-      "p99_ms": 6.840099998953519,
+      "seconds": 0.25290800009679515,
+      "docs_per_second": 905.4676005201699,
+      "mb_per_second": 1.5242696943254388,
+      "p50_ms": 0.8406999986618757,
+      "p99_ms": 6.100300000980496,
       "stopped_by_budget": false,
       "warm_documents": 229,
       "tally": {
@@ -543,7 +2499,158 @@
         "largest_group": 2478,
         "groups_after_exclude": 4129,
         "entries_after_exclude": 81708
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 877.6670158979643,
+      "docs_per_second_max": 909.4978181334975,
+      "passes": [
+        {
+          "round": 1,
+          "position": 20,
+          "seconds": 0.2599016999156447,
+          "docs_per_second": 881.1023555225904,
+          "mb_per_second": 1.483253091938684,
+          "p50_ms": 0.8547000034013763,
+          "p99_ms": 7.66950000252109,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 29,
+          "seconds": 0.2527916000544792,
+          "docs_per_second": 905.8845307781119,
+          "mb_per_second": 1.5249715572705769,
+          "p50_ms": 0.8395000040763989,
+          "p99_ms": 6.085600005462766,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 13,
+          "seconds": 0.26091899986204226,
+          "docs_per_second": 877.6670158979643,
+          "mb_per_second": 1.4774700202125122,
+          "p50_ms": 0.8571999933337793,
+          "p99_ms": 5.774100005510263,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 33,
+          "seconds": 0.25290800009679515,
+          "docs_per_second": 905.4676005201699,
+          "mb_per_second": 1.5242696943254388,
+          "p50_ms": 0.8345000096596777,
+          "p99_ms": 6.100300000980496,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 15,
+          "seconds": 0.2517873000178952,
+          "docs_per_second": 909.4978181334975,
+          "mb_per_second": 1.5310541872945995,
+          "p50_ms": 0.8358000050066039,
+          "p99_ms": 5.475600002682768,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
+    },
+    {
+      "vocabulary": "allCountries-PA",
+      "text": "geovirus",
+      "threshold": 0.9,
+      "documents": 229,
+      "timed_documents": 229,
+      "seconds": 0.2893103000387782,
+      "docs_per_second": 791.5376672358557,
+      "mb_per_second": 1.3324793481197483,
+      "p50_ms": 0.9620000055292621,
+      "p99_ms": 6.828400000813417,
+      "stopped_by_budget": false,
+      "warm_documents": 229,
+      "tally": {
+        "groups": 5615,
+        "entries": 87548,
+        "largest_group": 2478,
+        "groups_after_exclude": 4138,
+        "entries_after_exclude": 81720
+      },
+      "repeats": 5,
+      "docs_per_second_min": 781.6681412120518,
+      "docs_per_second_max": 810.1018638046924,
+      "passes": [
+        {
+          "round": 1,
+          "position": 7,
+          "seconds": 0.2885773000016343,
+          "docs_per_second": 793.5482104749858,
+          "mb_per_second": 1.3358639089000306,
+          "p50_ms": 0.9775000071385875,
+          "p99_ms": 6.408599991118535,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 15,
+          "seconds": 0.2893103000387782,
+          "docs_per_second": 791.5376672358557,
+          "mb_per_second": 1.3324793481197483,
+          "p50_ms": 0.9507000067969784,
+          "p99_ms": 7.3862000135704875,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 19,
+          "seconds": 0.2897060001268983,
+          "docs_per_second": 790.4565314480626,
+          "mb_per_second": 1.3306593575250136,
+          "p50_ms": 0.9716000058688223,
+          "p99_ms": 6.456299990531988,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 17,
+          "seconds": 0.2929632000159472,
+          "docs_per_second": 781.6681412120518,
+          "mb_per_second": 1.3158649276735632,
+          "p50_ms": 0.9722999966470525,
+          "p99_ms": 6.828400000813417,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 6,
+          "seconds": 0.2826805001095636,
+          "docs_per_second": 810.1018638046924,
+          "mb_per_second": 1.3637304301166329,
+          "p50_ms": 0.9459000139031559,
+          "p99_ms": 6.175699993036687,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "allCountries-PA",
@@ -551,11 +2658,11 @@
       "threshold": 0.8,
       "documents": 229,
       "timed_documents": 229,
-      "seconds": 0.38337090003551566,
-      "docs_per_second": 597.3327656814467,
-      "mb_per_second": 1.005553629564182,
-      "p50_ms": 1.320899998972891,
-      "p99_ms": 8.699100002559135,
+      "seconds": 0.3907283000298776,
+      "docs_per_second": 586.0850109461977,
+      "mb_per_second": 0.9866190904792979,
+      "p50_ms": 1.3479000044753775,
+      "p99_ms": 8.847600009175949,
       "stopped_by_budget": false,
       "warm_documents": 229,
       "tally": {
@@ -564,7 +2671,72 @@
         "largest_group": 2485,
         "groups_after_exclude": 4986,
         "entries_after_exclude": 92503
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 568.6618170799319,
+      "docs_per_second_max": 592.2639974894232,
+      "passes": [
+        {
+          "round": 1,
+          "position": 8,
+          "seconds": 0.3866519001167035,
+          "docs_per_second": 592.2639974894232,
+          "mb_per_second": 0.9970208342016273,
+          "p50_ms": 1.327799996943213,
+          "p99_ms": 8.847600009175949,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 12,
+          "seconds": 0.3910334000538569,
+          "docs_per_second": 585.6277237915224,
+          "mb_per_second": 0.9858492904874756,
+          "p50_ms": 1.3343000027816743,
+          "p99_ms": 8.677799996803515,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 24,
+          "seconds": 0.4026997999899322,
+          "docs_per_second": 568.6618170799319,
+          "mb_per_second": 0.9572887794074837,
+          "p50_ms": 1.4052999904379249,
+          "p99_ms": 8.535399989341386,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 3,
+          "seconds": 0.3899422001268249,
+          "docs_per_second": 587.2665228988295,
+          "mb_per_second": 0.9886080549235756,
+          "p50_ms": 1.3479000044753775,
+          "p99_ms": 8.442500009550713,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 27,
+          "seconds": 0.3907283000298776,
+          "docs_per_second": 586.0850109461977,
+          "mb_per_second": 0.9866190904792979,
+          "p50_ms": 1.3448000099742785,
+          "p99_ms": 8.873599988874048,
+          "timed_documents": 229,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "allCountries-PA",
@@ -572,11 +2744,11 @@
       "threshold": 1.0,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 1.6380241999904683,
-      "docs_per_second": 610.4915910313284,
-      "mb_per_second": 0.7092209016245059,
-      "p50_ms": 1.3539999999920838,
-      "p99_ms": 4.151400000409922,
+      "seconds": 1.6735879002226284,
+      "docs_per_second": 597.5186602788987,
+      "mb_per_second": 0.6941499755378624,
+      "p50_ms": 1.3847000082023442,
+      "p99_ms": 4.291300007025711,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -585,7 +2757,158 @@
         "largest_group": 2624,
         "groups_after_exclude": 35832,
         "entries_after_exclude": 407506
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 594.9821820550424,
+      "docs_per_second_max": 607.5090180042919,
+      "passes": [
+        {
+          "round": 1,
+          "position": 2,
+          "seconds": 1.677476100405329,
+          "docs_per_second": 596.1336794952666,
+          "mb_per_second": 0.6925410142769206,
+          "p50_ms": 1.3879000034648925,
+          "p99_ms": 4.414499999256805,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 13,
+          "seconds": 1.646066100031021,
+          "docs_per_second": 607.5090180042919,
+          "mb_per_second": 0.7057559839049639,
+          "p50_ms": 1.3650999899255112,
+          "p99_ms": 4.166099999565631,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 12,
+          "seconds": 1.6735879002226284,
+          "docs_per_second": 597.5186602788987,
+          "mb_per_second": 0.6941499755378624,
+          "p50_ms": 1.3935000024503097,
+          "p99_ms": 4.238599998643622,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 16,
+          "seconds": 1.6807226000382798,
+          "docs_per_second": 594.9821820550424,
+          "mb_per_second": 0.6912032955191659,
+          "p50_ms": 1.3986999983899295,
+          "p99_ms": 4.314899997552857,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 17,
+          "seconds": 1.6520249000750482,
+          "docs_per_second": 605.3177527497146,
+          "mb_per_second": 0.7032103450421512,
+          "p50_ms": 1.3604999985545874,
+          "p99_ms": 4.238099994836375,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
+    },
+    {
+      "vocabulary": "allCountries-PA",
+      "text": "synthetic",
+      "threshold": 0.9,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 1.7825294000504073,
+      "docs_per_second": 561.0005646873042,
+      "mb_per_second": 0.6517261370090996,
+      "p50_ms": 1.5131999971345067,
+      "p99_ms": 4.400599995278753,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 37506,
+        "entries": 420771,
+        "largest_group": 2624,
+        "groups_after_exclude": 35986,
+        "entries_after_exclude": 408852
+      },
+      "repeats": 5,
+      "docs_per_second_min": 556.7604471340029,
+      "docs_per_second_max": 563.9492190261334,
+      "passes": [
+        {
+          "round": 1,
+          "position": 5,
+          "seconds": 1.7961045996489702,
+          "docs_per_second": 556.7604471340029,
+          "mb_per_second": 0.6468003034049611,
+          "p50_ms": 1.5199000044958666,
+          "p99_ms": 4.3523000058485195,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 33,
+          "seconds": 1.7914795002579922,
+          "docs_per_second": 558.1978470063372,
+          "mb_per_second": 0.648470161022049,
+          "p50_ms": 1.5146999940043315,
+          "p99_ms": 4.269099998055026,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 7,
+          "seconds": 1.7732093001686735,
+          "docs_per_second": 563.9492190261334,
+          "mb_per_second": 0.6551516506762587,
+          "p50_ms": 1.5057999989949167,
+          "p99_ms": 4.393199997139163,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 25,
+          "seconds": 1.7733348997717258,
+          "docs_per_second": 563.909276318154,
+          "mb_per_second": 0.6551052483936022,
+          "p50_ms": 1.5016000106697902,
+          "p99_ms": 4.400599995278753,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 9,
+          "seconds": 1.7825294000504073,
+          "docs_per_second": 561.0005646873042,
+          "mb_per_second": 0.6517261370090996,
+          "p50_ms": 1.5140000032261014,
+          "p99_ms": 4.409100001794286,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "allCountries-PA",
@@ -593,11 +2916,11 @@
       "threshold": 0.8,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 2.968847700049082,
-      "docs_per_second": 336.83102032598964,
-      "mb_per_second": 0.39130366976412906,
-      "p50_ms": 2.4106999990181066,
-      "p99_ms": 9.197499999572756,
+      "seconds": 2.3321627998520853,
+      "docs_per_second": 428.78653242536234,
+      "mb_per_second": 0.4981303192357244,
+      "p50_ms": 1.9731000065803528,
+      "p99_ms": 6.432100009988062,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -606,7 +2929,72 @@
         "largest_group": 2646,
         "groups_after_exclude": 37380,
         "entries_after_exclude": 453851
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 412.6577311468809,
+      "docs_per_second_max": 434.06988483025447,
+      "passes": [
+        {
+          "round": 1,
+          "position": 34,
+          "seconds": 2.312341399680008,
+          "docs_per_second": 432.4620923789127,
+          "mb_per_second": 0.5024002944205228,
+          "p50_ms": 1.9794999971054494,
+          "p99_ms": 6.233599997358397,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 23,
+          "seconds": 2.3037764999317005,
+          "docs_per_second": 434.06988483025447,
+          "mb_per_second": 0.504268100674888,
+          "p50_ms": 1.9375999982003123,
+          "p99_ms": 5.979299996397458,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 5,
+          "seconds": 2.3321627998520853,
+          "docs_per_second": 428.78653242536234,
+          "mb_per_second": 0.4981303192357244,
+          "p50_ms": 1.967900010640733,
+          "p99_ms": 6.4215000020340085,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 26,
+          "seconds": 2.4233158002898563,
+          "docs_per_second": 412.6577311468809,
+          "mb_per_second": 0.4793931520856856,
+          "p50_ms": 2.0220000005792826,
+          "p99_ms": 7.009699998889118,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 24,
+          "seconds": 2.3376622000796488,
+          "docs_per_second": 427.77780295456205,
+          "mb_per_second": 0.4969584570261768,
+          "p50_ms": 1.9486999954096973,
+          "p99_ms": 6.622500004596077,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "allCountries-PA",
@@ -614,11 +3002,11 @@
       "threshold": 1.0,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 0.964288899962412,
-      "docs_per_second": 1037.0336110256792,
-      "mb_per_second": 1.6520505421789022,
-      "p50_ms": 0.8891999968909658,
-      "p99_ms": 2.3274999985005707,
+      "seconds": 0.6786581001069862,
+      "docs_per_second": 1473.496006077812,
+      "mb_per_second": 2.347358706466282,
+      "p50_ms": 0.6648999988101423,
+      "p99_ms": 1.408399999490939,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -627,7 +3015,158 @@
         "largest_group": 192,
         "groups_after_exclude": 2619,
         "entries_after_exclude": 18507
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1455.252018925019,
+      "docs_per_second_max": 1485.6551822048727,
+      "passes": [
+        {
+          "round": 1,
+          "position": 9,
+          "seconds": 0.6761275000317255,
+          "docs_per_second": 1479.010985284695,
+          "mb_per_second": 2.3561443661517245,
+          "p50_ms": 0.6575000006705523,
+          "p99_ms": 1.3612999900942668,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 6,
+          "seconds": 0.6786581001069862,
+          "docs_per_second": 1473.496006077812,
+          "mb_per_second": 2.347358706466282,
+          "p50_ms": 0.665400002617389,
+          "p99_ms": 1.401600005920045,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 14,
+          "seconds": 0.6731036999553908,
+          "docs_per_second": 1485.6551822048727,
+          "mb_per_second": 2.3667289306322012,
+          "p50_ms": 0.6618000043090433,
+          "p99_ms": 1.3712000072700903,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 0,
+          "seconds": 0.6871662000776269,
+          "docs_per_second": 1455.252018925019,
+          "mb_per_second": 2.318295049756577,
+          "p50_ms": 0.668799999402836,
+          "p99_ms": 1.5016999968793243,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 10,
+          "seconds": 0.6829252000170527,
+          "docs_per_second": 1464.289207624832,
+          "mb_per_second": 2.332691779363569,
+          "p50_ms": 0.6698999932268634,
+          "p99_ms": 1.4233999972930178,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
+    },
+    {
+      "vocabulary": "allCountries-PA",
+      "text": "medmentions",
+      "threshold": 0.9,
+      "documents": 1000,
+      "timed_documents": 1000,
+      "seconds": 0.8146428000618471,
+      "docs_per_second": 1227.5318703167582,
+      "mb_per_second": 1.9555245561355927,
+      "p50_ms": 0.7979999936651438,
+      "p99_ms": 1.6595000051893294,
+      "stopped_by_budget": false,
+      "warm_documents": 1000,
+      "tally": {
+        "groups": 6425,
+        "entries": 35038,
+        "largest_group": 192,
+        "groups_after_exclude": 2629,
+        "entries_after_exclude": 18575
+      },
+      "repeats": 5,
+      "docs_per_second_min": 1184.9536018488411,
+      "docs_per_second_max": 1253.1812004418643,
+      "passes": [
+        {
+          "round": 1,
+          "position": 31,
+          "seconds": 0.8132195002690423,
+          "docs_per_second": 1229.6803011599745,
+          "mb_per_second": 1.9589471224841022,
+          "p50_ms": 0.789099998655729,
+          "p99_ms": 1.6213999915635213,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 7,
+          "seconds": 0.8307924998662202,
+          "docs_per_second": 1203.6699899927198,
+          "mb_per_second": 1.9175112922378623,
+          "p50_ms": 0.7977000059327111,
+          "p99_ms": 1.6973000019788742,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 30,
+          "seconds": 0.8146428000618471,
+          "docs_per_second": 1227.5318703167582,
+          "mb_per_second": 1.9555245561355927,
+          "p50_ms": 0.8068000024650246,
+          "p99_ms": 1.6045000083977357,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 12,
+          "seconds": 0.797969200022635,
+          "docs_per_second": 1253.1812004418643,
+          "mb_per_second": 1.9963853240887137,
+          "p50_ms": 0.7843999919714406,
+          "p99_ms": 1.57200000830926,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 5,
+          "seconds": 0.8439148996549193,
+          "docs_per_second": 1184.9536018488411,
+          "mb_per_second": 1.887695075239704,
+          "p50_ms": 0.8040000102482736,
+          "p99_ms": 1.785800006473437,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     },
     {
       "vocabulary": "allCountries-PA",
@@ -635,11 +3174,11 @@
       "threshold": 0.8,
       "documents": 1000,
       "timed_documents": 1000,
-      "seconds": 1.159567899969261,
-      "docs_per_second": 862.3902058917887,
-      "mb_per_second": 1.3738341670567376,
-      "p50_ms": 1.1288999994576443,
-      "p99_ms": 2.4043000012170523,
+      "seconds": 1.1506576999672689,
+      "docs_per_second": 869.068185984803,
+      "mb_per_second": 1.3844725499558344,
+      "p50_ms": 1.131199998781085,
+      "p99_ms": 2.3415000032400712,
       "stopped_by_budget": false,
       "warm_documents": 1000,
       "tally": {
@@ -648,7 +3187,991 @@
         "largest_group": 198,
         "groups_after_exclude": 4196,
         "entries_after_exclude": 27925
-      }
+      },
+      "repeats": 5,
+      "docs_per_second_min": 851.7247685336857,
+      "docs_per_second_max": 877.493562548074,
+      "passes": [
+        {
+          "round": 1,
+          "position": 35,
+          "seconds": 1.1582315997220576,
+          "docs_per_second": 863.3851815474309,
+          "mb_per_second": 1.375419217004861,
+          "p50_ms": 1.1356999893905595,
+          "p99_ms": 2.3378000041702762,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 2,
+          "position": 19,
+          "seconds": 1.1740881995501695,
+          "docs_per_second": 851.7247685336857,
+          "mb_per_second": 1.3568435494116622,
+          "p50_ms": 1.1386999976821244,
+          "p99_ms": 2.388499997323379,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 3,
+          "position": 15,
+          "seconds": 1.1466824998497032,
+          "docs_per_second": 872.080981554241,
+          "mb_per_second": 1.38927209598891,
+          "p50_ms": 1.127400013501756,
+          "p99_ms": 2.322300002560951,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 4,
+          "position": 7,
+          "seconds": 1.1396094999217894,
+          "docs_per_second": 877.493562548074,
+          "mb_per_second": 1.3978946297914594,
+          "p50_ms": 1.1262000043643638,
+          "p99_ms": 2.268500000354834,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        },
+        {
+          "round": 5,
+          "position": 32,
+          "seconds": 1.1506576999672689,
+          "docs_per_second": 869.068185984803,
+          "mb_per_second": 1.3844725499558344,
+          "p50_ms": 1.1201000015717,
+          "p99_ms": 2.3953999916557223,
+          "timed_documents": 1000,
+          "stopped_by_budget": false,
+          "tally_equal": true
+        }
+      ]
     }
-  ]
+  ],
+  "repeats": 5,
+  "seed": 20261222,
+  "rounds": [
+    [
+      [
+        "allCountries",
+        "synthetic",
+        0.8
+      ],
+      [
+        "allCountries",
+        "geovirus",
+        0.9
+      ],
+      [
+        "allCountries-PA",
+        "synthetic",
+        1.0
+      ],
+      [
+        "allCountries",
+        "geovirus",
+        1.0
+      ],
+      [
+        "cities15000",
+        "medmentions",
+        0.9
+      ],
+      [
+        "allCountries-PA",
+        "synthetic",
+        0.9
+      ],
+      [
+        "cities500",
+        "geovirus",
+        0.8
+      ],
+      [
+        "allCountries-PA",
+        "geovirus",
+        0.9
+      ],
+      [
+        "allCountries-PA",
+        "geovirus",
+        0.8
+      ],
+      [
+        "allCountries-PA",
+        "medmentions",
+        1.0
+      ],
+      [
+        "allCountries",
+        "medmentions",
+        1.0
+      ],
+      [
+        "cities500",
+        "synthetic",
+        1.0
+      ],
+      [
+        "cities500",
+        "synthetic",
+        0.9
+      ],
+      [
+        "allCountries",
+        "medmentions",
+        0.8
+      ],
+      [
+        "cities500",
+        "synthetic",
+        0.8
+      ],
+      [
+        "cities500",
+        "medmentions",
+        1.0
+      ],
+      [
+        "cities15000",
+        "geovirus",
+        0.8
+      ],
+      [
+        "allCountries",
+        "synthetic",
+        1.0
+      ],
+      [
+        "allCountries",
+        "medmentions",
+        0.9
+      ],
+      [
+        "cities500",
+        "geovirus",
+        1.0
+      ],
+      [
+        "allCountries-PA",
+        "geovirus",
+        1.0
+      ],
+      [
+        "cities15000",
+        "geovirus",
+        0.9
+      ],
+      [
+        "cities500",
+        "geovirus",
+        0.9
+      ],
+      [
+        "allCountries",
+        "synthetic",
+        0.9
+      ],
+      [
+        "cities15000",
+        "geovirus",
+        1.0
+      ],
+      [
+        "cities500",
+        "medmentions",
+        0.9
+      ],
+      [
+        "cities15000",
+        "medmentions",
+        0.8
+      ],
+      [
+        "allCountries",
+        "geovirus",
+        0.8
+      ],
+      [
+        "cities500",
+        "medmentions",
+        0.8
+      ],
+      [
+        "cities15000",
+        "synthetic",
+        0.8
+      ],
+      [
+        "cities15000",
+        "synthetic",
+        1.0
+      ],
+      [
+        "allCountries-PA",
+        "medmentions",
+        0.9
+      ],
+      [
+        "cities15000",
+        "medmentions",
+        1.0
+      ],
+      [
+        "cities15000",
+        "synthetic",
+        0.9
+      ],
+      [
+        "allCountries-PA",
+        "synthetic",
+        0.8
+      ],
+      [
+        "allCountries-PA",
+        "medmentions",
+        0.8
+      ]
+    ],
+    [
+      [
+        "cities15000",
+        "synthetic",
+        0.9
+      ],
+      [
+        "allCountries",
+        "synthetic",
+        0.9
+      ],
+      [
+        "cities500",
+        "synthetic",
+        0.8
+      ],
+      [
+        "cities500",
+        "synthetic",
+        0.9
+      ],
+      [
+        "cities500",
+        "geovirus",
+        0.8
+      ],
+      [
+        "allCountries",
+        "geovirus",
+        0.9
+      ],
+      [
+        "allCountries-PA",
+        "medmentions",
+        1.0
+      ],
+      [
+        "allCountries-PA",
+        "medmentions",
+        0.9
+      ],
+      [
+        "cities500",
+        "medmentions",
+        1.0
+      ],
+      [
+        "allCountries",
+        "geovirus",
+        0.8
+      ],
+      [
+        "cities15000",
+        "synthetic",
+        1.0
+      ],
+      [
+        "cities15000",
+        "medmentions",
+        0.8
+      ],
+      [
+        "allCountries-PA",
+        "geovirus",
+        0.8
+      ],
+      [
+        "allCountries-PA",
+        "synthetic",
+        1.0
+      ],
+      [
+        "cities500",
+        "synthetic",
+        1.0
+      ],
+      [
+        "allCountries-PA",
+        "geovirus",
+        0.9
+      ],
+      [
+        "allCountries",
+        "medmentions",
+        0.8
+      ],
+      [
+        "allCountries",
+        "geovirus",
+        1.0
+      ],
+      [
+        "cities500",
+        "geovirus",
+        1.0
+      ],
+      [
+        "allCountries-PA",
+        "medmentions",
+        0.8
+      ],
+      [
+        "cities15000",
+        "geovirus",
+        0.8
+      ],
+      [
+        "cities15000",
+        "medmentions",
+        1.0
+      ],
+      [
+        "allCountries",
+        "medmentions",
+        1.0
+      ],
+      [
+        "allCountries-PA",
+        "synthetic",
+        0.8
+      ],
+      [
+        "cities15000",
+        "geovirus",
+        1.0
+      ],
+      [
+        "cities15000",
+        "synthetic",
+        0.8
+      ],
+      [
+        "cities500",
+        "medmentions",
+        0.9
+      ],
+      [
+        "allCountries",
+        "synthetic",
+        0.8
+      ],
+      [
+        "allCountries",
+        "synthetic",
+        1.0
+      ],
+      [
+        "allCountries-PA",
+        "geovirus",
+        1.0
+      ],
+      [
+        "cities500",
+        "geovirus",
+        0.9
+      ],
+      [
+        "cities15000",
+        "geovirus",
+        0.9
+      ],
+      [
+        "cities500",
+        "medmentions",
+        0.8
+      ],
+      [
+        "allCountries-PA",
+        "synthetic",
+        0.9
+      ],
+      [
+        "allCountries",
+        "medmentions",
+        0.9
+      ],
+      [
+        "cities15000",
+        "medmentions",
+        0.9
+      ]
+    ],
+    [
+      [
+        "cities500",
+        "medmentions",
+        1.0
+      ],
+      [
+        "cities15000",
+        "synthetic",
+        0.9
+      ],
+      [
+        "cities500",
+        "synthetic",
+        1.0
+      ],
+      [
+        "cities500",
+        "geovirus",
+        1.0
+      ],
+      [
+        "cities15000",
+        "geovirus",
+        0.9
+      ],
+      [
+        "allCountries-PA",
+        "synthetic",
+        0.8
+      ],
+      [
+        "allCountries",
+        "synthetic",
+        1.0
+      ],
+      [
+        "allCountries-PA",
+        "synthetic",
+        0.9
+      ],
+      [
+        "allCountries",
+        "synthetic",
+        0.8
+      ],
+      [
+        "allCountries",
+        "medmentions",
+        1.0
+      ],
+      [
+        "cities15000",
+        "synthetic",
+        1.0
+      ],
+      [
+        "allCountries",
+        "medmentions",
+        0.8
+      ],
+      [
+        "allCountries-PA",
+        "synthetic",
+        1.0
+      ],
+      [
+        "allCountries-PA",
+        "geovirus",
+        1.0
+      ],
+      [
+        "allCountries-PA",
+        "medmentions",
+        1.0
+      ],
+      [
+        "allCountries-PA",
+        "medmentions",
+        0.8
+      ],
+      [
+        "cities500",
+        "medmentions",
+        0.8
+      ],
+      [
+        "cities15000",
+        "medmentions",
+        1.0
+      ],
+      [
+        "cities15000",
+        "medmentions",
+        0.9
+      ],
+      [
+        "allCountries-PA",
+        "geovirus",
+        0.9
+      ],
+      [
+        "allCountries",
+        "synthetic",
+        0.9
+      ],
+      [
+        "cities500",
+        "synthetic",
+        0.8
+      ],
+      [
+        "cities500",
+        "synthetic",
+        0.9
+      ],
+      [
+        "cities15000",
+        "geovirus",
+        1.0
+      ],
+      [
+        "allCountries-PA",
+        "geovirus",
+        0.8
+      ],
+      [
+        "cities15000",
+        "medmentions",
+        0.8
+      ],
+      [
+        "allCountries",
+        "geovirus",
+        1.0
+      ],
+      [
+        "cities500",
+        "geovirus",
+        0.8
+      ],
+      [
+        "cities15000",
+        "geovirus",
+        0.8
+      ],
+      [
+        "allCountries",
+        "geovirus",
+        0.8
+      ],
+      [
+        "allCountries-PA",
+        "medmentions",
+        0.9
+      ],
+      [
+        "allCountries",
+        "geovirus",
+        0.9
+      ],
+      [
+        "cities500",
+        "geovirus",
+        0.9
+      ],
+      [
+        "cities500",
+        "medmentions",
+        0.9
+      ],
+      [
+        "cities15000",
+        "synthetic",
+        0.8
+      ],
+      [
+        "allCountries",
+        "medmentions",
+        0.9
+      ]
+    ],
+    [
+      [
+        "allCountries-PA",
+        "medmentions",
+        1.0
+      ],
+      [
+        "cities500",
+        "medmentions",
+        0.8
+      ],
+      [
+        "cities500",
+        "medmentions",
+        1.0
+      ],
+      [
+        "allCountries-PA",
+        "geovirus",
+        0.8
+      ],
+      [
+        "allCountries",
+        "geovirus",
+        0.8
+      ],
+      [
+        "allCountries",
+        "synthetic",
+        0.8
+      ],
+      [
+        "cities15000",
+        "synthetic",
+        0.9
+      ],
+      [
+        "allCountries-PA",
+        "medmentions",
+        0.8
+      ],
+      [
+        "cities500",
+        "geovirus",
+        1.0
+      ],
+      [
+        "cities500",
+        "geovirus",
+        0.8
+      ],
+      [
+        "cities500",
+        "medmentions",
+        0.9
+      ],
+      [
+        "cities15000",
+        "medmentions",
+        0.8
+      ],
+      [
+        "allCountries-PA",
+        "medmentions",
+        0.9
+      ],
+      [
+        "allCountries",
+        "geovirus",
+        1.0
+      ],
+      [
+        "allCountries",
+        "medmentions",
+        1.0
+      ],
+      [
+        "cities15000",
+        "synthetic",
+        0.8
+      ],
+      [
+        "allCountries-PA",
+        "synthetic",
+        1.0
+      ],
+      [
+        "allCountries-PA",
+        "geovirus",
+        0.9
+      ],
+      [
+        "allCountries",
+        "synthetic",
+        1.0
+      ],
+      [
+        "cities15000",
+        "geovirus",
+        1.0
+      ],
+      [
+        "allCountries",
+        "synthetic",
+        0.9
+      ],
+      [
+        "cities500",
+        "synthetic",
+        0.9
+      ],
+      [
+        "cities500",
+        "synthetic",
+        0.8
+      ],
+      [
+        "allCountries",
+        "medmentions",
+        0.8
+      ],
+      [
+        "cities15000",
+        "geovirus",
+        0.9
+      ],
+      [
+        "allCountries-PA",
+        "synthetic",
+        0.9
+      ],
+      [
+        "allCountries-PA",
+        "synthetic",
+        0.8
+      ],
+      [
+        "cities500",
+        "synthetic",
+        1.0
+      ],
+      [
+        "cities15000",
+        "synthetic",
+        1.0
+      ],
+      [
+        "cities15000",
+        "medmentions",
+        1.0
+      ],
+      [
+        "cities15000",
+        "geovirus",
+        0.8
+      ],
+      [
+        "allCountries",
+        "medmentions",
+        0.9
+      ],
+      [
+        "allCountries",
+        "geovirus",
+        0.9
+      ],
+      [
+        "allCountries-PA",
+        "geovirus",
+        1.0
+      ],
+      [
+        "cities15000",
+        "medmentions",
+        0.9
+      ],
+      [
+        "cities500",
+        "geovirus",
+        0.9
+      ]
+    ],
+    [
+      [
+        "cities500",
+        "medmentions",
+        1.0
+      ],
+      [
+        "cities500",
+        "geovirus",
+        0.8
+      ],
+      [
+        "allCountries",
+        "synthetic",
+        0.9
+      ],
+      [
+        "allCountries",
+        "geovirus",
+        1.0
+      ],
+      [
+        "cities15000",
+        "geovirus",
+        1.0
+      ],
+      [
+        "allCountries-PA",
+        "medmentions",
+        0.9
+      ],
+      [
+        "allCountries-PA",
+        "geovirus",
+        0.9
+      ],
+      [
+        "cities15000",
+        "geovirus",
+        0.9
+      ],
+      [
+        "cities15000",
+        "geovirus",
+        0.8
+      ],
+      [
+        "allCountries-PA",
+        "synthetic",
+        0.9
+      ],
+      [
+        "allCountries-PA",
+        "medmentions",
+        1.0
+      ],
+      [
+        "cities15000",
+        "synthetic",
+        0.8
+      ],
+      [
+        "cities15000",
+        "medmentions",
+        1.0
+      ],
+      [
+        "cities500",
+        "medmentions",
+        0.9
+      ],
+      [
+        "cities500",
+        "geovirus",
+        0.9
+      ],
+      [
+        "allCountries-PA",
+        "geovirus",
+        1.0
+      ],
+      [
+        "allCountries",
+        "medmentions",
+        0.8
+      ],
+      [
+        "allCountries-PA",
+        "synthetic",
+        1.0
+      ],
+      [
+        "cities500",
+        "medmentions",
+        0.8
+      ],
+      [
+        "allCountries",
+        "geovirus",
+        0.9
+      ],
+      [
+        "allCountries",
+        "medmentions",
+        1.0
+      ],
+      [
+        "cities500",
+        "synthetic",
+        1.0
+      ],
+      [
+        "cities500",
+        "geovirus",
+        1.0
+      ],
+      [
+        "allCountries",
+        "geovirus",
+        0.8
+      ],
+      [
+        "allCountries-PA",
+        "synthetic",
+        0.8
+      ],
+      [
+        "allCountries",
+        "synthetic",
+        1.0
+      ],
+      [
+        "cities15000",
+        "synthetic",
+        1.0
+      ],
+      [
+        "allCountries-PA",
+        "geovirus",
+        0.8
+      ],
+      [
+        "cities500",
+        "synthetic",
+        0.9
+      ],
+      [
+        "cities15000",
+        "medmentions",
+        0.8
+      ],
+      [
+        "allCountries",
+        "medmentions",
+        0.9
+      ],
+      [
+        "cities500",
+        "synthetic",
+        0.8
+      ],
+      [
+        "allCountries-PA",
+        "medmentions",
+        0.8
+      ],
+      [
+        "allCountries",
+        "synthetic",
+        0.8
+      ],
+      [
+        "cities15000",
+        "synthetic",
+        0.9
+      ],
+      [
+        "cities15000",
+        "medmentions",
+        0.9
+      ]
+    ]
+  ],
+  "tally_mismatches": [],
+  "previous": {
+    "commit": "9ca1bb12176a1bf477941f6dfaed0fa3d0ee0fb9",
+    "date": "2026-12-21"
+  }
 }
