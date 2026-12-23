@@ -38,7 +38,7 @@ Maintainer, 2026-12-20:
 
 1. **Ship both the pre-built index and its source rows.** The index makes the spaCy component work at once. The two cleaned RRF files are a few KB, make the index reproducible, and let users practice `build`.
 2. **Users reach it through two small functions.** `mantis_extractor.samples.umls_index() -> Path` returns the bundled index's path, and `umls_rrf() -> tuple[Path, Path]` returns the source files' paths. Neither reads a source format, so this stays within R9.4. Nothing loads the sample by default: a forgotten index setting must stay an error, not a silent 5-concept vocabulary.
-3. **The index is committed, and regenerated at every release.** An index opens only in the exact version that built it (R2.10), so every version bump makes a committed index unopenable. A script regenerates it as a step of every release, and a test fails when it is stale. Building it inside `release.yml` instead would leave editable installs and the sdist without it.
+3. **The index is committed, and regenerated only when the index format changes.** ~~Regenerated at every release~~: changed 2026-12-22 (maintainer), after M13. An index now opens in any library version that reads its index format (R2.10, M13), so a version bump alone doesn't make the committed index unopenable. A script regenerates it, and a release step runs it when the index format changes. A test fails when the committed index differs from a fresh build in anything but its header, which records the library version that built it. Building it inside `release.yml` instead would leave editable installs and the sdist without it.
 
 ## What to build
 
@@ -66,10 +66,10 @@ Link to the example from the README's "Using your own vocabulary" section and fr
    - `MRCONSO.RRF` and `MRSTY.RRF`, the output of `prepare_sample.py`;
    - `umls_sample.mantis` (the pointer) and `umls_sample.mantisdata` (the data), lowercased, default settings, source name `umls_sample`;
    - `README.md`: that NLM is the source, with the link, the download date, and what was removed.
-2. **`tools/release/sample_index.py`**: rebuilds the index from the committed RRF files, with a `--check` mode that changes nothing and fails if the committed files differ. `build` puts a timestamp in the data file's name, so build in a temporary folder, copy the `.mantisdata` to its fixed name, then write the pointer with `validate_index(data, pointer=...)`. This was tried on 2026-12-20: the pointer names the fixed file, and two builds gave identical data files.
+2. **`tools/release/sample_index.py`**: rebuilds the index from the committed RRF files, with a `--check` mode that changes nothing and fails if the committed files differ in anything but the header (decision 3). Compare the pointer file whole if two regenerations give the same bytes. If it holds anything that changes between runs, compare only what matters and say so in the notes. `build` puts a timestamp in the data file's name, so build in a temporary folder, copy the `.mantisdata` to its fixed name, then write the pointer with `validate_index(data, pointer=...)`. This was tried on 2026-12-20: the pointer names the fixed file, and two builds gave identical data files.
 3. **`.gitattributes`** (the repo has none): mark the sample's `.mantis`, `.mantisdata` and `.RRF` files `-text`, so Windows checkouts don't change their bytes.
 4. **Release checks.** `release.py check` rejects any wheel file it doesn't know. Require the sample's exact files in wheels, require them in the sdist, and update its tests. Don't allow a general pattern such as `*.mantisdata`, which could let a full UMLS index through.
-5. **Release steps.** In `release-setup.md`, add "run `tools/release/sample_index.py` and commit the result" after the version bump and `uv sync`.
+5. **Release steps.** In `release-setup.md`, add a step after the version bump and `uv sync`: "if this release changes the index format (`INDEX_FORMAT_VERSION`), run `tools/release/sample_index.py` and commit the result".
 6. **Docs.** Make the README's spaCy example use the bundled index, with one line saying that it holds 5 concepts and how to build a real one. Replace "There is no bundled sample index" in the migration guide. In the Part A example, mention the bundled copy as the shortcut.
 
 ## Tests
@@ -77,7 +77,7 @@ Link to the example from the README's "Using your own vocabulary" section and fr
 - **Part A:** run `prepare_sample.py` and `example.py` on a synthetic input in the sample's layout: a header line, Latin-1 bytes in a non-English row, CRLF line ends and made-up concept IDs. Also test a wrong file, and that the README quotes the files in full, as the GeoNames test does.
 - **Part A, by hand:** follow the README once with NLM's real files, and record the result in the notes.
 - **Part B:**
-  - the committed index opens and equals a fresh build, byte for byte. This runs in CI on every OS, so it also tests R2.6. If the bytes differ between platforms, stop and write it up;
+  - the committed index opens and equals a fresh build in everything but the header, which holds the library version (decision 3). Also check that the header's index format equals `INDEX_FORMAT_VERSION`, so a format change without a regenerated sample fails. Write it as a Python test: `ci.yml` runs on Linux only, but `release.yml`'s wheel jobs run the Python tests on all four platforms, including on this task's pull request, which touches `tools/release/`. So it also tests R2.6. If the bytes differ between platforms, stop and write it up;
   - the sentence above finds C0000039 through `Matcher.open` and through the spaCy component;
   - the sample holds exactly the 5 concepts;
   - the component still raises its usual error when no source is configured.
@@ -101,7 +101,7 @@ None new.
 ## Done when
 
 - **A:** a reader can go from NLM's download page to a match by following the README, and tests cover the script and the example.
-- **B:** in a fresh environment, the wheel gives a match with no other files. A stale sample index fails the tests, and release-setup has the regeneration step.
+- **B:** in a fresh environment, the wheel gives a match with no other files. A stale sample index fails the tests (a body that differs from a fresh build, or an old index format), and release-setup has the regeneration step for format changes.
 - All nine commands pass.
 
 ## Notes file
@@ -112,3 +112,4 @@ Write `docs/notes/M12-umls-sample.md`: summary, the sample's contents and file c
 
 - 2026-12-20 (maintainer): redistributing the sample is settled. NLM already distributes it publicly (D5).
 - 2026-12-20 (maintainer): all recommendations approved, as written under [Decisions already made](#decisions-already-made).
+- 2026-12-22 (maintainer), after M13 and the 0.1.0 release: decision 3 changed. The sample index is regenerated only when the index format changes, not at every release, and the staleness test ignores the header.

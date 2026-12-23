@@ -4,7 +4,9 @@ A running note of account and registry setup done outside the repo for publishin
 
 ## PyPI
 
-Set up 2026-12-21 as a **pending trusted publisher** (nothing published yet). It replaces the one from 2026-12-10, which used the project's earlier name and repository.
+**Published 2026-12-22: `mantis-extractor` 0.1.0**, the first release, by the `pypi` job of `release.yml` after the maintainer's approval: <https://pypi.org/project/mantis-extractor/>. The first upload turned the pending trusted publisher below into the project's regular trusted publisher, and the project now holds the name. A test install from PyPI worked on a minimal, locked-down Windows machine.
+
+The publisher was set up 2026-12-21 as a **pending trusted publisher**, replacing the one from 2026-12-10, which used the project's earlier name and repository.
 
 | Setting | Value |
 |---|---|
@@ -24,9 +26,9 @@ How `release.yml` uses it (M10):
 
 Still to set up by the maintainer before the first publish:
 
-- [ ] The `pypi` environment in GitHub (**Settings → Environments**), with the maintainer as required reviewer (M10 decision 3).
-- [ ] The `testpypi` environment, the same way.
-- [ ] A TestPyPI account (separate from PyPI) and a pending trusted publisher there: project `mantis-extractor`, owner `BRICCSS`, repository `mantis_extractor`, workflow `release.yml`, environment `testpypi`.
+- [x] The `pypi` environment in GitHub (**Settings → Environments**), with the maintainer as required reviewer (M10 decision 3), limited to `v*` tags (2026-12-22).
+- [x] The `testpypi` environment, the same way, limited to `main` (2026-12-22).
+- [ ] A TestPyPI account (separate from PyPI) and a pending trusted publisher there: project `mantis-extractor`, owner `BRICCSS`, repository `mantis_extractor`, workflow `release.yml`, environment `testpypi`. **Skipped for 0.1.0 (2026-12-22, maintainer):** test.pypi.org was down. The first real publish is then the first test of the `pypi` job. A trusted-publisher mismatch fails at the token exchange, before any file is uploaded. Set this up for a later release if wanted.
 
 ### TestPyPI
 
@@ -34,7 +36,7 @@ Run `release.yml` by hand (**Actions → Release wheels → Run workflow**) on `
 
 ## crates.io
 
-**Published 2026-12-22: `mantis-extractor` 0.0.3**, by hand with an API token, from `main`. It holds the name. The first PyPI release (M10) is still planned as 0.1.0; crates.io versions don't have to be consecutive, so the crate can move to 0.1.0 at the same time.
+**Published 2026-12-22: `mantis-extractor` 0.0.3**, by hand with an API token, from `main`, to hold the name. **0.1.0 followed the same day,** also by hand, after the PyPI release of the same version.
 
 - `cargo publish -p mantis-extractor` publishes only `crates/core`. The CLI and Python crates have `publish = false`.
 - `crates/core` has its own `LICENSE` (a copy of the root one) and a Rust-focused `README.md`. The workspace sets `repository`; the core crate sets `readme`, `keywords` and `categories`.
@@ -43,8 +45,8 @@ Run `release.yml` by hand (**Actions → Release wheels → Run workflow**) on `
 
 Still to do after the first publish:
 
-- [x] Set up trusted publishing on crates.io (2026-12-22): owner `BRICCSS`, repository `mantis_extractor`, workflow `release.yml`. crates.io warned that `release.yml` was not found, though it is on `main`; most likely it can't read a private repository. The publisher saved anyway. Nothing uses it yet: a crates.io job in `release.yml` needs `rust-lang/crates-io-auth-action`, which M10 doesn't allow, so it is a follow-up. Until then, publish each release's version by hand with `cargo publish -p mantis-extractor`.
-- [ ] Revoke the API token once a crates.io job in `release.yml` has published through CI. Until then it is the only way to publish.
+- [x] Set up trusted publishing on crates.io (2026-12-22): owner `BRICCSS`, repository `mantis_extractor`, workflow `release.yml`. crates.io warned that `release.yml` was not found, though it is on `main`; most likely it can't read a private repository. The publisher saved anyway. The `crates-io` job in `release.yml` uses it (added 2026-12-22, after 0.1.0): on a pushed `v*` tag, after the `pypi` job succeeds, it gets a short-lived token with `rust-lang/crates-io-auth-action` and runs `cargo publish --locked -p mantis-extractor`. It has no environment of its own; the approval of the `pypi` job gates it. The first release to use it is the one after 0.1.0.
+- [ ] Revoke the API token once the `crates-io` job has published a release. Until then, keep it to publish by hand if the job fails.
 - [x] Add a second owner (2026-12-22): `nwokaA`, a BRICCSS team member, as a person owner, with the same rights as the first owner, including adding and removing owners. Check with `cargo owner --list mantis-extractor`.
 - [x] Check that docs.rs built the API documentation (2026-12-22): <https://docs.rs/mantis-extractor/0.0.3>.
 
@@ -57,12 +59,13 @@ On a tag, the `release` job also attests every wheel and the sdist with `actions
 To cut a release:
 
 1. Set the new version in the root `Cargo.toml`, in both `[workspace.package] version` and the `mantis-extractor` entry under `[workspace.dependencies]`. Run `cargo check` so `Cargo.lock` follows, then `uv sync` so `uv.lock` does. Give `CHANGELOG.md`'s entry the version and the date.
-2. Commit and push to `main`, and wait for CI to pass.
-3. Tag that commit `vX.Y.Z` (the same version) and push the tag. The workflow fails before building if the tag and the version disagree.
-4. When the `release` job finishes, open the draft release on GitHub. Check that it has the four wheels, the `.tar.gz` and `SHA256SUMS`, and edit the notes. Leave it a draft for now.
-5. Approve the waiting `pypi` job (**Actions →** the run **→ Review deployments**). When it finishes, check the project page on PyPI: the README, the links, the metadata and the attestations. Install from PyPI in a fresh virtual environment.
-6. Publish the draft release on GitHub.
-7. Publish the same version of the core crate to crates.io by hand (crates.io section).
+2. If this release changes the index format (`INDEX_FORMAT_VERSION`), run `uv run python tools/release/sample_index.py` and commit the result: the UMLS sample index bundled in the package (M12). `uv run python tools/release/sample_index.py --check` says whether it is needed, and `test_umls_sample.py` fails until it is done. A version bump alone doesn't need it.
+3. Commit and push to `main`, and wait for CI to pass.
+4. Tag that commit `vX.Y.Z` (the same version) and push the tag. The workflow fails before building if the tag and the version disagree.
+5. When the `release` job finishes, open the draft release on GitHub. Check that it has the four wheels, the `.tar.gz` and `SHA256SUMS`, and edit the notes. Leave it a draft for now.
+6. Approve the waiting `pypi` job (**Actions →** the run **→ Review deployments**). When it finishes, check the project page on PyPI: the README, the links, the metadata and the attestations. Install from PyPI in a fresh virtual environment.
+7. Publish the draft release on GitHub.
+8. Check that the `crates-io` job published the same version of the core crate to crates.io, and that docs.rs built it. If the job failed, publish by hand with `cargo publish -p mantis-extractor` (crates.io section).
 
 ## Dependency auditing
 

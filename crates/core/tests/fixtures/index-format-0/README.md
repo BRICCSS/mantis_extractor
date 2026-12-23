@@ -1,6 +1,6 @@
 # Index format 0 fixture
 
-A committed index of index format 0, the pre-release format. `index.mantis` is the pointer file, and `index.mantis.18f3a8a86b08799c.mantisdata` is the data file it names (6,956 bytes). The vocabulary is synthetic, with made-up concept IDs (D5).
+A committed index of index format 0, the format of the first release (0.1.0). `index.mantis` is the pointer file, and `index.mantis.18f3a8a86b08799c.mantisdata` is the data file it names (6,956 bytes). The vocabulary is synthetic, with made-up concept IDs (D5).
 
 **Never regenerate these files.** They stand for an index a user already has. The test `the_committed_format_0_index_opens_and_matches` in `crates/core/tests/index_file.rs` checks that the current library still opens them and matches with them. When a later library stops reading index format 0, that test must instead expect the "older" error.
 

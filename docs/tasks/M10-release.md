@@ -1,6 +1,6 @@
 # M10: First release on PyPI
 
-**Status:** In progress (2026-12-22). The repository is public, M13 is done, and M12 moved to the next release. The maintainer accepted every recommendation under [Decisions to settle before starting](#decisions-to-settle-before-starting) (2026-12-22); decision 8 changed because the core crate is already on crates.io (see there). Parts 1–4 are the agent's. Part 5 runs on the maintainer's side.
+**Status:** Done (2026-12-22): 0.1.0 is released on PyPI, GitHub and crates.io (see the notes). The repository is public, M13 is done, and M12 moved to the next release. The maintainer accepted every recommendation under [Decisions to settle before starting](#decisions-to-settle-before-starting) (2026-12-22); decision 8 changed because the core crate is already on crates.io (see there). Parts 1–4 are the agent's; they are done and merged (PR #4), with notes in [notes/M10-release.md](../notes/M10-release.md). Part 5 runs on the maintainer's side. The release keeps index format 0, so it doesn't wait for the paper's experiments (maintainer, 2026-12-22). TestPyPI is skipped for 0.1.0, because the site was down.
 **Assigned to:** whichever agent the maintainer chooses (local mode, on the maintainer's machine).
 **Read first:**
 - [AGENTS.md](../../AGENTS.md)
@@ -26,7 +26,7 @@ Everything that touches an account, a secret, a tag or a registry is done by the
 
 **Moved to the next release (2026-12-22, maintainer):** [M12](M12-umls-sample.md), the UMLS sample data. The first release has no bundled index.
 
-**Done:** [M13](M13-index-version.md), so that indexes are rebuilt only when necessary. It adds the move to index format 1 to part 5, step 5. Also M10a, M9a, M7a, M9b, M10b, M10c and U1 are complete, and so is the architecture documentation (R2.13). The default threshold is 0.9 (D12 item 6). U1's medspaCy fix is merged into its develop branch. No medspaCy release is needed before this one.
+**Done:** [M13](M13-index-version.md), so that indexes are rebuilt only when necessary. The release keeps index format 0 (part 5, step 5). Also M10a, M9a, M7a, M9b, M10b, M10c and U1 are complete, and so is the architecture documentation (R2.13). The default threshold is 0.9 (D12 item 6). U1's medspaCy fix is merged into its develop branch. No medspaCy release is needed before this one.
 
 ## Decisions to settle before starting
 
@@ -100,14 +100,9 @@ Write this as a checklist in the notes. The agent runs none of it.
 2. Make the repository public and move it if decision 1 says so. Then update or replace the pending publishers on PyPI and TestPyPI: owner, repository, `release.yml` and environments `pypi` and `testpypi`.
 3. Create the `pypi` and `testpypi` environments in GitHub, with the maintainer as required reviewer.
 4. Run `release.yml` by hand with `publish-to: testpypi` and approve it. Then, in a fresh per-user venv on Windows, install from TestPyPI with `pip install --index-url https://test.pypi.org/simple/ --no-deps mantis-extractor` and run `import mantis_extractor`.
-5. Before setting the version, move indexes from index format 0, the pre-release format, to index format 1 ([M13](M13-index-version.md)). The layout stays the same.
-   - Set `INDEX_FORMAT_VERSION` and `OLDEST_READABLE_FORMAT` to 1 in `crates/core/src/lib.rs`.
-   - Add a `GOLDEN` and a `GOLDEN_HEADER` row for index format 1 in `crates/core/tests/index_file.rs`, and a `PINNED` row in `crates/core/src/normalize_fingerprint.rs`. Leave the format-0 rows alone.
-   - Commit the `crates/core/tests/fixtures/index-format-1/` fixture, built once by the release, with a README like format 0's. Change the format-0 fixture's test to expect the "older" error.
-   - Give format 0 its own "older" wording: `{path} was built by a pre-release version of mantis-extractor ({built_by}); rebuild the index with this version`. A comment in `format_message` (`crates/core/src/index/mod.rs`) marks the place.
-   - Rebuild the bundled sample index (M12) and the maintainer's indexes, and update the README table of library versions and index formats.
+5. ~~Before setting the version, move indexes from index format 0 to index format 1 ([M13](M13-index-version.md)).~~ **Dropped (2026-12-22, maintainer):** the first release keeps index format 0, so existing indexes, including those of the paper's experiments, need no rebuild. Nothing changes in the code. The comments and docs that called format 0 "pre-release" now call it the first release's format.
 
-   Then set the version (decision 2), cut the release as the release-setup note says, and check the draft GitHub release.
+   Set the version (decision 2), cut the release as the release-setup note says, and check the draft GitHub release.
 6. Approve the `pypi` job. When it's done, check the project page on PyPI: README, links, metadata and attestations. In fresh venvs, run `pip install mantis-extractor` on at least Windows and one Linux machine, and `pip install "mantis-extractor[spacy]"` once with the component in a pipeline.
 7. Publish the draft GitHub release.
 8. If decision 8 says so, publish the core crate to crates.io by hand, then set up trusted publishing on crates.io.

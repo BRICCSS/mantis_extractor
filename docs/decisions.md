@@ -114,7 +114,7 @@ Decision:
   - A whole number, separate from the library's `X.Y.Z`. The library version stays in the header as information only and is never compared.
   - A library opens the formats in its readable range (`OLDEST_READABLE_FORMAT..=INDEX_FORMAT_VERSION`) and gives a clear error for any other, saying whether to rebuild or to upgrade.
   - The format goes up when an existing index would fail to open or give different results: a change to the layout, to a field's meaning, to term normalization or gram generation, or to the Unicode data behind them. Any change to the golden body bytes counts.
-  - Format 0 is the pre-release format, which every index built since 2026-12-21 already has. The release moves to format 1 (an M10 step).
+  - Format 0 is the format every index built since 2026-12-21 already has. **Changed 2026-12-22 (maintainer):** the first release, 0.1.0, keeps format 0 instead of moving to format 1, so those indexes need no rebuild. The format goes up only when a later change requires it.
 - **Crates:** `memmap2` for mapping and `crc32fast` for the checksum. No serialization or database crate.
 - **Term IDs are `u32`.**
   - This applies to posting lists in memory and on disk. It halves posting memory compared with `usize`.
@@ -251,7 +251,14 @@ Decision:
 
 ## D11. Supply-chain security
 
-**Status:** Open. Baseline: PyPI trusted publishing; build attestations; `cargo-deny` or `cargo-audit`, `pip-audit`, and Dependabot or Renovate; GitHub Actions pinned by commit SHA with least-privilege permissions; optionally a software bill of materials.
+**Status:** Decided 2026-12-22 (maintainer), with M10's answers ([tasks/M10-release.md](tasks/M10-release.md), [notes/M10-release.md](notes/M10-release.md)). First used for 0.1.0.
+
+- **Publishing:** PyPI trusted publishing from `release.yml`, in a `pypi` environment that needs the maintainer's approval, after the draft GitHub release has been checked. No API token. TestPyPI can be published to by hand, from the `testpypi` environment.
+- **Attestations:** GitHub build provenance for every wheel and the sdist, and PyPI's PEP 740 attestations.
+- **Auditing:** `cargo-deny` (advisories, licenses, sources and duplicate versions, rules in `deny.toml`) and `pip-audit` on the locked dependencies, in CI on every push and pull request. Dependabot opens weekly grouped updates for GitHub Actions, Cargo and uv.
+- **Workflows:** GitHub Actions pinned by commit SHA, least-privilege permissions per job, and `persist-credentials: false`.
+- **SBOM:** no separate one. Maturin puts a CycloneDX SBOM of the Rust dependencies in every wheel.
+- **crates.io:** trusted publishing from `release.yml`'s `crates-io` job, after the approved `pypi` job (added 2026-12-22, after 0.1.0, which was published by hand).
 
 ---
 

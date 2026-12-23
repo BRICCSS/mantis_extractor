@@ -1,0 +1,5 @@
+# The UMLS sample shipped in the Python package (M12): keep its bytes on every checkout, so the
+# committed index and its source files match on Windows too.
+python/mantis_extractor/samples/*.RRF -text
+python/mantis_extractor/samples/*.mantis -text
+python/mantis_extractor/samples/*.mantisdata -text

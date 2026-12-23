@@ -199,8 +199,8 @@ def test_file_errors_raise_oserror_and_bad_indexes_valueerror(tmp_path: Path) ->
     assert not list(tmp_path.glob("x.mantis*"))
 
 
-def test_index_format_version_is_the_pre_release_format() -> None:
-    # M13: index format 0 until the release, separate from the library version.
+def test_index_format_version_is_0() -> None:
+    # M13: index format 0, separate from the library version; the first release keeps it.
     assert INDEX_FORMAT_VERSION == 0
     assert isinstance(INDEX_FORMAT_VERSION, int)
 

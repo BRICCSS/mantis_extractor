@@ -87,44 +87,28 @@ Each group is one span of text, with its best concept first; groups come ranked 
 
 ### In a spaCy pipeline
 
-Install with the spaCy extra, `pip install "mantis-extractor[spacy]"`. The spaCy component opens an index file, so save the same vocabulary as one first:
+Install with the spaCy extra, `pip install "mantis-extractor[spacy]"`. The spaCy component opens an index file. The package includes a small one, built from the UMLS sample that NLM publishes for training:
 
 ```python
-from pathlib import Path
-
 import spacy
 
-from mantis_extractor import build_index_from_mapping
-
-# The same tiny vocabulary, saved as an index file that the spaCy component opens.
-Path("terms.csv").write_text("id,term\nC9000001,heart attack\nC9000002,high blood pressure\n")
-Path("terms.toml").write_text("""
-[[file]]
-path = "terms.csv"
-delimiter = ","
-header = true
-quoting = false
-id = "id"
-terms = [{ column = "term" }]
-""")
-build_index_from_mapping("terms.toml", "terms.mantis", lowercase=True)
+from mantis_extractor import samples
 
 nlp = spacy.blank("en")
 nlp.add_pipe(
     "mantis_extractor",
-    config={"sources": {"terms": {"index": "terms.mantis"}}, "result_type": "ents"},
+    config={"sources": {"umls": {"index": str(samples.umls_index())}}, "result_type": "ents"},
 )
-doc = nlp("Patient had a Heart Attack and high blood pressure.")
+doc = nlp("Decreased dipalmitoyllecithin content found in lung specimens")
 for ent in doc.ents:
     print(ent.text, ent.label_, ent._.similarity)
 ```
 
 ```
-Heart Attack C9000001 1.0
-high blood pressure C9000002 1.0
+dipalmitoyllecithin C0000039 1.0
 ```
 
-Each entity's label is its concept ID. `result_type` can also put the matches in a span group instead of `doc.ents`; the [spaCy migration guide](https://github.com/BRICCSS/mantis_extractor/blob/main/docs/guides/migrating-from-medspacy-quickumls.md) covers the other settings.
+The bundled index holds only 5 concepts, all chemicals or enzymes, so it shows that the component works and little more: to match real text, build an index from your own vocabulary with `build_index` or `build_index_from_mapping` ([UMLS sample walkthrough](https://github.com/BRICCSS/mantis_extractor/tree/main/docs/examples/umls-sample)). Each entity's label is its concept ID. `result_type` can also put the matches in a span group instead of `doc.ents`; the [spaCy migration guide](https://github.com/BRICCSS/mantis_extractor/blob/main/docs/guides/migrating-from-medspacy-quickumls.md) covers the other settings.
 
 ## Architecture
 
@@ -134,7 +118,7 @@ Follow vocabulary records into the index, or follow a document from tokens to ra
 
 ## Using your own vocabulary
 
-Every vocabulary is read the same way: UTF-8 delimited text files (CSV, TSV, pipe-separated and others) described by a mapping file you write in TOML, which says what each column means. UMLS and RxNorm RRF files use a built-in mapping (`--mrconso` and `--mrsty`). The worked example in [docs/examples/geonames/](https://github.com/BRICCSS/mantis_extractor/tree/main/docs/examples/geonames) builds a vocabulary of place names step by step, from the command line, a config file and Python.
+Every vocabulary is read the same way: UTF-8 delimited text files (CSV, TSV, pipe-separated and others) described by a mapping file you write in TOML, which says what each column means. UMLS and RxNorm RRF files use a built-in mapping (`--mrconso` and `--mrsty`). The worked example in [docs/examples/geonames/](https://github.com/BRICCSS/mantis_extractor/tree/main/docs/examples/geonames) builds a vocabulary of place names step by step, from the command line, a config file and Python. To try real UMLS data before you have a UMLS license, the example in [docs/examples/umls-sample/](https://github.com/BRICCSS/mantis_extractor/tree/main/docs/examples/umls-sample) builds an index from the small sample that NLM publishes for training.
 
 ### Not just clinical
 
@@ -192,7 +176,7 @@ Each index records its **index format**, a whole number separate from the librar
 
 | Mantis Extractor | Reads index format | Writes index format |
 | --- | --- | --- |
-| 0.0.3 and later before the release | 0 (pre-release) | 0 (pre-release) |
+| 0.0.3 and later | 0 | 0 |
 
 The widely used `memmap2` crate was selected with a layout controlled by this repo because the combination kept private memory low, matched in-memory query speed in testing, and allows decisions of when a format change requires a rebuild. [Full decision and benchmark evidence](https://github.com/BRICCSS/mantis_extractor/blob/main/docs/decisions.md#d4-index-file-format-and-rust-crates)
 

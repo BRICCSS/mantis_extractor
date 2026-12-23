@@ -30,7 +30,27 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # The compiled extension: `_core.pyd` on Windows, `_core.abi3.so` on Linux and macOS.
 CORE = re.compile(rf"{PACKAGE}/_core(\.abi3)?\.(pyd|so)")
-REQUIRED_IN_WHEEL = (f"{PACKAGE}/_core.pyi", f"{PACKAGE}/py.typed", f"{PACKAGE}/__init__.py")
+# The bundled UMLS training sample (M12), listed by exact path. A pattern such as *.mantisdata
+# could let a full UMLS index through (D5).
+SAMPLE_FILES = tuple(
+    f"{PACKAGE}/samples/{name}"
+    for name in (
+        "__init__.py",
+        "README.md",
+        "MRCONSO.RRF",
+        "MRSTY.RRF",
+        "umls_sample.mantis",
+        "umls_sample.mantisdata",
+    )
+)
+REQUIRED_IN_WHEEL = (
+    f"{PACKAGE}/_core.pyi",
+    f"{PACKAGE}/py.typed",
+    f"{PACKAGE}/__init__.py",
+    *SAMPLE_FILES,
+)
+# Paths that must be in the sdist, relative to its top folder.
+REQUIRED_IN_SDIST = tuple(f"python/{path}" for path in SAMPLE_FILES)
 
 # Paths that must never be in the sdist, relative to its top folder.
 SDIST_FORBIDDEN = (
@@ -88,12 +108,17 @@ def wheel_problems(name: str, files: Sequence[str]) -> list[str]:
 def sdist_problems(name: str, members: Sequence[tuple[str, int]]) -> list[str]:
     """What is wrong with an sdist's (path, size) list; paths include the top folder."""
     problems: list[str] = []
+    inners: set[str] = set()
     for path, size in members:
         inner = path.split("/", 1)[1] if "/" in path else ""
+        inners.add(inner)
         if any(pattern.match(inner) for pattern in SDIST_FORBIDDEN):
             problems.append(f"{name}: forbidden path {inner}")
         if size > MAX_SDIST_FILE:
             problems.append(f"{name}: {inner} is {size} bytes, over {MAX_SDIST_FILE}")
+    for required in REQUIRED_IN_SDIST:
+        if required not in inners:
+            problems.append(f"{name}: missing {required}")
     return problems
 
 

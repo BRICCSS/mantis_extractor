@@ -44,7 +44,7 @@ M12 (the UMLS sample data) moved to the next release, so this release bundles no
 
 - **`pyproject.toml`:** `[project.urls]` (Homepage, Source, Issues, Documentation, Changelog), the three operating systems, and Python 3.11 to 3.14 as classifiers. 3.14 is the newest stable CPython today. "Development Status :: 2 - Pre-Alpha" stays. `uv lock --check` passes; the lockfile doesn't change.
 - **README:** "Installing before the PyPI release" became "Installing": `pip install mantis-extractor`, the spaCy extra, the four platforms, and that other platforms build the sdist and need Rust. A note says each GitHub release has the wheels too. There are new short sections for the command-line tool (`cargo install --path crates/cli`, Rust 1.85 or later) and the Rust crate. All 25 relative links are now absolute GitHub links: `blob/main` for files and `tree/main` for folders, with anchors kept. There is no Mermaid or other GitHub-only rendering in the README.
-- **`CHANGELOG.md`** (new): a 0.1.0 entry for users, dated "unreleased". It covers the install, the platforms, the features, index format 1 with the rebuild of pre-release indexes, and the differences from QuickUMLS, with links to the threshold and migration guides.
+- **`CHANGELOG.md`** (new): a 0.1.0 entry for users, dated "unreleased". It covers the install, the platforms, the features, index format 0, which indexes from 0.0.3 on already have, and the differences from QuickUMLS, with links to the threshold and migration guides.
 - **Other docs:** the migration guide now says to install the spaCy extra from PyPI. The worked examples don't explain installing, so they are unchanged.
 - **`docs/notes/release-setup.md`:**
   - how the `pypi` job uses the pending publisher
@@ -80,17 +80,19 @@ M12 (the UMLS sample data) moved to the next release, so this release bundles no
 
 The agent runs none of this.
 
+**Done (2026-12-22): 0.1.0 is released.** Steps 6–11 are done: the `v0.1.0` tag (on the PR #8 merge), the draft release with its attestations, the approved `pypi` job, [PyPI](https://pypi.org/project/mantis-extractor/), a test install on a minimal, locked-down Windows machine, the [GitHub release](https://github.com/BRICCSS/mantis_extractor/releases/tag/v0.1.0), 0.1.0 on crates.io, and D11 marked decided. The release went ahead after the maintainer's decision to keep index format 0, which replaced the earlier plan to wait for the paper's experiments.
+
+**Progress before the release (2026-12-22):**
+- Step 1 is done: parts 1–4 merged in PR #4, with every check green.
+- Step 3 is done: both environments exist, with required reviewers.
+- Steps 2 and 4, TestPyPI, are skipped for 0.1.0, because test.pypi.org was down (maintainer's decision; see the release-setup note).
+- **Step 5 is dropped** (maintainer, 2026-12-22): the first release keeps index format 0, so existing indexes, including the paper experiments' provisional ones, need no rebuild, and the release doesn't wait for the experiments. Code comments, two test names, the format-0 fixture's README, the README's table and `CHANGELOG.md` now call format 0 the first release's format. The behavior is unchanged.
+
 1. Merge this change. Confirm `ci.yml` is green on `main`, including the first runs of `cargo-deny` and `pip-audit`. The pull request also runs `release.yml`'s build and test jobs, because it touches the workflow; they should pass, and no publish job should appear.
 2. The repository is already public under `BRICCSS`, and the PyPI pending publisher matches it (release-setup note). Add the TestPyPI account and its pending publisher, with environment `testpypi`.
 3. Create the `pypi` and `testpypi` environments in GitHub, with yourself as required reviewer.
 4. Run `release.yml` by hand on `main` with `publish-to: testpypi`, and approve it. TestPyPI gets the current version, 0.0.3. In a fresh per-user venv on Windows, run `pip install --index-url https://test.pypi.org/simple/ --no-deps mantis-extractor` and `python -c "import mantis_extractor"`.
-5. Move indexes to index format 1 ([M13](../tasks/M13-index-version.md)), as the M10 task's part 5, step 5 lists. In short:
-   - set `INDEX_FORMAT_VERSION` and `OLDEST_READABLE_FORMAT` to 1
-   - add the format-1 golden and pinned rows, and the `index-format-1` fixture
-   - give format 0 its "pre-release" error wording
-   - update the README's table of versions and index formats
-
-   There is no bundled index to rebuild, now that M12 is in the next release. Rebuild your own indexes.
+5. ~~Move indexes to index format 1.~~ Dropped: 0.1.0 keeps index format 0.
 6. Set the version to `0.1.0`: in the root `Cargo.toml`, both places, then `cargo check` and `uv sync`. Date the `CHANGELOG.md` entry. Commit, push, and wait for CI. Tag `v0.1.0` and push the tag.
 7. When the draft release appears, check its files (four wheels, the sdist and `SHA256SUMS`) and its notes. Then approve the `pypi` job.
 8. Check the project page on PyPI: the README, the links, the metadata and the attestations. In fresh venvs, run `pip install mantis-extractor` on Windows and on at least one Linux machine, and `pip install "mantis-extractor[spacy]"` once with the component in a pipeline.
