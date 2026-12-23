@@ -177,5 +177,5 @@ The synthetic files still test the scripts' own behavior (the cleaning, the erro
 
 ### Questions
 
-4. **`sample_index.py` decodes format 0's header itself.** No Python API exposes the header (there is no `info` in Python), so the script reads it at fixed offsets, from the table in `layout.rs`. Fine as it is, or would you rather it ran `mantis-extractor info` (needing the CLI) or got a small Python `info` function in a later task?
+4. ~~**`sample_index.py` decodes format 0's header itself.**~~ Settled 2026-12-22 (maintainer): keep the fixed-offset parsing, from the table in `layout.rs`. A new index format that moves those fields needs the script updated with it.
 5. ~~**Question 2 above is still open.**~~ Settled with question 2. One note remains: the README test does compare `file_size`, which would change, and fail the test, if a version string of another length changed the header's padding (for example 0.1.9 to 0.1.10). Rerunning the README's `build` command and pasting its output fixes it.
