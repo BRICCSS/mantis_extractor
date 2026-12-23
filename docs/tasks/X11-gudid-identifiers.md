@@ -6,7 +6,7 @@
 **Read first:**
 - [AGENTS.md](../../AGENTS.md)
 - [tasks/X10-gmdn-example.md](X10-gmdn-example.md) and [notes/X10-gmdn-example.md](../notes/X10-gmdn-example.md): the GMDN run this one follows, and its rules for MIMIC data
-- [tools/gmdn/](../../tools/gmdn/README.md): the report and results that move in Part A
+- [tools/gmdn/](../../tools/gudid/README.md) (now `tools/gudid/`): the report and results that move in Part A
 - [tools/mimic/README.md](../../tools/mimic/README.md) and [run.py](../../tools/mimic/run.py): the runner this task extends, and what may and may not be committed from MIMIC
 - [python/mantis_extractor/spacy_component.py](../../python/mantis_extractor/spacy_component.py): its docstring and `effective_cross_source` (several sources, `result_type`, and how `"ents"` resolves overlaps between sources)
 - [notes/M5-several-sources.md](../notes/M5-several-sources.md) and [tasks/X7-several-sources-example.md](X7-several-sources-example.md): several sources in one pass, and the check that each source finds what it would find alone

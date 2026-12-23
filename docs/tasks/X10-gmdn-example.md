@@ -1,6 +1,6 @@
 # X10: GMDN device names, a worked example and a MIMIC-IV run
 
-**Status:** Written 2026-12-22. After the first release (M10), not part of the release plan, though the maintainer may start it earlier.
+**Status:** Written 2026-12-22. After the first release (M10), not part of the release plan, though the maintainer may start it earlier. Done; the report tool has since moved to `tools/gudid/` ([X11](X11-gudid-identifiers.md)), as `gmdn_report.py`, with its results in `tools/gudid/results/`.
 **Assigned to:** whichever agent the maintainer chooses, in local mode on the maintainer's machine. Two parts. Part A writes the example and its test, then stops for review. Part B runs on MIMIC-IV-Note only after the maintainer has committed Part A.
 **Notes:** write [notes/X10-gmdn-example.md](../notes/X10-gmdn-example.md) when done.
 **Read first:**

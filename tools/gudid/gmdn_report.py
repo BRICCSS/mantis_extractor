@@ -8,10 +8,10 @@ MIN_NOTES distinct notes over both files; totals and distinct counts count every
 Nothing here reads note text. The results hold no MIMIC identifiers, matched strings or local
 paths; `check` fails if they do.
 
-    python tools/gmdn/report.py write --work target/gmdn-mimic --gmdn-terms <gmdnTerms.txt> \
+    python tools/gudid/gmdn_report.py write --work target/gmdn-mimic --gmdn-terms <gmdnTerms.txt> \
         --build target/gmdn --wheel <wheel> --release <name> --downloaded <date> \
         --machine "<cpu, RAM, Windows>"
-    python tools/gmdn/report.py check
+    python tools/gudid/gmdn_report.py check
 
 Standard library only (run.py's shard reader is imported from tools/mimic). Run it in the
 pipeline's environment to record its spaCy and medspaCy versions.
@@ -72,10 +72,10 @@ COMMANDS = (
     "rechecked",
     "python tools/mimic/run.py full --mimic-dir $MIMIC --work target/gmdn-mimic "
     "--mantis-index target/gmdn/gmdn.mantis --threshold 0.9 --workers 24 --estimate 1200",
-    "python tools/gmdn/report.py write --work target/gmdn-mimic --gmdn-terms "
+    "python tools/gudid/gmdn_report.py write --work target/gmdn-mimic --gmdn-terms "
     "$GUDID/gmdnTerms.txt --build target/gmdn --wheel $WHEEL --release <release> "
     "--downloaded <date> --machine <machine> --commit <the run's commit>",
-    "python tools/gmdn/report.py check",
+    "python tools/gudid/gmdn_report.py check",
 )
 FORBIDDEN_KEY = re.compile(
     r"^(note_?ids?|subject_?id|hadm_?id|stay_?id|patient_?id|row_?ids?|rows|pos|text|texts"

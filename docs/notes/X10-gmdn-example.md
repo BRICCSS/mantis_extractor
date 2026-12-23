@@ -1,6 +1,6 @@
 # X10 notes: GMDN device names example
 
-Part A done on 2026-12-22 and committed as `e785eb0`. Part B (the MIMIC-IV-Note run) done the same day, at that commit; see [Part B](#part-b-the-mimic-iv-note-run) at the end.
+Part A done on 2026-12-22 and committed as `e785eb0`. Part B (the MIMIC-IV-Note run) done the same day, at that commit; see [Part B](#part-b-the-mimic-iv-note-run) at the end. The tool has since moved to `tools/gudid/` in [X11](../tasks/X11-gudid-identifiers.md): `tools/gmdn/report.py` is now `tools/gudid/gmdn_report.py`, its tests `tools/gudid/tests/test_gmdn_report.py`, and its results `tools/gudid/results/`. Paths below are as they were at the time.
 
 ## Summary
 

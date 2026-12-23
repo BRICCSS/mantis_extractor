@@ -16,6 +16,7 @@ import json
 import random
 import statistics
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -387,3 +388,154 @@ def test_compat_turns_off_both_options_and_names_the_run(
     assert settings.sources["umls"]["rank_by_similarity"] is False
     with pytest.raises(SystemExit, match="--compat applies to --engine mantis only"):
         run.main(["threshold", *common, "--engine", "quickumls", "--compat"])
+
+
+# ---- task X11: several indexes in one run, each source counted as if alone
+
+
+def job_with(setup: dict[str, Any], name: str, config: dict[str, Any]) -> dict[str, Any]:
+    folder = setup["work"] / "runs" / name
+    run.run_job(
+        folder,
+        full_sources(setup["notes"]),
+        config,
+        workers=1,
+        shard_rows=SHARD_ROWS,
+        total_notes=ALL_ROWS,
+        time_limit=600,
+    )
+    return run.load_shards(folder)
+
+
+@pytest.fixture(scope="module")
+def local_index(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """A second, made-up vocabulary whose terms are also fixture phrases, so it matches the
+    same spans as the RRF fixture's index."""
+    folder = tmp_path_factory.mktemp("local")
+    (folder / "terms.tsv").write_text(
+        "id\tterm\nL1\tamber spindle\nL2\tcinder whorl\n", encoding="utf-8"
+    )
+    (folder / "terms.toml").write_text(
+        '[[file]]\npath = "terms.tsv"\ndelimiter = "\\t"\nheader = true\nquoting = false\n'
+        'id = "id"\nterms = [{ column = "term", preferred = true }]\n',
+        encoding="utf-8",
+    )
+    index = folder / "local.mantis"
+    mantis_extractor.build_index_from_mapping(folder / "terms.toml", index, lowercase=True)
+    return str(index)
+
+
+def test_one_source_counts_doc_ents_as_before(setup: dict[str, Any]) -> None:
+    # Task X11 Part A section 2: with one index, entities() is doc.ents, labelled by the bare
+    # concept ID, exactly as process_batch counted before the change.
+    nlp = run.build_pipeline(setup["config"])
+    for file in run.FILES:
+        for _, text in run.read_notes(setup["notes"] / f"{file}.csv"):
+            doc = nlp(text)
+            before = [(e.start_char, e.end_char, e.label_, run.categories(e)) for e in doc.ents]
+            assert run.entities(doc) == before
+            assert run.SPAN_GROUP not in doc.spans
+
+
+def test_three_sources_equal_three_single_runs(setup: dict[str, Any], local_index: str) -> None:
+    # Task X11 Part A section 2, and M5's P2: one run with three sources counts, per source,
+    # what each source counts alone. Sources a and c share an index, and b's terms are fixture
+    # phrases, so all three match some of the same spans; each must still count them.
+    indexes = {"a": setup["config"]["index"], "b": local_index, "c": setup["config"]["index"]}
+    base = setup["config"] | {"index": None}
+    together = job_with(setup, "x11-together", base | {"sources": indexes})
+    shared = 0
+    for name, index in indexes.items():
+        alone = job_with(setup, f"x11-alone-{name}", setup["config"] | {"index": index})
+        for file in run.FILES:
+            mine = {
+                key.split(":", 1)[1]: count
+                for key, count in together[file]["cui_mentions"].items()
+                if key.startswith(f"{name}:")
+            }
+            assert mine == dict(alone[file]["cui_mentions"]), (name, file)
+            notes = {
+                key.split(":", 1)[1]: count
+                for key, count in together[file]["cui_notes"].items()
+                if key.startswith(f"{name}:")
+            }
+            assert notes == dict(alone[file]["cui_notes"]), (name, file)
+            shared += sum(alone[file]["cui_mentions"].values())
+    assert shared > 0
+    a = sum(v for k, v in together["discharge"]["cui_mentions"].items() if k.startswith("a:"))
+    c = sum(v for k, v in together["discharge"]["cui_mentions"].items() if k.startswith("c:"))
+    assert a == c > 0  # the same spans, counted for both sources
+    b = sum(v for k, v in together["discharge"]["cui_mentions"].items() if k.startswith("b:"))
+    assert b > 0
+    # Each note's distinct keys, in position order, add up to the per-key note counts; a run
+    # with one source keeps its shards as before, without them.
+    for file in run.FILES:
+        record = together[file]
+        assert len(record["labels"]) == len(record["pos"])
+        assert record["labels"] == [sorted(set(labels)) for labels in record["labels"]]
+        per_key = Counter(key for labels in record["labels"] for key in labels)
+        assert per_key == record["cui_notes"]
+        assert "labels" not in alone[file]
+
+
+def test_mantis_index_arguments() -> None:
+    # Task X11 Part A section 2: a bare path keeps today's single source; NAME=PATH, given
+    # more than once, names several; mixing the forms, two bare paths and duplicate names fail.
+    assert run.parse_mantis_indexes(None) == (None, None)
+    assert run.parse_mantis_indexes(["x.mantis"]) == (Path("x.mantis"), None)
+    assert run.parse_mantis_indexes(["ids=a.mantis", "models=b.mantis"]) == (
+        None,
+        {"ids": "a.mantis", "models": "b.mantis"},
+    )
+    assert run.parse_mantis_indexes(["only=a.mantis"]) == (None, {"only": "a.mantis"})
+    for bad in (
+        ["a.mantis", "b.mantis"],
+        ["ids=a.mantis", "b.mantis"],
+        ["ids=a.mantis", "IDS=b.mantis"],
+        ["bad name=a.mantis"],
+        ["ids="],
+    ):
+        with pytest.raises(SystemExit):
+            run.parse_mantis_indexes(bad)
+
+
+def test_several_sources_name_the_run() -> None:
+    config = {"engine": "mantis", "base": "medspacy", "threshold": 1.0}
+    sources = {"ids": "a", "models": "b", "catalog": "c"}
+    assert run.tag(config | {"sources": sources}) == "mantis-ids-models-catalog-j1"
+    assert run.tag(config) == "mantis-j1"
+
+
+def test_ignore_syntax_lets_a_lone_number_match(tmp_path: Path) -> None:
+    # Task X11 question 3: with the span rules (reference §5a), a window can't start at a
+    # number token unless it has more than one token, so a 14-digit ID never matches mid-note.
+    # --ignore-syntax turns the rules off for the whole component.
+    (tmp_path / "ids.tsv").write_text("id\tterm\nD1\t99000000000017\n", encoding="utf-8")
+    (tmp_path / "ids.toml").write_text(
+        '[[file]]\npath = "ids.tsv"\ndelimiter = "\\t"\nheader = true\nquoting = false\n'
+        'id = "id"\nterms = [{ column = "term", preferred = true }]\n',
+        encoding="utf-8",
+    )
+    index = tmp_path / "ids.mantis"
+    mantis_extractor.build_index_from_mapping(tmp_path / "ids.toml", index, lowercase=True)
+    config = {
+        "engine": "mantis",
+        "base": "blank",
+        "index": None,
+        "sources": {"ids": str(index)},
+        "threshold": 1.0,
+        "stopwords": [],
+    }
+    text = "device 99000000000017 placed"
+    with_rules = run.build_pipeline(config)
+    assert run.entities(with_rules(text)) == []
+    without = run.build_pipeline(config | {"ignore_syntax": True})
+    assert [label for _, _, label, _ in run.entities(without(text))] == ["ids:D1"]
+
+
+def test_ignore_syntax_flag_names_the_run() -> None:
+    config = {"engine": "mantis", "base": "medspacy", "threshold": 1.0}
+    sources = {"ids": "a", "models": "b", "catalog": "c"}
+    named = config | {"sources": sources, "ignore_syntax": True}
+    assert run.tag(named) == "mantis-syntaxfree-ids-models-catalog-j1"
+    assert run.tag(config | {"ignore_syntax": False}) == "mantis-j1"

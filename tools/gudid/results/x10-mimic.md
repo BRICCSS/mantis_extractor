@@ -153,8 +153,8 @@ python -m pip install --no-deps --force-reinstall $WHEEL  # in mantis-compare-p6
 python tools/retrieval-eval/measure_command.py --label x10-gmdn-build --out target/gmdn/build.json --stdout target/gmdn/build.log -- target/release/mantis-extractor build --mapping docs/examples/gmdn/gmdn.toml --output target/gmdn/gmdn.mantis --source-name gmdn --lowercase
 cp target/mimic/inputs.json target/gmdn-mimic/inputs.json  # X1's counts and hashes, rechecked
 python tools/mimic/run.py full --mimic-dir $MIMIC --work target/gmdn-mimic --mantis-index target/gmdn/gmdn.mantis --threshold 0.9 --workers 24 --estimate 1200
-python tools/gmdn/report.py write --work target/gmdn-mimic --gmdn-terms $GUDID/gmdnTerms.txt --build target/gmdn --wheel $WHEEL --release <release> --downloaded <date> --machine <machine> --commit <the run's commit>
-python tools/gmdn/report.py check
+python tools/gudid/gmdn_report.py write --work target/gmdn-mimic --gmdn-terms $GUDID/gmdnTerms.txt --build target/gmdn --wheel $WHEEL --release <release> --downloaded <date> --machine <machine> --commit <the run's commit>
+python tools/gudid/gmdn_report.py check
 ```
 
 GMDN® is a registered trademark of the GMDN Agency (https://www.gmdnagency.org), which owns the copyright and database rights in GMDN terms. They are published in GUDID, through AccessGUDID (https://accessgudid.nlm.nih.gov), by NLM and FDA, under licence from the GMDN Agency. These results use publicly available data from NLM; NLM is not responsible for them.

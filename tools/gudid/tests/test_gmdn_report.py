@@ -1,9 +1,9 @@
-"""Offline tests for tools/gmdn/report.py on made-up counts (task X10, Part B).
+"""Offline tests for tools/gudid/gmdn_report.py on made-up counts (task X10, Part B).
 
 The shards are written by hand in run.py's format, with made-up codes (9000001 onward) from the
 synthetic gmdnTerms fixture. Nothing here needs MIMIC or GUDID.
 
-    uv run pytest tools/gmdn/tests
+    uv run pytest tools/gudid/tests
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import report
+import gmdn_report
 import run
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -73,7 +73,7 @@ def records() -> dict[str, dict[str, Any]]:
 
 def test_summarize_keeps_codes_with_at_least_ten_notes() -> None:
     # Task X10 decision 5: kept by distinct notes over both files, mentions shown beside.
-    result = report.summarize(records(), report.gmdn_names(FIXTURE))
+    result = gmdn_report.summarize(records(), gmdn_report.gmdn_names(FIXTURE))
     assert [row["gmdn_code"] for row in result["codes"]] == ["9000001", "9000006", "9000002"]
     first = result["codes"][0]
     assert first == {
@@ -87,13 +87,13 @@ def test_summarize_keeps_codes_with_at_least_ten_notes() -> None:
         "notes_radiology": 4,
     }
     assert result["codes"][2]["implantable"] is True
-    assert result["codes"][2]["notes"] == report.MIN_NOTES
+    assert result["codes"][2]["notes"] == gmdn_report.MIN_NOTES
     assert result["left_out"] == {"codes": 1, "mentions": 48}
 
 
 def test_totals_count_every_match() -> None:
     # Task X10 decision 5: totals and distinct counts include codes under the minimum.
-    totals = report.summarize(records(), {})["totals"]
+    totals = gmdn_report.summarize(records(), {})["totals"]
     assert totals["discharge"] == {
         "notes": 15,
         "notes_with_a_match": 11,
@@ -108,7 +108,7 @@ def test_totals_count_every_match() -> None:
 
 
 def test_gmdn_names_reads_codes_and_names_from_the_fixture() -> None:
-    names = report.gmdn_names(FIXTURE)
+    names = gmdn_report.gmdn_names(FIXTURE)
     assert len(names) == 8  # noqa: PLR2004
     assert names["9000005"] == names["9000006"] == "Orrin pressure collar"
     assert names["9000004"] == "Tarnel suction wand, single-use"
@@ -172,8 +172,8 @@ def fake_work(tmp_path: Path) -> argparse.Namespace:
 def test_write_produces_results_that_pass_the_check(tmp_path: Path) -> None:
     # Task X10 Part B "Report": JSON and Markdown, aggregate only, and the check passes.
     args = fake_work(tmp_path)
-    result = report.write(args)
-    assert report.check(args.out) == []
+    result = gmdn_report.write(args)
+    assert gmdn_report.check(args.out) == []
     assert [row["gmdn_code"] for row in result["codes"]] == ["9000001", "9000006", "9000002"]
     assert result["timing"]["run"]["notes_per_second"] == 5.0  # noqa: PLR2004 - 45 notes in 9 s
     text = (args.out / "x10-mimic.md").read_text(encoding="utf-8")
@@ -199,12 +199,12 @@ def test_write_produces_results_that_pass_the_check(tmp_path: Path) -> None:
 )
 def test_check_finds_problems(tmp_path: Path, change: Any, problem: str) -> None:
     args = fake_work(tmp_path)
-    report.write(args)
+    gmdn_report.write(args)
     path = args.out / "x10-mimic.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     change(data)
     path.write_text(json.dumps(data), encoding="utf-8")
-    problems = report.check(args.out)
+    problems = gmdn_report.check(args.out)
     assert any(problem in found for found in problems), problems
 
 
@@ -214,4 +214,4 @@ def test_counter_types_survive_the_shard_round_trip(tmp_path: Path) -> None:
     args = fake_work(tmp_path)
     loaded = run.load_shards(args.work / "runs/full-mantis")
     assert isinstance(loaded["discharge"]["cui_notes"], Counter)
-    assert report.summarize(loaded, {})["left_out"]["codes"] == 1
+    assert gmdn_report.summarize(loaded, {})["left_out"]["codes"] == 1

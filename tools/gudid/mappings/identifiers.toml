@@ -1,0 +1,19 @@
+# GUDID device identifiers (task X11): identifiers.txt from AccessGUDID's Delimited Full
+# Release, unzipped into ../data. Every deviceId (GS1, HIBCC, ...) is a term of its primary
+# device, so a package or unit-of-use ID counts for the device it belongs to.
+
+[[file]]
+path = "../data/identifiers.txt"
+delimiter = "|"
+header = true               # PrimaryDI|deviceId|deviceIdType|deviceIdIssuingAgency|...
+quoting = false
+columns = 9
+id = "PrimaryDI"
+terms = [
+  { column = "deviceId", preferred = true },
+]
+categories = [
+  { column = "deviceIdType", prefix = "type:" },              # type:Primary, type:Package, ...
+  { column = "deviceIdIssuingAgency", prefix = "agency:" },   # agency:GS1, agency:HIBCC, ...
+]
+required = ["PrimaryDI", "deviceId"]
