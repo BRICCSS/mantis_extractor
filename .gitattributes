@@ -3,3 +3,7 @@
 python/mantis_extractor/samples/*.RRF -text
 python/mantis_extractor/samples/*.mantis -text
 python/mantis_extractor/samples/*.mantisdata -text
+
+# Test fixtures: keep their bytes on every checkout, so tests that check the files' format and
+# committed indexes see the same bytes on Windows as on Linux.
+**/tests/fixtures/** -text

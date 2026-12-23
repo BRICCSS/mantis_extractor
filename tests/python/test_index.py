@@ -7,7 +7,6 @@ import sys
 import threading
 import time
 import zlib
-from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -28,6 +27,7 @@ STY = FIXTURES / "MRSTY.RRF"
 # The GIL test needs a match long enough to measure, and enough loop iterations to see a stall.
 MIN_MATCH_SECONDS = 0.05
 MIN_TICKS = 100
+STALL_ATTEMPTS = 3
 
 TEXTS = [
     "Unfurl amber spindle.",
@@ -266,22 +266,37 @@ def test_matching_an_opened_index_releases_the_gil(index: Path) -> None:
     duration = time.perf_counter() - started
     assert duration > MIN_MATCH_SECONDS
 
-    done = threading.Event()
+    def longest_stall() -> tuple[float, float]:
+        # Spin in this thread while another thread matches; return the longest gap between two
+        # spins and how long the match took.
+        done = threading.Event()
+        match_seconds: list[float] = []
 
-    def work() -> None:
-        matcher.match(text, threshold=0.5)
-        done.set()
+        def work() -> None:
+            started = time.perf_counter()
+            matcher.match(text, threshold=0.5)
+            match_seconds.append(time.perf_counter() - started)
+            done.set()
 
-    ticks: list[float] = []
-    worker = threading.Thread(target=work)
-    worker.start()
-    while not done.is_set():
-        ticks.append(time.perf_counter())
-    worker.join()
-    gaps = [b - a for a, b in pairwise(ticks)]
-    # Holding the GIL for the whole match would stall this loop for about `duration`.
-    assert len(ticks) > MIN_TICKS
-    assert max(gaps) < duration / 2
+        ticks = 0
+        longest = 0.0
+        worker = threading.Thread(target=work)
+        worker.start()
+        last = time.perf_counter()
+        while not done.is_set():
+            now = time.perf_counter()
+            longest = max(longest, now - last)
+            last = now
+            ticks += 1
+        worker.join()
+        assert ticks > MIN_TICKS
+        return longest, match_seconds[0]
+
+    # Holding the GIL for the whole match would stall the loop for about the match time on every
+    # attempt. A busy machine can also pause this thread now and then, so one clean attempt is
+    # enough.
+    attempts = [longest_stall() for _ in range(STALL_ATTEMPTS)]
+    assert any(stall < seconds / 2 for stall, seconds in attempts), attempts
 
 
 def test_build_refuses_an_invalid_source_name(tmp_path: Path) -> None:
