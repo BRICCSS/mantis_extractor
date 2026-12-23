@@ -1,6 +1,6 @@
 # X11: GUDID device identifiers, model and catalog numbers on MIMIC-IV-Note
 
-**Status:** Written 2026-12-22. Not part of the release plan. Follows [X10](X10-gmdn-example.md).
+**Status:** Written 2026-12-22. Not part of the release plan. Follows [X10](X10-gmdn-example.md). Done 2026-12-22 (Part A `eff63a8`, Part B `08ba846`); results in [tools/gudid/results/x11-mimic.md](../../tools/gudid/results/x11-mimic.md). Part B adds `--ignore-syntax` (question 3 in the notes), a needs-a-digit filter and tables capped at 50 rows.
 **Assigned to:** whichever agent the maintainer chooses, in local mode on the maintainer's machine. Two parts. Part A moves X10's tool, lets `run.py` match several indexes in one run, and writes the mappings, the report and their tests, then stops for review. Part B builds the indexes and does one run on MIMIC-IV-Note only after the maintainer has committed Part A.
 **Notes:** write [notes/X11-gudid-identifiers.md](../notes/X11-gudid-identifiers.md) when done.
 **Read first:**
