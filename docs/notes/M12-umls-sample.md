@@ -1,6 +1,6 @@
 # M12 notes: UMLS sample data
 
-Task: [docs/tasks/M12-umls-sample.md](../tasks/M12-umls-sample.md). This file covers **Part A** (the worked example). Part B (the bundled sample) will add its own sections.
+Task: [docs/tasks/M12-umls-sample.md](../tasks/M12-umls-sample.md). Part A (the worked example) was committed as `f71ba11`. Part B (the bundled sample) is described under [Part B](#part-b-the-bundled-sample).
 
 ## Summary
 
@@ -66,10 +66,7 @@ Before cleaning, `build` on the downloaded files stops with "invalid or unreadab
 - `prepare_sample.py` writes exactly the English rows, in order, with LF line ends, and only the MRSTY rows of concepts that remain: a concept with only a French name, and one missing from MRCONSO, are dropped.
 - `example.py` and `spacy_example.py` print the expected matches.
 - Six wrong inputs: files swapped, no header (an already-cleaned file), a wrong field count in MRCONSO and in MRSTY, an English row that isn't UTF-8, no English rows. Each exits 1 with a message that names the file and line, never contains the row's text, and leaves no output folder.
-- The README's console blocks run in order, with the CLI that `cargo test` builds; skipped if it isn't built, like the several-sources test. CI runs `cargo test` before `pytest` in the same job, so it runs there. The README's output blocks come from NLM's files, which Part A doesn't commit. The test therefore checks:
-  - that the synthetic run gives the same JSON keys and index settings;
-  - that the README's `format_version` equals `INDEX_FORMAT_VERSION`;
-  - that its text lines have the expected shape.
+- The README's console blocks run in order, with the CLI that `cargo test` builds; skipped if it isn't built, like the several-sources test. CI runs `cargo test` before `pytest` in the same job, so it runs there. In Part A it ran on the synthetic files and checked only the shape of the README's output blocks. Part B changed that (question 3): see [the README test on the bundled rows](#the-readme-test-on-the-bundled-rows).
 - The README quotes each script in full.
 
 ## Checks
@@ -78,6 +75,107 @@ All nine AGENTS.md commands pass on Windows 11: `cargo fmt --all --check`, `carg
 
 ## Questions
 
-1. **`spacy_example.py` is a fourth file.** The task lists `prepare_sample.py`, `example.py` and the README, and asks the README to show the spaCy pipeline too. I made the spaCy step a script rather than a README-only snippet, so the tests run it and the README quotes it in full, as for the other two. Is that all right, or should it be an inline snippet?
-2. **The README's header JSON shows `library_version` 0.1.0 and a Windows-style `data_file` path.** The test checks the format version and settings, but not the library version, so the README will show an older version after a release until someone reruns it. Keep it as real output, or shorten the block to the keys that matter?
-3. **The README's outputs can't be checked against NLM's files in Part A**, since they aren't committed yet. After Part B commits the cleaned files, the README-commands test could run on them instead of the synthetic files and compare outputs exactly. Should Part B do that?
+1. ~~**`spacy_example.py` is a fourth file.**~~ Settled 2026-12-22 (maintainer): keep it.
+2. ~~**The README's header JSON shows `library_version` 0.1.0 and a Windows-style `data_file` path.**~~ Settled 2026-12-22 (maintainer): keep the block as real output, and keep `library_version` out of the README test, so a release doesn't fail it.
+3. ~~**The README's outputs can't be checked against NLM's files in Part A.**~~ Settled 2026-12-22 (maintainer): the test now compares them exactly against the bundled files. See [the README test on the bundled rows](#the-readme-test-on-the-bundled-rows).
+
+## Part B: the bundled sample
+
+### Summary
+
+The Python package now ships NLM's sample and an index built from it. `mantis_extractor.samples.umls_index()` returns the index's pointer file and `umls_rrf()` the two RRF files. The README's spaCy example uses the bundled index, and the migration guide no longer says there is none. `tools/release/sample_index.py` rebuilds the index and, with `--check`, finds a stale one. `release.py check` requires the sample's exact files in every wheel and the sdist. Nothing changed in `crates/`, CI workflows or `pyproject.toml`: maturin already puts every file in `python/mantis_extractor/` into the wheel and the sdist.
+
+### What was shipped
+
+In `python/mantis_extractor/samples/`:
+
+- `__init__.py`: `umls_index()` and `umls_rrf()`, typed. `mantis_extractor/__init__.py` doesn't import it, and a test checks that importing the package leaves it unloaded.
+- `README.md`: the source, the link, the download date (2026-12-22) and what was removed.
+- The sample's data:
+
+| File | Bytes | SHA-256 |
+|---|---:|---|
+| `MRCONSO.RRF` | 6,343 | `fc52b5649b8d720ebb4ae8a942d9791c44aa17f78dbf7da0bb8f55f2e35f7b4c` |
+| `MRSTY.RRF` | 653 | `5cae60b40d726ad078115d253158c82617caffe3674ce33eace7801b04fd0283` |
+| `umls_sample.mantis` | 87 | `9b042789e1e459807f44b75c1e3b6979b2de11c15adfe907e391855a9369520e` |
+| `umls_sample.mantisdata` | 48,544 | `5fb0929fd987319d4934dee04873f78d37cce138b9ec78a60d6553d4dcfe3c92` |
+
+The RRF files are `prepare_sample.py`'s output on NLM's downloads, the same bytes as in Part A. The index is lowercased, with the default settings (language ENG, no Unicode folding, prefix filter on) and source name `umls_sample`. It has index format 0, library version 0.1.0, 41 terms, 5 concepts and body CRC `e5ca82d4`, the same body as the CLI build in Part A. The pointer reads:
+
+```text
+mantis-extractor index pointer 1
+data umls_sample.mantisdata
+size 48544
+crc32 e5ca82d4
+```
+
+Other files:
+
+- `.gitattributes` (new) marks the sample's `*.RRF`, `*.mantis` and `*.mantisdata` files `-text`. This machine has `core.autocrlf=true`, so without it a checkout would give the RRF files and the pointer CRLF line ends.
+- `tools/release/sample_index.py`: rebuild, or `--check`; `--samples FOLDER` points it at another copy, such as an installed package's. It imports `mantis_extractor`, so it runs with `uv run python`, unlike the standard-library `release.py`.
+- `tools/release/release.py`: `SAMPLE_FILES` lists the 6 files by exact path. They are required in wheels (and so allowed there) and required in the sdist under `python/`. No pattern was added: another `.mantisdata`, `.mantis` or `.RRF` file in a wheel is still rejected.
+- `docs/notes/release-setup.md`: new step 2, after the version bump and `uv sync`: when `INDEX_FORMAT_VERSION` changes, run `sample_index.py` and commit the result. The later steps are renumbered.
+- `README.md`: the spaCy example opens `samples.umls_index()` and prints `dipalmitoyllecithin C0000039 1.0`. One sentence says it holds 5 concepts and how to build a real index.
+- `docs/guides/migrating-from-medspacy-quickumls.md`: "There is no bundled sample index" became a sentence about the bundled index, its 5 concepts and that a source without an index is still an error. The "Rebuild a UMLS index" link from Part A now also names the two functions.
+- `docs/examples/umls-sample/README.md`: a "Shortcut" paragraph on the bundled copy.
+
+### How the staleness check works
+
+`build_index` names the data file after the build time, so the script builds in a temporary folder, copies the `.mantisdata` to `umls_sample.mantisdata` and writes the pointer with `validate_index(data, pointer=...)`. Two regenerations gave identical bytes for both files, as the task found on 2026-12-20.
+
+The pointer holds nothing that changes between runs, but it does hold the data file's size, and the size includes the header. A library version string of another length (0.1.0 to 0.1.10) can change the header's padding, and with it the size. So `--check` doesn't compare the pointer with a fresh build's. It compares it whole with the pointer that `validate_index` writes for the **committed** data file, in a temporary copy. A pointer that doesn't name the fixed data file, or whose size or CRC doesn't match it, fails.
+
+For the data file, `--check` compares the committed file with a fresh build:
+
+- The index format (byte 44) must equal `INDEX_FORMAT_VERSION`, reported on its own so the message says what to do.
+- Everything else must be equal except the library version string and the three fields that follow from it: the header length (bytes 8–12), the version string's length (12–16) and the header CRC (28–32). That leaves bytes 16–28 and 32–64 of the fixed header (the language and source name lengths, the flags, the body length and CRC, the format and the two counts), the language code, the source name, and the whole body.
+- The committed file must validate.
+
+It reads the header with format 0's layout (`crates/core/src/index/layout.rs`). A new format that moves those fields would need the script updated, and its own test would fail until then.
+
+### Tests
+
+`tests/python/test_umls_sample.py` (14 tests). Each reaches the sample through `mantis_extractor.samples`, so in `release.yml`'s wheel jobs it tests that wheel's installed copy on its own platform. That is how R2.6 is covered: each platform's fresh build must equal the committed index, which was built on Windows.
+
+- The functions return the six files, and the folder holds nothing else.
+- `sample_index.py --check` passes on the installed sample, and its byte 44 equals `INDEX_FORMAT_VERSION`.
+- A copy with another library version in the header (same length, header CRC resealed) still passes.
+- Stale copies fail with the right message:
+  - an RRF row removed, so the body differs from a fresh build;
+  - the index format set to `INDEX_FORMAT_VERSION + 1` with the header CRC resealed. It stands in for an old format, which can't be made while the format is 0;
+  - a pointer with CRLF line ends, as a checkout without `.gitattributes` would give.
+- Exactly 5 concepts and 41 terms in the header, and the same 5 CUIs in both RRF files.
+- The sentence finds only C0000039 at 1.0 through `Matcher.open` (validated) and through `Matcher.from_rrf(*umls_rrf(), lowercase=True)`, and through the spaCy component in ents mode. The source name is `umls_sample`.
+- The component still raises its usual errors with no `sources`, and with a source that has no `index`.
+- Importing `mantis_extractor` doesn't import `mantis_extractor.samples`.
+- The README's spaCy example runs as written and prints its output block.
+
+`tools/release/tests/test_release.py` (14 tests, 2 new):
+
+- the fake wheel and sdist hold the sample;
+- each sample file missing from a wheel, or from the sdist, fails;
+- these extra wheel files fail: `samples/umls.mantisdata`, a timestamped `.mantisdata`, `samples/MRREL.RRF` and `mantis_extractor/MRCONSO.RRF`.
+
+### The README test on the bundled rows
+
+Settled with the maintainer on 2026-12-22 (question 3). `test_readme_commands_print_what_the_readme_shows` in `tests/python/test_umls_sample_example.py` replaces Part A's shape-only test.
+
+It rebuilds NLM's two downloads from the bundled RRF files: the header lines put back, CRLF line ends, and no line end after the last MRCONSO row, as in NLM's file. It leaves out NLM's non-English rows and the other 44 concepts' semantic types, which aren't committed. `prepare_sample.py` drops them anyway, and its printed counts don't include them. The README's sentence goes in `texts/lung.txt`. Then every console command runs as written, and:
+
+- `prepare_sample.py` prints exactly the README's block, and writes exactly the bundled files;
+- `build` and `info` print the README's header JSON, except `data_file` (each build's name) and `library_version`, left out by the maintainer's decision (question 2);
+- `match`, both `example.py` runs and `spacy_example.py` print exactly the README's blocks.
+
+The synthetic files still test the scripts' own behavior (the cleaning, the error messages and the example scripts' output). Changing one offset in the README's `match` block makes the test fail; I tried it and restored the file.
+
+### Checks
+
+- A wheel (`mantis_extractor-0.1.0-cp311-abi3-win_amd64.whl`) and the sdist were built with `maturin build --release --locked` and `maturin sdist` into a scratch folder. `release.py check DIR --version 0.1.0 --wheels 1` passed. Before the `release.py` change it rejected the wheel's 5 new non-Python files.
+- The wheel was installed in a fresh Python 3.11 venv. `Matcher.open(samples.umls_index(), validate=True)` matched C0000039, reading from that venv's `site-packages`. With pytest and spaCy added, `python -I -m pytest tests/python/test_umls_sample.py`, as the wheel jobs run it, passed all 14.
+- The nine AGENTS.md commands pass: Rust tests 158 passed; pytest 170 passed, 1 skipped (the existing slow test). `uv run pytest tools/release/tests` passes 14. `sample_index.py --check` reports the committed index up to date.
+- Not checked here: Linux and macOS. Their wheel jobs run on this task's pull request, since it touches `tools/release/`. If any platform's build differs from the committed bytes, `test_the_committed_index_equals_a_fresh_build` fails there. The task says to stop and write it up in that case.
+
+### Questions
+
+4. **`sample_index.py` decodes format 0's header itself.** No Python API exposes the header (there is no `info` in Python), so the script reads it at fixed offsets, from the table in `layout.rs`. Fine as it is, or would you rather it ran `mantis-extractor info` (needing the CLI) or got a small Python `info` function in a later task?
+5. ~~**Question 2 above is still open.**~~ Settled with question 2. One note remains: the README test does compare `file_size`, which would change, and fail the test, if a version string of another length changed the header's padding (for example 0.1.9 to 0.1.10). Rerunning the README's `build` command and pasting its output fixes it.

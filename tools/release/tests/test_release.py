@@ -11,6 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from release import (
+    SAMPLE_FILES,
     check,
     newest_python,
     release_notes,
@@ -27,6 +28,7 @@ GOOD_WHEEL = [
     "mantis_extractor/_core.pyi",
     "mantis_extractor/py.typed",
     "mantis_extractor/spacy_component.py",
+    *SAMPLE_FILES,
     "mantis_extractor-0.0.1.dist-info/METADATA",
     "mantis_extractor-0.0.1.dist-info/licenses/LICENSE",
     "mantis_extractor-0.0.1.dist-info/sboms/mantis-extractor-python.cyclonedx.json",
@@ -44,12 +46,21 @@ def test_the_linux_and_macos_extension_name_passes() -> None:
 
 
 def test_unexpected_wheel_files_fail() -> None:
-    for extra in ("mantis_extractor/index.mantis", "MRCONSO.RRF", "mantis_extractor/data/x.txt"):
+    for extra in (
+        "mantis_extractor/index.mantis",
+        "MRCONSO.RRF",
+        "mantis_extractor/data/x.txt",
+        # M12: only the sample's own files, by exact path, never another index or RRF file.
+        "mantis_extractor/samples/umls.mantisdata",
+        "mantis_extractor/samples/umls_sample.mantis.18f3b5cf7ceaa854.mantisdata",
+        "mantis_extractor/samples/MRREL.RRF",
+        "mantis_extractor/MRCONSO.RRF",
+    ):
         assert wheel_problems("w", [*GOOD_WHEEL, extra]) == [f"w: unexpected file {extra}"]
 
 
 def test_missing_wheel_files_fail() -> None:
-    for required in ("mantis_extractor/_core.pyi", "mantis_extractor/py.typed"):
+    for required in ("mantis_extractor/_core.pyi", "mantis_extractor/py.typed", *SAMPLE_FILES):
         files = [f for f in GOOD_WHEEL if f != required]
         assert wheel_problems("w", files) == [f"w: missing {required}"]
     no_core = [f for f in GOOD_WHEEL if not f.endswith(".pyd")]
@@ -58,14 +69,27 @@ def test_missing_wheel_files_fail() -> None:
     assert wheel_problems("w", no_license) == ["w: missing the license"]
 
 
+SDIST_TOP = "mantis_extractor-0.0.1"
+SDIST_SAMPLE = [f"{SDIST_TOP}/python/{path}" for path in SAMPLE_FILES]
+
+
 def test_sdist_forbidden_paths_and_large_files_fail() -> None:
-    top = "mantis_extractor-0.0.1"
+    top = SDIST_TOP
+    sample = [(path, 10) for path in SDIST_SAMPLE]
     good = [(f"{top}/crates/core/src/lib.rs", 100), (f"{top}/crates/core/tests/fixtures/x", 10)]
-    assert sdist_problems("s", good) == []
+    assert sdist_problems("s", [*good, *sample]) == []
     for bad in ("target/release/x", ".venv/x", "docs/plan.md", "data/x", "tools/m/results/r"):
-        assert sdist_problems("s", [(f"{top}/{bad}", 1)]) == [f"s: forbidden path {bad}"]
-    big = [(f"{top}/crates/big.bin", 6 * 1024 * 1024)]
+        assert sdist_problems("s", [(f"{top}/{bad}", 1), *sample]) == [f"s: forbidden path {bad}"]
+    big = [(f"{top}/crates/big.bin", 6 * 1024 * 1024), *sample]
     assert len(sdist_problems("s", big)) == 1
+
+
+def test_sdist_without_the_sample_fails() -> None:
+    # M12 part B step 4: the sdist must hold every file of the bundled sample.
+    for missing in SDIST_SAMPLE:
+        members = [(path, 10) for path in SDIST_SAMPLE if path != missing]
+        inner = missing.split("/", 1)[1]
+        assert sdist_problems("s", members) == [f"s: missing {inner}"]
 
 
 def test_tag_must_name_the_workspace_version() -> None:
@@ -102,7 +126,10 @@ def write_sdist(path: Path, files: list[str]) -> None:
 
 def test_check_counts_wheels_and_sdists(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     write_wheel(tmp_path / "mantis_extractor-0.0.1-cp311-abi3-win_amd64.whl", GOOD_WHEEL)
-    write_sdist(tmp_path / "mantis_extractor-0.0.1.tar.gz", ["mantis_extractor-0.0.1/README.md"])
+    write_sdist(
+        tmp_path / "mantis_extractor-0.0.1.tar.gz",
+        ["mantis_extractor-0.0.1/README.md", *SDIST_SAMPLE],
+    )
     assert check(tmp_path, "0.0.1", 1) == []
     assert check(tmp_path, "0.0.1", 4) == ["expected 4 wheels, found 1"]
     assert check(tmp_path, "0.0.2", None) != []

@@ -16,6 +16,8 @@ NLM's sample is a few rows of two UMLS Metathesaurus files, `MRCONSO.RRF` (names
 
 **Use it only to see that the software works.** Ordinary clinical text matches almost nothing: "heart attack" and "pneumonia" aren't in it. To match real text, build an index from the full UMLS (see [Moving to the full UMLS](#moving-to-the-full-umls)).
 
+**Shortcut:** the Python package already includes the cleaned files and the index this walkthrough builds. `mantis_extractor.samples.umls_index()` returns the index's path, for `Matcher.open` or a spaCy source's `"index"` setting, and `umls_rrf()` returns the paths of the two RRF files. Follow the steps below to see how they were made, or to practice with the command line.
+
 ## 1. Download the two files
 
 Open NLM's [Metathesaurus Data Files](https://www.nlm.nih.gov/research/umls/new_users/online_learning/Meta_006.html) training page. In its table, click `MRCONSO.RRF` and then `MRSTY.RRF`. Each link downloads a file. Make a folder named `nlm` in this folder and move both files into it, keeping their names.

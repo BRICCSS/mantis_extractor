@@ -2,10 +2,11 @@
 
 Its scripts run unchanged on synthetic files laid out like NLM's training sample: a header
 line, CRLF line ends, a non-English row that isn't UTF-8 and a last row with no line end. The
-concept IDs and terms are made up. The README quotes every script in full, and its console
-blocks run in the example's folder with the synthetic files as the downloads. Its output
-blocks come from NLM's real files, which aren't committed for part A, so only their shape is
-checked here.
+concept IDs and terms are made up. The README quotes every script in full.
+
+The README's console blocks run in the example's folder on NLM's own rows, as the package
+bundles them (part B), with the header lines and CRLF line ends put back, and their output must
+equal the README's output blocks.
 """
 
 import json
@@ -19,7 +20,7 @@ from typing import Any
 
 import pytest
 
-from mantis_extractor import INDEX_FORMAT_VERSION
+from mantis_extractor import INDEX_FORMAT_VERSION, samples
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = ROOT / "docs/examples/umls-sample"
@@ -191,10 +192,22 @@ def test_prepare_sample_rejects_files_it_does_not_know(
     assert not (tmp_path / "sample").exists()
 
 
-def test_readme_commands_run_and_outputs_have_the_same_shape(tmp_path: Path) -> None:
-    # Task M12 part A step 3: the README's console blocks run in order in the example's folder.
-    # Their output in the README comes from NLM's files; the synthetic run must give the same
-    # JSON keys and settings, and the README's text lines the same shape.
+def nlm_downloads(folder: Path) -> None:
+    """NLM's two files in nlm/, rebuilt from the bundled copies: the bundled rows with the
+    header lines put back and CRLF line ends, the last MRCONSO row with none. NLM's files also
+    hold non-English rows and other concepts' semantic types, which prepare_sample.py drops."""
+    mrconso, mrsty = samples.umls_rrf()
+    rows = mrconso.read_bytes().splitlines()
+    (folder / "nlm/MRCONSO.RRF").write_bytes(CONSO_HEADER + b"\r\n".join(rows))
+    rows = mrsty.read_bytes().splitlines()
+    (folder / "nlm/MRSTY.RRF").write_bytes(STY_HEADER + b"".join(r + b"\r\n" for r in rows))
+
+
+def test_readme_commands_print_what_the_readme_shows(tmp_path: Path) -> None:
+    # Task M12 part A step 3: the README's console blocks run in order in the example's folder,
+    # on NLM's rows as the package bundles them (part B), and print the README's output blocks.
+    # Two header fields are left out: data_file names each build's data file, and
+    # library_version is the library that ran the command, not the one that wrote the README.
     cli = cli_binary()
     if cli is None:
         pytest.skip("build the CLI first (cargo test or cargo build), or set MANTIS_EXTRACTOR_CLI")
@@ -204,7 +217,8 @@ def test_readme_commands_run_and_outputs_have_the_same_shape(tmp_path: Path) -> 
     for name in ("example.py", "spacy_example.py"):
         assert f'default = "{sentence}"' in (EXAMPLE / name).read_text(encoding="utf-8")
 
-    copy_example(tmp_path, "The amber spindle was found in lung specimens.")
+    copy_example(tmp_path, sentence)
+    nlm_downloads(tmp_path)
     commands: list[list[str]] = []
     for block in readme_blocks("console"):
         for line in block.splitlines():
@@ -224,26 +238,24 @@ def test_readme_commands_run_and_outputs_have_the_same_shape(tmp_path: Path) -> 
         for c in commands
     ]
 
-    prepared, *texts = readme_blocks("text")
-    assert re.fullmatch(
-        r"MRCONSO\.RRF: 54 English rows for 5 concepts\nMRSTY\.RRF: \d+ rows\n", prepared
-    )
-    assert outputs[0].startswith("MRCONSO.RRF: 3 English rows for 2 concepts\n")
+    prepared, from_python, from_spacy = readme_blocks("text")
+    assert outputs[0] == prepared
+    # prepare_sample.py gives back exactly the bundled files.
+    for written, bundled in zip(("MRCONSO.RRF", "MRSTY.RRF"), samples.umls_rrf(), strict=True):
+        assert (tmp_path / "sample" / written).read_bytes() == bundled.read_bytes(), written
+
     header_text, match_text = readme_blocks("json")
-    header: dict[str, Any] = json.loads(header_text)
-    built, shown = json.loads(outputs[1]), json.loads(outputs[2])
-    assert built == shown
-    assert header.keys() == built.keys()
-    for key in ("language", "lowercase", "normalize_unicode", "source_name", "prefix_filter"):
-        assert header[key] == built[key], key
-    assert header["format_version"] == INDEX_FORMAT_VERSION
-    assert (header["term_count"], header["concept_count"]) == (41, 5)
-    (matched,) = [json.loads(line) for line in outputs[3].splitlines()]
-    assert json.loads(match_text).keys() == matched.keys()
-    assert matched["file"] == "lung.txt"
-    for block in texts:
-        for line in block.splitlines():
-            assert re.fullmatch(r"C\d{7} .+ 1\.0 T\d{3}(, T\d{3})*", line), line
+
+    def stable(header: str) -> dict[str, Any]:
+        fields: dict[str, Any] = json.loads(header)
+        del fields["data_file"], fields["library_version"]
+        return fields
+
+    assert stable(outputs[1]) == stable(outputs[2]) == stable(header_text)
+    assert json.loads(header_text)["format_version"] == INDEX_FORMAT_VERSION
+    assert outputs[3] == match_text
+    assert outputs[4] + outputs[5] == from_python
+    assert outputs[6] == from_spacy
 
 
 def test_readme_quotes_every_script_in_full() -> None:

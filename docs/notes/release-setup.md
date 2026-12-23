@@ -59,12 +59,13 @@ On a tag, the `release` job also attests every wheel and the sdist with `actions
 To cut a release:
 
 1. Set the new version in the root `Cargo.toml`, in both `[workspace.package] version` and the `mantis-extractor` entry under `[workspace.dependencies]`. Run `cargo check` so `Cargo.lock` follows, then `uv sync` so `uv.lock` does. Give `CHANGELOG.md`'s entry the version and the date.
-2. Commit and push to `main`, and wait for CI to pass.
-3. Tag that commit `vX.Y.Z` (the same version) and push the tag. The workflow fails before building if the tag and the version disagree.
-4. When the `release` job finishes, open the draft release on GitHub. Check that it has the four wheels, the `.tar.gz` and `SHA256SUMS`, and edit the notes. Leave it a draft for now.
-5. Approve the waiting `pypi` job (**Actions →** the run **→ Review deployments**). When it finishes, check the project page on PyPI: the README, the links, the metadata and the attestations. Install from PyPI in a fresh virtual environment.
-6. Publish the draft release on GitHub.
-7. Check that the `crates-io` job published the same version of the core crate to crates.io, and that docs.rs built it. If the job failed, publish by hand with `cargo publish -p mantis-extractor` (crates.io section).
+2. If this release changes the index format (`INDEX_FORMAT_VERSION`), run `uv run python tools/release/sample_index.py` and commit the result: the UMLS sample index bundled in the package (M12). `uv run python tools/release/sample_index.py --check` says whether it is needed, and `test_umls_sample.py` fails until it is done. A version bump alone doesn't need it.
+3. Commit and push to `main`, and wait for CI to pass.
+4. Tag that commit `vX.Y.Z` (the same version) and push the tag. The workflow fails before building if the tag and the version disagree.
+5. When the `release` job finishes, open the draft release on GitHub. Check that it has the four wheels, the `.tar.gz` and `SHA256SUMS`, and edit the notes. Leave it a draft for now.
+6. Approve the waiting `pypi` job (**Actions →** the run **→ Review deployments**). When it finishes, check the project page on PyPI: the README, the links, the metadata and the attestations. Install from PyPI in a fresh virtual environment.
+7. Publish the draft release on GitHub.
+8. Check that the `crates-io` job published the same version of the core crate to crates.io, and that docs.rs built it. If the job failed, publish by hand with `cargo publish -p mantis-extractor` (crates.io section).
 
 ## Dependency auditing
 
