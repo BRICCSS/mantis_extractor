@@ -60,7 +60,7 @@ Copperwick C9000001
 
 ## Rebuild a UMLS index
 
-If your QuickUMLS vocabulary comes from UMLS, rebuild it once from your own `MRCONSO.RRF` and `MRSTY.RRF` files. The first supplies terms and concept IDs (CUIs), and the second assigns semantic types, the UMLS categories used for filtering. The QuickUMLS index directory uses a different format. Match the original index's language, lowercasing and Unicode normalization choices. The example uses a lowercased English index. To reproduce the sample output at the end, copy the two RRF files from the [synthetic fixture](../../crates/core/tests/fixtures/synthetic) into your working directory.
+If your QuickUMLS vocabulary comes from UMLS, rebuild it once from your own `MRCONSO.RRF` and `MRSTY.RRF` files. The first supplies terms and concept IDs (CUIs), and the second assigns semantic types, the UMLS categories used for filtering. The QuickUMLS index directory uses a different format. Match the original index's language, lowercasing and Unicode normalization choices. The example uses a lowercased English index. To reproduce the sample output at the end, copy the two RRF files from the [synthetic fixture](../../crates/core/tests/fixtures/synthetic) into your working directory. To try real UMLS data before you have a UMLS license, follow the [UMLS sample example](../examples/umls-sample/README.md), which builds a 5-concept index from the sample that NLM publishes for training.
 
 ```python
 from mantis_extractor import build_index

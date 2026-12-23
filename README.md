@@ -134,7 +134,7 @@ Follow vocabulary records into the index, or follow a document from tokens to ra
 
 ## Using your own vocabulary
 
-Every vocabulary is read the same way: UTF-8 delimited text files (CSV, TSV, pipe-separated and others) described by a mapping file you write in TOML, which says what each column means. UMLS and RxNorm RRF files use a built-in mapping (`--mrconso` and `--mrsty`). The worked example in [docs/examples/geonames/](https://github.com/BRICCSS/mantis_extractor/tree/main/docs/examples/geonames) builds a vocabulary of place names step by step, from the command line, a config file and Python.
+Every vocabulary is read the same way: UTF-8 delimited text files (CSV, TSV, pipe-separated and others) described by a mapping file you write in TOML, which says what each column means. UMLS and RxNorm RRF files use a built-in mapping (`--mrconso` and `--mrsty`). The worked example in [docs/examples/geonames/](https://github.com/BRICCSS/mantis_extractor/tree/main/docs/examples/geonames) builds a vocabulary of place names step by step, from the command line, a config file and Python. To try real UMLS data before you have a UMLS license, the example in [docs/examples/umls-sample/](https://github.com/BRICCSS/mantis_extractor/tree/main/docs/examples/umls-sample) builds an index from the small sample that NLM publishes for training.
 
 ### Not just clinical
 
