@@ -41,6 +41,7 @@ import gmdn_report  # noqa: E402 - sha256_file, versions, keys and the local-pat
 import run  # noqa: E402 - tools/mimic/run.py: load_shards and the run's file names
 
 MIN_NOTES = 10
+TABLE_ROWS = 50  # maintainer, 2026-12-22: the tables list the top 50 per source
 FILES = run.FILES
 NAME = "x11-mimic"
 SOURCES = ("ids", "models", "catalog")
@@ -111,10 +112,19 @@ def placeholder(value: str) -> bool:
     return "".join(c for c in value.lower() if c.isalnum()) in PLACEHOLDERS
 
 
+def no_digit(value: str) -> bool:
+    """A value without a digit, such as AND, Left or WBC: a word, not a number (Part B)."""
+    return not any(c.isdigit() for c in value)
+
+
 FILTERS: dict[str, Callable[[str], bool]] = {
     "short_number": short_number,
     "placeholder": placeholder,
+    "no_digit": no_digit,
 }
+# Totals are given after each of these, cumulatively: the number filters of decision 4 and
+# question 1, then the digit rule the maintainer added after seeing the first tables.
+STAGES = {"number_filters": ("short_number", "placeholder"), "all_filters": tuple(FILTERS)}
 
 
 def dropped_by(value: str) -> str | None:
@@ -192,14 +202,15 @@ def category(found: Iterable[str], prefix: str) -> str:
     return ",".join(sorted(v.removeprefix(prefix) for v in found if v.startswith(prefix)))
 
 
-def kept_by(decided: dict[str, str | None]) -> Callable[[str], bool]:
-    """Whether a concept passed the filters, from what they decided for it."""
-    return lambda concept: decided[concept] is None
+def kept_by(decided: dict[str, str | None], applied: Iterable[str]) -> Callable[[str], bool]:
+    """Whether a concept passed the applied filters, from what they decided for it."""
+    applied = frozenset(applied)
+    return lambda concept: decided[concept] not in applied
 
 
 def filtered(records: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """The filters on the model and catalog matches: what they dropped, the totals after them,
-    and how long it took, over every match of the run."""
+    """The filters on the model and catalog matches: what they dropped, the totals after each
+    stage, and how long it took, over every match of the run."""
     started = time.perf_counter()
     result: dict[str, Any] = {}
     for source in NUMBERS:
@@ -223,7 +234,10 @@ def filtered(records: dict[str, dict[str, Any]]) -> dict[str, Any]:
                 name: {"concepts": c["concepts"], "mentions": c["mentions"]}
                 for name, c in drops.items()
             },
-            "totals": totals(records, source, keep=kept_by(decided)),
+            "stages": {
+                stage: totals(records, source, keep=kept_by(decided, applied))
+                for stage, applied in STAGES.items()
+            },
         }
     result["seconds"] = round(time.perf_counter() - started, 3)
     return result
@@ -234,9 +248,10 @@ def table(
     source: str,
     devices: dict[str, tuple[str, str]],
     minimum: int = MIN_NOTES,
+    limit: int = TABLE_ROWS,
 ) -> dict[str, Any]:
-    """The concepts of one source with at least `minimum` notes over both files, after the
-    filters for model and catalog numbers, sorted by notes and then by value."""
+    """The first `limit` concepts of one source with at least `minimum` notes over both files,
+    after the filters for model and catalog numbers, sorted by notes and then by value."""
     mentions: Counter[str] = Counter()
     notes: Counter[str] = Counter()
     per_file: dict[str, Counter[str]] = {file: Counter() for file in FILES}
@@ -251,7 +266,7 @@ def table(
                 found.setdefault(concept, list(record["cui_sty"].get(key, [])))
     kept = sorted((c for c, n in notes.items() if n >= minimum), key=lambda c: (-notes[c], c))
     rows: list[dict[str, Any]] = []
-    for concept in kept:
+    for concept in kept[:limit]:
         counts = {
             "notes": notes[concept],
             "mentions": mentions[concept],
@@ -284,6 +299,12 @@ def table(
     return {
         "minimum_notes": minimum,
         "left_out": {"concepts": len(left_out), "mentions": sum(mentions[c] for c in left_out)},
+        "table_rows": limit,
+        "at_minimum": len(kept),
+        "not_listed": {
+            "concepts": len(kept[limit:]),
+            "mentions": sum(mentions[c] for c in kept[limit:]),
+        },
         "table": rows,
     }
 
@@ -407,7 +428,11 @@ def summarize(
         per_source[source] = {
             "raw": totals(records, source),
             **(
-                {"filtered": after[source]["totals"], "dropped": after[source]["dropped"]}
+                {
+                    "after_number_filters": after[source]["stages"]["number_filters"],
+                    "filtered": after[source]["stages"]["all_filters"],
+                    "dropped": after[source]["dropped"],
+                }
                 if source in NUMBERS
                 else {"notes_by_agency": notes_by_agency(records)}
             ),
@@ -439,6 +464,7 @@ def write(args: argparse.Namespace) -> dict[str, Any]:
                 "short_number": "digits and punctuation only, with at most 4 digits",
                 "placeholder": "lowercased letters and digits in "
                 + ", ".join(sorted(PLACEHOLDERS)),
+                "no_digit": "no digit at all",
             },
         },
         "timing": timing(run_dir, args.build, records),
@@ -526,11 +552,20 @@ def for_the_paper(result: dict[str, Any]) -> list[str]:
     ids = sources["ids"]["raw"]["all"]
     by_agency = sources["ids"]["notes_by_agency"]["all"]
     agencies = ", ".join(f"{a} {n:,}" for a, n in by_agency.items()) or "none"
+
+    def shares(stage: str) -> str:
+        parts: list[str] = []
+        for s in NUMBERS:
+            row = sources[s][stage]["all"]
+            parts.append(f"{s} {row['notes_with_a_match'] / row['notes']:.1%}")
+        return ", ".join(parts)
+
     raw = {s: sources[s]["raw"]["all"]["mentions"] for s in NUMBERS}
     kept = {s: sources[s]["filtered"]["all"]["mentions"] for s in NUMBERS}
     removed = ", ".join(
         f"{s} {1 - kept[s] / raw[s]:.1%} of {raw[s]:,}" if raw[s] else f"{s} none" for s in NUMBERS
     )
+    top = {s: ", ".join(f"`{row['value']}`" for row in sources[s]["table"][:5]) for s in NUMBERS}
     return [
         "**A worked example of several sources.** Three vocabularies from one GUDID release, "
         f"{terms:,} terms together, with different concept schemes (a device per `PrimaryDI` for "
@@ -542,15 +577,48 @@ def for_the_paper(result: dict[str, Any]) -> list[str]:
         "source finds what it would find alone (a test in `tools/mimic/tests` checks this), and a "
         "value that two sources match on the same span, such as a number that is both a model "
         "and a catalog number, counts for both.",
-        f"**Device identifiers over the whole corpus.** {ids['notes_with_a_match']:,} of "
-        f"{notes:,} notes contain a GUDID device identifier, as published, by agency: "
-        f"{agencies}. This replaces X10's scan of 2,000 notes.",
-        "**Cleaning up after matching is practical.** Every value was indexed, short numbers "
-        "and placeholders included, and filtered after matching. The filters removed these "
-        f"shares of the mentions: {removed}, in {result['filter_seconds']:g} s over every match "
-        "of the run. At this speed a researcher can match everything once and try cleaning "
-        "rules afterwards, rather than deciding before the build what to leave out.",
+        identifiers(ids, notes, builds["ids"]["terms"], agencies, result["settings"]),
+        "**A model or catalog number alone doesn't identify a device in clinical text.** "
+        "Matched exactly, ignoring case, they are found in most notes: share of notes with a "
+        f"match, raw: {shares('raw')}. Many are ordinary words that companies registered as "
+        "numbers, such as `AND`, `Left` and `Normal`; after dropping short numbers and "
+        f"placeholders: {shares('after_number_filters')}. Requiring a digit leaves "
+        f"{shares('filtered')}, and the most frequent remaining values are clinical shorthand "
+        f"rather than devices (models: {top['models']}; catalog: {top['catalog']}). A number "
+        "would need context, such as a company or brand name nearby, to count as a device.",
+        "**Cleaning up after matching is practical.** Every value was indexed, short numbers, "
+        "placeholders and words included, and filtered after matching. The three filters "
+        f"removed these shares of the mentions: {removed}. Applying them and recounting every "
+        f"stage over every match of the run took {result['filter_seconds']:g} s. The digit "
+        "rule was added after the first tables were seen, without rebuilding an index or "
+        "rerunning the match: a researcher can match everything once and try cleaning rules "
+        "afterwards, rather than deciding before the build what to leave out.",
     ]
+
+
+def identifiers(
+    ids: dict[str, int], notes: int, terms: int, agencies: str, settings: dict[str, Any]
+) -> str:
+    """The paper's point on device identifiers, worded for a zero result too."""
+    found = ids["notes_with_a_match"]
+    rules = (
+        ", with the span rules off so that a 14-digit GS1 ID can match"
+        if settings["ignore_syntax"]
+        else ""
+    )
+    if not found:
+        return (
+            "**No MIMIC-IV note contains a GUDID device identifier.** None of the "
+            f"{terms:,} identifiers in the release appears, as published, in any of the "
+            f"{notes:,} notes{rules}. De-identified public notes can't show how often device "
+            "identifiers are written in clinical text, which is the question for the Veterans "
+            "Affairs run. This replaces X10's scan of 2,000 notes."
+        )
+    return (
+        f"**Device identifiers over the whole corpus.** {found:,} of {notes:,} notes contain a "
+        f"GUDID device identifier, as published{rules}, by agency: {agencies}. This replaces "
+        "X10's scan of 2,000 notes."
+    )
 
 
 def markdown(result: dict[str, Any]) -> str:
@@ -610,15 +678,17 @@ def markdown(result: dict[str, Any]) -> str:
         "",
         "## Totals",
         "",
-        "Raw counts every match. Filtered drops model and catalog numbers made only of digits "
-        "and punctuation with at most 4 digits (`1000`, `1.0`, `2-1`), and placeholders (`N/A`, "
-        "`NA`).",
+        "Raw counts every match. The model and catalog numbers are then filtered in two "
+        "stages, each counted over every match: `after_number_filters` drops values made only "
+        "of digits and punctuation with at most 4 digits (`1000`, `1.0`, `2-1`) and "
+        "placeholders (`N/A`, `NA`); `filtered` also drops values with no digit at all "
+        "(`AND`, `Left`, `WBC`), which some companies registered as model or catalog numbers.",
         "",
         "| Source | Counted | Scope | Notes with a match | Mentions | Distinct concepts |",
         "|---|---|---|---:|---:|---:|",
     ]
     for source in SOURCES:
-        for counted in ("raw", "filtered"):
+        for counted in ("raw", "after_number_filters", "filtered"):
             for scope, row in sources[source].get(counted, {}).items():
                 share = row["notes_with_a_match"] / row["notes"] if row["notes"] else 0.0
                 lines.append(
@@ -635,6 +705,8 @@ def markdown(result: dict[str, Any]) -> str:
     for scope, counted in sources["ids"]["notes_by_agency"].items():
         for agency, count in counted.items():
             lines.append(f"| {scope} | {agency} | {count:,} |")
+    if not sources["ids"]["notes_by_agency"]["all"]:
+        lines.append("| all | none | 0 |")
     lines += [
         "",
         "What the filters dropped:",
@@ -695,12 +767,16 @@ def table_lines(sources: dict[str, Any]) -> list[str]:
             "",
             f"## {title} matched in at least {listed['minimum_notes']} notes",
             "",
-            f"{len(listed['table']):,} concepts{', after the filters' if source in NUMBERS else ''}"
-            f", sorted by notes and then by value. Left out by the minimum: {left['concepts']:,} "
-            f"concepts with {left['mentions']:,} mentions.",
+            f"{listed_part(listed['table_rows'], listed['at_minimum'])} concepts"
+            f"{', after the filters' if source in NUMBERS else ''}, sorted by notes and then by "
+            f"value. Not listed: {listed['not_listed']['concepts']:,} more concepts at the "
+            f"minimum, with {listed['not_listed']['mentions']:,} mentions. Left out by the "
+            f"minimum: {left['concepts']:,} concepts with {left['mentions']:,} mentions.",
             "",
         ]
-        if source == "ids":
+        if not listed["table"]:
+            lines.append("None.")
+        elif source == "ids":
             lines += [
                 "| PrimaryDI | Brand | Company | ID types | Agency | Notes | Mentions | "
                 "Discharge notes | Radiology notes |",
@@ -725,6 +801,13 @@ def table_lines(sources: dict[str, Any]) -> list[str]:
                 for row in listed["table"]
             ]
     return lines
+
+
+def listed_part(rows: int, at_minimum: int) -> str:
+    """'The first 50 of 2,102', 'All 12' or 'No', for the sentence above a table."""
+    if not at_minimum:
+        return "No"
+    return f"All {at_minimum:,}" if at_minimum <= rows else f"The first {rows} of {at_minimum:,}"
 
 
 def cell(value: str) -> str:
@@ -761,6 +844,8 @@ def check(folder: Path = RESULTS) -> list[str]:
             problems.append(
                 f"{data_path.name}: {source} minimum_notes {minimum} is under {MIN_NOTES}"
             )
+        if len(listed.get("table", [])) > TABLE_ROWS:
+            problems.append(f"{data_path.name}: {source} lists more than {TABLE_ROWS} rows")
         for row in listed.get("table", []):
             label = row.get(columns[0])
             if tuple(row) != columns:

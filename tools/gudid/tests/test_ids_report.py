@@ -60,6 +60,7 @@ STY = {
     GS1: ["agency:GS1", "type:Package", "type:Primary"],
     HIBCC: ["agency:HIBCC", "type:Primary"],
     "models:VX-5076-52": ["company:Velmora Devices"],
+    "models:AND": ["company:Orrin Care"],
     "models:1000": ["company:Halvex Labs"],
     "models:2-1": ["company:Orrin Care"],
     "catalog:1000": ["company:Quillon Medical"],
@@ -80,7 +81,7 @@ def records() -> dict[str, dict[str, Any]]:
         + [{}] * 2
     )
     radiology = (
-        [{GS1: 1}] * 6
+        [{GS1: 1, "models:AND": 1}] * 6  # a word registered as a model number
         + [{"catalog:12345": 2}] * 11
         + [{"catalog:N/A": 1}] * 2
         + [{"models:1000": 1, "catalog:1000": 1}] * 6
@@ -107,6 +108,7 @@ def records() -> dict[str, dict[str, Any]]:
         ("NA", False, True),
         ("n.a.", False, True),
         ("NAB", False, False),
+        ("AND", False, False),
     ],
 )
 def test_filters(value: str, short: bool, held: bool) -> None:
@@ -114,7 +116,12 @@ def test_filters(value: str, short: bool, held: bool) -> None:
     # placeholders by a second, named filter.
     assert ids_report.short_number(value) is short
     assert ids_report.placeholder(value) is held
-    expected = "short_number" if short else "placeholder" if held else None
+    # Part B: then a value with no digit at all is dropped as a word.
+    worded = not any(c.isdigit() for c in value)
+    assert ids_report.no_digit(value) is worded
+    expected = (
+        "short_number" if short else "placeholder" if held else "no_digit" if worded else None
+    )
     assert ids_report.dropped_by(value) == expected
 
 
@@ -141,7 +148,7 @@ def test_raw_totals_split_by_source() -> None:
         "distinct_concepts": 2,
     }
     models = ids_report.totals(found, "models")["all"]
-    assert models == {"notes": 60, "notes_with_a_match": 31, "mentions": 45, "distinct_concepts": 3}
+    assert models == {"notes": 60, "notes_with_a_match": 37, "mentions": 51, "distinct_concepts": 4}
     catalog = ids_report.totals(found, "catalog")["all"]
     assert catalog == {
         "notes": 60,
@@ -155,7 +162,13 @@ def test_filtered_totals_and_what_was_dropped() -> None:
     # Decision 4: the same totals after the filters, and what each filter dropped.
     after = ids_report.filtered(records())
     models = after["models"]
-    assert models["totals"]["all"] == {
+    assert models["stages"]["number_filters"]["all"] == {
+        "notes": 60,
+        "notes_with_a_match": 16,
+        "mentions": 26,
+        "distinct_concepts": 2,
+    }
+    assert models["stages"]["all_filters"]["all"] == {
         "notes": 60,
         "notes_with_a_match": 10,
         "mentions": 20,
@@ -164,9 +177,11 @@ def test_filtered_totals_and_what_was_dropped() -> None:
     assert models["dropped"] == {
         "short_number": {"concepts": 2, "mentions": 25},
         "placeholder": {"concepts": 0, "mentions": 0},
+        "no_digit": {"concepts": 1, "mentions": 6},
     }
     catalog = after["catalog"]
-    assert catalog["totals"]["all"] == {
+    assert catalog["stages"]["number_filters"] == catalog["stages"]["all_filters"]
+    assert catalog["stages"]["all_filters"]["all"] == {
         "notes": 60,
         "notes_with_a_match": 15,
         "mentions": 26,
@@ -175,6 +190,7 @@ def test_filtered_totals_and_what_was_dropped() -> None:
     assert catalog["dropped"] == {
         "short_number": {"concepts": 1, "mentions": 20},
         "placeholder": {"concepts": 1, "mentions": 12},
+        "no_digit": {"concepts": 0, "mentions": 0},
     }
     assert after["seconds"] >= 0
 
@@ -404,7 +420,12 @@ def test_write_produces_results_that_pass_the_check(tmp_path: Path) -> None:
     assert "A worked example of several sources" in text
     assert "30 terms together" in text
     assert "15 of 60 notes contain a GUDID device identifier" in text
-    assert "models 55.6% of 45" in text
+    assert "models 60.8% of 51" in text
+    assert "doesn't identify a device" in text
+    assert "| models | after_number_filters | all |" in text
+    assert "All 1 concepts" in text
+    assert ids_report.listed_part(50, 2102) == "The first 50 of 2,102"
+    assert ids_report.listed_part(50, 0) == "No"
     assert "can't start at a number token" in text  # the default span rules
 
 
@@ -444,3 +465,22 @@ def test_what_a_match_means_follows_the_span_rules() -> None:
     free = ids_report.what_a_match_means(True)
     assert any("ignore_syntax" in p for p in free)
     assert not any("can't start at a number token" in p for p in free)
+
+
+def test_tables_list_the_first_rows_only() -> None:
+    # Maintainer, Part B: the top 50 per source; the rest at the minimum is counted, not listed.
+    catalog = ids_report.table(records(), "catalog", {}, minimum=1, limit=1)
+    assert [row["value"] for row in catalog["table"]] == ["12345"]
+    assert catalog["at_minimum"] == 2  # noqa: PLR2004
+    assert catalog["not_listed"] == {"concepts": 1, "mentions": 4}
+    assert ids_report.table(records(), "catalog", {})["table_rows"] == ids_report.TABLE_ROWS
+
+
+def test_check_finds_too_many_rows(tmp_path: Path) -> None:
+    args = fake_work(tmp_path)
+    ids_report.write(args)
+    path = args.out / "x11-mimic.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["sources"]["catalog"]["table"] *= ids_report.TABLE_ROWS + 1
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert any("more than" in found for found in ids_report.check(args.out))

@@ -1,6 +1,6 @@
 # X11 notes: GUDID device identifiers, model and catalog numbers
 
-Part A done on 2026-12-22, not committed. Stopped for review. [Question 3](#question-3-the-span-rules-hide-every-gs1-id), the span rules, came up during Part A. The maintainer chose (a) the same day, so `run.py` has an `--ignore-syntax` flag and the X11 run uses it. Part B hasn't started.
+Part A done on 2026-12-22 and committed as `eff63a8`. Part B done the same day at that commit; see [Part B](#part-b-the-mimic-iv-note-run) at the end. Part A, as first written: Stopped for review. [Question 3](#question-3-the-span-rules-hide-every-gs1-id), the span rules, came up during Part A. The maintainer chose (a) the same day, so `run.py` has an `--ignore-syntax` flag and the X11 run uses it. Part B hasn't started.
 
 ## Summary
 
@@ -157,4 +157,65 @@ GS1 IDs can match. Add mappings for GUDID device identifiers, model numbers
 and catalog numbers, split_device.py to write the model and catalog
 inputs, ids_report.py with its post-match filters and check, made-up
 fixtures and tests.
+```
+
+## Part B: the MIMIC-IV-Note run
+
+At `eff63a8`, with a clean tree. Results: [tools/gudid/results/x11-mimic.md](../../tools/gudid/results/x11-mimic.md) and `.json`; `ids_report.py check` passes and provenance is clean.
+
+### Setup
+
+- **Builds:** release CLI and wheel at `eff63a8`, the wheel installed in `mantis-compare-p6`. Wheel SHA-256 `14d1e3fdd45cb6598ca55cfefc2b5e484a5268a300cbbb667a2cee7b09a6fa73`. It differs from X10's wheel at `e785eb0`; wheel builds aren't byte-reproducible.
+- **MIMIC:** both CSV files rehashed; hashes and sizes match X1's `inputs.json`, which was copied into `target/gudid-mimic/`. The probe sample was copied from X1's `target/mimic/samples/` (same seed), because `probe` doesn't draw it and the new work folder had none.
+- **Indexes,** through `measure_command.py` into `target/gudid/`, well under the 15-minute and 32 GiB stops:
+
+| Source | Wall time | Peak private | Concepts | Terms | Index data file |
+|---|---:|---:|---:|---:|---:|
+| `ids` | 52.7 s | 5,253 MiB | 5,295,312 | 6,841,725 | 1.07 GiB |
+| `models` | 31.8 s | 3,635 MiB | 4,592,138 | 4,579,052 | 617 MiB |
+| `catalog` | 19.8 s | 2,071 MiB | 2,697,252 | 2,696,539 | 335 MiB |
+
+- **Probe** (2,000 notes, one pinned worker, three sources, `--ignore-syntax`): 854 MiB private for the worker, so about 21 GiB for 24, under the 64 GiB stop. Matching cost 6.1 µs per token on discharge summaries and 7.4 µs on radiology, against the tokenizer's 3.5 µs. It projected 4.37 worker-hours, or 17.5 minutes at 24 workers with the assumed 15× speedup.
+
+### The run
+
+`run.py full` with the three sources, `--threshold 1.0 --ignore-syntax --workers 24 --estimate 1200`. Run name `full-mantis-syntaxfree-ids-models-catalog-j1`. One complete session, no errors.
+
+- **Wall time: 23.4 minutes** (1,406 s), 1,887 notes/s, against the task's 10–20 minutes and the probe's 17.5. The probe assumes a 15× speedup at 24 workers; the run got about 20× on CPU seconds (28,139 worker CPU seconds), but each note took longer with 24 workers than with the probe's one pinned worker: 16,934 worker seconds for discharge summaries against the probe's 8,767, and 11,768 for radiology against 6,955. The main process also took 240 s to read the CSV files.
+- **Against X10:** X10 matched one source in 8.5 minutes. Here the tokenizer was 36% of worker time on discharge summaries and 23% on radiology, against 75% and 53% in X10. Three sources with every window a candidate made matching the larger part of the work. Per-vocabulary times weren't measured (decision 8).
+- **Memory:** 21.0 GiB private for all workers together at the peak.
+
+### The answer
+
+- **Device identifiers: none.** No note in either file contains any of the 6,841,725 identifiers, as published, with the span rules off so that GS1 IDs could match. MIMIC-IV-Note can't show how often device identifiers are written; that is for the Veterans Affairs run.
+- **Model and catalog numbers: words and shorthand, not devices.** Raw, models matched in 99.8% of notes (119.6 million mentions) and catalog numbers in 73.0% (20.1 million). The top values were English words that companies registered as numbers (`AND` with 21.5 million mentions, `Right`, `Left`, `Normal`, `PATIENT`; catalog `HAS`, `Soft`, `WBC`, `PLT`). The number filters barely moved this (models 99.7%, catalog 64.6% of notes).
+
+### Deviation 8: a third filter and capped tables (maintainer, 2026-12-22)
+
+Shown the first tables (4,073 model and 1,724 catalog rows, half of them words), the maintainer chose to add a third named filter and to cap the tables:
+- **`no_digit`** drops a value with no digit at all. Totals are now given after each stage: `raw`, `after_number_filters` (short numbers and placeholders) and `filtered` (all three). With it, models match in 25.7% of notes (1.9 million mentions) and catalog numbers in 11.3% (0.6 million). The three filters removed 98.4% of model and 97.0% of catalog mentions. Applying them and recounting every stage over every match took 45 s; the rule was added without rebuilding an index or rerunning the match.
+- **Tables:** the top 50 per source after all filters (`TABLE_ROWS`), with the number of further values at the minimum and their mentions. The task asked for every value with at least 10 notes (2,102 models and 1,228 catalog numbers after all filters). `check` fails on more than 50 rows.
+
+Even after the digit rule, the top values are clinical shorthand: units and sizes (`4 MM`, `5 mL`), lab and gas names (`CO2`, `PO2`, `SpO2`, `A1C`), what are probably chloride results written as `Cl-102`, vertebrae (`T12`, `T11`), and doses (`325-650`, `600MG`). Judged from the values and companies only, no listed value looks like a device reference.
+
+### X10's paper point
+
+X10's "Next: Veterans Affairs data" point now cites this result instead of the 2,000-note scan (`gmdn_report.py`, with a test). X10's results weren't rewritten with `write`: `target/wheels` now holds the `eff63a8` wheel under the same file name, so `write` would have recorded the wrong wheel in X10's provenance, and `tools/mimic/` has changed since `e785eb0`. Instead the report was written to a scratch folder, and only the changed paragraph was copied into `x10-mimic.json` and `.md`. A script checked that the totals, codes, timing and provenance are unchanged, and `gmdn_report.py check` passes.
+
+### For the Veterans Affairs run
+
+- **Identifiers:** worth repeating with `--ignore-syntax`; VA text may carry identifiers that de-identified MIMIC doesn't. Whether to add UPC-12 or `+`-prefixed HIBCC forms (decision 3) is open; the `+` form already matches, since the tokenizer splits it off.
+- **Model and catalog numbers:** not useful alone. They would need context, such as a company or brand name within a few tokens, or a list of values reviewed by hand. Counting only values with both a letter and a digit still left clinical shorthand at the top.
+- **Library:** a follow-up task could make the span rules separate options (a single number token allowed, extra punctuation inside a span), possibly per source; see question 3.
+
+## Draft commit message (Part B)
+
+```
+Add X11 Part B: GUDID identifiers, model and catalog numbers on MIMIC
+
+One run with three sources over all 2.65 million notes took 23.4 minutes.
+No note contains a GUDID device identifier. Model and catalog numbers match
+mostly words and clinical shorthand; a needs-a-digit filter, applied after
+matching in 45 s, joins the number filters, and the tables list the top 50.
+X10's paper point now cites this result.
 ```

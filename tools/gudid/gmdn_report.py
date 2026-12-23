@@ -347,8 +347,8 @@ def for_the_paper(result: dict[str, Any]) -> list[str]:
         f"{totals['notes_with_a_match'] / totals['notes']:.1%} of notes matched here.",
         "**Next: Veterans Affairs data.** The authors plan to repeat this in Veterans Affairs "
         "clinical text with other GUDID files, such as the device identifiers, to see how "
-        "prevalent they are. In MIMIC-IV, a feasibility scan of 2,000 notes found no number of "
-        "the length of a GUDID device identifier (12 to 14 digits), so de-identified public "
+        "prevalent they are. In MIMIC-IV, none of GUDID's device identifiers appears in any note "
+        "([X11](x11-mimic.md), all 2.65 million notes, exact matching), so de-identified public "
         "notes can't answer that question.",
     ]
 

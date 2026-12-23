@@ -72,7 +72,7 @@ Three exact-match vocabularies (Jaccard 1.0) from one GUDID release, matched tog
 
 `models.txt` and `catalog.txt` come from `device.txt` through [split_device.py](split_device.py): one row per device that has a value, as `PrimaryDI|value|companyName`. A mapping treats a row with an empty ID as malformed before its `keep_if` runs, and 2.25 million devices have no catalog number, so the mappings can't read `device.txt` directly. No value is changed or dropped.
 
-Every value is indexed, short ones included. The report filters model and catalog numbers made only of digits and punctuation with at most 4 digits (`1000`, `1.0`, `2-1`), and placeholders (`N/A`, `NA`), after matching, and gives the figures before and after.
+Every value is indexed, short ones and words included. After matching, the report filters model and catalog numbers in stages: values made only of digits and punctuation with at most 4 digits (`1000`, `1.0`, `2-1`) and placeholders (`N/A`, `NA`), then values with no digit at all (`AND`, `Left`, `WBC`). It gives the figures after each stage. Each table lists the top 50 values per source, and counts the rest.
 
 The run uses `--ignore-syntax`: with QuickUMLS's span rules a value that is one number token, such as every 14-digit GS1 ID, can't match, and neither can a value with a slash (task X11, question 3).
 

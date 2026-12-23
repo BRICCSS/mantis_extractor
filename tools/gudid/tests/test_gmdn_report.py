@@ -186,6 +186,7 @@ def test_write_produces_results_that_pass_the_check(tmp_path: Path) -> None:
     assert "Variant forms were not handled" in text
     assert "Dental appliance fabrication material, ceramic" in text
     assert "Veterans Affairs" in text
+    assert "x11-mimic.md" in text  # X11 Part B: the identifier result over every note
 
 
 @pytest.mark.parametrize(
