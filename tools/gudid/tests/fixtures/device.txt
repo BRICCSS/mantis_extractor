@@ -1,0 +1,9 @@
+PrimaryDI|publicDeviceRecordKey|publicVersionStatus|deviceRecordStatus|publicVersionNumber|publicVersionDate|devicePublishDate|deviceCommDistributionEndDate|deviceCommDistributionStatus|brandName|versionModelNumber|catalogNumber|dunsNumber|companyName|deviceCount|deviceDescription|DMExempt|premarketExempt|deviceHCTP|deviceKit|deviceCombinationProduct|singleUse|lotBatch|serialNumber|manufacturingDate|expirationDate|donationIdNumber|labeledContainsNRL|labeledNoNRL|MRISafetyStatus|rx|otc|deviceSterile|sterilizationPriorToUse
+99000000000017|||||||||Velmora Port|VX-5076-52|QX.4417||Velmora Devices||A made-up device, the "fixture" kind.||||||||||||||||||
+99000000000024|||||||||Velmora Port Mini|VX-5076-53|||Velmora Devices||A made-up device, the "fixture" kind.||||||||||||||||||
+99000000000031|||||||||Quillon Loop|ZK-300|1000||Quillon Medical||A made-up device, the "fixture" kind.||||||||||||||||||
+99000000000048|||||||||Tarnel Wand|ZK-300|N/A||Tarnel Surgical||A made-up device, the "fixture" kind.||||||||||||||||||
+99000000000055|||||||||Halvex Hood|1000|HX/12b||Halvex Labs||A made-up device, the "fixture" kind.||||||||||||||||||
+H999HXH2201|||||||||Halvex Hood Pro|Ab/12C|AA-1-BB-2-CC-3-DD||Halvex Labs||A made-up device, the "fixture" kind.||||||||||||||||||
+99000000000062|||||||||Orrin Collar|2-1|12345||Orrin Care||A made-up device, the "fixture" kind.||||||||||||||||||
+99000000000079|||||||||Pellis Clip|Mark 7 Rev 2 Series B|010.7179||Pellis Instruments||A made-up device.||||||||||||||||||

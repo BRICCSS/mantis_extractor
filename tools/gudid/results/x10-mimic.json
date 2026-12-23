@@ -1,0 +1,1050 @@
+{
+ "task": "X10 part B",
+ "date": "2026-12-22",
+ "settings": {
+  "threshold": 0.9,
+  "pipeline": "medspacy.load() without PyRuSH, target matcher and context",
+  "component": {
+   "threshold": 0.9,
+   "similarity_name": "jaccard",
+   "window": 5,
+   "min_match_length": 3,
+   "overlapping_criteria": "score",
+   "keep_uppercase": false
+  },
+  "stopwords": 180,
+  "best_match": true,
+  "stop_at_invalid_middle": true
+ },
+ "timing": {
+  "build": {
+   "wall_seconds": 6.4,
+   "peak_private_mib": 31,
+   "peak_working_set_mib": 33,
+   "index_bytes": 9362640,
+   "concepts": 13720,
+   "terms": 13719,
+   "lowercase": true,
+   "prefix_filter": true
+  },
+  "run": {
+   "workers": 24,
+   "logical_cpus": 24,
+   "wall_seconds": 510.8,
+   "first_result_seconds": 4.6,
+   "main_process_read_seconds": 99.3,
+   "worker_cpu_seconds": 10935.7,
+   "notes_per_second": 5194.2,
+   "max_total_private_mib": 21223.4,
+   "started_utc": "2026-12-22T23:18:26Z",
+   "per_file": {
+    "discharge": {
+     "notes": 331794,
+     "characters": 3500748463,
+     "worker_seconds": 7580.0,
+     "tokenizer_share": 0.75
+    },
+    "radiology": {
+     "notes": 2321355,
+     "characters": 2690159435,
+     "worker_seconds": 4125.4,
+     "tokenizer_share": 0.534
+    }
+   }
+  }
+ },
+ "totals": {
+  "discharge": {
+   "notes": 331794,
+   "notes_with_a_match": 17467,
+   "mentions": 26202,
+   "distinct_codes": 172,
+   "errors": 0
+  },
+  "radiology": {
+   "notes": 2321355,
+   "notes_with_a_match": 32919,
+   "mentions": 57326,
+   "distinct_codes": 113,
+   "errors": 0
+  },
+  "all": {
+   "notes": 2653149,
+   "notes_with_a_match": 50386,
+   "mentions": 83528,
+   "distinct_codes": 208,
+   "errors": 0
+  }
+ },
+ "minimum_notes": 10,
+ "left_out": {
+  "codes": 116,
+  "mentions": 345
+ },
+ "codes": [
+  {
+   "gmdn_code": "13910",
+   "preferred_term": "Silk suture",
+   "status": "Active",
+   "implantable": true,
+   "notes": 7480,
+   "mentions": 7771,
+   "notes_discharge": 149,
+   "notes_radiology": 7331
+  },
+  {
+   "gmdn_code": "35419",
+   "preferred_term": "Gastrostomy tube",
+   "status": "Active",
+   "implantable": true,
+   "notes": 6695,
+   "mentions": 13161,
+   "notes_discharge": 1359,
+   "notes_radiology": 5336
+  },
+  {
+   "gmdn_code": "31266",
+   "preferred_term": "Incentive spirometer",
+   "status": "Active",
+   "implantable": false,
+   "notes": 6656,
+   "mentions": 7446,
+   "notes_discharge": 6654,
+   "notes_radiology": 2
+  },
+  {
+   "gmdn_code": "10696",
+   "preferred_term": "Biliary drain",
+   "status": "Active",
+   "implantable": true,
+   "notes": 6432,
+   "mentions": 13981,
+   "notes_discharge": 1764,
+   "notes_radiology": 4668
+  },
+  {
+   "gmdn_code": "37482",
+   "preferred_term": "Pleural catheter",
+   "status": "Active",
+   "implantable": false,
+   "notes": 3387,
+   "mentions": 4335,
+   "notes_discharge": 631,
+   "notes_radiology": 2756
+  },
+  {
+   "gmdn_code": "16367",
+   "preferred_term": "Dental amalgam",
+   "status": "Active",
+   "implantable": false,
+   "notes": 2958,
+   "mentions": 4362,
+   "notes_discharge": 449,
+   "notes_radiology": 2509
+  },
+  {
+   "gmdn_code": "47656",
+   "preferred_term": "Gastrojejunostomy tube",
+   "status": "Active",
+   "implantable": true,
+   "notes": 2448,
+   "mentions": 5539,
+   "notes_discharge": 342,
+   "notes_radiology": 2106
+  },
+  {
+   "gmdn_code": "45694",
+   "preferred_term": "Ventriculoperitoneal shunt",
+   "status": "Active",
+   "implantable": true,
+   "notes": 2152,
+   "mentions": 2854,
+   "notes_discharge": 472,
+   "notes_radiology": 1680
+  },
+  {
+   "gmdn_code": "38564",
+   "preferred_term": "Jejunostomy tube",
+   "status": "Active",
+   "implantable": true,
+   "notes": 2132,
+   "mentions": 4114,
+   "notes_discharge": 569,
+   "notes_radiology": 1563
+  },
+  {
+   "gmdn_code": "17649",
+   "preferred_term": "Gastric band",
+   "status": "Active",
+   "implantable": true,
+   "notes": 1877,
+   "mentions": 3329,
+   "notes_discharge": 748,
+   "notes_radiology": 1129
+  },
+  {
+   "gmdn_code": "10735",
+   "preferred_term": "Nephrostomy catheter",
+   "status": "Active",
+   "implantable": false,
+   "notes": 1869,
+   "mentions": 3728,
+   "notes_discharge": 164,
+   "notes_radiology": 1705
+  },
+  {
+   "gmdn_code": "36340",
+   "preferred_term": "Intra-aortic balloon pump",
+   "status": "Active",
+   "implantable": false,
+   "notes": 1864,
+   "mentions": 2364,
+   "notes_discharge": 414,
+   "notes_radiology": 1450
+  },
+  {
+   "gmdn_code": "34958",
+   "preferred_term": "Aneurysm clip",
+   "status": "Active",
+   "implantable": true,
+   "notes": 1073,
+   "mentions": 1469,
+   "notes_discharge": 170,
+   "notes_radiology": 903
+  },
+  {
+   "gmdn_code": "35375",
+   "preferred_term": "Stopcock",
+   "status": "Active",
+   "implantable": false,
+   "notes": 620,
+   "mentions": 708,
+   "notes_discharge": 124,
+   "notes_radiology": 496
+  },
+  {
+   "gmdn_code": "47613",
+   "preferred_term": "Endobronchial valve",
+   "status": "Active",
+   "implantable": true,
+   "notes": 388,
+   "mentions": 691,
+   "notes_discharge": 77,
+   "notes_radiology": 311
+  },
+  {
+   "gmdn_code": "34864",
+   "preferred_term": "Adhesive bandage",
+   "status": "Active",
+   "implantable": false,
+   "notes": 385,
+   "mentions": 390,
+   "notes_discharge": 364,
+   "notes_radiology": 21
+  },
+  {
+   "gmdn_code": "45564",
+   "preferred_term": "Nasal inhaler",
+   "status": "Active",
+   "implantable": false,
+   "notes": 364,
+   "mentions": 637,
+   "notes_discharge": 364,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "33428",
+   "preferred_term": "ENT forceps",
+   "status": "Obsolete",
+   "implantable": false,
+   "notes": 343,
+   "mentions": 344,
+   "notes_discharge": 5,
+   "notes_radiology": 338
+  },
+  {
+   "gmdn_code": "14221",
+   "preferred_term": "Nasogastric feeding tube",
+   "status": "Active",
+   "implantable": false,
+   "notes": 318,
+   "mentions": 336,
+   "notes_discharge": 70,
+   "notes_radiology": 248
+  },
+  {
+   "gmdn_code": "45607",
+   "preferred_term": "Pulse oximeter",
+   "status": "Active",
+   "implantable": false,
+   "notes": 274,
+   "mentions": 308,
+   "notes_discharge": 139,
+   "notes_radiology": 135
+  },
+  {
+   "gmdn_code": "46332",
+   "preferred_term": "Skin stapler",
+   "status": "Obsolete",
+   "implantable": false,
+   "notes": 208,
+   "mentions": 221,
+   "notes_discharge": 12,
+   "notes_radiology": 196
+  },
+  {
+   "gmdn_code": "45577",
+   "preferred_term": "Mitral annuloplasty ring",
+   "status": "Obsolete",
+   "implantable": false,
+   "notes": 195,
+   "mentions": 218,
+   "notes_discharge": 190,
+   "notes_radiology": 5
+  },
+  {
+   "gmdn_code": "37521",
+   "preferred_term": "Razor blade",
+   "status": "Active",
+   "implantable": false,
+   "notes": 191,
+   "mentions": 302,
+   "notes_discharge": 143,
+   "notes_radiology": 48
+  },
+  {
+   "gmdn_code": "10667",
+   "preferred_term": "Cast boot",
+   "status": "Active",
+   "implantable": false,
+   "notes": 190,
+   "mentions": 273,
+   "notes_discharge": 190,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "35307",
+   "preferred_term": "Wrist restraint",
+   "status": "Obsolete",
+   "implantable": false,
+   "notes": 168,
+   "mentions": 188,
+   "notes_discharge": 166,
+   "notes_radiology": 2
+  },
+  {
+   "gmdn_code": "34926",
+   "preferred_term": "Ureteral catheter",
+   "status": "Active",
+   "implantable": false,
+   "notes": 161,
+   "mentions": 198,
+   "notes_discharge": 55,
+   "notes_radiology": 106
+  },
+  {
+   "gmdn_code": "34867",
+   "preferred_term": "Bedpan",
+   "status": "Active",
+   "implantable": false,
+   "notes": 152,
+   "mentions": 166,
+   "notes_discharge": 152,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "61520",
+   "preferred_term": "Peritoneal drainage catheter",
+   "status": "Active",
+   "implantable": false,
+   "notes": 147,
+   "mentions": 200,
+   "notes_discharge": 26,
+   "notes_radiology": 121
+  },
+  {
+   "gmdn_code": "36250",
+   "preferred_term": "Inflatable penile prosthesis",
+   "status": "Active",
+   "implantable": true,
+   "notes": 145,
+   "mentions": 156,
+   "notes_discharge": 142,
+   "notes_radiology": 3
+  },
+  {
+   "gmdn_code": "32526",
+   "preferred_term": "Tuning fork",
+   "status": "Active",
+   "implantable": false,
+   "notes": 139,
+   "mentions": 144,
+   "notes_discharge": 139,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "35039",
+   "preferred_term": "Epicardial pacing lead",
+   "status": "Active",
+   "implantable": true,
+   "notes": 117,
+   "mentions": 118,
+   "notes_discharge": 12,
+   "notes_radiology": 105
+  },
+  {
+   "gmdn_code": "32556",
+   "preferred_term": "Depth electrode",
+   "status": "Active",
+   "implantable": false,
+   "notes": 110,
+   "mentions": 223,
+   "notes_discharge": 47,
+   "notes_radiology": 63
+  },
+  {
+   "gmdn_code": "11474",
+   "preferred_term": "Electromyograph",
+   "status": "Active",
+   "implantable": false,
+   "notes": 104,
+   "mentions": 123,
+   "notes_discharge": 101,
+   "notes_radiology": 3
+  },
+  {
+   "gmdn_code": "35321",
+   "preferred_term": "Bed scale",
+   "status": "Active",
+   "implantable": false,
+   "notes": 98,
+   "mentions": 103,
+   "notes_discharge": 98,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "32885",
+   "preferred_term": "Wire cutter",
+   "status": "Obsolete",
+   "implantable": false,
+   "notes": 97,
+   "mentions": 125,
+   "notes_discharge": 97,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "33843",
+   "preferred_term": "Polysomnograph",
+   "status": "Active",
+   "implantable": false,
+   "notes": 95,
+   "mentions": 106,
+   "notes_discharge": 95,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "61257",
+   "preferred_term": "Antiperspirant",
+   "status": "Active",
+   "implantable": false,
+   "notes": 93,
+   "mentions": 107,
+   "notes_discharge": 4,
+   "notes_radiology": 89
+  },
+  {
+   "gmdn_code": "31965",
+   "preferred_term": "Rectal probe",
+   "status": "Obsolete",
+   "implantable": false,
+   "notes": 89,
+   "mentions": 91,
+   "notes_discharge": 15,
+   "notes_radiology": 74
+  },
+  {
+   "gmdn_code": "11028",
+   "preferred_term": "Cotton ball",
+   "status": "Obsolete",
+   "implantable": false,
+   "notes": 85,
+   "mentions": 112,
+   "notes_discharge": 80,
+   "notes_radiology": 5
+  },
+  {
+   "gmdn_code": "30075",
+   "preferred_term": "Headphones",
+   "status": "Active",
+   "implantable": false,
+   "notes": 84,
+   "mentions": 90,
+   "notes_discharge": 78,
+   "notes_radiology": 6
+  },
+  {
+   "gmdn_code": "33794",
+   "preferred_term": "Tympanostomy tube",
+   "status": "Active",
+   "implantable": true,
+   "notes": 80,
+   "mentions": 109,
+   "notes_discharge": 66,
+   "notes_radiology": 14
+  },
+  {
+   "gmdn_code": "16763",
+   "preferred_term": "Intracranial pressure monitor",
+   "status": "Active",
+   "implantable": false,
+   "notes": 72,
+   "mentions": 91,
+   "notes_discharge": 16,
+   "notes_radiology": 56
+  },
+  {
+   "gmdn_code": "12082",
+   "preferred_term": "Ice bag",
+   "status": "Active",
+   "implantable": false,
+   "notes": 65,
+   "mentions": 65,
+   "notes_discharge": 65,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "13586",
+   "preferred_term": "Arteriovenous shunt",
+   "status": "Active,Obsolete",
+   "implantable": true,
+   "notes": 63,
+   "mentions": 71,
+   "notes_discharge": 13,
+   "notes_radiology": 50
+  },
+  {
+   "gmdn_code": "41550",
+   "preferred_term": "Hand sanitizer",
+   "status": "Active",
+   "implantable": false,
+   "notes": 61,
+   "mentions": 83,
+   "notes_discharge": 60,
+   "notes_radiology": 1
+  },
+  {
+   "gmdn_code": "44866",
+   "preferred_term": "Wound measure",
+   "status": "Active",
+   "implantable": false,
+   "notes": 60,
+   "mentions": 65,
+   "notes_discharge": 55,
+   "notes_radiology": 5
+  },
+  {
+   "gmdn_code": "17845",
+   "preferred_term": "Partial denture",
+   "status": "Active",
+   "implantable": false,
+   "notes": 59,
+   "mentions": 68,
+   "notes_discharge": 50,
+   "notes_radiology": 9
+  },
+  {
+   "gmdn_code": "34017",
+   "preferred_term": "Sternal fixation device",
+   "status": "Active",
+   "implantable": true,
+   "notes": 58,
+   "mentions": 59,
+   "notes_discharge": 8,
+   "notes_radiology": 50
+  },
+  {
+   "gmdn_code": "11467",
+   "preferred_term": "Electroencephalograph",
+   "status": "Active",
+   "implantable": false,
+   "notes": 57,
+   "mentions": 70,
+   "notes_discharge": 55,
+   "notes_radiology": 2
+  },
+  {
+   "gmdn_code": "35260",
+   "preferred_term": "Cervical cerclage",
+   "status": "Obsolete",
+   "implantable": false,
+   "notes": 56,
+   "mentions": 81,
+   "notes_discharge": 43,
+   "notes_radiology": 13
+  },
+  {
+   "gmdn_code": "46372",
+   "preferred_term": "Scrotal support",
+   "status": "Active",
+   "implantable": false,
+   "notes": 56,
+   "mentions": 67,
+   "notes_discharge": 55,
+   "notes_radiology": 1
+  },
+  {
+   "gmdn_code": "36985",
+   "preferred_term": "Reclining chair",
+   "status": "Active",
+   "implantable": false,
+   "notes": 52,
+   "mentions": 53,
+   "notes_discharge": 50,
+   "notes_radiology": 2
+  },
+  {
+   "gmdn_code": "60477",
+   "preferred_term": "Bone biopsy needle",
+   "status": "Active",
+   "implantable": false,
+   "notes": 50,
+   "mentions": 58,
+   "notes_discharge": 0,
+   "notes_radiology": 50
+  },
+  {
+   "gmdn_code": "35670",
+   "preferred_term": "Total shoulder prosthesis",
+   "status": "Active",
+   "implantable": true,
+   "notes": 48,
+   "mentions": 51,
+   "notes_discharge": 2,
+   "notes_radiology": 46
+  },
+  {
+   "gmdn_code": "47788",
+   "preferred_term": "Spiral blade",
+   "status": "Active",
+   "implantable": true,
+   "notes": 45,
+   "mentions": 55,
+   "notes_discharge": 35,
+   "notes_radiology": 10
+  },
+  {
+   "gmdn_code": "37576",
+   "preferred_term": "Artificial saliva",
+   "status": "Active",
+   "implantable": false,
+   "notes": 42,
+   "mentions": 54,
+   "notes_discharge": 42,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "31059",
+   "preferred_term": "Raised toilet seat",
+   "status": "Active",
+   "implantable": false,
+   "notes": 38,
+   "mentions": 43,
+   "notes_discharge": 38,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "60501",
+   "preferred_term": "Tendon graft",
+   "status": "Active",
+   "implantable": true,
+   "notes": 38,
+   "mentions": 51,
+   "notes_discharge": 17,
+   "notes_radiology": 21
+  },
+  {
+   "gmdn_code": "10741",
+   "preferred_term": "Pericardiocentesis catheter",
+   "status": "Active",
+   "implantable": false,
+   "notes": 36,
+   "mentions": 40,
+   "notes_discharge": 6,
+   "notes_radiology": 30
+  },
+  {
+   "gmdn_code": "44237",
+   "preferred_term": "Eye lubricant",
+   "status": "Active",
+   "implantable": false,
+   "notes": 36,
+   "mentions": 47,
+   "notes_discharge": 36,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "47021",
+   "preferred_term": "Inflatable bone tamp",
+   "status": "Active",
+   "implantable": false,
+   "notes": 32,
+   "mentions": 32,
+   "notes_discharge": 0,
+   "notes_radiology": 32
+  },
+  {
+   "gmdn_code": "33187",
+   "preferred_term": "Femur intramedullary nail",
+   "status": "Active",
+   "implantable": true,
+   "notes": 31,
+   "mentions": 36,
+   "notes_discharge": 23,
+   "notes_radiology": 8
+  },
+  {
+   "gmdn_code": "35374",
+   "preferred_term": "Stockinette",
+   "status": "Active",
+   "implantable": false,
+   "notes": 31,
+   "mentions": 37,
+   "notes_discharge": 30,
+   "notes_radiology": 1
+  },
+  {
+   "gmdn_code": "10535",
+   "preferred_term": "Medicine cabinet",
+   "status": "Active",
+   "implantable": false,
+   "notes": 30,
+   "mentions": 31,
+   "notes_discharge": 30,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "10678",
+   "preferred_term": "Catheter introducer",
+   "status": "Obsolete",
+   "implantable": false,
+   "notes": 30,
+   "mentions": 31,
+   "notes_discharge": 0,
+   "notes_radiology": 30
+  },
+  {
+   "gmdn_code": "16759",
+   "preferred_term": "Room humidifier",
+   "status": "Active",
+   "implantable": false,
+   "notes": 30,
+   "mentions": 34,
+   "notes_discharge": 30,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "38152",
+   "preferred_term": "Tibia intramedullary nail",
+   "status": "Active",
+   "implantable": true,
+   "notes": 29,
+   "mentions": 34,
+   "notes_discharge": 29,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "34868",
+   "preferred_term": "Bedrail",
+   "status": "Active",
+   "implantable": false,
+   "notes": 28,
+   "mentions": 28,
+   "notes_discharge": 26,
+   "notes_radiology": 2
+  },
+  {
+   "gmdn_code": "41435",
+   "preferred_term": "Foot orthosis",
+   "status": "Active",
+   "implantable": false,
+   "notes": 27,
+   "mentions": 36,
+   "notes_discharge": 27,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "14094",
+   "preferred_term": "Tracheostomy tube cuff",
+   "status": "Active",
+   "implantable": false,
+   "notes": 26,
+   "mentions": 29,
+   "notes_discharge": 6,
+   "notes_radiology": 20
+  },
+  {
+   "gmdn_code": "35122",
+   "preferred_term": "Metered dose inhaler",
+   "status": "Active",
+   "implantable": false,
+   "notes": 24,
+   "mentions": 29,
+   "notes_discharge": 24,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "47939",
+   "preferred_term": "Bone autograft",
+   "status": "Active",
+   "implantable": true,
+   "notes": 23,
+   "mentions": 24,
+   "notes_discharge": 21,
+   "notes_radiology": 2
+  },
+  {
+   "gmdn_code": "48163",
+   "preferred_term": "Pectoral implant",
+   "status": "Active",
+   "implantable": true,
+   "notes": 23,
+   "mentions": 24,
+   "notes_discharge": 13,
+   "notes_radiology": 10
+  },
+  {
+   "gmdn_code": "61523",
+   "preferred_term": "Lumboperitoneal shunt",
+   "status": "Active",
+   "implantable": true,
+   "notes": 22,
+   "mentions": 30,
+   "notes_discharge": 10,
+   "notes_radiology": 12
+  },
+  {
+   "gmdn_code": "15270",
+   "preferred_term": "Sump drain",
+   "status": "Active",
+   "implantable": false,
+   "notes": 21,
+   "mentions": 30,
+   "notes_discharge": 12,
+   "notes_radiology": 9
+  },
+  {
+   "gmdn_code": "15839",
+   "preferred_term": "Hamper",
+   "status": "Active",
+   "implantable": false,
+   "notes": 21,
+   "mentions": 22,
+   "notes_discharge": 17,
+   "notes_radiology": 4
+  },
+  {
+   "gmdn_code": "35429",
+   "preferred_term": "Sharps container",
+   "status": "Active",
+   "implantable": false,
+   "notes": 20,
+   "mentions": 25,
+   "notes_discharge": 20,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "46585",
+   "preferred_term": "Tibial insert",
+   "status": "Active",
+   "implantable": true,
+   "notes": 20,
+   "mentions": 23,
+   "notes_discharge": 19,
+   "notes_radiology": 1
+  },
+  {
+   "gmdn_code": "36020",
+   "preferred_term": "Scale weight",
+   "status": "Active",
+   "implantable": false,
+   "notes": 19,
+   "mentions": 20,
+   "notes_discharge": 19,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "35563",
+   "preferred_term": "Bariatric bed",
+   "status": "Active",
+   "implantable": false,
+   "notes": 18,
+   "mentions": 22,
+   "notes_discharge": 18,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "47804",
+   "preferred_term": "Implantable cardiac monitor",
+   "status": "Active",
+   "implantable": true,
+   "notes": 18,
+   "mentions": 18,
+   "notes_discharge": 9,
+   "notes_radiology": 9
+  },
+  {
+   "gmdn_code": "34919",
+   "preferred_term": "Intra-aortic balloon catheter",
+   "status": "Active",
+   "implantable": false,
+   "notes": 17,
+   "mentions": 19,
+   "notes_discharge": 1,
+   "notes_radiology": 16
+  },
+  {
+   "gmdn_code": "13836",
+   "preferred_term": "Needle stylet",
+   "status": "Obsolete",
+   "implantable": false,
+   "notes": 16,
+   "mentions": 16,
+   "notes_discharge": 0,
+   "notes_radiology": 16
+  },
+  {
+   "gmdn_code": "31328",
+   "preferred_term": "Endobronchial tube",
+   "status": "Active",
+   "implantable": false,
+   "notes": 16,
+   "mentions": 18,
+   "notes_discharge": 2,
+   "notes_radiology": 14
+  },
+  {
+   "gmdn_code": "35063",
+   "preferred_term": "Eye mask",
+   "status": "Active",
+   "implantable": false,
+   "notes": 16,
+   "mentions": 16,
+   "notes_discharge": 16,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "58228",
+   "preferred_term": "Bicompartmental knee prosthesis",
+   "status": "Active",
+   "implantable": true,
+   "notes": 16,
+   "mentions": 17,
+   "notes_discharge": 1,
+   "notes_radiology": 15
+  },
+  {
+   "gmdn_code": "16616",
+   "preferred_term": "Medicine bottle",
+   "status": "Active",
+   "implantable": false,
+   "notes": 15,
+   "mentions": 15,
+   "notes_discharge": 15,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "35586",
+   "preferred_term": "Hand rail",
+   "status": "Active",
+   "implantable": false,
+   "notes": 14,
+   "mentions": 15,
+   "notes_discharge": 14,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "16906",
+   "preferred_term": "Stair chair",
+   "status": "Active",
+   "implantable": false,
+   "notes": 13,
+   "mentions": 17,
+   "notes_discharge": 13,
+   "notes_radiology": 0
+  },
+  {
+   "gmdn_code": "12292",
+   "preferred_term": "Laryngectomy tube",
+   "status": "Active",
+   "implantable": false,
+   "notes": 11,
+   "mentions": 22,
+   "notes_discharge": 10,
+   "notes_radiology": 1
+  },
+  {
+   "gmdn_code": "13894",
+   "preferred_term": "Suture removal kit",
+   "status": "Active",
+   "implantable": false,
+   "notes": 11,
+   "mentions": 11,
+   "notes_discharge": 2,
+   "notes_radiology": 9
+  },
+  {
+   "gmdn_code": "35304",
+   "preferred_term": "Arm restraint",
+   "status": "Obsolete",
+   "implantable": false,
+   "notes": 10,
+   "mentions": 10,
+   "notes_discharge": 10,
+   "notes_radiology": 0
+  }
+ ],
+ "provenance": {
+  "commit": "e785eb019aed07fe722b042182738c746e100dc3",
+  "clean": true,
+  "wheel": "mantis_extractor-0.0.3-cp311-abi3-win_amd64.whl",
+  "wheel_sha256": "2187c7bc728bf2e5cb105eecd058784ea9df18f54d302cb24b60de81f6b22806",
+  "gudid_release": "AccessGUDID_Delimited_Full_Release_20261201",
+  "gmdn_terms_sha256": "a9b711193f34c5b0aa2b6d631874342bfc77416a2baa75866a39a45a753df321",
+  "gmdn_terms_downloaded": "2026-12-09",
+  "mimic": {
+   "discharge": {
+    "notes": 331794,
+    "sha256": "680931c98008df884311d75310cdb86e2e51ec5226ceadf34405ff08131dba22"
+   },
+   "radiology": {
+    "notes": 2321355,
+    "sha256": "59567dd6db62ced04d9d7aa565accd21e0aa4a7c53d01064b6939d60d086fa55"
+   }
+  },
+  "versions": {
+   "python": "3.12.16",
+   "mantis-extractor": "0.0.3",
+   "spacy": "3.8.18",
+   "medspacy": "1.3.1",
+   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  },
+  "machine": "Intel i9-12900K, 128 GB RAM, Windows 11 Pro",
+  "commands": [
+   "cargo build --release --bin mantis-extractor",
+   "uv run --no-sync maturin build --release --locked",
+   "python -m pip install --no-deps --force-reinstall $WHEEL  # in mantis-compare-p6",
+   "python tools/retrieval-eval/measure_command.py --label x10-gmdn-build --out target/gmdn/build.json --stdout target/gmdn/build.log -- target/release/mantis-extractor build --mapping docs/examples/gmdn/gmdn.toml --output target/gmdn/gmdn.mantis --source-name gmdn --lowercase",
+   "cp target/mimic/inputs.json target/gmdn-mimic/inputs.json  # X1's counts and hashes, rechecked",
+   "python tools/mimic/run.py full --mimic-dir $MIMIC --work target/gmdn-mimic --mantis-index target/gmdn/gmdn.mantis --threshold 0.9 --workers 24 --estimate 1200",
+   "python tools/gudid/gmdn_report.py write --work target/gmdn-mimic --gmdn-terms $GUDID/gmdnTerms.txt --build target/gmdn --wheel $WHEEL --release <release> --downloaded <date> --machine <machine> --commit <the run's commit>",
+   "python tools/gudid/gmdn_report.py check"
+  ]
+ },
+ "for_the_paper": [
+  "**Speed for research iteration.** A public, non-UMLS vocabulary went from a downloaded file to results on all 2,653,149 MIMIC-IV notes in under ten minutes: 6.4 s to build the index and 8.5 minutes to match every note with 24 workers. A researcher can change the vocabulary or its mapping and see the effect on a whole corpus the same afternoon.",
+  "**Reproducible by others.** Every input is public or available under a data use agreement: GUDID's `gmdnTerms.txt` from AccessGUDID, and MIMIC-IV-Note 2.2 from PhysioNet. The mapping, the commands and this report are in the repository, so anyone with MIMIC access can repeat the run.",
+  "**Variant forms were not handled.** The mapping uses GMDN preferred terms exactly as GUDID publishes them. About half of them carry comma qualifiers, such as \"Dental appliance fabrication material, ceramic\" or \"Breast pump, electric\", and clinical text rarely writes them that way. Abbreviations and shorthand (\"PICC line\", \"G-tube\", \"Foley\") and names longer than the matching window were not handled either. Writing such variants as more terms for the same code, in a step before the index is built, is future work, and would raise coverage beyond the 1.9% of notes matched here.",
+  "**Next: Veterans Affairs data.** The authors plan to repeat this in Veterans Affairs clinical text with other GUDID files, such as the device identifiers, to see how prevalent they are. In MIMIC-IV, none of GUDID's device identifiers appears in any note ([X11](x11-mimic.md), all 2.65 million notes, exact matching), so de-identified public notes can't answer that question."
+ ],
+ "attribution": "GMDN® is a registered trademark of the GMDN Agency (https://www.gmdnagency.org), which owns the copyright and database rights in GMDN terms. They are published in GUDID, through AccessGUDID (https://accessgudid.nlm.nih.gov), by NLM and FDA, under licence from the GMDN Agency. These results use publicly available data from NLM; NLM is not responsible for them."
+}

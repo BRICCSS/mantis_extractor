@@ -1,0 +1,19 @@
+# GUDID catalog numbers (task X11): catalogNumber from device.txt in AccessGUDID's Delimited
+# Full Release. Write ../data/catalog.txt first with
+# `python tools/gudid/split_device.py tools/gudid/data/device.txt tools/gudid/data`.
+# The number itself is the concept, and every company that uses it is a category, so a
+# shared number is one concept.
+
+[[file]]
+path = "../data/catalog.txt"
+delimiter = "|"
+header = true               # PrimaryDI|catalogNumber|companyName
+quoting = false             # company names can contain a literal "
+columns = 3
+id = "catalogNumber"
+terms = [
+  { column = "catalogNumber", preferred = true },
+]
+categories = [
+  { column = "companyName", prefix = "company:" },
+]

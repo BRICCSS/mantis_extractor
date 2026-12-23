@@ -39,6 +39,7 @@ import json
 import multiprocessing
 import os
 import random
+import re
 import shutil
 import sys
 import threading
@@ -71,6 +72,8 @@ SAMPLES = {
 }
 BUCKETS = (250, 1_000, 2_500, 5_000)
 MIN_COUNT = 10
+SPAN_GROUP = "mantis_sources"  # task X11: the span group of a run with several sources
+SOURCE_NAME = re.compile(r"^[A-Za-z0-9_.-]+$")  # source names, as the Extractor allows
 MAX_BATCH_NOTES = 64
 MAX_BATCH_CHARS = 100_000
 P_CORE_MASK = 0x4  # logical CPU 2: a performance core on the i9-12900K (CPUs 0-15 are P-cores)
@@ -237,21 +240,53 @@ def build_pipeline(config: dict[str, Any], *, full_medspacy: bool = False) -> An
         # compat: QuickUMLS's span and entry-order rules (D12 items 2 and 5), as
         # tools/accuracy/run.py --compat; without it, the defaults (both on).
         compat = bool(config.get("compat"))
+        ranking = {"rank_by_similarity": False} if compat else {}
+        several = config.get("sources")
+        if several:
+            # Task X11: several indexes in one pass. Span groups with no cross-source mode,
+            # so each source resolves overlaps only within itself and counts as if alone;
+            # "ents" would keep only the first source's span where two sources match it.
+            sources = {name: settings | {"index": path} | ranking for name, path in several.items()}
+            output = {"result_type": "group", "span_group_name": SPAN_GROUP, "cross_source": None}
+        else:
+            sources = {"umls": settings | {"index": config["index"]} | ranking}
+            output = {"result_type": "ents"}
         nlp.add_pipe(
             "mantis_extractor",
             config={
-                "sources": {
-                    "umls": settings
-                    | {"index": config["index"]}
-                    | ({"rank_by_similarity": False} if compat else {})
-                },
-                "result_type": "ents",
+                "sources": sources,
+                **output,
                 "use_spacy_stopwords": False,
                 "stopwords": config["stopwords"],
                 **({"stop_at_invalid_middle": False} if compat else {}),
+                # Task X11: every window is a candidate, so a value that is one number token
+                # (a GS1 ID) or holds a slash can match; reference §5a's rules are off.
+                **({"ignore_syntax": True} if config.get("ignore_syntax") else {}),
             },
         )
     return nlp
+
+
+def entities(doc: Any) -> list[tuple[int, int, str, tuple[str, ...]]]:
+    """(start, end, label, categories) of a document's matches.
+
+    One source: doc.ents, labelled by concept ID. Several sources (task X11): the span group,
+    one span per source and offsets (the group's first entry, as "ents" would take),
+    labelled source:concept_id so the counts keep the sources apart.
+    """
+    if SPAN_GROUP not in doc.spans:
+        return [(e.start_char, e.end_char, e.label_, categories(e)) for e in doc.ents]
+    seen: set[tuple[str, int, int]] = set()
+    found: list[tuple[int, int, str, tuple[str, ...]]] = []
+    for span in doc.spans[SPAN_GROUP]:
+        key = (span.id_, span.start_char, span.end_char)
+        if key in seen:
+            continue
+        seen.add(key)
+        found.append(
+            (span.start_char, span.end_char, f"{span.id_}:{span.label_}", categories(span))
+        )
+    return found
 
 
 def categories(span: Any) -> tuple[str, ...]:
@@ -358,6 +393,7 @@ def init_worker(config: dict[str, Any], copies: Any = None) -> None:
         nlp(WARMUP_TEXT)
     _STATE.update(
         nlp=nlp,
+        several=bool(config.get("sources")),
         build_seconds=built - started,
         init_seconds=time.perf_counter() - started,
     )
@@ -388,6 +424,10 @@ def process_batch(task: tuple[str, int, list[tuple[int, int, str]]]) -> dict[str
         "cui_sty": {},
         "collect_ns": 0,
     }
+    if _STATE.get("several"):
+        # Task X11: each note's distinct source:concept keys, so the report can count notes
+        # per source and filter matches afterwards. In target/ only, as the digests are.
+        out["labels"] = []
     for pos, row, text in batch:
         try:
             started = time.perf_counter_ns()
@@ -396,13 +436,13 @@ def process_batch(task: tuple[str, int, list[tuple[int, int, str]]]) -> dict[str
             for _, proc in nlp.pipeline:
                 doc = proc(doc)
             matched = time.perf_counter_ns()
-            entities = [(e.start_char, e.end_char, e.label_, categories(e)) for e in doc.ents]
+            matched_entities = entities(doc)
         except Exception as error:
             out["errors"][type(error).__name__] += 1
             continue
-        cuis = Counter(cui for _, _, cui, _ in entities)
+        cuis = Counter(cui for _, _, cui, _ in matched_entities)
         types: Counter[str] = Counter()
-        for _, _, cui, found in entities:
+        for _, _, cui, found in matched_entities:
             out["cui_sty"].setdefault(cui, list(found))
             types.update(found)
         out["cui_mentions"].update(cuis)
@@ -416,9 +456,11 @@ def process_batch(task: tuple[str, int, list[tuple[int, int, str]]]) -> dict[str
         out["chars"].append(len(text))
         out["tok_ns"].append(tokenized - started)
         out["comp_ns"].append(matched - tokenized)
-        out["mentions"].append(len(entities))
+        out["mentions"].append(len(matched_entities))
         out["distinct"].append(len(cuis))
-        out["digests"].append(note_digest((s, e, c) for s, e, c, _ in entities))
+        out["digests"].append(note_digest((s, e, c) for s, e, c, _ in matched_entities))
+        if "labels" in out:
+            out["labels"].append(sorted(cuis))
         out["collect_ns"] += time.perf_counter_ns() - matched
     out["pid"] = os.getpid()
     out["cpu_seconds"] = time.process_time()
@@ -432,6 +474,7 @@ def process_batch(task: tuple[str, int, list[tuple[int, int, str]]]) -> dict[str
 
 COUNTERS = ("errors", "cui_mentions", "cui_notes", "sty_mentions", "sty_notes", "sty_hist")
 ARRAYS = ("pos", "rows", "tokens", "chars", "tok_ns", "comp_ns", "mentions", "distinct", "digests")
+SEVERAL_ARRAYS = ("labels",)  # task X11: only in the shards of a run with several sources
 
 Source = tuple[str, Callable[[], Iterable[tuple[int, str]]]]
 
@@ -446,6 +489,9 @@ def new_shard(file: str, shard: int) -> dict[str, Any]:
 def merge_into(shard: dict[str, Any], result: dict[str, Any]) -> None:
     for name in ARRAYS:
         shard[name].extend(result[name])
+    for name in SEVERAL_ARRAYS:
+        if name in result:
+            shard.setdefault(name, []).extend(result[name])
     for name in COUNTERS:
         shard[name].update(result[name])
     for cui, found in result["cui_sty"].items():
@@ -726,6 +772,9 @@ def load_shards(run: Path) -> dict[str, dict[str, Any]]:
         target = merged[shard["file"]]
         for name in ARRAYS:
             target[name].extend(shard[name])
+        for name in SEVERAL_ARRAYS:
+            if name in shard:
+                target.setdefault(name, []).extend(shard[name])
         for name in COUNTERS:
             target[name].update(shard[name])
         for cui, found in shard["cui_sty"].items():
@@ -733,7 +782,7 @@ def load_shards(run: Path) -> dict[str, dict[str, Any]]:
         target["collect_ns"] += shard["collect_ns"]
     for record in merged.values():
         order = sorted(range(len(record["pos"])), key=record["pos"].__getitem__)
-        for name in ARRAYS:
+        for name in (*ARRAYS, *(n for n in SEVERAL_ARRAYS if n in record)):
             record[name] = [record[name][i] for i in order]
     return {file: record for file, record in merged.items() if record["pos"] or record["errors"]}
 
@@ -857,25 +906,55 @@ def summarize_run(run: Path) -> dict[str, Any]:
 # ---------------------------------------------------------------- steps
 
 
+def parse_mantis_indexes(values: list[str] | None) -> tuple[Path | None, dict[str, str] | None]:
+    """--mantis-index values: one bare path (one source, as before), or one or more NAME=PATH
+    (several sources in one pass, task X11). Returns (path, None) or (None, {name: path})."""
+    if not values:
+        return None, None
+    named = ["=" in value for value in values]
+    if not any(named):
+        if len(values) > 1:
+            raise SystemExit("give one --mantis-index PATH, or each as NAME=PATH")
+        return Path(values[0]), None
+    if not all(named):
+        raise SystemExit("--mantis-index: don't mix PATH and NAME=PATH")
+    sources: dict[str, str] = {}
+    for value in values:
+        name, path = value.split("=", 1)
+        if not SOURCE_NAME.match(name) or not path:
+            raise SystemExit(f"--mantis-index {value!r}: give NAME=PATH, NAME of A-Z a-z 0-9 _ - .")
+        if name.lower() in (known.lower() for known in sources):
+            raise SystemExit(f"--mantis-index: the source name {name!r} is given twice")
+        sources[name] = path
+    return None, sources
+
+
 def engine_config(args: argparse.Namespace) -> dict[str, Any]:
     engine = args.engine
+    several = getattr(args, "mantis_sources", None) if engine == "mantis" else None
     index = args.quickumls_index if engine == "quickumls" else args.mantis_index
     if args.compat and engine != "mantis":
         raise SystemExit("--compat applies to --engine mantis only")
-    if not index:
+    if getattr(args, "ignore_syntax", False) and engine != "mantis":
+        raise SystemExit("--ignore-syntax applies to --engine mantis only")
+    if not index and not several:
         raise SystemExit(f"give the {engine} index (--mantis-index or --quickumls-index)")
+    if several and args.index_copies:
+        raise SystemExit("--index-copies needs a single index")
     stopwords: list[str] = []
     if args.stopwords == "quickumls":
         stopwords = quickumls_stopwords()
     return {
         "engine": engine,
         "base": args.base,
-        "index": str(index),
+        "index": str(index) if index else None,
+        **({"sources": dict(several)} if several else {}),
         "threshold": args.threshold,
         "stopwords": stopwords,
         "affinity": None,
         "index_copies": str(args.index_copies) if args.index_copies else None,
         "compat": bool(args.compat),
+        "ignore_syntax": bool(getattr(args, "ignore_syntax", False)),
     }
 
 
@@ -884,9 +963,12 @@ def tag(config: dict[str, Any], *, always_threshold: bool = False) -> str:
     the threshold (as -j0.85) when it isn't X1's 0.9 or always_threshold is set.
 
     X1's runs, all at 0.9, keep their names (probe-mantis, scaling-mantis-w08), so report finds
-    them.
+    them. A run with several sources (task X11) adds their names, in order, after
+    -syntaxfree for --ignore-syntax.
     """
     name = config["engine"] + ("-compat" if config.get("compat") else "")
+    name += "-syntaxfree" if config.get("ignore_syntax") else ""
+    name += "".join(f"-{source}" for source in config.get("sources") or {})
     name += "" if config["base"] == "medspacy" else f"-{config['base']}"
     if always_threshold or config["threshold"] != SETTINGS["threshold"]:
         name += f"-j{config['threshold']:g}"
@@ -1119,7 +1201,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--work", type=Path, default=WORK)
     parser.add_argument("--engine", choices=["mantis", "quickumls"], default="mantis")
     parser.add_argument("--base", choices=["medspacy", "blank"], default="medspacy")
-    parser.add_argument("--mantis-index", type=Path)
+    parser.add_argument(
+        "--mantis-index",
+        action="append",
+        help="the index; or, given more than once as NAME=PATH, several sources in one pass",
+    )
     parser.add_argument("--quickumls-index", type=Path)
     parser.add_argument(
         "--index-copies",
@@ -1160,7 +1246,14 @@ def main(argv: list[str] | None = None) -> None:
         action="store_true",
         help="mantis: stop_at_invalid_middle and rank_by_similarity off, as QuickUMLS (task X2)",
     )
+    parser.add_argument(
+        "--ignore-syntax",
+        action="store_true",
+        help="mantis: every window is a candidate, without the span rules (task X11)",
+    )
     args = parser.parse_args(argv)
+    # One bare path stays a Path, as report.py and the X1 runs expect.
+    args.mantis_index, args.mantis_sources = parse_mantis_indexes(args.mantis_index)
     if args.command == "prepare":
         prepare(mimic_dir(args.mimic_dir), args.work, SAMPLES)
     elif args.command == "smoke":

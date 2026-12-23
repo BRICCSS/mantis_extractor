@@ -1,0 +1,19 @@
+# GUDID model numbers (task X11): versionModelNumber from device.txt in AccessGUDID's
+# Delimited Full Release. Write ../data/models.txt first with
+# `python tools/gudid/split_device.py tools/gudid/data/device.txt tools/gudid/data`.
+# The number itself is the concept, and every company that uses it is a category, so a
+# shared number is one concept.
+
+[[file]]
+path = "../data/models.txt"
+delimiter = "|"
+header = true               # PrimaryDI|versionModelNumber|companyName
+quoting = false             # company names can contain a literal "
+columns = 3
+id = "versionModelNumber"
+terms = [
+  { column = "versionModelNumber", preferred = true },
+]
+categories = [
+  { column = "companyName", prefix = "company:" },
+]

@@ -1,0 +1,1508 @@
+{
+ "task": "X11 part B",
+ "date": "2026-12-22",
+ "settings": {
+  "threshold": 1.0,
+  "sources": [
+   "catalog",
+   "ids",
+   "models"
+  ],
+  "pipeline": "medspacy.load() without PyRuSH, target matcher and context",
+  "component": {
+   "threshold": 1.0,
+   "similarity_name": "jaccard",
+   "window": 5,
+   "min_match_length": 3,
+   "overlapping_criteria": "score",
+   "keep_uppercase": false
+  },
+  "result_type": "group",
+  "cross_source": null,
+  "stopwords": 180,
+  "best_match": true,
+  "ignore_syntax": true,
+  "filters": {
+   "short_number": "digits and punctuation only, with at most 4 digits",
+   "placeholder": "lowercased letters and digits in na, none, notapplicable, unknown",
+   "no_digit": "no digit at all"
+  }
+ },
+ "timing": {
+  "builds": {
+   "ids": {
+    "wall_seconds": 52.7,
+    "peak_private_mib": 5253,
+    "peak_working_set_mib": 4983,
+    "index_bytes": 1152602640,
+    "concepts": 5295312,
+    "terms": 6841725,
+    "lowercase": true,
+    "prefix_filter": true
+   },
+   "models": {
+    "wall_seconds": 31.8,
+    "peak_private_mib": 3635,
+    "peak_working_set_mib": 3561,
+    "index_bytes": 647208928,
+    "concepts": 4592138,
+    "terms": 4579052,
+    "lowercase": true,
+    "prefix_filter": true
+   },
+   "catalog": {
+    "wall_seconds": 19.8,
+    "peak_private_mib": 2071,
+    "peak_working_set_mib": 2030,
+    "index_bytes": 350895656,
+    "concepts": 2697252,
+    "terms": 2696539,
+    "lowercase": true,
+    "prefix_filter": true
+   }
+  },
+  "run": {
+   "workers": 24,
+   "logical_cpus": 24,
+   "wall_seconds": 1405.8,
+   "first_result_seconds": 5.1,
+   "main_process_read_seconds": 239.5,
+   "worker_cpu_seconds": 28139.3,
+   "notes_per_second": 1887.2,
+   "max_total_private_mib": 21465.1,
+   "started_utc": "2026-12-23T00:52:31Z",
+   "per_file": {
+    "discharge": {
+     "notes": 331794,
+     "characters": 3500748463,
+     "worker_seconds": 16933.6,
+     "tokenizer_share": 0.363
+    },
+    "radiology": {
+     "notes": 2321355,
+     "characters": 2690159435,
+     "worker_seconds": 11768.3,
+     "tokenizer_share": 0.231
+    }
+   }
+  },
+  "x10_one_source": {
+   "wall_seconds": 510.8,
+   "workers": 24
+  }
+ },
+ "filter_seconds": 45.054,
+ "sources": {
+  "ids": {
+   "raw": {
+    "discharge": {
+     "notes": 331794,
+     "notes_with_a_match": 0,
+     "mentions": 0,
+     "distinct_concepts": 0
+    },
+    "radiology": {
+     "notes": 2321355,
+     "notes_with_a_match": 0,
+     "mentions": 0,
+     "distinct_concepts": 0
+    },
+    "all": {
+     "notes": 2653149,
+     "notes_with_a_match": 0,
+     "mentions": 0,
+     "distinct_concepts": 0
+    }
+   },
+   "notes_by_agency": {
+    "discharge": {},
+    "radiology": {},
+    "all": {}
+   },
+   "minimum_notes": 10,
+   "left_out": {
+    "concepts": 0,
+    "mentions": 0
+   },
+   "table_rows": 50,
+   "at_minimum": 0,
+   "not_listed": {
+    "concepts": 0,
+    "mentions": 0
+   },
+   "table": []
+  },
+  "models": {
+   "raw": {
+    "discharge": {
+     "notes": 331794,
+     "notes_with_a_match": 331794,
+     "mentions": 66482318,
+     "distinct_concepts": 20044
+    },
+    "radiology": {
+     "notes": 2321355,
+     "notes_with_a_match": 2314870,
+     "mentions": 53143737,
+     "distinct_concepts": 9950
+    },
+    "all": {
+     "notes": 2653149,
+     "notes_with_a_match": 2646664,
+     "mentions": 119626055,
+     "distinct_concepts": 21464
+    }
+   },
+   "after_number_filters": {
+    "discharge": {
+     "notes": 331794,
+     "notes_with_a_match": 331794,
+     "mentions": 53961985,
+     "distinct_concepts": 9943
+    },
+    "radiology": {
+     "notes": 2321355,
+     "notes_with_a_match": 2314610,
+     "mentions": 49520078,
+     "distinct_concepts": 4698
+    },
+    "all": {
+     "notes": 2653149,
+     "notes_with_a_match": 2646404,
+     "mentions": 103482063,
+     "distinct_concepts": 11139
+    }
+   },
+   "filtered": {
+    "discharge": {
+     "notes": 331794,
+     "notes_with_a_match": 284114,
+     "mentions": 1083735,
+     "distinct_concepts": 6832
+    },
+    "radiology": {
+     "notes": 2321355,
+     "notes_with_a_match": 397481,
+     "mentions": 830331,
+     "distinct_concepts": 2558
+    },
+    "all": {
+     "notes": 2653149,
+     "notes_with_a_match": 681595,
+     "mentions": 1914066,
+     "distinct_concepts": 7861
+    }
+   },
+   "dropped": {
+    "short_number": {
+     "concepts": 10321,
+     "mentions": 15321556
+    },
+    "placeholder": {
+     "concepts": 4,
+     "mentions": 822436
+    },
+    "no_digit": {
+     "concepts": 3278,
+     "mentions": 101567997
+    }
+   },
+   "minimum_notes": 10,
+   "left_out": {
+    "concepts": 5759,
+    "mentions": 13477
+   },
+   "table_rows": 50,
+   "at_minimum": 2102,
+   "not_listed": {
+    "concepts": 2052,
+    "mentions": 656192
+   },
+   "table": [
+    {
+     "value": "CO2",
+     "companies": 3,
+     "company_names": [
+      "Darco (Europe) GmbH",
+      "HU-FRIEDY MFG. CO., LLC",
+      "MASIMO CORPORATION"
+     ],
+     "notes": 74622,
+     "mentions": 95313,
+     "notes_discharge": 74076,
+     "notes_radiology": 546
+    },
+    {
+     "value": "4 MM",
+     "companies": 1,
+     "company_names": [
+      "Heine Optotechnik GmbH & Co. KG"
+     ],
+     "notes": 64397,
+     "mentions": 82269,
+     "notes_discharge": 6970,
+     "notes_radiology": 57427
+    },
+    {
+     "value": "8 mm",
+     "companies": 2,
+     "company_names": [
+      "3M COMPANY",
+      "BERNARD CERVOS SOCIETE"
+     ],
+     "notes": 61539,
+     "mentions": 76031,
+     "notes_discharge": 5065,
+     "notes_radiology": 56474
+    },
+    {
+     "value": "6 MM",
+     "companies": 1,
+     "company_names": [
+      "Heine Optotechnik GmbH & Co. KG"
+     ],
+     "notes": 52826,
+     "mentions": 67193,
+     "notes_discharge": 5707,
+     "notes_radiology": 47119
+    },
+    {
+     "value": "9 mm",
+     "companies": 1,
+     "company_names": [
+      "BERNARD CERVOS SOCIETE"
+     ],
+     "notes": 36945,
+     "mentions": 45276,
+     "notes_discharge": 3605,
+     "notes_radiology": 33340
+    },
+    {
+     "value": "T12",
+     "companies": 3,
+     "company_names": [
+      "COLTENE/WHALEDENT INC",
+      "CONVATEC, PURCHASING DEPARTMENT",
+      "HYCOR BIOMEDICAL LLC"
+     ],
+     "notes": 36614,
+     "mentions": 65461,
+     "notes_discharge": 4812,
+     "notes_radiology": 31802
+    },
+    {
+     "value": "CL-102",
+     "companies": 1,
+     "company_names": [
+      "PLASDENT CORPORATION"
+     ],
+     "notes": 35427,
+     "mentions": 39497,
+     "notes_discharge": 35427,
+     "notes_radiology": 0
+    },
+    {
+     "value": "CL-101",
+     "companies": 1,
+     "company_names": [
+      "PLASDENT CORPORATION"
+     ],
+     "notes": 32822,
+     "mentions": 36573,
+     "notes_discharge": 32822,
+     "notes_radiology": 0
+    },
+    {
+     "value": "5 mL",
+     "companies": 3,
+     "company_names": [
+      "GOOD CLEAN LOVE, INC.",
+      "LEMER PAX",
+      "RITEDOSE PHARMACEUTICALS, LLC"
+     ],
+     "notes": 32193,
+     "mentions": 49227,
+     "notes_discharge": 27874,
+     "notes_radiology": 4319
+    },
+    {
+     "value": "CL-100",
+     "companies": 2,
+     "company_names": [
+      "Care Living Diagnostics Inc.",
+      "PLASDENT CORPORATION"
+     ],
+     "notes": 29088,
+     "mentions": 32269,
+     "notes_discharge": 29088,
+     "notes_radiology": 0
+    },
+    {
+     "value": "10 mm",
+     "companies": 3,
+     "company_names": [
+      "3M COMPANY",
+      "BERNARD CERVOS SOCIETE",
+      "Heine Optotechnik GmbH & Co. KG"
+     ],
+     "notes": 26292,
+     "mentions": 34255,
+     "notes_discharge": 3041,
+     "notes_radiology": 23251
+    },
+    {
+     "value": "PO2",
+     "companies": 1,
+     "company_names": [
+      "Shenzhen Viatom Technology Co.,Ltd."
+     ],
+     "notes": 26158,
+     "mentions": 41127,
+     "notes_discharge": 26118,
+     "notes_radiology": 40
+    },
+    {
+     "value": "T11",
+     "companies": 2,
+     "company_names": [
+      "A.B. DENTAL DEVICES LTD",
+      "COLTENE/WHALEDENT INC"
+     ],
+     "notes": 23847,
+     "mentions": 40262,
+     "notes_discharge": 3434,
+     "notes_radiology": 20413
+    },
+    {
+     "value": "11 mm",
+     "companies": 1,
+     "company_names": [
+      "BERNARD CERVOS SOCIETE"
+     ],
+     "notes": 21051,
+     "mentions": 24985,
+     "notes_discharge": 1994,
+     "notes_radiology": 19057
+    },
+    {
+     "value": "12 mm",
+     "companies": 1,
+     "company_names": [
+      "BERNARD CERVOS SOCIETE"
+     ],
+     "notes": 19287,
+     "mentions": 23808,
+     "notes_discharge": 2538,
+     "notes_radiology": 16749
+    },
+    {
+     "value": "30 ML",
+     "companies": 1,
+     "company_names": [
+      "LANG DENTAL MANUFACTURING CO., INC."
+     ],
+     "notes": 18009,
+     "mentions": 30667,
+     "notes_discharge": 16903,
+     "notes_radiology": 1106
+    },
+    {
+     "value": "15 mL",
+     "companies": 3,
+     "company_names": [
+      "RITEDOSE PHARMACEUTICALS, LLC",
+      "Taub Products",
+      "Tyros Biopharma Inc"
+     ],
+     "notes": 17494,
+     "mentions": 25264,
+     "notes_discharge": 13545,
+     "notes_radiology": 3949
+    },
+    {
+     "value": "A1C",
+     "companies": 1,
+     "company_names": [
+      "STRAUSS & CO - INDUSTRIAL DIAMONDS LTD"
+     ],
+     "notes": 16703,
+     "mentions": 21060,
+     "notes_discharge": 16650,
+     "notes_radiology": 53
+    },
+    {
+     "value": "10 mL",
+     "companies": 2,
+     "company_names": [
+      "AMS Denmark ApS",
+      "Biomedica Diagnostics Inc"
+     ],
+     "notes": 16287,
+     "mentions": 20056,
+     "notes_discharge": 7801,
+     "notes_radiology": 8486
+    },
+    {
+     "value": "13 mm",
+     "companies": 1,
+     "company_names": [
+      "BERNARD CERVOS SOCIETE"
+     ],
+     "notes": 15570,
+     "mentions": 18251,
+     "notes_discharge": 1483,
+     "notes_radiology": 14087
+    },
+    {
+     "value": "SpO2",
+     "companies": 1,
+     "company_names": [
+      "FORA CARE INC."
+     ],
+     "notes": 15461,
+     "mentions": 20574,
+     "notes_discharge": 15364,
+     "notes_radiology": 97
+    },
+    {
+     "value": "2mm",
+     "companies": 5,
+     "company_names": [
+      "D.A.N.D METAL INDUSTRIES NORTH LTD",
+      "GLOBAL DENTAL TRANSFER LTD",
+      "MEDICAL SYSTEMS AND DEVICES INTERNATIONAL LTD"
+     ],
+     "notes": 15159,
+     "mentions": 18462,
+     "notes_discharge": 13713,
+     "notes_radiology": 1446
+    },
+    {
+     "value": "T10",
+     "companies": 4,
+     "company_names": [
+      "A.B. DENTAL DEVICES LTD",
+      "COLTENE/WHALEDENT INC",
+      "CONVATEC, PURCHASING DEPARTMENT"
+     ],
+     "notes": 14857,
+     "mentions": 25319,
+     "notes_discharge": 2715,
+     "notes_radiology": 12142
+    },
+    {
+     "value": "Series 4",
+     "companies": 1,
+     "company_names": [
+      "Tanda Beauty Canada, Inc"
+     ],
+     "notes": 13174,
+     "mentions": 23832,
+     "notes_discharge": 376,
+     "notes_radiology": 12798
+    },
+    {
+     "value": "A 1",
+     "companies": 1,
+     "company_names": [
+      "Alphadent NV"
+     ],
+     "notes": 12413,
+     "mentions": 13340,
+     "notes_discharge": 4901,
+     "notes_radiology": 7512
+    },
+    {
+     "value": "15 mm",
+     "companies": 1,
+     "company_names": [
+      "BERNARD CERVOS SOCIETE"
+     ],
+     "notes": 12386,
+     "mentions": 14423,
+     "notes_discharge": 1854,
+     "notes_radiology": 10532
+    },
+    {
+     "value": "14 mm",
+     "companies": 1,
+     "company_names": [
+      "BERNARD CERVOS SOCIETE"
+     ],
+     "notes": 11949,
+     "mentions": 14123,
+     "notes_discharge": 1210,
+     "notes_radiology": 10739
+    },
+    {
+     "value": "2.5 mm",
+     "companies": 4,
+     "company_names": [
+      "BUNNELL, INCORPORATED",
+      "Eca Medical Instruments",
+      "Ovesco Endoscopy AG"
+     ],
+     "notes": 11612,
+     "mentions": 12413,
+     "notes_discharge": 832,
+     "notes_radiology": 10780
+    },
+    {
+     "value": "10 cm",
+     "companies": 1,
+     "company_names": [
+      "DEYMED Diagnostic s.r.o."
+     ],
+     "notes": 11119,
+     "mentions": 12779,
+     "notes_discharge": 3341,
+     "notes_radiology": 7778
+    },
+    {
+     "value": "100S",
+     "companies": 2,
+     "company_names": [
+      "PAC-DENT INTERNATIONAL INC",
+      "Shenzhen Kairuigeli Investment Consultant Co., Ltd."
+     ],
+     "notes": 10872,
+     "mentions": 12454,
+     "notes_discharge": 10820,
+     "notes_radiology": 52
+    },
+    {
+     "value": "3 mL",
+     "companies": 4,
+     "company_names": [
+      "Chartwell Rx, LLC",
+      "LEMER PAX",
+      "Motilitycount ApS"
+     ],
+     "notes": 10016,
+     "mentions": 13796,
+     "notes_discharge": 9302,
+     "notes_radiology": 714
+    },
+    {
+     "value": "CM2",
+     "companies": 2,
+     "company_names": [
+      "HU-FRIEDY MFG. CO., LLC",
+      "SWEDEN & MARTINA SPA"
+     ],
+     "notes": 9928,
+     "mentions": 19847,
+     "notes_discharge": 4248,
+     "notes_radiology": 5680
+    },
+    {
+     "value": "120S",
+     "companies": 2,
+     "company_names": [
+      "Beekley Corporation",
+      "KENTEC MEDICAL, INC."
+     ],
+     "notes": 9598,
+     "mentions": 10933,
+     "notes_discharge": 9517,
+     "notes_radiology": 81
+    },
+    {
+     "value": "130S",
+     "companies": 1,
+     "company_names": [
+      "Beekley Corporation"
+     ],
+     "notes": 9406,
+     "mentions": 10766,
+     "notes_discharge": 9296,
+     "notes_radiology": 110
+    },
+    {
+     "value": "2 S",
+     "companies": 1,
+     "company_names": [
+      "A. TITAN INSTRUMENTS, INC."
+     ],
+     "notes": 8975,
+     "mentions": 15683,
+     "notes_discharge": 8924,
+     "notes_radiology": 51
+    },
+    {
+     "value": "16 mm",
+     "companies": 1,
+     "company_names": [
+      "BERNARD CERVOS SOCIETE"
+     ],
+     "notes": 8723,
+     "mentions": 10081,
+     "notes_discharge": 984,
+     "notes_radiology": 7739
+    },
+    {
+     "value": "3mm",
+     "companies": 5,
+     "company_names": [
+      "D.A.N.D METAL INDUSTRIES NORTH LTD",
+      "GLOBAL DENTAL TRANSFER LTD",
+      "MEDICAL SYSTEMS AND DEVICES INTERNATIONAL LTD"
+     ],
+     "notes": 8507,
+     "mentions": 10259,
+     "notes_discharge": 5968,
+     "notes_radiology": 2539
+    },
+    {
+     "value": "140S",
+     "companies": 2,
+     "company_names": [
+      "Premium Plus (Dongguan) Limited",
+      "Premium Plus International Limited"
+     ],
+     "notes": 8400,
+     "mentions": 9626,
+     "notes_discharge": 8329,
+     "notes_radiology": 71
+    },
+    {
+     "value": "1 cc",
+     "companies": 2,
+     "company_names": [
+      "Ossdsign AB",
+      "Stimlabs LLC"
+     ],
+     "notes": 8384,
+     "mentions": 8976,
+     "notes_discharge": 266,
+     "notes_radiology": 8118
+    },
+    {
+     "value": "1 mm",
+     "companies": 1,
+     "company_names": [
+      "Taub Products"
+     ],
+     "notes": 8278,
+     "mentions": 10244,
+     "notes_discharge": 1794,
+     "notes_radiology": 6484
+    },
+    {
+     "value": "601B",
+     "companies": 1,
+     "company_names": [
+      "DEROYAL INDUSTRIES, INC."
+     ],
+     "notes": 8195,
+     "mentions": 10580,
+     "notes_discharge": 419,
+     "notes_radiology": 7776
+    },
+    {
+     "value": "4mm",
+     "companies": 6,
+     "company_names": [
+      "D.A.N.D METAL INDUSTRIES NORTH LTD",
+      "GLOBAL DENTAL TRANSFER LTD",
+      "MEDICAL SYSTEMS AND DEVICES INTERNATIONAL LTD"
+     ],
+     "notes": 7971,
+     "mentions": 9996,
+     "notes_discharge": 5681,
+     "notes_radiology": 2290
+    },
+    {
+     "value": "L1-2",
+     "companies": 1,
+     "company_names": [
+      "3shape Trios A/S"
+     ],
+     "notes": 7777,
+     "mentions": 9799,
+     "notes_discharge": 593,
+     "notes_radiology": 7184
+    },
+    {
+     "value": "150S",
+     "companies": 1,
+     "company_names": [
+      "ZATTY INDUSTRIA COMERCIO IMPORTACAO E EXPORTACAO DE INSTRUMENTACAO CIRURGICA E ODONTOLOGICA LTDA"
+     ],
+     "notes": 7559,
+     "mentions": 8672,
+     "notes_discharge": 7465,
+     "notes_radiology": 94
+    },
+    {
+     "value": "600MG",
+     "companies": 1,
+     "company_names": [
+      "AMERICAN DIAGNOSTIC CORP"
+     ],
+     "notes": 7526,
+     "mentions": 9123,
+     "notes_discharge": 7515,
+     "notes_radiology": 11
+    },
+    {
+     "value": "10 cc",
+     "companies": 1,
+     "company_names": [
+      "Vivorte, Inc"
+     ],
+     "notes": 7517,
+     "mentions": 8236,
+     "notes_discharge": 776,
+     "notes_radiology": 6741
+    },
+    {
+     "value": "17 mm",
+     "companies": 1,
+     "company_names": [
+      "BERNARD CERVOS SOCIETE"
+     ],
+     "notes": 7210,
+     "mentions": 8256,
+     "notes_discharge": 655,
+     "notes_radiology": 6555
+    },
+    {
+     "value": "5 cc",
+     "companies": 1,
+     "company_names": [
+      "Vivorte, Inc"
+     ],
+     "notes": 7037,
+     "mentions": 7745,
+     "notes_discharge": 492,
+     "notes_radiology": 6545
+    },
+    {
+     "value": "18 mm",
+     "companies": 1,
+     "company_names": [
+      "BERNARD CERVOS SOCIETE"
+     ],
+     "notes": 6782,
+     "mentions": 7753,
+     "notes_discharge": 1022,
+     "notes_radiology": 5760
+    },
+    {
+     "value": "500cc",
+     "companies": 1,
+     "company_names": [
+      "Suzhou Minhua Medical Apparatus Supplies Co., Ltd."
+     ],
+     "notes": 6683,
+     "mentions": 7463,
+     "notes_discharge": 6639,
+     "notes_radiology": 44
+    }
+   ]
+  },
+  "catalog": {
+   "raw": {
+    "discharge": {
+     "notes": 331794,
+     "notes_with_a_match": 331763,
+     "mentions": 14882540,
+     "distinct_concepts": 15093
+    },
+    "radiology": {
+     "notes": 2321355,
+     "notes_with_a_match": 1606136,
+     "mentions": 5246980,
+     "distinct_concepts": 6342
+    },
+    "all": {
+     "notes": 2653149,
+     "notes_with_a_match": 1937899,
+     "mentions": 20129520,
+     "distinct_concepts": 15763
+    }
+   },
+   "after_number_filters": {
+    "discharge": {
+     "notes": 331794,
+     "notes_with_a_match": 331658,
+     "mentions": 8262069,
+     "distinct_concepts": 6125
+    },
+    "radiology": {
+     "notes": 2321355,
+     "notes_with_a_match": 1382264,
+     "mentions": 3797470,
+     "distinct_concepts": 1815
+    },
+    "all": {
+     "notes": 2653149,
+     "notes_with_a_match": 1713922,
+     "mentions": 12059539,
+     "distinct_concepts": 6662
+    }
+   },
+   "filtered": {
+    "discharge": {
+     "notes": 331794,
+     "notes_with_a_match": 230517,
+     "mentions": 489507,
+     "distinct_concepts": 5324
+    },
+    "radiology": {
+     "notes": 2321355,
+     "notes_with_a_match": 68767,
+     "mentions": 117004,
+     "distinct_concepts": 1282
+    },
+    "all": {
+     "notes": 2653149,
+     "notes_with_a_match": 299284,
+     "mentions": 606511,
+     "distinct_concepts": 5829
+    }
+   },
+   "dropped": {
+    "short_number": {
+     "concepts": 9097,
+     "mentions": 7247176
+    },
+    "placeholder": {
+     "concepts": 4,
+     "mentions": 822805
+    },
+    "no_digit": {
+     "concepts": 833,
+     "mentions": 11453028
+    }
+   },
+   "minimum_notes": 10,
+   "left_out": {
+    "concepts": 4601,
+    "mentions": 10079
+   },
+   "table_rows": 50,
+   "at_minimum": 1228,
+   "not_listed": {
+    "concepts": 1178,
+    "mentions": 111300
+   },
+   "table": [
+    {
+     "value": "CO2",
+     "companies": 2,
+     "company_names": [
+      "Darco (Europe) GmbH",
+      "HU-FRIEDY MFG. CO., LLC"
+     ],
+     "notes": 74669,
+     "mentions": 95405,
+     "notes_discharge": 74119,
+     "notes_radiology": 550
+    },
+    {
+     "value": "CL-102",
+     "companies": 1,
+     "company_names": [
+      "PLASDENT CORPORATION"
+     ],
+     "notes": 35427,
+     "mentions": 39497,
+     "notes_discharge": 35427,
+     "notes_radiology": 0
+    },
+    {
+     "value": "CL-101",
+     "companies": 1,
+     "company_names": [
+      "PLASDENT CORPORATION"
+     ],
+     "notes": 32822,
+     "mentions": 36573,
+     "notes_discharge": 32822,
+     "notes_radiology": 0
+    },
+    {
+     "value": "CL-100",
+     "companies": 1,
+     "company_names": [
+      "PLASDENT CORPORATION"
+     ],
+     "notes": 29088,
+     "mentions": 32269,
+     "notes_discharge": 29088,
+     "notes_radiology": 0
+    },
+    {
+     "value": "T11",
+     "companies": 1,
+     "company_names": [
+      "A.B. DENTAL DEVICES LTD"
+     ],
+     "notes": 23847,
+     "mentions": 40262,
+     "notes_discharge": 3434,
+     "notes_radiology": 20413
+    },
+    {
+     "value": "A1C",
+     "companies": 1,
+     "company_names": [
+      "STRAUSS & CO - INDUSTRIAL DIAMONDS LTD"
+     ],
+     "notes": 16703,
+     "mentions": 21060,
+     "notes_discharge": 16650,
+     "notes_radiology": 53
+    },
+    {
+     "value": "T10",
+     "companies": 1,
+     "company_names": [
+      "A.B. DENTAL DEVICES LTD"
+     ],
+     "notes": 14857,
+     "mentions": 25319,
+     "notes_discharge": 2715,
+     "notes_radiology": 12142
+    },
+    {
+     "value": "A 1",
+     "companies": 1,
+     "company_names": [
+      "Alphadent NV"
+     ],
+     "notes": 13148,
+     "mentions": 14182,
+     "notes_discharge": 4972,
+     "notes_radiology": 8176
+    },
+    {
+     "value": "325-650",
+     "companies": 1,
+     "company_names": [
+      "MELPEX BEAUTY INSTRUMENTS"
+     ],
+     "notes": 12070,
+     "mentions": 14614,
+     "notes_discharge": 12070,
+     "notes_radiology": 0
+    },
+    {
+     "value": "CM2",
+     "companies": 2,
+     "company_names": [
+      "HU-FRIEDY MFG. CO., LLC",
+      "SWEDEN & MARTINA SPA"
+     ],
+     "notes": 9928,
+     "mentions": 19847,
+     "notes_discharge": 4248,
+     "notes_radiology": 5680
+    },
+    {
+     "value": "120S",
+     "companies": 1,
+     "company_names": [
+      "KENTEC MEDICAL, INC."
+     ],
+     "notes": 9598,
+     "mentions": 10933,
+     "notes_discharge": 9517,
+     "notes_radiology": 81
+    },
+    {
+     "value": "130S",
+     "companies": 1,
+     "company_names": [
+      "Beekley Corporation"
+     ],
+     "notes": 9406,
+     "mentions": 10766,
+     "notes_discharge": 9296,
+     "notes_radiology": 110
+    },
+    {
+     "value": "601B",
+     "companies": 1,
+     "company_names": [
+      "DEROYAL INDUSTRIES, INC."
+     ],
+     "notes": 8195,
+     "mentions": 10580,
+     "notes_discharge": 419,
+     "notes_radiology": 7776
+    },
+    {
+     "value": "600MG",
+     "companies": 1,
+     "company_names": [
+      "AMERICAN DIAGNOSTIC CORP"
+     ],
+     "notes": 7570,
+     "mentions": 9175,
+     "notes_discharge": 7559,
+     "notes_radiology": 11
+    },
+    {
+     "value": "000-100",
+     "companies": 1,
+     "company_names": [
+      "AMERICAN ORTHODONTICS CORPORATION"
+     ],
+     "notes": 5933,
+     "mentions": 7541,
+     "notes_discharge": 5933,
+     "notes_radiology": 0
+    },
+    {
+     "value": "EOS-1",
+     "companies": 1,
+     "company_names": [
+      "Fehling Instruments GmbH & Co. KG"
+     ],
+     "notes": 5338,
+     "mentions": 5724,
+     "notes_discharge": 5338,
+     "notes_radiology": 0
+    },
+    {
+     "value": "Q16",
+     "companies": 1,
+     "company_names": [
+      "HARDY DIAGNOSTICS"
+     ],
+     "notes": 4684,
+     "mentions": 4685,
+     "notes_discharge": 46,
+     "notes_radiology": 4638
+    },
+    {
+     "value": "602B",
+     "companies": 1,
+     "company_names": [
+      "DEROYAL INDUSTRIES, INC."
+     ],
+     "notes": 4475,
+     "mentions": 5301,
+     "notes_discharge": 191,
+     "notes_radiology": 4284
+    },
+    {
+     "value": "D 50",
+     "companies": 1,
+     "company_names": [
+      "MEDENTiKA GmbH"
+     ],
+     "notes": 4336,
+     "mentions": 7200,
+     "notes_discharge": 4336,
+     "notes_radiology": 0
+    },
+    {
+     "value": "Q12",
+     "companies": 1,
+     "company_names": [
+      "HARDY DIAGNOSTICS"
+     ],
+     "notes": 4270,
+     "mentions": 5155,
+     "notes_discharge": 4266,
+     "notes_radiology": 4
+    },
+    {
+     "value": "180S",
+     "companies": 1,
+     "company_names": [
+      "MEDEGEN MEDICAL PRODUCTS, LLC"
+     ],
+     "notes": 3824,
+     "mentions": 4413,
+     "notes_discharge": 3793,
+     "notes_radiology": 31
+    },
+    {
+     "value": "OM2",
+     "companies": 1,
+     "company_names": [
+      "Edwards Lifesciences LLC"
+     ],
+     "notes": 2844,
+     "mentions": 4950,
+     "notes_discharge": 2702,
+     "notes_radiology": 142
+    },
+    {
+     "value": "TCO2",
+     "companies": 1,
+     "company_names": [
+      "Darco (Europe) GmbH"
+     ],
+     "notes": 2784,
+     "mentions": 2910,
+     "notes_discharge": 2784,
+     "notes_radiology": 0
+    },
+    {
+     "value": "10mL",
+     "companies": 1,
+     "company_names": [
+      "SHANDONG HUGE DENTAL MATERIAL CORPORATION"
+     ],
+     "notes": 2586,
+     "mentions": 2926,
+     "notes_discharge": 2502,
+     "notes_radiology": 84
+    },
+    {
+     "value": "800-160",
+     "companies": 1,
+     "company_names": [
+      "MARINA MEDICAL INSTRUMENTS, INC."
+     ],
+     "notes": 2481,
+     "mentions": 2746,
+     "notes_discharge": 2481,
+     "notes_radiology": 0
+    },
+    {
+     "value": "R 20",
+     "companies": 1,
+     "company_names": [
+      "MEDENTiKA GmbH"
+     ],
+     "notes": 2435,
+     "mentions": 2628,
+     "notes_discharge": 2435,
+     "notes_radiology": 0
+    },
+    {
+     "value": "ALT-30",
+     "companies": 1,
+     "company_names": [
+      "TOOLS FOR SURGERY, LLC"
+     ],
+     "notes": 2319,
+     "mentions": 2416,
+     "notes_discharge": 2319,
+     "notes_radiology": 0
+    },
+    {
+     "value": "MCG-50",
+     "companies": 1,
+     "company_names": [
+      "GBUK GROUP LIMITED"
+     ],
+     "notes": 2212,
+     "mentions": 2248,
+     "notes_discharge": 2212,
+     "notes_radiology": 0
+    },
+    {
+     "value": "Q10",
+     "companies": 1,
+     "company_names": [
+      "HARDY DIAGNOSTICS"
+     ],
+     "notes": 2161,
+     "mentions": 3798,
+     "notes_discharge": 2158,
+     "notes_radiology": 3
+    },
+    {
+     "value": "E 400",
+     "companies": 1,
+     "company_names": [
+      "MEDENTiKA GmbH"
+     ],
+     "notes": 1951,
+     "mentions": 3268,
+     "notes_discharge": 1951,
+     "notes_radiology": 0
+    },
+    {
+     "value": "P 4",
+     "companies": 1,
+     "company_names": [
+      "Alphadent NV"
+     ],
+     "notes": 1930,
+     "mentions": 2440,
+     "notes_discharge": 1566,
+     "notes_radiology": 364
+    },
+    {
+     "value": "100CC",
+     "companies": 1,
+     "company_names": [
+      "MONARCH MOLDING, INC."
+     ],
+     "notes": 1876,
+     "mentions": 2013,
+     "notes_discharge": 1595,
+     "notes_radiology": 281
+    },
+    {
+     "value": "50-100",
+     "companies": 1,
+     "company_names": [
+      "AMBLER SURGICAL CORP."
+     ],
+     "notes": 1816,
+     "mentions": 2587,
+     "notes_discharge": 1809,
+     "notes_radiology": 7
+    },
+    {
+     "value": "200-200",
+     "companies": 2,
+     "company_names": [
+      "Hayden Medical, Inc.",
+      "INTEGRA LIFESCIENCES PRODUCTION CORPORATION"
+     ],
+     "notes": 1725,
+     "mentions": 2037,
+     "notes_discharge": 1725,
+     "notes_radiology": 0
+    },
+    {
+     "value": "500-50",
+     "companies": 1,
+     "company_names": [
+      "TELEFLEX INCORPORATED"
+     ],
+     "notes": 1666,
+     "mentions": 2148,
+     "notes_discharge": 1666,
+     "notes_radiology": 0
+    },
+    {
+     "value": "500-125",
+     "companies": 1,
+     "company_names": [
+      "INTEGRA LIFESCIENCES PRODUCTION CORPORATION"
+     ],
+     "notes": 1607,
+     "mentions": 1884,
+     "notes_discharge": 1607,
+     "notes_radiology": 0
+    },
+    {
+     "value": "98-100",
+     "companies": 1,
+     "company_names": [
+      "AMBLER SURGICAL CORP."
+     ],
+     "notes": 1549,
+     "mentions": 1590,
+     "notes_discharge": 1544,
+     "notes_radiology": 5
+    },
+    {
+     "value": "N-25",
+     "companies": 1,
+     "company_names": [
+      "STRYKER SUSTAINABILITY SOLUTIONS, INC."
+     ],
+     "notes": 1523,
+     "mentions": 1558,
+     "notes_discharge": 1523,
+     "notes_radiology": 0
+    },
+    {
+     "value": "MM2",
+     "companies": 1,
+     "company_names": [
+      "HU-FRIEDY MFG. CO., LLC"
+     ],
+     "notes": 1508,
+     "mentions": 4477,
+     "notes_discharge": 239,
+     "notes_radiology": 1269
+    },
+    {
+     "value": "AT 50",
+     "companies": 1,
+     "company_names": [
+      "MEDENTiKA GmbH"
+     ],
+     "notes": 1467,
+     "mentions": 1637,
+     "notes_discharge": 1257,
+     "notes_radiology": 210
+    },
+    {
+     "value": "5ml",
+     "companies": 1,
+     "company_names": [
+      "Rizhao HuGe Biomaterials Company, Ltd."
+     ],
+     "notes": 1433,
+     "mentions": 1739,
+     "notes_discharge": 1386,
+     "notes_radiology": 47
+    },
+    {
+     "value": "NS1",
+     "companies": 1,
+     "company_names": [
+      "NFANT LABS LLC"
+     ],
+     "notes": 1400,
+     "mentions": 1479,
+     "notes_discharge": 1400,
+     "notes_radiology": 0
+    },
+    {
+     "value": "97-100",
+     "companies": 1,
+     "company_names": [
+      "AMBLER SURGICAL CORP."
+     ],
+     "notes": 1356,
+     "mentions": 1377,
+     "notes_discharge": 1351,
+     "notes_radiology": 5
+    },
+    {
+     "value": "200-300",
+     "companies": 5,
+     "company_names": [
+      "APX OPHTHALMOLOGY LTD",
+      "Hayden Medical, Inc.",
+      "INTEGRA LIFESCIENCES PRODUCTION CORPORATION"
+     ],
+     "notes": 1345,
+     "mentions": 1729,
+     "notes_discharge": 1333,
+     "notes_radiology": 12
+    },
+    {
+     "value": "80-400",
+     "companies": 1,
+     "company_names": [
+      "AMBLER SURGICAL CORP."
+     ],
+     "notes": 1285,
+     "mentions": 1491,
+     "notes_discharge": 1285,
+     "notes_radiology": 0
+    },
+    {
+     "value": "200CC",
+     "companies": 1,
+     "company_names": [
+      "MONARCH MOLDING, INC."
+     ],
+     "notes": 1267,
+     "mentions": 1359,
+     "notes_discharge": 1216,
+     "notes_radiology": 51
+    },
+    {
+     "value": "N-6",
+     "companies": 1,
+     "company_names": [
+      "LASCHAL SURGICAL INSTRUMENTS, INC"
+     ],
+     "notes": 1226,
+     "mentions": 1266,
+     "notes_discharge": 1226,
+     "notes_radiology": 0
+    },
+    {
+     "value": "R18",
+     "companies": 2,
+     "company_names": [
+      "HARDY DIAGNOSTICS",
+      "HU-FRIEDY MFG. CO., LLC"
+     ],
+     "notes": 1226,
+     "mentions": 1370,
+     "notes_discharge": 1226,
+     "notes_radiology": 0
+    },
+    {
+     "value": "20U",
+     "companies": 1,
+     "company_names": [
+      "Palmero Healthcare LLC"
+     ],
+     "notes": 1133,
+     "mentions": 1423,
+     "notes_discharge": 1133,
+     "notes_radiology": 0
+    },
+    {
+     "value": "96-100",
+     "companies": 1,
+     "company_names": [
+      "AMBLER SURGICAL CORP."
+     ],
+     "notes": 1124,
+     "mentions": 1137,
+     "notes_discharge": 1120,
+     "notes_radiology": 4
+    }
+   ]
+  }
+ },
+ "what_a_match_means": [
+  "Every window of up to 5 tokens is a candidate (`ignore_syntax`), so a value that is one number token, such as a 14-digit GS1 ID or `12345`, can match, and so can values with slashes (`AB/12`).",
+  "Matching is exact and ignores case: the indexes are lowercased.",
+  "A GS1 ID matches alone, after `(01)` and inside `(01)…(17)…` barcode text, because the tokenizer splits the brackets off. A 12-digit UPC form isn't in the index (decision 3).",
+  "A HIBCC ID matches with or without the `+` a barcode prints, and when followed by `/` and more characters.",
+  "Hyphens and dots inside a value are fine (`VX-5076-52`, `QX.4417`).",
+  "A value of more than 5 tokens, such as `AA-1-BB-2-CC-3-DD` (13 tokens), can't match whole at window 5."
+ ],
+ "provenance": {
+  "commit": "eff63a82968f78e195068d04486a421d2e165339",
+  "clean": true,
+  "wheel": "mantis_extractor-0.0.3-cp311-abi3-win_amd64.whl",
+  "wheel_sha256": "14d1e3fdd45cb6598ca55cfefc2b5e484a5268a300cbbb667a2cee7b09a6fa73",
+  "gudid_release": "AccessGUDID_Delimited_Full_Release_20261201",
+  "gudid_downloaded": "2026-12-09",
+  "identifiers_sha256": "f3178aefa142ca7719b7dd683fcf952afd40095b247713e74fdd02ee7fe858a2",
+  "device_sha256": "d517450c33b31976eb6cc46a8a87be9acd114e2517fdbc27709a30d4bf449b2a",
+  "mimic": {
+   "discharge": {
+    "notes": 331794,
+    "sha256": "680931c98008df884311d75310cdb86e2e51ec5226ceadf34405ff08131dba22"
+   },
+   "radiology": {
+    "notes": 2321355,
+    "sha256": "59567dd6db62ced04d9d7aa565accd21e0aa4a7c53d01064b6939d60d086fa55"
+   }
+  },
+  "versions": {
+   "python": "3.12.16",
+   "mantis-extractor": "0.0.3",
+   "spacy": "3.8.18",
+   "medspacy": "1.3.1",
+   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  },
+  "machine": "Intel i9-12900K, 128 GB RAM, Windows 11 Pro",
+  "commands": [
+   "cargo build --release --bin mantis-extractor",
+   "uv run --no-sync maturin build --release --locked",
+   "python -m pip install --no-deps --force-reinstall $WHEEL  # in mantis-compare-p6",
+   "cp $GUDID/identifiers.txt $GUDID/device.txt tools/gudid/data/",
+   "python tools/gudid/split_device.py tools/gudid/data/device.txt tools/gudid/data",
+   "python tools/retrieval-eval/measure_command.py --label x11-ids-build --out target/gudid/build-ids.json --stdout target/gudid/build-ids.log -- $CLI build --mapping tools/gudid/mappings/identifiers.toml --output target/gudid/identifiers.mantis --source-name ids --lowercase",
+   "python tools/retrieval-eval/measure_command.py --label x11-models-build --out target/gudid/build-models.json --stdout target/gudid/build-models.log -- $CLI build --mapping tools/gudid/mappings/models.toml --output target/gudid/models.mantis --source-name models --lowercase",
+   "python tools/retrieval-eval/measure_command.py --label x11-catalog-build --out target/gudid/build-catalog.json --stdout target/gudid/build-catalog.log -- $CLI build --mapping tools/gudid/mappings/catalog.toml --output target/gudid/catalog.mantis --source-name catalog --lowercase",
+   "cp target/mimic/inputs.json target/gudid-mimic/inputs.json  # X1's counts and hashes, rechecked",
+   "python tools/mimic/run.py full --mimic-dir $MIMIC --work target/gudid-mimic --mantis-index ids=target/gudid/identifiers.mantis --mantis-index models=target/gudid/models.mantis --mantis-index catalog=target/gudid/catalog.mantis --threshold 1.0 --ignore-syntax --workers 24 --estimate 1200",
+   "python tools/gudid/ids_report.py write --work target/gudid-mimic --build target/gudid --gudid tools/gudid/data --wheel $WHEEL --release <release> --downloaded <date> --machine <machine> --commit <the run's commit>",
+   "python tools/gudid/ids_report.py check"
+  ]
+ },
+ "for_the_paper": [
+  "**A worked example of several sources.** Three vocabularies from one GUDID release, 14,117,316 terms together, with different concept schemes (a device per `PrimaryDI` for the identifiers, a value per model or catalog number) and their own categories (ID type and agency, companies), matched in one pass over all 2,653,149 MIMIC-IV notes in 23.4 minutes with 24 workers: every note is tokenized once, for all three. X10 matched one vocabulary, GMDN's device names, in 8.5 minutes on the same machine. The output keeps the sources apart: each match carries its source's name, and its `qualified_id` is `source:concept_id`. Each source finds what it would find alone (a test in `tools/mimic/tests` checks this), and a value that two sources match on the same span, such as a number that is both a model and a catalog number, counts for both.",
+  "**No MIMIC-IV note contains a GUDID device identifier.** None of the 6,841,725 identifiers in the release appears, as published, in any of the 2,653,149 notes, with the span rules off so that a 14-digit GS1 ID can match. De-identified public notes can't show how often device identifiers are written in clinical text, which is the question for the Veterans Affairs run. This replaces X10's scan of 2,000 notes.",
+  "**A model or catalog number alone doesn't identify a device in clinical text.** Matched exactly, ignoring case, they are found in most notes: share of notes with a match, raw: models 99.8%, catalog 73.0%. Many are ordinary words that companies registered as numbers, such as `AND`, `Left` and `Normal`; after dropping short numbers and placeholders: models 99.7%, catalog 64.6%. Requiring a digit leaves models 25.7%, catalog 11.3%, and the most frequent remaining values are clinical shorthand rather than devices (models: `CO2`, `4 MM`, `8 mm`, `6 MM`, `9 mm`; catalog: `CO2`, `CL-102`, `CL-101`, `CL-100`, `T11`). A number would need context, such as a company or brand name nearby, to count as a device.",
+  "**Cleaning up after matching is practical.** Every value was indexed, short numbers, placeholders and words included, and filtered after matching. The three filters removed these shares of the mentions: models 98.4% of 119,626,055, catalog 97.0% of 20,129,520. Applying them and recounting every stage over every match of the run took 45.054 s. The digit rule was added after the first tables were seen, without rebuilding an index or rerunning the match: a researcher can match everything once and try cleaning rules afterwards, rather than deciding before the build what to leave out."
+ ],
+ "attribution": "GUDID data from AccessGUDID (https://accessgudid.nlm.nih.gov), by NLM and FDA. These results use publicly available data from NLM; NLM is not responsible for them."
+}
