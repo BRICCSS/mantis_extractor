@@ -1,6 +1,6 @@
 # X8: Recorded output of the GeoNames worked examples
 
-**Status:** Ready to start (2026-12-26): reviewed by the maintainer, and all four questions answered (see [Questions for the maintainer](#questions-for-the-maintainer)). Proposed 2026-12-22. Not started. Not part of the release plan. Requested for the paper.
+**Status:** Done (2026-12-26), for the maintainer's review. Notes in [notes/X8-example-output-records.md](../notes/X8-example-output-records.md). All four questions were answered by the maintainer (see [Questions for the maintainer](#questions-for-the-maintainer)). Proposed 2026-12-22. Not part of the release plan. Requested for the paper.
 **Assigned to:** whichever agent the maintainer chooses (local mode, on the maintainer's i9-12900K machine, which holds the GeoNames download X4 run 8, X4b and X7 used).
 **Notes:** write [notes/X8-example-output-records.md](../notes/X8-example-output-records.md) when done.
 **Read first:**

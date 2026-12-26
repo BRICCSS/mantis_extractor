@@ -106,7 +106,7 @@ Create a folder named `texts` and put a UTF-8 file named `events.txt` in it with
 mantis-extractor match --config extractor.toml --input texts
 ```
 
-The output on `cities500.txt` (downloaded on 2026-12-22), one JSON line per match:
+The output on `cities500.txt` (downloaded on 2026-12-22, SHA-256 `36b83a4ee85fd6d40bbdfeb2cd8d8ab7a31a615abd7f3e9d819869c925d23d16`), one JSON line per match, as recorded in [tools/geonames/results/examples/several-sources.md](../../../tools/geonames/results/examples/several-sources.md):
 
 ```json
 {"file":"events.txt","group":0,"start":4,"end":30,"text":"Lyon River Lights Festival","term":"Lyon River Lights Festival","concept_id":"C9000003","source":"local","qualified_id":"local:C9000003","similarity":1.0,"preferred":true,"categories":["event"]}

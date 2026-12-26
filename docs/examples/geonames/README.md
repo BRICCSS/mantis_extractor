@@ -133,7 +133,7 @@ mantis-extractor build --mapping geonames.toml --output geonames.mantis --source
 mantis-extractor match --index geonames.mantis --input texts --threshold 1.0
 ```
 
-`match` writes one JSON line per match, with the GeoNames ID as `concept_id` and the categories, such as `["FR", "P", "code:PPLC"]`.
+`match` writes one JSON line per match, with the GeoNames ID as `concept_id` and the categories, such as `["FR", "P", "code:PPLC"]`. For the output of `match --config` and of `example.py` on a few synthetic sentences, at thresholds 1.0 and 0.9, see [tools/geonames/results/examples/geonames.md](../../../tools/geonames/results/examples/geonames.md), recorded on `cities500.txt` downloaded on 2026-12-22 (SHA-256 `36b83a4ee85fd6d40bbdfeb2cd8d8ab7a31a615abd7f3e9d819869c925d23d16`).
 
 `match --mapping geonames.toml` builds the vocabulary in memory instead, for a quick try without an index file.
 

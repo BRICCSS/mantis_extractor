@@ -2,7 +2,7 @@
 
 Measures building and matching GeoNames place names at several sizes (R5.4, R7.2, R7.3). Nothing here is shipped, and there is no GeoNames-specific code: every index is built with `build --mapping`, from a mapping file, exactly as a user following the [GeoNames worked example](../../docs/examples/geonames/README.md) would. So the benchmark also checks that the example's mapping scales to the full GeoNames table.
 
-Results from the maintainer's machine are in [results/](results/) and summarized in [docs/notes/M9-geonames.md](../../docs/notes/M9-geonames.md). They hold aggregate numbers only.
+Results from the maintainer's machine are in [results/](results/) and summarized in [docs/notes/M9-geonames.md](../../docs/notes/M9-geonames.md). They hold aggregate numbers only, except [results/examples/](results/examples/): the recorded output of the worked examples ([examples.py](#examplespy), task X8).
 
 ## A raw extraction pass
 
@@ -21,11 +21,12 @@ At threshold 0.8, ordinary words also match place names that look like them: "sp
 | `fetch.py` | Downloads GeoNames and GeoVirus into `data/`. The only script here that uses the network. |
 | `synthtext.py` | Generates place-dense synthetic text from a GeoNames file, offline. |
 | `bench.py` | Builds the indexes, checks their concept counts, and times matching. |
+| `examples.py` | Records what the GeoNames and several-sources worked examples print on the pinned `cities500.txt`, and checks it. |
 | `mappings/` | One mapping per benchmark vocabulary. |
 | `exclude.txt` | Common words that are also place names, filtered out of the match counts. |
 | `tests/` | Offline tests on synthetic data. |
 
-Everything the scripts download or generate goes into `data/`, which git ignores. All scripts need Python 3.11 or later and only the standard library, apart from `bench.py`, which runs in the project's uv environment because it imports `mantis_extractor`.
+Everything the scripts download or generate goes into `data/`, which git ignores. All scripts need Python 3.11 or later and only the standard library. `bench.py` runs in the project's uv environment because it imports `mantis_extractor`; `examples.py` runs there too, because the examples it runs do.
 
 ## Reproduce
 
@@ -97,7 +98,22 @@ uv run python tools/geonames/bench.py [--vocabularies cities15000,cities500] [--
    - **With `--repeats N`:** docs/s, s and MB/s are medians of the N passes, with the lowest and highest docs/s as a `Range` column. p50 and p99 are over every timed document of every pass. If the time limit stops a cell's passes at different documents, the cell's figures and the comparison of matches cover only the documents every pass finished (its `Documents`), and each pass in the JSON keeps what it timed. The JSON keeps every key it had, with those meanings, and adds `repeats`, `docs_per_second_min`, `docs_per_second_max` and `passes` (one entry per pass) to each cell, and `repeats`, `seed`, `rounds` and `tally_mismatches` at the top.
    - **`--previous OLD.json`** adds a section comparing this run with an earlier `benchmark.json`. Each text gets a table of docs/s before and now, the ratio, and whether the match counts are equal. Under each table, one line per threshold says whether docs/s falls as the term count grows.
 
-Nothing from GeoNames, GeoVirus, MedMentions or the generated text is written to the results or to the logs. `--top-terms N` prints the N most frequent matched terms on MedMentions to the terminal, to help review `exclude.txt`. Don't save that output in the repository.
+Nothing from GeoNames, GeoVirus, MedMentions or the generated text is written to the results or to the logs, with one exception: `results/examples/` holds the worked examples' output, with GeoNames IDs, names and categories under CC BY 4.0 and the attribution line ([examples.py](#examplespy)). `--top-terms N` prints the N most frequent matched terms on MedMentions to the terminal, to help review `exclude.txt`. Don't save that output in the repository.
+
+### examples.py
+
+```console
+uv run python tools/geonames/examples.py --write   # run the examples and write results/examples/
+uv run python tools/geonames/examples.py           # run them again and compare with the saved files
+```
+
+Runs both worked examples, [GeoNames](../../docs/examples/geonames/README.md) and [several sources](../../docs/examples/several-sources/README.md), eight times in all: through `match --config extractor.toml` and through `example.py`, at two settings each (GeoNames at thresholds 1.0 and 0.9; several sources with the default and with `cross_source = "source_order"`). The example files are never changed: a run at the second setting uses a copy with one line changed, in `target/x8/`, and the result files show the change as a diff.
+
+- **It needs the 2026-12-22 `cities500.txt`** (SHA-256 `36b83a4ee85fd6d40bbdfeb2cd8d8ab7a31a615abd7f3e9d819869c925d23d16`), pinned in the script. Both modes stop if the file is missing or differs: GeoNames changes every day, so a newer download gives other places and IDs. `--data` points to another copy of the same file. It also needs the release CLI (`cargo build --release -p mantis-extractor-cli`; `--cli` points elsewhere) and `uv sync`'s extension (`--python` picks another interpreter).
+- **`--write`** writes `results/examples/geonames.md` and `.jsonl`, and `several-sources.md` and `.jsonl`: the commit, the builds and their SHA-256, the download, the machine, the example files (quoted, or by SHA-256 of their text with LF line endings), the text, and for each run its command, change and every printed line. The script checks first that each `example.py` run prints its CLI run's matches, and stops if not.
+- **The check** (no option) reruns everything and compares each run's command, change and output, the text and the example files' hashes with the saved files. It ignores the date, commit, builds and machine. On a difference it prints a unified diff per part and exits with status 1. If an example file changed since the files were written, it says so: run `--write` and review the diff.
+- **Time:** about 15 seconds on the maintainer's machine, mostly building the GeoNames vocabulary twice per run.
+- `tests/python/test_example_results.py` keeps the READMEs, the Markdown and JSON lines files and the committed example files equal, offline, in CI.
 
 ### exclude.txt
 
@@ -118,7 +134,7 @@ Left off the list, although they top the counts:
 uv run pytest tools/geonames
 ```
 
-Offline, on synthetic data only: the GeoNames fixture `crates/core/tests/fixtures/synthetic/geonames.txt` (made-up names, IDs `9000001`–`9000014`) and small files written by the tests. They cover the mappings against the example, the manifest and the pinned-hash check of `fetch.py`, the determinism and place-name share of `synthtext.py`, and the exclude filter, count check, repeats and round orders, summaries (also of passes the time limit stopped at different documents), affinity, JSON keys and `--previous` comparison of `bench.py`. On Windows one test starts a process with `start /affinity 4` and reads the affinity back.
+Offline, on synthetic data only: the GeoNames fixture `crates/core/tests/fixtures/synthetic/geonames.txt` (made-up names, IDs `9000001`–`9000014`) and small files written by the tests. They cover the mappings against the example, the manifest and the pinned-hash check of `fetch.py`, the determinism and place-name share of `synthtext.py`, and the exclude filter, count check, repeats and round orders, summaries (also of passes the time limit stopped at different documents), affinity, JSON keys and `--previous` comparison of `bench.py`, and the copies with one line changed, the writers, the comparison, the cross-interface check and the hash check of `examples.py` (with all eight runs on the fixture when the CLI is built). On Windows one test starts a process with `start /affinity 4` and reads the affinity back.
 
 ## Attribution and licences
 
