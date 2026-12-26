@@ -1,6 +1,6 @@
 # X8: Recorded output of the GeoNames worked examples
 
-**Status:** Proposed 2026-12-22, for the maintainer's review. Not started. Not part of the release plan. Requested for the paper.
+**Status:** Ready to start (2026-12-26): reviewed by the maintainer, and all four questions answered (see [Questions for the maintainer](#questions-for-the-maintainer)). Proposed 2026-12-22. Not started. Not part of the release plan. Requested for the paper.
 **Assigned to:** whichever agent the maintainer chooses (local mode, on the maintainer's i9-12900K machine, which holds the GeoNames download X4 run 8, X4b and X7 used).
 **Notes:** write [notes/X8-example-output-records.md](../notes/X8-example-output-records.md) when done.
 **Read first:**
@@ -160,6 +160,10 @@ Expected time: about 1.5–2.5 hours of agent work, most of it choosing the sent
 ## Questions for the maintainer
 
 1. **An output block in the GeoNames README?** Today it shows no output, and the request says to change the READMEs only to point to the saved files. Proposed: no block; step 6.2 then checks only the pointer and the inputs (6.4, 6.6). The alternative is a short block, for example `example.py`'s output at 1.0 for the new sentences, checked exactly against the saved file like the several-sources blocks. It would show a reader what to expect, at the cost of a longer README.
+   **Answered 2026-12-26: as proposed.** No output block in the GeoNames README; it gets only the pointer to the result file and the download (step 7), and step 6.2 checks only the pointer and the inputs (6.4, 6.6).
 2. **GeoNames names and IDs in `tools/geonames/results/`.** The tool's README says nothing from GeoNames goes into its results, which hold aggregates only. These files hold place names, IDs and categories, as the several-sources README already does. GeoNames is CC BY 4.0, so this is allowed with the attribution line. Proposed: allow it in `results/examples/` and say so in the tool's README (step 5). Agreed?
+   **Answered 2026-12-26: agreed.** GeoNames place names, IDs and categories may go in `results/examples/`, with the CC BY 4.0 attribution line in each file; say so in the tool's README (step 5).
 3. **The machine-readable shape.** Proposed: one JSONL file per example, with each run's printed lines as strings (step 4), so a comparison is exact and the CLI lines can still be parsed as JSON. The alternative is one raw file per run (`<run>.jsonl` for the CLI, `<run>.txt` for `example.py`), byte for byte the program's output, which a paper can include as a listing without extracting it. Which does the paper prefer?
+   **Answered 2026-12-26: as proposed.** One JSONL file per example, with each run's printed lines as strings. The paper takes its listings from the fenced output blocks in the Markdown files, which the CI test checks against the JSONL.
 4. **Which commit.** This task file is added on `feature/m13-index-version`. M13 may change the index format, which shouldn't change any match but changes the CLI and extension that the files record. Proposed: run the task at whatever commit it is assigned at, build both fresh, and record them. Should it wait until M13 is merged, so the recorded build is the one that ships?
+   **Answered 2026-12-26: run now, at current `main`.** M13 is merged (PR #2, index format 0) and 0.1.0 is released. Since `v0.1.0`, `crates/` and `python/` changed only by M12's sample files and a synthetic GMDN test fixture, with no matching code changed. Build the CLI and extension fresh, and record that the library code equals `v0.1.0` apart from those added files (check with `git diff --stat v0.1.0 HEAD -- crates python Cargo.toml pyproject.toml`), as X10 and X11 did.
