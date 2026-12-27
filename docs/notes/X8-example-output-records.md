@@ -1,6 +1,6 @@
 # X8 notes: recorded output of the GeoNames worked examples
 
-**Status:** done (2026-12-26), for the maintainer's review. Run at `main` `64987e4`, on the maintainer's i9-12900K machine. Nothing committed.
+**Status:** done (2026-12-26) and approved by the maintainer the same day. Run at `main` `64987e4`, on the maintainer's i9-12900K machine. Committed in `3d1d92a`.
 
 ## Summary
 
