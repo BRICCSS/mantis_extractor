@@ -1,6 +1,6 @@
 # X9: How much of the one-core speed is the prefix filter
 
-**Status:** Proposed 2026-12-22, for the maintainer's review. Not started. Not part of the release plan. Requested for the paper.
+**Status:** Done (2026-12-22), in reduced scope; committed in `e55bc77`. Notes in [notes/X9-prefix-filter-speed.md](../notes/X9-prefix-filter-speed.md). Proposed 2026-12-22. Not part of the release plan. Requested for the paper.
 **Assigned to:** whichever agent the maintainer chooses (local mode, on the maintainer's i9-12900K machine, which holds the UMLS index and MedMentions that M11, X4b and X6 used). Part A is a small tool change, then the maintainer commits it. Part B is the run, on an idle machine, after Part A is committed.
 **Notes:** write [notes/X9-prefix-filter-speed.md](../notes/X9-prefix-filter-speed.md) when done (both parts, one file; Part A writes its sections first).
 **Read first:**
