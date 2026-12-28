@@ -249,4 +249,6 @@ MIT. See [LICENSE](https://github.com/BRICCSS/mantis_extractor/blob/main/LICENSE
 
 ## Acknowledgments
 
-This software was developed in part through a study funded by the United States Department of Defense (award W81XWH-22-1-0950). Opinions, interpretations, conclusions and recommendations are those of the authors and are not necessarily endorsed by the Department of Defense.
+This software was developed and funded in part through the following:
+- A study funded by the United States Department of Defense (award W81XWH-22-1-0950). Opinions, interpretations, conclusions and recommendations are those of the authors and are not necessarily endorsed by the Department of Defense.
+- An interagency agreement between the U.S. Food and Drug Administration and the U.S. Department of Veterans Affairs supporting the FDA–VA Medical Device Surveillance initiative.
